@@ -69,7 +69,10 @@ export function FaqHome() {
 // Layout: one strong sentence and one button, on the only dark band.
 export function FinalCta() {
   return (
-    <Section id="start" tone="ink" labelledBy="final-title" pad="open" bleed>
+    <Section id="start" tone="ink" labelledBy="final-title" pad="open" bleed className="relative isolate overflow-hidden">
+      {/* Calm water light behind the closing call to action; a deep blue shade keeps the white words readable */}
+      <Image src={getAssetPath("/images/home/cta-water.webp")} alt="" fill sizes="100vw" className="object-cover opacity-70 mix-blend-screen -z-10" />
+      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(5,12,43,0.55),rgba(5,12,43,0.15)_70%)]" />
       <div className="gv-page text-center">
         <h2
           id="final-title"

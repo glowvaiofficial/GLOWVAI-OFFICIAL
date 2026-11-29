@@ -10,16 +10,16 @@ import { getAssetPath } from "@/lib/utils";
 
 const stepImages = [
   {
-    image: "/images/face-analysis/camera_scan.png",
-    alt: "AI camera scan checking skin in 30 seconds",
+    image: "/images/home/how-1-scan.webp",
+    alt: "A woman in blue holding her phone at eye level near a window to scan her face in daylight",
   },
   {
-    image: "/images/face-analysis/glow_results.png",
-    alt: "Plain-language skin score breakdown",
+    image: "/images/home/how-2-score.webp",
+    alt: "Close-up of glowing skin with a soft mint measurement grid showing where the scan looks",
   },
   {
-    image: "/images/home-ai/express_delivery.png",
-    alt: "Routine delivered in about 15 minutes by rider",
+    image: "/images/home/how-3-delivery.webp",
+    alt: "A delivery rider in a blue jacket handing a blue gift box to a smiling customer at her doorway in the evening",
   },
 ];
 
