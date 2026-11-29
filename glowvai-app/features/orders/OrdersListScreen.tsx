@@ -5,6 +5,7 @@ import { fetchOrdersPage, type ShopOrder } from '../../core/services/shopApi';
 import { isNoSessionError } from '../../core/services/customerSession';
 import { openInvoice } from '../../core/services/shopTracking';
 import { ORDER_FILTERS, type OrderFilter } from '../../../lib/shop/orderHistory';
+import { StepRing } from '../auth/components/GlowRing';
 import { OrdersHeader } from './components/OrdersHeader';
 import { RateProductsSection } from './components/RateProducts';
 import {
@@ -73,6 +74,18 @@ const OrderProgress: React.FC<{ order: ShopOrder }> = ({ order }) => {
   );
 };
 
+// A progress ring per order: where the saved status already is (placed, packed, on the way, delivered). Nothing is invented.
+const OrderRing: React.FC<{ order: ShopOrder; tone: string }> = ({ order, tone }) => {
+  const done = tone === 'delivered' ? 4 : tone === 'active' ? progressStep(order.status) : 0;
+  return (
+    <span className={`orders-ring is-${tone}`}>
+      <StepRing done={done} total={4}>
+        {tone === 'delivered' ? <CheckCircle2 size={16} /> : tone === 'cancelled' || tone === 'unpaid' ? <XCircle size={16} /> : <Truck size={16} />}
+      </StepRing>
+    </span>
+  );
+};
+
 const Thumbs: React.FC<{ order: ShopOrder }> = ({ order }) => {
   const extra = order.items.length - MAX_THUMBS;
   return (
@@ -102,7 +115,8 @@ const OrderCard: React.FC<OrderCardProps> = ({ order, onOpen, onTrack, onBuyAgai
     <article className={`orders-order-card is-${tone}`}>
       <button type="button" className="orders-card-open" onClick={() => onOpen(order)} aria-label={`View details of order ${order.orderId}`}>
         <div className="orders-card-head">
-          <div>
+          <OrderRing order={order} tone={tone} />
+          <div className="orders-card-id">
             <strong>#{order.orderId}</strong>
             <span>{placed ? `Placed ${placed}` : 'Placed recently'}</span>
           </div>

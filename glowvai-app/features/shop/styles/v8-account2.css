@@ -1,0 +1,387 @@
+/* ==========================================================================
+   GLOW VAI shop, design layer v8 / account2: ORDERS + ACCOUNT layout rebuild ("your skin, read by AI").
+   Loaded last, scoped to .glowvai-root. Same language as v8-home / v8-product / v8-auth:
+   the GLOW RING (avatars, progress, tracking), round lens frames, 24-28px radii on big surfaces, pill chips,
+   one blue (#0057FB) plus pale tints, Roboto only, calm whitespace, soft glow shadow only on lifted elements.
+   Looks only: no logic lives here.
+   ========================================================================== */
+
+.glowvai-root :is(.orders-screen, .profile-screen, .wallet-screen, .notif-screen, .settings-page, .privacy-screen, .trk-screen) {
+  --a2-blue: #0057fb;
+  --a2-sky: #8db8ff;
+  --a2-tint: #eef4ff;
+  --a2-tint-2: #dfeaff;
+  --a2-ink: #0f1a33;
+  --a2-muted: #5d6882;
+  --a2-line: #e4e9f2;
+  --a2-glow: 0 10px 30px -12px rgba(0, 87, 251, .35);
+  --a2-ease: cubic-bezier(.22, 1, .36, 1);
+  font-family: 'Roboto', system-ui, sans-serif;
+  background: #f6f8fc;
+}
+
+@keyframes a2-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* ---- The ring frame: any round lens, ringed in the glow gradient ---- */
+.glowvai-root :is(.orders-thumb, .orders-more-items, .pf2-ring .profile-hero-avatar, .trk-rider-avatar, .trk-dot, .profile-list-icon, .profile-tile-icon, .settings-row-icon, .notif-icon-tile) {
+  position: relative; isolation: isolate;
+}
+
+/* ---- Headers: quiet white bar, title with a faint blue underline-free look ---- */
+.glowvai-root :is(.orders-header, .profile-header, .settings-header, .notif-header) {
+  background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  border-bottom: 1px solid var(--a2-line); min-height: 60px;
+}
+.glowvai-root :is(.orders-icon-button, .profile-icon-button, .settings-back, .notif-icon-button) {
+  width: 44px; height: 44px; border-radius: 50%;
+}
+.glowvai-root :is(.orders-icon-button, .profile-icon-button, .settings-back, .notif-icon-button):hover { background: var(--a2-tint); color: var(--a2-blue); }
+
+/* ==========================================================================
+   ORDERS LIST
+   ========================================================================== */
+.glowvai-root .orders-segment > button {
+  min-height: 40px; padding: 0 18px; border-color: var(--a2-line); font-weight: 500; color: var(--a2-muted);
+  transition: background-color .25s var(--a2-ease), color .25s var(--a2-ease), box-shadow .25s var(--a2-ease);
+}
+.glowvai-root .orders-segment > button.is-active {
+  background: var(--a2-tint); border-color: var(--a2-blue); color: var(--a2-blue); font-weight: 700;
+  box-shadow: inset 0 0 0 1px var(--a2-blue), 0 6px 16px -8px rgba(0, 87, 251, .55);
+}
+
+.glowvai-root .orders-grid { gap: 14px; }
+.glowvai-root .orders-order-card {
+  border: 0; border-radius: 28px; background: #fff; box-shadow: 0 0 0 1px var(--a2-line), 0 1px 2px rgba(15, 26, 51, .04);
+  animation: a2-rise .5s var(--a2-ease) both; transition: box-shadow .3s var(--a2-ease);
+}
+.glowvai-root .orders-order-card.is-active { box-shadow: 0 0 0 1px var(--a2-sky), var(--a2-glow); background: linear-gradient(165deg, #fff 55%, var(--a2-tint) 100%); }
+.glowvai-root .orders-order-card:hover { box-shadow: 0 0 0 1px var(--a2-sky), var(--a2-glow); }
+.glowvai-root .orders-card-open { padding: 20px; gap: 14px; }
+.glowvai-root .orders-card-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
+.glowvai-root .orders-card-head > .orders-card-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.glowvai-root .orders-card-id strong { font-size: 16px; font-weight: 700; letter-spacing: -.005em; }
+.glowvai-root .orders-card-id span { font-size: 12.5px; color: var(--a2-muted); }
+
+/* progress ring per order */
+.glowvai-root .orders-ring .gva-stepring { width: 48px; height: 48px; }
+.glowvai-root .orders-ring .gva-stepring-num { display: grid; place-items: center; color: var(--a2-blue); font-size: 0; }
+.glowvai-root .orders-ring.is-delivered .gva-stepring-num { color: var(--v8-green, #16794d); }
+.glowvai-root .orders-ring.is-cancelled .gva-stepring-num,
+.glowvai-root .orders-ring.is-unpaid .gva-stepring-num { color: var(--v8-red, #c33a48); }
+.glowvai-root .orders-ring.is-cancelled .gva-stepring-track,
+.glowvai-root .orders-ring.is-unpaid .gva-stepring-track { stroke: #f3c6cb; }
+.glowvai-root .orders-ring.is-delivered .gva-stepring-fill { stroke: var(--v8-green, #16794d); filter: none; }
+.glowvai-root .orders-ring .gva-stepring-fill { stroke-width: 3.2; }
+
+/* item thumbnails in round ring frames */
+.glowvai-root .orders-thumbs { gap: 0; padding-left: 4px; }
+.glowvai-root .orders-thumbs > * + * { margin-left: -10px; }
+.glowvai-root .orders-thumb {
+  width: 56px; height: 56px; border: 0; border-radius: 50%; background: #fff; padding: 0; color: var(--a2-blue);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--a2-sky), 0 6px 14px -8px rgba(0, 87, 251, .5);
+}
+.glowvai-root .orders-thumb.is-fallback { background: var(--a2-tint); }
+img.orders-thumb { object-fit: contain; padding: 6px; }
+.glowvai-root .orders-more-items {
+  min-width: 56px; width: 56px; height: 56px; padding: 0; border-radius: 50%; background: var(--a2-tint); color: var(--a2-blue);
+  font-size: 12px; font-weight: 700; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--a2-tint-2); text-align: center; line-height: 1.1;
+}
+
+/* the four-step strip becomes a chip-row of dots */
+.glowvai-root .orders-strip { gap: 4px; }
+.glowvai-root .orders-strip-bar { height: 6px; border-radius: 999px; background: var(--a2-tint-2); }
+.glowvai-root .orders-strip li.is-done .orders-strip-bar,
+.glowvai-root .orders-strip li.is-current .orders-strip-bar { background: var(--a2-blue); }
+.glowvai-root .orders-strip li.is-current .orders-strip-bar { box-shadow: 0 0 0 3px rgba(141, 184, 255, .35); }
+.glowvai-root .orders-strip-label { font-size: 11.5px; font-weight: 500; }
+
+.glowvai-root .orders-summary-row { border-top: 1px solid var(--a2-line); padding-top: 14px; }
+.glowvai-root .orders-summary-row strong { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.glowvai-root .orders-card-actions { background: transparent; border-top: 0; padding: 0 20px 18px; gap: 10px; }
+.glowvai-root .orders-card-actions > button { border-radius: 999px; min-height: 44px; }
+.glowvai-root .orders-primary-button { border-radius: 999px; box-shadow: 0 10px 22px -12px rgba(0, 87, 251, .75); }
+.glowvai-root .orders-secondary-button { border-radius: 999px; }
+.glowvai-root .orders-badge { padding: 5px 12px; font-weight: 700; }
+
+/* ==========================================================================
+   ORDER DETAIL
+   ========================================================================== */
+.glowvai-root .orders-status-card {
+  border: 0; border-left: 0; border-radius: 28px; padding: 20px; background: linear-gradient(165deg, #fff 45%, var(--a2-tint) 100%);
+  box-shadow: 0 0 0 1px var(--a2-line), var(--a2-glow); animation: a2-rise .5s var(--a2-ease) both;
+}
+.glowvai-root .orders-status-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.glowvai-root .orders-status-head > strong { font-size: 18px; font-weight: 700; letter-spacing: -.01em; }
+.glowvai-root .orders-meta-row { align-items: baseline; border-top: 1px solid var(--a2-line); padding-top: 10px; margin-top: 10px; }
+.glowvai-root .orders-meta-row > span { font-size: 13px; color: var(--a2-muted); }
+.glowvai-root .orders-meta-row > b { font-weight: 500; color: var(--a2-ink); }
+.glowvai-root .orders-section-head { margin-top: 8px; }
+.glowvai-root .orders-section-title { font-size: 16px; font-weight: 700; }
+.glowvai-root .orders-count { padding: 3px 10px; border-radius: 999px; background: var(--a2-tint); color: var(--a2-blue); font-size: 12px; font-weight: 700; }
+.glowvai-root .orders-items-card,
+.glowvai-root .orders-bill-card,
+.glowvai-root .orders-actions-card { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--a2-line), 0 1px 2px rgba(15, 26, 51, .04); }
+.glowvai-root .orders-item-row { display: flex; align-items: center; gap: 14px; padding: 14px 4px; border-bottom: 1px solid var(--a2-line); }
+.glowvai-root .orders-item-row:last-child { border-bottom: 0; }
+.glowvai-root .orders-item-row .orders-thumb { width: 60px; height: 60px; }
+.glowvai-root .orders-item-copy { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.glowvai-root .orders-item-copy b { font-size: 15px; font-weight: 500; color: var(--a2-ink); }
+.glowvai-root .orders-item-copy small { font-size: 12.5px; color: var(--a2-muted); }
+.glowvai-root .orders-category { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--a2-blue); }
+.glowvai-root .orders-item-price { font-size: 15px; font-weight: 700; }
+.glowvai-root .orders-bill-row { display: flex; justify-content: space-between; padding: 8px 0; font-size: 14px; color: var(--a2-muted); }
+.glowvai-root .orders-bill-row b { color: var(--a2-ink); font-weight: 500; }
+.glowvai-root .orders-grand-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; padding-top: 14px; border-top: 1px dashed var(--a2-line); }
+.glowvai-root .orders-grand-total strong { font-size: 22px; font-weight: 700; letter-spacing: -.01em; color: var(--a2-blue); }
+.glowvai-root .orders-action-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.glowvai-root .orders-action-tile { flex-direction: column; justify-content: center; gap: 8px; min-height: 84px; padding: 12px; border-radius: 24px; border-color: var(--a2-line); color: var(--a2-ink); font-size: 13px; font-weight: 500; text-align: center; transition: transform .25s var(--a2-ease), box-shadow .25s var(--a2-ease), border-color .25s var(--a2-ease); }
+.glowvai-root .orders-action-tile svg { box-sizing: content-box; padding: 9px; border-radius: 50%; background: var(--a2-tint); color: var(--a2-blue); }
+.glowvai-root .orders-action-tile:hover { transform: translateY(-2px); border-color: var(--a2-sky); box-shadow: var(--a2-glow); background: #fff; }
+.glowvai-root .orders-danger-button { border-radius: 999px; }
+
+/* ==========================================================================
+   ORDER TRACKING: a ring-based live stepper, framed map, rider card
+   ========================================================================== */
+.glowvai-root .trk-screen .trk-card,
+.glowvai-root .trk-card { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--a2-line), 0 1px 2px rgba(15, 26, 51, .04); }
+.glowvai-root .trk-status,
+.glowvai-root .trk-sheet { background: linear-gradient(165deg, #fff 45%, var(--a2-tint) 100%); box-shadow: 0 0 0 1px var(--a2-sky), var(--a2-glow); }
+.glowvai-root .trk-head { background: rgba(255, 255, 255, .94); border-bottom: 1px solid var(--a2-line); }
+.glowvai-root .trk-head.is-floating { background: transparent; border-bottom: 0; }
+.glowvai-root .trk-round-btn { border-radius: 50%; border: 0; background: #fff; color: var(--a2-ink); box-shadow: 0 0 0 1px var(--a2-line); }
+.glowvai-root .trk-section-title { font-size: 16px; font-weight: 700; }
+
+/* map area framed by the ring */
+.glowvai-root .trk-map,
+.glowvai-root [class*="trk-map"] { border-radius: 28px; overflow: hidden; }
+.glowvai-root .trk-map { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--a2-sky), var(--a2-glow); }
+
+/* stepper: round ring nodes joined by a line */
+.glowvai-root .trk-steps { display: flex; flex-direction: column; gap: 0; margin: 4px 0 0; padding: 0; list-style: none; }
+.glowvai-root .trk-step { position: relative; display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 6px 0; }
+.glowvai-root .trk-step:not(:last-child)::after {
+  content: ''; position: absolute; left: 13px; top: 38px; bottom: -14px; width: 2px; border-radius: 2px; background: var(--a2-tint-2);
+}
+.glowvai-root .trk-step.is-done:not(:last-child)::after { background: var(--a2-blue); }
+.glowvai-root .trk-dot {
+  display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%;
+  background: #fff; border: 2px solid var(--a2-tint-2); color: #fff; box-shadow: none;
+}
+.glowvai-root .trk-step.is-done .trk-dot { background: var(--a2-blue); border-color: var(--a2-blue); }
+.glowvai-root .trk-step.is-current .trk-dot { border-color: var(--a2-blue); background: #fff; box-shadow: 0 0 0 5px rgba(141, 184, 255, .3); }
+.glowvai-root .trk-step.is-current .trk-dot::before { content: ''; width: 10px; height: 10px; border-radius: 50%; background: var(--a2-blue); }
+.glowvai-root .trk-step-label { font-size: 15px; font-weight: 500; color: var(--a2-muted); }
+.glowvai-root .trk-step.is-done .trk-step-label { color: var(--a2-ink); }
+.glowvai-root .trk-step.is-current .trk-step-label { color: var(--a2-blue); font-weight: 700; }
+@media (prefers-reduced-motion: no-preference) {
+  .glowvai-root .trk-step.is-current .trk-dot { animation: a2-pulse 2.2s var(--a2-ease) infinite; }
+  @keyframes a2-pulse { 0%, 100% { box-shadow: 0 0 0 5px rgba(141, 184, 255, .3); } 50% { box-shadow: 0 0 0 9px rgba(141, 184, 255, .1); } }
+}
+
+/* rider card */
+.glowvai-root .trk-rider { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px var(--a2-line); }
+.glowvai-root .trk-rider-avatar { display: grid; place-items: center; flex: none; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--a2-blue); font-weight: 700; box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--a2-sky), 0 6px 14px -8px rgba(0, 87, 251, .5); }
+.glowvai-root .trk-rider-avatar.is-waiting { background: var(--a2-tint); }
+.glowvai-root .trk-tile { border-radius: 24px; background: var(--a2-tint); color: var(--a2-blue); }
+.glowvai-root .trk-pill, .glowvai-root .trk-details .orders-badge { border-radius: 999px; }
+.glowvai-root .trk-help { border-radius: 28px; border: 0; background: #fff; box-shadow: 0 0 0 1px var(--a2-line); }
+.glowvai-root .trk-help-icon { background: var(--a2-tint); color: var(--a2-blue); border-radius: 50%; }
+.glowvai-root .trk-button { border-radius: 999px; }
+.glowvai-root .trk-meta-row { border-top: 1px solid var(--a2-line); padding-top: 10px; margin-top: 10px; }
+.glowvai-root .orders-timeline { border-left: 2px solid var(--a2-tint-2); }
+.glowvai-root .orders-choice { border-radius: 20px; }
+.glowvai-root .orders-choice.is-on { border-color: var(--a2-blue); background: var(--a2-tint); }
+
+/* ==========================================================================
+   PROFILE: personal header (ring avatar, name, skin chip, coins), action grid, grouped rows
+   ========================================================================== */
+.glowvai-root .pf2-hero {
+  padding: 20px; border: 0; border-radius: 28px; background: linear-gradient(160deg, #fff 30%, var(--a2-tint) 100%);
+  box-shadow: 0 0 0 1px var(--a2-line), var(--a2-glow); animation: a2-rise .55s var(--a2-ease) both;
+}
+.glowvai-root .profile-user-button.pf2-user {
+  display: flex; align-items: center; gap: 16px; width: 100%; padding: 0; background: transparent; border: 0; box-shadow: none; color: var(--a2-ink); text-align: left;
+}
+.glowvai-root .pf2-user .profile-user-name { color: var(--a2-ink); font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
+.glowvai-root .pf2-user .profile-user-phone { color: var(--a2-muted); font-size: 13px; }
+.glowvai-root .pf2-user .profile-chevron { color: var(--a2-blue); }
+.glowvai-root .pf2-ring.gva-ring { flex: none; }
+.glowvai-root .pf2-ring .profile-hero-avatar {
+  display: grid; place-items: center; width: 100%; height: 100%; border: 0; border-radius: 50%; background: #fff; color: var(--a2-blue); font-size: 22px; font-weight: 700;
+}
+.glowvai-root .pf2-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.glowvai-root .pf2-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: #fff; color: var(--a2-blue); font-size: 13px; font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--a2-tint-2);
+  transition: box-shadow .25s var(--a2-ease), background-color .25s var(--a2-ease);
+}
+.glowvai-root .pf2-chip:hover { box-shadow: inset 0 0 0 1.5px var(--a2-blue); }
+.glowvai-root .pf2-chip.is-coins { background: var(--a2-blue); color: #fff; box-shadow: 0 8px 18px -10px rgba(0, 87, 251, .7); }
+
+/* skin card: calm, not a second hero */
+.glowvai-root .profile-glow-card { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--a2-line); }
+.glowvai-root .profile-glow-icon { border-radius: 50%; }
+
+/* action grid: three across on phone */
+.glowvai-root .pf2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.glowvai-root .pf2-grid .profile-tile {
+  align-items: center; justify-content: flex-start; gap: 6px; min-height: 112px; padding: 14px 6px 12px; border: 0; border-radius: 24px; text-align: center;
+  background: #fff; box-shadow: 0 0 0 1px var(--a2-line); transition: transform .25s var(--a2-ease), box-shadow .25s var(--a2-ease);
+}
+.glowvai-root .pf2-grid .profile-tile:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--a2-sky), var(--a2-glow); }
+.glowvai-root .pf2-grid .profile-tile-top { display: flex; justify-content: center; width: 100%; }
+.glowvai-root .pf2-grid .profile-tile-icon {
+  width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--a2-blue);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--a2-sky), 0 6px 14px -8px rgba(0, 87, 251, .5);
+}
+.glowvai-root .pf2-grid .profile-tile-label { font-size: 13px; font-weight: 700; line-height: 1.25; }
+.glowvai-root .pf2-grid .profile-tile-note { font-size: 11.5px; line-height: 1.3; }
+
+/* grouped list rows */
+.glowvai-root .profile-list,
+.glowvai-root .profile-main > .profile-card:has(.profile-list-item),
+.glowvai-root .profile-card:has(> .profile-list-item) { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--a2-line); overflow: hidden; padding: 4px 0; }
+.glowvai-root .profile-list-item { min-height: 64px; padding: 12px 20px; border-bottom-color: var(--a2-line); }
+.glowvai-root .profile-list-item:last-child { border-bottom: 0; }
+.glowvai-root .profile-list-icon,
+.glowvai-root .settings-row-icon { width: 40px; height: 40px; border-radius: 50%; background: var(--a2-tint); color: var(--a2-blue); }
+.glowvai-root .profile-list-title,
+.glowvai-root .settings-row-title { font-weight: 500; }
+.glowvai-root .profile-label { margin: 8px 4px 0; font-weight: 500; letter-spacing: .08em; }
+.glowvai-root .profile-card { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--a2-line); }
+.glowvai-root .profile-button.is-primary,
+.glowvai-root .profile-button { border-radius: 999px; }
+.glowvai-root .profile-pill { padding: 5px 12px; }
+
+/* recent order ticket inside profile */
+.glowvai-root .profile-ticket-button { display: flex; flex-direction: column; align-items: stretch; width: 100%; gap: 8px; padding: 18px 20px; background: transparent; color: var(--a2-ink); border: 0; box-shadow: none; text-align: left; }
+.glowvai-root .profile-ticket-meta { font-weight: 700; color: var(--a2-ink); }
+
+/* ==========================================================================
+   WALLET: the coins card
+   ========================================================================== */
+.glowvai-root .wallet-balance {
+  position: relative; overflow: hidden; border: 0; border-radius: 28px; padding: 22px; color: #fff;
+  background: radial-gradient(120% 120% at 100% 0%, #3a82ff 0%, var(--a2-blue) 55%, #0046cc 100%); box-shadow: var(--a2-glow);
+}
+.glowvai-root .wallet-balance::after {
+  content: ''; position: absolute; right: -44px; top: -44px; width: 160px; height: 160px; border-radius: 50%;
+  border: 14px solid rgba(255, 255, 255, .12); pointer-events: none;
+}
+.glowvai-root .wallet-balance .profile-card-title,
+.glowvai-root .wallet-balance .profile-inline-title { color: rgba(255, 255, 255, .9); font-weight: 500; }
+.glowvai-root .wallet-balance-value { margin: 8px 0 4px; font-size: 40px; font-weight: 700; letter-spacing: -.02em; line-height: 1.1; color: #fff; }
+.glowvai-root .wallet-balance-value span { font-size: 15px; font-weight: 500; opacity: .85; letter-spacing: 0; }
+.glowvai-root .wallet-balance .profile-card-sub,
+.glowvai-root .wallet-balance .wallet-rate,
+.glowvai-root .wallet-notice-text { color: rgba(255, 255, 255, .86); }
+.glowvai-root .wallet-preset { min-height: 44px; border-radius: 999px; border: 1px solid var(--a2-line); background: #fff; color: var(--a2-blue); font-weight: 700; }
+.glowvai-root .wallet-pay { border-radius: 999px; }
+.glowvai-root .wallet-field input { border-radius: 20px; }
+
+/* ==========================================================================
+   SETTINGS, NOTIFICATIONS, SUPPORT, PRIVACY, PAYMENT METHODS, GIFT CARDS
+   ========================================================================== */
+.glowvai-root .settings-list,
+.glowvai-root .settings-hub .settings-card,
+.glowvai-root .settings-activity-list,
+.glowvai-root .settings-card,
+.glowvai-root .settings-panel { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--a2-line); }
+.glowvai-root .settings-row,
+.glowvai-root .settings-list > button,
+.glowvai-root .settings-list > a { min-height: 64px; padding: 12px 20px; border-bottom-color: var(--a2-line); }
+.glowvai-root .settings-choice { border-radius: 20px; }
+.glowvai-root .notif-card { border: 0; border-radius: 24px; box-shadow: 0 0 0 1px var(--a2-line); padding: 14px 16px; }
+.glowvai-root .notif-card.is-unread { box-shadow: 0 0 0 1px var(--a2-sky), 0 8px 22px -14px rgba(0, 87, 251, .35); background: linear-gradient(165deg, #fff 60%, var(--a2-tint) 100%); }
+.glowvai-root .notif-icon-tile { border-radius: 50%; background: #fff; color: var(--a2-blue); box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--a2-sky); }
+.glowvai-root .notif-prompt { border-radius: 28px; }
+.glowvai-root .privacy-screen .profile-card,
+.glowvai-root .privacy-screen [class*="privacy-card"] { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--a2-line); }
+.glowvai-root .profile-faq-item { border-bottom-color: var(--a2-line); }
+.glowvai-root .profile-code-row { border-radius: 24px; }
+.glowvai-root .profile-modal,
+.glowvai-root .settings-dialog,
+.glowvai-root .orders-dialog { border-radius: 28px; }
+
+/* empty / error states: round lens icon */
+.glowvai-root :is(.orders-empty-icon, .profile-empty-icon) {
+  width: 64px; height: 64px; border-radius: 50%; background: #fff; color: var(--a2-blue);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--a2-sky), 0 10px 24px -10px rgba(0, 87, 251, .45);
+}
+.glowvai-root .orders-empty-state { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--a2-line); }
+
+/* ==========================================================================
+   DESKTOP
+   ========================================================================== */
+@media (min-width: 1024px) {
+  .glowvai-root .pf2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .glowvai-root .orders-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+  .glowvai-root .pf2-grid .profile-tile { min-height: 124px; }
+}
+
+@media (max-width: 380px) {
+  .glowvai-root .pf2-grid .profile-tile-note { display: none; }
+  .glowvai-root .pf2-grid .profile-tile { min-height: 92px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glowvai-root :is(.orders-order-card, .orders-status-card, .pf2-hero) { animation: none; }
+  .glowvai-root :is(.orders-action-tile, .profile-tile):hover { transform: none; }
+}
+
+/* ---- Specificity guards: older layers (v2/v3/v5) paint the first profile card solid blue ---- */
+.glowvai-root.glowvai-root .app-viewport .profile-side > .profile-card.pf2-hero:first-child:has(.profile-user-name) {
+  background: linear-gradient(160deg, #fff 30%, var(--a2-tint) 100%); border: 0; border-radius: 28px;
+  box-shadow: 0 0 0 1px var(--a2-line), var(--a2-glow); color: var(--a2-ink);
+}
+.glowvai-root.glowvai-root .app-viewport .profile-side > .profile-card.pf2-hero::after { display: none; }
+.glowvai-root.glowvai-root .app-viewport .profile-side > .profile-card.pf2-hero .profile-user-name { color: var(--a2-ink); font-size: 20px; }
+.glowvai-root.glowvai-root .app-viewport .profile-side > .profile-card.pf2-hero .profile-user-phone { color: var(--a2-muted); }
+.glowvai-root.glowvai-root .app-viewport .profile-side > .profile-card.pf2-hero .profile-chevron { color: var(--a2-blue); }
+.glowvai-root.glowvai-root .app-viewport .profile-side > .profile-card.pf2-hero .profile-user-button { background: transparent; box-shadow: none; padding: 0; min-height: 0; }
+.glowvai-root.glowvai-root .pf2-ring.gva-ring { --pf2: 72px; width: var(--pf2); height: var(--pf2); display: grid; place-items: center; }
+.glowvai-root.glowvai-root .pf2-ring .profile-hero-avatar { width: calc(100% - 8px); height: calc(100% - 8px); box-shadow: none; }
+
+/* ---- Order ring: the lens icon inside must not inherit the ring's svg rules ---- */
+.glowvai-root .orders-ring .gva-stepring-num svg { position: static; inset: auto; width: 16px; height: 16px; transform: none; }
+.glowvai-root .orders-ring .gva-stepring-num circle { stroke-width: 2; stroke: currentColor; filter: none; }
+.glowvai-root .orders-card-head .orders-ring span { font-size: 0; }
+
+/* ---- Tracking guards (tracking-premium.css paints green dots and its own connector) ---- */
+.glowvai-root .trk-premium .trk-step::before { display: none; }
+.glowvai-root .trk-premium .trk-step.is-done .trk-dot { background: var(--a2-blue); border-color: var(--a2-blue); }
+.glowvai-root .trk-premium .trk-step.is-current .trk-dot { background: #fff; border-color: var(--a2-blue); box-shadow: 0 0 0 5px rgba(141, 184, 255, .3); }
+.glowvai-root .trk-premium .trk-step:not(:last-child)::after { left: 13px; top: 34px; bottom: -12px; width: 2px; }
+.glowvai-root .trk-premium .trk-step-label { font-size: 15px; }
+.glowvai-root .trk-premium .trk-step.is-current .trk-step-label { font-weight: 700; }
+.glowvai-root .trk-premium .trk-pill { border-radius: 999px; padding: 6px 14px; }
+.glowvai-root .trk-premium .trk-pill.is-on-time { background: var(--a2-tint); color: var(--a2-blue); box-shadow: inset 0 0 0 1px var(--a2-tint-2); }
+.glowvai-root .orders-thumbs { gap: 10px; }
+.glowvai-root .orders-thumbs > * + * { margin-left: 0; }
+.glowvai-root .orders-thumb { box-shadow: 0 0 0 1.5px #fff, 0 0 0 3px var(--a2-sky); }
+.glowvai-root .orders-thumbs .orders-thumb { box-sizing: border-box; width: 56px; min-width: 56px; max-width: 56px; height: 56px; aspect-ratio: 1; }
+.glowvai-root .orders-item-row .orders-thumb { width: 60px; min-width: 60px; max-width: 60px; height: 60px; }
+.glowvai-root .profile-card > .profile-list { box-shadow: none; border-radius: 0; padding: 0; }
+.glowvai-root .wallet-screen .profile-list-item { border-radius: 0; background: transparent; box-shadow: none; }
+
+/* ---- Desktop: older layers lay the order card out as a grid; keep the phone structure, two-up ---- */
+@media (min-width: 1024px) {
+  .glowvai-root .orders-screen .orders-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; }
+  .glowvai-root .orders-screen .orders-order-card { display: flex; flex-direction: column; grid-template-columns: none; }
+  .glowvai-root .orders-screen .orders-card-open { display: flex; flex-direction: column; grid-column: auto; width: 100%; }
+  .glowvai-root .orders-screen .orders-card-actions { display: flex; flex-direction: row; flex-wrap: wrap; grid-column: auto; padding: 0 20px 18px; }
+  .glowvai-root .orders-screen .orders-summary-row { width: 100%; background: transparent; box-shadow: none; padding: 14px 0 0; border-radius: 0; }
+}
+@media (min-width: 1024px) {
+  .glowvai-root.glowvai-root .app-viewport .orders-screen.is-list .orders-order-card { display: flex; flex-direction: column; grid-template-columns: none; padding: 0; }
+  .glowvai-root.glowvai-root .app-viewport .orders-screen.is-list .orders-card-open { display: flex; flex-direction: column; grid-template-columns: none; padding: 20px; }
+  .glowvai-root.glowvai-root .app-viewport .orders-screen.is-list .orders-card-open > .orders-summary-row { border-left: 0; border-top: 1px solid var(--a2-line); padding: 14px 0 0; justify-content: space-between; text-align: left; background: transparent; }
+  .glowvai-root.glowvai-root .app-viewport .orders-screen.is-list .orders-card-open > .orders-summary-row > svg { display: block; }
+  .glowvai-root.glowvai-root .app-viewport .orders-screen.is-list .orders-card-open > .orders-summary-row .orders-address-line { justify-content: flex-start; }
+  .glowvai-root .app-viewport .profile-screen .pf2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+.glowvai-root .orders-thumbs { overflow: visible; padding: 4px; flex-wrap: wrap; }
+@media (min-width: 1024px) {
+  .glowvai-root.glowvai-root .app-viewport .orders-screen.is-list .orders-card-open { align-items: stretch; text-align: left; }
+  .glowvai-root.glowvai-root .app-viewport .orders-screen.is-list .orders-card-actions { justify-content: flex-start; }
+}

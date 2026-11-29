@@ -1,4 +1,7 @@
-import { Bell, ChevronRight, Gift, Heart, HelpCircle, MapPin, Package, ScanFace, Settings, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Bell, Coins, ChevronRight, Gift, Heart, HelpCircle, MapPin, Package, ScanFace, Settings, Sparkles } from 'lucide-react';
+import { GlowRing } from '../auth/components/GlowRing';
+import { fetchWallet } from '../../core/services/walletApi';
 import { useInbox } from '../../core/notifications/inboxStore';
 import { useApp } from '../../context/useApp';
 import { getInitials, ProfileHeader, ProfileListItem } from './ProfileShared';
@@ -15,6 +18,15 @@ export const ProfileOverviewScreen = () => {
   const report = activeReport ?? skinReports[0] ?? null;
   const recentOrder = orders[0] ?? null;
   const unread = useInbox((s) => s.unreadCount);
+  // The coin balance comes from the wallet route; when it cannot be read the chip is simply not shown.
+  const [coins, setCoins] = useState<number | null>(null);
+  useEffect(() => {
+    let live = true;
+    void fetchWallet().then((res) => {
+      if (live && res.ok && typeof res.data?.wallet?.balance === 'number') setCoins(res.data.wallet.balance);
+    });
+    return () => { live = false; };
+  }, []);
 
   return (
     <main className="profile-screen">
@@ -22,15 +34,25 @@ export const ProfileOverviewScreen = () => {
 
       <div className="profile-body">
         <div className="profile-side">
-        <section className="profile-card">
-          <button type="button" className="profile-user-button" onClick={() => navigate('profile-edit')}>
-            <span className="profile-hero-avatar">{getInitials(customerDetails?.fullName || user?.name)}</span>
+        <section className="profile-card pf2-hero">
+          <button type="button" className="profile-user-button pf2-user" onClick={() => navigate('profile-edit')}>
+            <GlowRing size="lg" className="pf2-ring"><span className="profile-hero-avatar">{getInitials(customerDetails?.fullName || user?.name)}</span></GlowRing>
             <span className="profile-user-copy">
               <span className="profile-user-name">{name}</span>
               <span className="profile-user-phone">{phone}</span>
             </span>
             <ChevronRight size={20} className="profile-chevron" />
           </button>
+          <div className="pf2-chips">
+            <button type="button" className="pf2-chip" onClick={() => navigate(report ? 'scan-report' : 'scan-intro')}>
+              <Sparkles size={14} /> {report ? `${report.skinType} skin` : 'No skin scan yet'}
+            </button>
+            {coins !== null && (
+              <button type="button" className="pf2-chip is-coins" onClick={() => navigate('wallet-home')}>
+                <Coins size={14} /> {coins.toLocaleString('en-IN')} Glow Coins
+              </button>
+            )}
+          </div>
         </section>
 
         <section className="profile-glow-card">
@@ -61,26 +83,36 @@ export const ProfileOverviewScreen = () => {
         </section>
 
         <p className="profile-label">My account hub</p>
-        <div className="profile-tiles">
+        <div className="profile-tiles pf2-grid">
           <button type="button" className="profile-tile" onClick={() => navigate('orders-list')}>
-            <span className="profile-tile-top"><span className="profile-tile-icon"><Package size={19} /></span><ChevronRight size={16} /></span>
+            <span className="profile-tile-top"><span className="profile-tile-icon"><Package size={19} /></span></span>
             <span className="profile-tile-label">My orders</span>
             <span className="profile-tile-note">{orders.length ? countLabel(orders.length, 'order') : 'No orders yet'}</span>
           </button>
-          <button type="button" className="profile-tile" onClick={() => navigate('shop-wishlist')}>
-            <span className="profile-tile-top"><span className="profile-tile-icon"><Heart size={19} /></span><ChevronRight size={16} /></span>
-            <span className="profile-tile-label">Wishlist</span>
-            <span className="profile-tile-note">{wishlist.length} saved</span>
+          <button type="button" className="profile-tile" onClick={() => navigate('wallet-home')}>
+            <span className="profile-tile-top"><span className="profile-tile-icon"><Coins size={19} /></span></span>
+            <span className="profile-tile-label">Wallet</span>
+            <span className="profile-tile-note">{coins !== null ? `${coins.toLocaleString('en-IN')} Glow Coins` : 'Glow Coins'}</span>
+          </button>
+          <button type="button" className="profile-tile" onClick={() => navigate('address-list')}>
+            <span className="profile-tile-top"><span className="profile-tile-icon"><MapPin size={19} /></span></span>
+            <span className="profile-tile-label">My addresses</span>
+            <span className="profile-tile-note">Where we deliver</span>
           </button>
           <button type="button" className="profile-tile" onClick={() => navigate(report ? 'scan-report' : 'scan-intro')}>
-            <span className="profile-tile-top"><span className="profile-tile-icon"><ScanFace size={19} /></span><ChevronRight size={16} /></span>
+            <span className="profile-tile-top"><span className="profile-tile-icon"><ScanFace size={19} /></span></span>
             <span className="profile-tile-label">Skin reports</span>
             <span className="profile-tile-note">{skinReports.length ? countLabel(skinReports.length, 'report') : 'Scan to get one'}</span>
           </button>
           <button type="button" className="profile-tile" onClick={() => navigate('profile-referrals')}>
-            <span className="profile-tile-top"><span className="profile-tile-icon"><Gift size={19} /></span><ChevronRight size={16} /></span>
+            <span className="profile-tile-top"><span className="profile-tile-icon"><Gift size={19} /></span></span>
             <span className="profile-tile-label">Refer friends</span>
             <span className="profile-tile-note">Share GlowVai</span>
+          </button>
+          <button type="button" className="profile-tile" onClick={() => navigate('profile-support')}>
+            <span className="profile-tile-top"><span className="profile-tile-icon"><HelpCircle size={19} /></span></span>
+            <span className="profile-tile-label">Help & support</span>
+            <span className="profile-tile-note">We are here to help</span>
           </button>
         </div>
         </div>
@@ -112,10 +144,9 @@ export const ProfileOverviewScreen = () => {
 
         <p className="profile-label">Account settings</p>
         <section className="profile-card">
-          <ProfileListItem icon={<MapPin size={18} />} title="My addresses" onClick={() => navigate('address-list')} />
+          <ProfileListItem icon={<Heart size={18} />} title="Wishlist" value={wishlist.length ? `${wishlist.length} saved` : undefined} onClick={() => navigate('shop-wishlist')} />
           <ProfileListItem icon={<Bell size={18} />} title="Notifications" value={unread > 0 ? String(unread) : undefined} onClick={() => navigate('notifications-list')} />
           <ProfileListItem icon={<Settings size={18} />} title="Settings & privacy" onClick={() => navigate('profile-settings')} />
-          <ProfileListItem icon={<HelpCircle size={18} />} title="Help & support" onClick={() => navigate('profile-support')} />
         </section>
         </div>
       </div>
