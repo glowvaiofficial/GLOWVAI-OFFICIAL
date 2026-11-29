@@ -102,23 +102,23 @@ export const OtpScreen: React.FC = () => {
   };
 
   return (
-    <main className="login-reference-screen">
+    <main className="gva-sign">
       <SignInHero />
 
-      <section className="login-reference-sheet">
+      <section className="gva-sign-sheet">
         {phone ? (
           <>
-            <div className="login-sheet-copy">
+            <div className="gva-sign-copy">
               <h1>Enter the code</h1>
               <p>We sent a {OTP_LENGTH}-digit code by SMS to {maskedPhone(phone)}.</p>
             </div>
 
-            <form className="login-reference-form" onSubmit={submit} noValidate>
-              <label htmlFor="sign-in-code" className="login-field-label">{OTP_LENGTH}-digit code</label>
-              <div className="login-phone-field is-plain v5-otp">
-                <span className="v5-otp-cells" aria-hidden="true">
+            <form className="gva-form" onSubmit={submit} noValidate>
+              <label htmlFor="sign-in-code" className="gva-label">{OTP_LENGTH}-digit code</label>
+              <div className="gva-otp">
+                <span className="gva-otp-cells" aria-hidden="true">
                   {Array.from({ length: OTP_LENGTH }, (_, index) => (
-                    <span key={index} className={`v5-otp-cell${code[index] ? ' is-filled' : ''}${index === Math.min(code.length, OTP_LENGTH - 1) ? ' is-active' : ''}`}>{code[index] ?? ''}</span>
+                    <span key={index} className={`gva-otp-cell${code[index] ? ' is-filled' : ''}${index === Math.min(code.length, OTP_LENGTH - 1) ? ' is-active' : ''}`}>{code[index] ?? ''}</span>
                   ))}
                 </span>
                 <input
@@ -138,36 +138,36 @@ export const OtpScreen: React.FC = () => {
                 />
               </div>
 
-              {notice && <p className="login-details-note" role="status">{notice}</p>}
+              {notice && <p className="gva-note" role="status">{notice}</p>}
 
               {error && (
-                <div role="alert" id="sign-in-code-error" className="login-phone-error">
+                <div role="alert" id="sign-in-code-error" className="gva-error">
                   <AlertCircle aria-hidden="true" />
                   <span>{error}</span>
                 </div>
               )}
 
-              <button className="login-continue-button" type="submit" disabled={busy}>
+              <button className="gva-btn gva-btn-primary" type="submit" disabled={busy}>
                 {busy ? 'Checking…' : recordUid ? 'Try again' : 'Verify and continue'}
               </button>
             </form>
 
-            <p className="login-legal-copy">
-              <button type="button" onClick={resend} disabled={secondsLeft > 0 || busy}>
+            <p className="gva-legal">
+              <button type="button" className="gva-textbtn" onClick={resend} disabled={secondsLeft > 0 || busy}>
                 {secondsLeft > 0 ? `Resend code in ${secondsLeft}s` : 'Resend code'}
               </button>
             </p>
-            <p className="login-legal-copy">
-              <button type="button" onClick={() => goBack()}>Change number</button>
+            <p className="gva-legal">
+              <button type="button" className="gva-textbtn" onClick={() => goBack()}>Change number</button>
             </p>
           </>
         ) : (
           <>
-            <div className="login-sheet-copy">
+            <div className="gva-sign-copy">
               <h1>This code is no longer active</h1>
               <p>Enter your mobile number again to get a new code.</p>
             </div>
-            <button className="login-continue-button" type="button" onClick={enterNumberAgain}>
+            <button className="gva-btn gva-btn-primary" type="button" onClick={enterNumberAgain}>
               Enter my number
             </button>
           </>

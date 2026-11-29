@@ -14,13 +14,13 @@ interface PermissionToggleProps {
 }
 
 const PermissionToggle: React.FC<PermissionToggleProps> = ({ icon, title, benefit, checked, onChange }) => (
-  <div className="auth-permission-row">
-    <span className="auth-permission-icon" aria-hidden="true">{icon}</span>
-    <div className="auth-permission-text">
+  <div className="gva-row">
+    <span className="gva-lens-icon" aria-hidden="true">{icon}</span>
+    <div className="gva-row-text">
       <strong>{title}</strong>
       <p>{benefit}</p>
     </div>
-    <label className="auth-switch">
+    <label className="gva-switch">
       <input type="checkbox" role="switch" checked={checked} onChange={(event) => onChange(event.target.checked)} aria-label={title} />
       <span aria-hidden="true" />
     </label>
@@ -57,9 +57,9 @@ export const PermissionsScreen: React.FC = () => {
       onBack={goBack}
       footer={
         <>
-          <button type="button" className="auth-primary-button" onClick={handleAllowAndContinue} disabled={isLoading}>
+          <button type="button" className="gva-btn gva-btn-primary" onClick={handleAllowAndContinue} disabled={isLoading}>
             {isLoading ? (
-              <span className="auth-spinner" aria-label="Asking for permissions" />
+              <span className="gva-spinner" aria-label="Asking for permissions" />
             ) : (
               <>
                 Save & Continue
@@ -67,20 +67,20 @@ export const PermissionsScreen: React.FC = () => {
               </>
             )}
           </button>
-          <button type="button" className="auth-text-button auth-footer-link" onClick={handleSkip}>
+          <button type="button" className="gva-textbtn" onClick={handleSkip}>
             Skip for now and browse products
           </button>
         </>
       }
     >
-      <h1 className="auth-title">Unlock Personalized Skincare</h1>
-      <p className="auth-subtitle">
+      <h1 className="gva-title">Unlock Personalized Skincare</h1>
+      <p className="gva-subtitle">
         GlowVAI asks your browser for a few permissions so delivery features work. Turn off any you
         do not want.
       </p>
 
-      <section className="auth-card">
-        <h2 className="auth-card-title">Why We Ask for Permissions</h2>
+      <section className="gva-card">
+        <h2 className="gva-card-title">Why We Ask for Permissions</h2>
         <PermissionToggle
           icon={<MapPin />}
           title="Precise Location"

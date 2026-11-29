@@ -30,19 +30,19 @@ export const RoutineCheckoutScreen: React.FC = () => {
   };
 
   return (
-    <main className="rec-screen rec-checkout">
+    <main className="gva-r-screen gva-r-checkout">
       <RecHeader title="Shop the morning routine" eyebrow="Routine guide" />
 
-      <div className="rec-body">
-        <p className="rec-note">
+      <div className="gva-r-body">
+        <p className="gva-r-note">
           <Info size={16} />
           Three products from the shop that match the general morning steps. They are not chosen for your skin.
         </p>
 
-        <ol className="rec-card rec-checkout-list" aria-label="Routine products">
+        <ol className="gva-r-card gva-r-checkout-list" aria-label="Routine products">
           {rows.map(({ product, step }, index) => (
-            <li key={product.id} className="rec-checkout-item">
-              <span className="rec-checkout-thumb">
+            <li key={product.id} className="gva-r-checkout-item">
+              <span className="gva-r-checkout-thumb">
                 <img src={getProductImageUrl(product)} alt="" />
               </span>
               <div>
@@ -55,13 +55,13 @@ export const RoutineCheckoutScreen: React.FC = () => {
           ))}
         </ol>
 
-        <section className="rec-card rec-checkout-total">
+        <section className="gva-r-card gva-r-checkout-total">
           <div>
             <span>Routine total</span>
             <b>{formatRupee(total)}</b>
           </div>
           <p>Delivery and any offers are worked out in your cart before you pay.</p>
-          <button type="button" className="rec-primary" onClick={addRoutineToCart} disabled={products.length === 0}>
+          <button type="button" className="gva-btn gva-btn-primary" onClick={addRoutineToCart} disabled={products.length === 0}>
             <ShoppingBag size={18} />
             Add all three to cart
           </button>

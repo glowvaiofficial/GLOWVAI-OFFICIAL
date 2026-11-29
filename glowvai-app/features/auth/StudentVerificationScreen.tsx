@@ -3,6 +3,7 @@ import { Building2, ExternalLink, GraduationCap, IdCard, Info, Mail } from 'luci
 import { useApp } from '../../context/useApp';
 import { safeHapticImpact } from '../../core/utils/haptics';
 import { AuthShell } from './components/AuthShell';
+import { GlowRing } from './components/GlowRing';
 
 const STUDENT_PORTAL_URL = 'https://earn.glowvai.in';
 
@@ -25,20 +26,20 @@ export const StudentVerificationScreen: React.FC = () => {
     <AuthShell
       onBack={goBack}
       footer={
-        <button type="button" className="auth-primary-button" onClick={handleOpenPortal}>
+        <button type="button" className="gva-btn gva-btn-primary" onClick={handleOpenPortal}>
           Open the student portal
           <ExternalLink aria-hidden="true" />
         </button>
       }
     >
-      <div className="auth-hero-icon" aria-hidden="true">
-        <GraduationCap />
+      <div className="gva-hero-icon" aria-hidden="true">
+        <GlowRing size="lg"><GraduationCap /></GlowRing>
       </div>
 
-      <h1 className="auth-title auth-center">Student verification</h1>
-      <p className="auth-subtitle auth-center">Apply for the GlowVAI student programme on our student portal.</p>
+      <h1 className="gva-title gva-center">Student verification</h1>
+      <p className="gva-subtitle gva-center">Apply for the GlowVAI student programme on our student portal.</p>
 
-      <div className="auth-info-banner">
+      <div className="gva-notice">
         <Info aria-hidden="true" />
         <div>
           <strong>Verification in the shop is not available yet</strong>
@@ -46,12 +47,12 @@ export const StudentVerificationScreen: React.FC = () => {
         </div>
       </div>
 
-      <span className="auth-section-label">What you will need</span>
-      <div className="auth-card auth-card-list">
+      <span className="gva-section-label">What you will need</span>
+      <div className="gva-card gva-card-list">
         {REQUIREMENTS.map((item) => (
-          <div className="auth-permission-row" key={item.id}>
-            <span className="auth-permission-icon" aria-hidden="true">{item.icon}</span>
-            <div className="auth-permission-text">
+          <div className="gva-row" key={item.id}>
+            <span className="gva-lens-icon" aria-hidden="true">{item.icon}</span>
+            <div className="gva-row-text">
               <strong>{item.title}</strong>
               <p>{item.body}</p>
             </div>

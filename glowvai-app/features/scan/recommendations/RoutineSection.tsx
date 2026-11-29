@@ -43,12 +43,12 @@ const RoutineImage: React.FC<{ product: SkincareProduct }> = ({ product }) => {
   const src = getProductImageUrl(product);
   if (!src || failed) {
     return (
-      <span className="scan-routine-image is-fallback" aria-hidden="true">
+      <span className="gva-rt-img is-fallback" aria-hidden="true">
         <Package size={20} />
       </span>
     );
   }
-  return <img className="scan-routine-image" src={src} alt="" loading="lazy" onError={() => setFailed(true)} />;
+  return <img className="gva-rt-img" src={src} alt="" loading="lazy" onError={() => setFailed(true)} />;
 };
 
 interface RoutineSectionProps {
@@ -72,31 +72,31 @@ export const RoutineSection: React.FC<RoutineSectionProps> = ({ result }) => {
   if (!steps.length) return null;
 
   return (
-    <section className="scan-section scan-routine">
+    <section className="gva-section gva-routine">
       <div>
-        <h2 className="scan-section-title">Your simple routine</h2>
-        <p className="scan-section-note">
+        <h2 className="gva-section-title">Your simple routine</h2>
+        <p className="gva-section-note">
           {present.length ? 'Picked from our shop for the concerns your scan found.' : 'A gentle everyday routine from our shop.'}
         </p>
       </div>
-      <ol className="scan-routine-list">
+      <ol className="gva-rt-list">
         {steps.map((step, index) => (
-          <li key={step.category} className="scan-routine-card">
-            <button type="button" className="scan-routine-item" onClick={() => navigate('shop-product', { productId: step.product.id })}>
-              <span className="scan-routine-step">{index + 1}</span>
+          <li key={step.category} className="gva-rt-card">
+            <button type="button" className="gva-rt-item" onClick={() => navigate('shop-product', { productId: step.product.id })}>
+              <span className="gva-rt-step">{index + 1}</span>
               <RoutineImage product={step.product} />
-              <span className="scan-routine-copy">
-                <span className="scan-routine-name">{step.label}</span>
-                <span className="scan-routine-product">
+              <span className="gva-rt-copy">
+                <span className="gva-rt-name">{step.label}</span>
+                <span className="gva-rt-product">
                   {step.product.brand} · {step.product.name}
                 </span>
               </span>
-              <span className="scan-routine-price">{formatRupee(step.product.price)}</span>
-              <ChevronRight size={18} className="scan-routine-chevron" />
+              <span className="gva-rt-price">{formatRupee(step.product.price)}</span>
+              <ChevronRight size={18} className="gva-rt-chev" />
             </button>
             <button
               type="button"
-              className="v5-add-bag"
+              className="gva-rt-add"
               aria-label={`Add ${step.product.name} to bag`}
               onClick={() => {
                 addItem(cartLineFor(step.product));
@@ -109,7 +109,7 @@ export const RoutineSection: React.FC<RoutineSectionProps> = ({ result }) => {
           </li>
         ))}
       </ol>
-      <button type="button" className="scan-primary-button" onClick={() => navigate('shop-browse')}>
+      <button type="button" className="gva-btn gva-btn-primary" onClick={() => navigate('shop-browse')}>
         <ShoppingBag size={18} />
         Browse all skincare
       </button>

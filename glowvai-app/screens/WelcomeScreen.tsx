@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useApp } from '../context/AppContext';
 import { BrandLogo } from '../shared/BrandLogo';
+import { GlowRing } from '../features/auth/components/GlowRing';
 import '../responsive/entry-scan.css';
 
 export const WelcomeScreen: React.FC = () => {
@@ -14,26 +15,17 @@ export const WelcomeScreen: React.FC = () => {
   return (
     <button
       type="button"
-      className="welcome-screen"
+      className="gva-splash"
       onClick={() => navigate('onboarding')}
       aria-label="glowvai. Always for you. Continue"
-      style={{
-        position: 'relative',
-        display: 'grid',
-        width: '100%',
-        minHeight: '100%',
-        overflow: 'hidden',
-        placeItems: 'center',
-        background: 'linear-gradient(180deg, #0c57fa 0%, #155eff 35%, #78a2ff 66%, #ffffff 95%)',
-        color: '#fff',
-      }}
     >
-      <span style={{ transform: 'translateY(-54px)' }}>
-        <BrandLogo height={56} white />
+      <span className="gva-splash-art" aria-hidden="true">
+        <span className="gva-halo gva-halo-3" />
+        <span className="gva-halo gva-halo-2" />
+        <GlowRing size="xl" spin><BrandLogo height={30} /></GlowRing>
       </span>
-      <strong style={{ position: 'absolute', bottom: '11%', color: 'var(--ds-ink)', fontSize: 18, fontWeight: 800, letterSpacing: '-.02em' }}>
-        always for you!!
-      </strong>
+      <span className="gva-eyebrow">Your skin, read by AI</span>
+      <strong className="gva-splash-line">always for you!!</strong>
     </button>
   );
 };

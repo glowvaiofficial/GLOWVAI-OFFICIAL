@@ -68,19 +68,19 @@ export const RoutinePrescriberScreen = () => {
   const routine = ROUTINES[period];
 
   return (
-    <main className="rec-screen">
+    <main className="gva-r-screen">
       <RecHeader title="Morning and evening routine" eyebrow="Skincare guides" />
 
-      <div className="rec-body">
-        <p className="rec-note">
+      <div className="gva-r-body">
+        <p className="gva-r-note">
           <Info size={16} />
           General morning and evening order for reference. It is not a personalised prescription.
         </p>
 
-        <div className="rec-segment" role="group" aria-label="Routine period">
+        <div className="gva-r-segment" role="group" aria-label="Routine period">
           <button
             type="button"
-            className="rec-segment-btn"
+            className="gva-r-segment-btn"
             aria-pressed={period === 'AM'}
             onClick={() => setPeriod('AM')}
           >
@@ -89,7 +89,7 @@ export const RoutinePrescriberScreen = () => {
           </button>
           <button
             type="button"
-            className="rec-segment-btn"
+            className="gva-r-segment-btn"
             aria-pressed={period === 'PM'}
             onClick={() => setPeriod('PM')}
           >
@@ -98,18 +98,18 @@ export const RoutinePrescriberScreen = () => {
           </button>
         </div>
 
-        <h3 className="rec-label">{routine.heading} · {routine.steps.length}</h3>
+        <h3 className="gva-r-label">{routine.heading} · {routine.steps.length}</h3>
 
-        <ol className={routine.steps.length === 3 ? 'rec-timeline is-three' : 'rec-timeline'}>
+        <ol className={routine.steps.length === 3 ? 'gva-r-timeline is-three' : 'gva-r-timeline'}>
           {routine.steps.map((step, index) => {
             const NoteIcon = NOTE_ICONS[step.noteIcon];
             return (
-              <li key={step.title} className="rec-timeline-item">
-                <span className="rec-step-badge">{String(index + 1).padStart(2, '0')}</span>
-                <div className="rec-timeline-copy">
-                  <h4 className="rec-timeline-title">{step.title}</h4>
-                  <p className="rec-timeline-desc">{step.desc}</p>
-                  <p className="rec-timeline-note">
+              <li key={step.title} className="gva-r-timeline-item">
+                <span className="gva-r-step-badge">{String(index + 1).padStart(2, '0')}</span>
+                <div className="gva-r-timeline-copy">
+                  <h4 className="gva-r-timeline-title">{step.title}</h4>
+                  <p className="gva-r-timeline-desc">{step.desc}</p>
+                  <p className="gva-r-timeline-note">
                     <NoteIcon size={13} />
                     {step.note}
                   </p>
@@ -119,11 +119,11 @@ export const RoutinePrescriberScreen = () => {
           })}
         </ol>
 
-        <div className="rec-cta">
-          <p className="rec-cta-text">
+        <div className="gva-r-cta">
+          <p className="gva-r-cta-text">
             See the morning steps as three products from the shop, with prices, and add them to your cart together.
           </p>
-          <button type="button" className="rec-primary rec-cta-btn" onClick={() => navigate('recommend-checkout')}>
+          <button type="button" className="gva-btn gva-btn-primary" onClick={() => navigate('recommend-checkout')}>
             <ShoppingBag size={18} />
             Shop the morning routine
           </button>
