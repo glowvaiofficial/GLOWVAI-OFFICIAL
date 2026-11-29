@@ -5,7 +5,7 @@ import { useApp } from '../../../context/useApp';
 import { useLiveCatalog } from '../../../core/data/indianSkincareCatalog';
 import { useCartStore } from '../../../core/state/cartStore';
 import { formatRupee, getDiscountPercent, getProductImageUrl } from '../shared/shopUtils';
-import { defaultVariant, isSellable, variantStockState, type Variant } from '../../../../lib/shop/variants';
+import { defaultVariant, isSellable, lineKeyOf, variantStockState, type Variant } from '../../../../lib/shop/variants';
 import { productShareUrl } from '../../../../lib/shop/productShare';
 import { showSubscribePanel } from '../../../../lib/shop/subscribable';
 import { ProductReviews } from '../../reviews/ProductReviews';
@@ -43,6 +43,9 @@ export const ShopProductScreen: React.FC = () => {
   // Units of this product in the bag, across its sizes or shades.
   const inCartCount = useCartStore((state) => (product ? Object.values(state.items).filter((i) => i.productId === product.id).reduce((n, i) => n + i.quantity, 0) : 0));
   const addItem = useCartStore((state) => state.addItem);
+  const incrementItem = useCartStore((state) => state.incrementItem);
+  const decrementItem = useCartStore((state) => state.decrementItem);
+  const cartItems = useCartStore((state) => state.items);
 
   const [quantity, setQuantity] = useState(1);
   const [variantId, setVariantId] = useState<string | null>(null);
@@ -108,6 +111,10 @@ export const ShopProductScreen: React.FC = () => {
   const qty = Math.min(quantity, maxQty);
   const optionNoun = selected ? selected.label : product.volume;
 
+  // Units of the chosen size or shade already in the bag: the sticky bar turns into a stepper for it.
+  const lineKey = lineKeyOf(product.id, selected ? selected.id : undefined);
+  const lineQty = cartItems[lineKey]?.quantity ?? 0;
+  const savings = mrp > price ? mrp - price : 0;
   const heroImage = getProductImageUrl(product);
   const isWishlisted = wishlist.includes(product.id);
   const deliverTo = [currentAddress?.area, currentAddress?.city].filter(Boolean).join(', ');
@@ -213,7 +220,7 @@ export const ShopProductScreen: React.FC = () => {
   }
 
   return (
-    <div className="shop-screen shop-product">
+    <div className="shop-screen shop-product gvp8">
       <header className="shop-header">
         <button type="button" className="shop-icon-btn" onClick={goBack} aria-label="Go back">
           <ArrowLeft size={18} />
@@ -248,8 +255,9 @@ export const ShopProductScreen: React.FC = () => {
 
       <div className="shop-product-layout">
         <section className="shop-product-gallery">
-          <div className="shop-product-hero">
+          <div className="shop-product-hero gvp8-lens">
             {discount > 0 && <span className="shop-product-hero-off">{discount}% OFF</span>}
+            <span className="gvp8-brandtag">{product.brand}</span>
             {heroImage && !imageFailed ? (
               <img src={heroImage} alt={product.name} width={800} height={800} decoding="async" onError={() => setImageFailed(true)} />
             ) : (
@@ -262,6 +270,14 @@ export const ShopProductScreen: React.FC = () => {
           <div className="shop-product-panel">
             <span className="shop-product-maker">{product.brand}</span>
             <h1 className="shop-product-title">{product.name}</h1>
+            {(categoryLabel || product.keyActives.length > 0) && (
+              <ul className="gvp8-tags" aria-label="Category and key actives">
+                {categoryLabel && <li className="is-cat">{categoryLabel}</li>}
+                {product.keyActives.map((a) => (
+                  <li key={a}>{a}</li>
+                ))}
+              </ul>
+            )}
             <p className="shop-product-desc">{product.description}</p>
 
             {product.rating !== null && product.reviewCount !== null && (
@@ -279,11 +295,12 @@ export const ShopProductScreen: React.FC = () => {
 
             {variantsNode}
 
-            <div className="shop-product-pricebar">
+            <div className="shop-product-pricebar gvp8-pricebar">
               <span className="shop-product-price-now">{formatRupee(price)}</span>
               {mrp > price && <span className="shop-product-price-mrp">MRP {formatRupee(mrp)}</span>}
               {discount > 0 && <span className="shop-product-off">{discount}% OFF</span>}
             </div>
+            {savings > 0 && <p className="gvp8-save">You save {formatRupee(savings * qty)}</p>}
             <p className="shop-product-tax">Inclusive of all taxes · {optionNoun}</p>
             {stockState && (
               <p className={`shop-product-stock is-${stockState.state}`} role="status" aria-live="polite">
@@ -346,7 +363,7 @@ export const ShopProductScreen: React.FC = () => {
         </aside>
 
         {product.keyActives.length > 0 && (
-          <section className="shop-product-panel shop-product-more">
+          <section className="shop-product-panel shop-product-more gvp8-actives">
             <h2 className="shop-product-section-title">Key actives</h2>
             <ul className="shop-product-actives">
               {product.keyActives.map((active) => (
@@ -414,12 +431,26 @@ export const ShopProductScreen: React.FC = () => {
 
         {subscribeNode}
 
+        {product.rating !== null && product.reviewCount !== null && (
+          <button type="button" className="gvp8-reviewsum" onClick={openReviews}>
+            <span className="gvp8-reviewsum-score">
+              <b>{product.rating.toFixed(1)}</b>
+              <Star size={16} fill="currentColor" />
+            </span>
+            <span className="gvp8-reviewsum-copy">
+              <b>Rated by {product.reviewCount.toLocaleString('en-IN')} customers</b>
+              <small>Read all ratings and reviews</small>
+            </span>
+            <ChevronRight size={18} />
+          </button>
+        )}
+
         <section className="shop-product-reviews-block" aria-label="Customer reviews" style={{ padding: '16px' }}>
           <ProductReviews productId={product.id} />
         </section>
 
         {similar.length > 0 && (
-          <section className="v2p-rail" aria-label="Similar products">
+          <section className="v2p-rail gvp8-rail" aria-label="Similar products">
             <h2>Similar products</h2>
             <div className="v2p-rail-row">
               {similar.map((sp) => (
@@ -430,7 +461,7 @@ export const ShopProductScreen: React.FC = () => {
         )}
       </div>
 
-      <div className="shop-product-buybar">
+      <div className={`shop-product-buybar gvp8-bar${lineQty > 0 && canBuy ? ' is-stepper' : ''}`}>
         <div className="shop-product-buybar-price">
           <div>
             <span className="shop-product-price-now">{formatRupee(price)}</span>
@@ -442,9 +473,26 @@ export const ShopProductScreen: React.FC = () => {
               : [discount > 0 ? `${discount}% OFF` : '', product.deliveryMinutes ? `Delivered in ${product.deliveryMinutes} mins` : ''].filter(Boolean).join(' · ')}
           </small>
         </div>
-        <button type="button" className="shop-btn-primary shop-product-buybar-btn" onClick={handleAddToCart} disabled={!canBuy}>
-          {canBuy ? 'Add to cart' : 'Out of stock'}
-        </button>
+        {lineQty > 0 && canBuy ? (
+          <>
+            <span className="gvp8-stepper" role="group" aria-label={`${lineQty} in your cart`}>
+              <button type="button" onClick={() => decrementItem(lineKey)} aria-label="Remove one">
+                <Minus size={16} />
+              </button>
+              <b aria-live="polite">{lineQty}</b>
+              <button type="button" onClick={() => incrementItem(lineKey)} disabled={lineQty >= MAX_QTY} aria-label="Add one more">
+                <Plus size={16} />
+              </button>
+            </span>
+            <button type="button" className="shop-btn-primary shop-product-buybar-btn gvp8-go" onClick={() => navigate('cart-tab')}>
+              View cart
+            </button>
+          </>
+        ) : (
+          <button type="button" className="shop-btn-primary shop-product-buybar-btn" onClick={handleAddToCart} disabled={!canBuy}>
+            {canBuy ? 'Add to cart' : 'Out of stock'}
+          </button>
+        )}
       </div>
     </div>
   );

@@ -193,6 +193,17 @@ export const PaymentSuccessScreen: React.FC = () => {
 
       <div className="commerce-body gvp-confirm-body">
         <section className="gvp-confirm-main" aria-live="polite">
+          <div
+            className={`p8-ring${view.readyForTracking ? ' is-done' : ''}${cancelled ? ' is-cancelled' : ''}`}
+            style={{ '--p8-progress': view.steps.length ? view.steps.filter((x) => x.state === 'done').length / view.steps.length : 0 } as React.CSSProperties}
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 120 120" className="p8-ring-svg">
+              <circle className="p8-ring-track" cx="60" cy="60" r="54" />
+              <circle className="p8-ring-arc" cx="60" cy="60" r="54" pathLength="100" />
+            </svg>
+            <Check size={44} strokeWidth={2.4} className="p8-ring-check" />
+          </div>
           <ConfirmArt steps={view.steps} cancelled={cancelled} />
           <h1 key={view.title} className="gvp-confirm-title">
             {view.title}
