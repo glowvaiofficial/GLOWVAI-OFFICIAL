@@ -9,7 +9,7 @@ import { concernPages } from "@/config/concerns";
 import { getAssetPath } from "@/lib/utils";
 
 const concernImages: Record<string, { src: string; alt: string }> = {
-  acne: { src: "/images/face-scan/skin_grid.png", alt: "Breakouts and pores skin texture scan" },
+  acne: { src: "/images/home/concern-breakouts.webp", alt: "Close-up of cheek skin showing pores and a few small red spots in soft blue light" },
   dullness: { src: "/images/face-analysis/glow_results.png", alt: "Dullness and glow skin analysis" },
   dryness: { src: "/images/face-analysis/barrier_depth.png", alt: "Dehydration barrier hydration scan" },
   pigmentation: { src: "/images/face-scan/indian_female.png", alt: "Dark spots and pigmentation analysis" },
