@@ -1,0 +1,227 @@
+/* ==========================================================================
+   GLOW VAI shop, design layer v8: PRODUCT + CHECKOUT layouts ("your skin, read by AI").
+   Same language as the home: the GLOW RING (thin luminous blue ring), round lens stages, 24-28px radii, pill chips,
+   one blue (#0057FB) with pale tints, soft glow shadows only on lifted elements, Roboto only, no emoji.
+   Product page, reviews, cart, checkout, payment, results, order confirmation, addresses, location. Loaded last,
+   scoped to .glowvai-root. Looks only: no logic lives here.
+   ========================================================================== */
+
+.glowvai-root {
+  --p8-blue: #0057fb;
+  --p8-sky: #8db8ff;
+  --p8-tint: #eef4ff;
+  --p8-tint-2: #dfeaff;
+  --p8-ink: #0f1a33;
+  --p8-muted: #5d6882;
+  --p8-line: #e4e9f2;
+  --p8-glow: 0 10px 30px -12px rgba(0, 87, 251, .35);
+  --p8-ease: cubic-bezier(.22, 1, .36, 1);
+  --p8-ring: conic-gradient(from 200deg, #0057fb, #8db8ff 40%, #fff 52%, #8db8ff 64%, #0057fb);
+}
+@keyframes p8-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes p8-pop { from { opacity: 0; transform: scale(.9); } to { opacity: 1; transform: none; } }
+
+/* ============================ PRODUCT (phone) ============================ */
+.glowvai-root .shop-product.gvp8 { background: #f6f8fc; }
+.glowvai-root .gvp8 .shop-header { background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--p8-line); }
+.glowvai-root .gvp8 .shop-icon-btn { border: 0; background: var(--p8-tint); color: var(--p8-blue); border-radius: 50%; }
+.glowvai-root .gvp8 .shop-product-save.is-saved { background: var(--p8-blue); color: #fff; }
+.glowvai-root .gvp8 .shop-product-crumb { color: var(--p8-muted); font-weight: 500; }
+.glowvai-root .gvp8 .shop-product-layout { gap: 14px; padding-top: 12px; }
+
+/* Gallery: a round "lens" stage framed by the glow ring */
+.glowvai-root .gvp8 .shop-product-hero.gvp8-lens {
+  position: relative; isolation: isolate; width: min(100%, 360px); max-height: none; margin: 4px auto 0; border: 0; border-radius: 50%;
+  background: radial-gradient(circle at 50% 38%, #fff 0, var(--p8-tint) 72%); box-shadow: 0 0 0 7px rgba(141, 184, 255, .16), 0 26px 50px -26px rgba(0, 87, 251, .5);
+  animation: p8-pop .6s var(--p8-ease) both;
+}
+.glowvai-root .gvp8 .gvp8-lens::before { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 3px; pointer-events: none; background: var(--p8-ring);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.glowvai-root .gvp8 .gvp8-lens img { object-fit: contain; padding: 12%; mix-blend-mode: multiply; }
+.glowvai-root .gvp8 .gvp8-lens .shop-product-hero-off { top: 14%; left: 50%; transform: translateX(-50%); background: var(--p8-blue); color: #fff; box-shadow: 0 8px 18px -8px rgba(0, 87, 251, .7); }
+.glowvai-root .gvp8 .gvp8-brandtag { position: absolute; z-index: 2; bottom: 9%; left: 50%; transform: translateX(-50%); max-width: 70%; padding: 5px 14px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, .92);
+  box-shadow: inset 0 0 0 1px var(--p8-tint-2); color: var(--p8-blue); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+
+/* Info panel */
+.glowvai-root .gvp8 .shop-product-panel { border: 0; border-radius: 28px; background: #fff; box-shadow: 0 0 0 1px var(--p8-line), 0 14px 30px -22px rgba(0, 87, 251, .3); }
+.glowvai-root .gvp8 .shop-product-buy > .shop-product-panel { padding: 22px 20px; animation: p8-rise .55s var(--p8-ease) .08s both; }
+.glowvai-root .gvp8 .shop-product-maker { color: var(--p8-blue); letter-spacing: .1em; }
+.glowvai-root .gvp8 .shop-product-title { margin-top: 6px; font-size: 24px; letter-spacing: -.015em; line-height: 1.2; }
+.glowvai-root .gvp8 .shop-product-desc { display: -webkit-box; margin-top: 10px; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 4; font-size: 14.5px; line-height: 1.55; }
+.glowvai-root .gvp8 .gvp8-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; list-style: none; }
+.glowvai-root .gvp8 .gvp8-tags li { padding: 5px 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--p8-tint-2); color: var(--p8-blue); font-size: 12px; font-weight: 500; }
+.glowvai-root .gvp8 .gvp8-tags li.is-cat { background: var(--p8-tint); font-weight: 700; }
+.glowvai-root .gvp8 .gvp8-actives { display: none; }
+.glowvai-root .gvp8 .shop-product-rating { background: var(--p8-tint); color: var(--p8-blue); }
+.glowvai-root .gvp8 .shop-product-reviews-link { color: var(--p8-blue); }
+
+/* Price block: calm, large, with the saving in one line */
+.glowvai-root .gvp8 .gvp8-pricebar { margin-top: 16px; padding: 16px 16px 4px; border-radius: 20px 20px 0 0; background: var(--p8-tint); }
+.glowvai-root .gvp8 .gvp8-pricebar .shop-product-price-now { font-size: 32px; letter-spacing: -.02em; }
+.glowvai-root .gvp8 .shop-product-off { background: var(--p8-blue); color: #fff; }
+.glowvai-root .gvp8 .gvp8-save { margin: 0; padding: 0 16px; background: var(--p8-tint); color: #16794d; font-size: 13px; font-weight: 700; }
+.glowvai-root .gvp8 .gvp8-pricebar ~ .shop-product-tax { margin: 0; padding: 4px 16px 14px; border-radius: 0 0 20px 20px; background: var(--p8-tint); color: var(--p8-muted); }
+.glowvai-root .gvp8 .shop-product-stock { margin-top: 10px; }
+.glowvai-root .gvp8 .shop-product-qty-row { border-top: 0; margin-top: 14px; padding-top: 0; }
+.glowvai-root .gvp8 .shop-product-qty { border: 0; background: var(--p8-tint); }
+.glowvai-root .gvp8 .shop-product-qty button { box-shadow: none; color: var(--p8-blue); }
+.glowvai-root .gvp8 .shop-product-incart { background: var(--p8-tint); color: var(--p8-ink); }
+
+/* Variant pills */
+.glowvai-root .gvp8 .shop-variants-grid { gap: 8px; }
+.glowvai-root .gvp8 .shop-variant { border: 0; border-radius: 20px; box-shadow: inset 0 0 0 1.5px var(--p8-line); }
+.glowvai-root .gvp8 .shop-variant.is-selected { background: var(--p8-tint); box-shadow: inset 0 0 0 2px var(--p8-blue), 0 8px 18px -10px rgba(0, 87, 251, .6); }
+
+/* Delivery: lens icon + check */
+.glowvai-root .gvp8 .shop-product-eta { border: 0; border-radius: 24px; box-shadow: 0 0 0 1px var(--p8-line); }
+.glowvai-root .gvp8 .shop-product-eta-icon { position: relative; isolation: isolate; width: 44px; height: 44px; background: #fff; color: var(--p8-blue); }
+.glowvai-root .gvp8 .shop-product-eta-icon::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; padding: 2px; background: var(--p8-ring);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.glowvai-root .gvp8 .v2p-check-form { display: flex; gap: 8px; }
+.glowvai-root .gvp8 .v2p-check-form input { flex: 1; min-width: 0; min-height: 48px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--p8-tint); font-size: 14px; }
+.glowvai-root .gvp8 .v2p-check-form .shop-btn-primary { width: auto; min-height: 48px; padding: 0 22px; border-radius: 999px; }
+.glowvai-root .gvp8 .v2p-trust { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+.glowvai-root .gvp8 .v2p-trust span { display: grid; justify-items: center; gap: 6px; padding: 12px 4px; border-radius: 20px; background: var(--p8-tint); color: var(--p8-ink); font-size: 11.5px; font-weight: 500; text-align: center; }
+.glowvai-root .gvp8 .v2p-trust svg { color: var(--p8-blue); }
+
+/* Details chips + specs */
+.glowvai-root .gvp8 .shop-product-actives li { border: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--p8-tint-2); color: var(--p8-blue); }
+.glowvai-root .gvp8 .shop-product-acc-btn { color: var(--p8-ink); }
+
+/* Reviews summary */
+.glowvai-root .gvp8 .gvp8-reviewsum { display: flex; width: 100%; min-height: 72px; align-items: center; gap: 14px; padding: 14px 18px; border: 0; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px var(--p8-line); color: var(--p8-ink); text-align: left; }
+.glowvai-root .gvp8 .gvp8-reviewsum-score { display: inline-flex; flex: none; align-items: center; gap: 3px; padding: 10px 14px; border-radius: 999px; background: var(--p8-tint); color: var(--p8-blue); }
+.glowvai-root .gvp8 .gvp8-reviewsum-score b { font-size: 20px; letter-spacing: -.01em; }
+.glowvai-root .gvp8 .gvp8-reviewsum-copy { display: grid; flex: 1; min-width: 0; gap: 2px; }
+.glowvai-root .gvp8 .gvp8-reviewsum-copy b { font-size: 14px; }
+.glowvai-root .gvp8 .gvp8-reviewsum-copy small { color: var(--p8-muted); font-size: 12.5px; }
+.glowvai-root .gvp8 .gvp8-reviewsum > svg { flex: none; color: var(--p8-blue); }
+.glowvai-root .gvp8 .shop-product-reviews-block { border-radius: 28px; background: #fff; box-shadow: 0 0 0 1px var(--p8-line); }
+
+/* Similar products: tall cards on a tinted stage */
+.glowvai-root .gvp8 .gvp8-rail h2 { margin: 6px 0 12px; font-size: 20px; letter-spacing: -.01em; color: var(--p8-ink); }
+.glowvai-root .gvp8 .v2p-rail-row { gap: 12px; padding-bottom: 12px; }
+.glowvai-root .gvp8 .v2p-rail-row .shop-product-card { flex: 0 0 164px; border: 0; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px var(--p8-line), 0 12px 28px -20px rgba(0, 87, 251, .35); }
+.glowvai-root .gvp8 .v2p-rail-row .shop-product-media { aspect-ratio: 4 / 5; margin: 6px; border: 0; border-radius: 20px; background: linear-gradient(170deg, var(--p8-tint), #fff 120%); }
+.glowvai-root .gvp8 .v2p-rail-row .shop-product-media img { mix-blend-mode: multiply; background: transparent; }
+.glowvai-root .gvp8 .v2p-rail-row .shop-product-brand { color: var(--p8-blue); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+
+/* Sticky bar: floating pill that turns into a stepper */
+.glowvai-root .gvp8 .shop-product-buybar.gvp8-bar { position: sticky; bottom: 10px; z-index: 20; gap: 10px; margin: 0 12px 10px; padding: 8px 8px 8px 20px; border: 0; border-radius: 999px;
+  background: rgba(255, 255, 255, .96); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 0 0 1px var(--p8-tint-2), 0 18px 36px -14px rgba(0, 87, 251, .5); }
+.glowvai-root .gvp8 .gvp8-bar .shop-product-buybar-btn { flex: 1; min-height: 52px; border-radius: 999px; font-size: 15px; box-shadow: 0 10px 22px -10px rgba(0, 87, 251, .7); transition: transform .16s var(--p8-ease); }
+.glowvai-root .gvp8 .gvp8-bar .shop-product-buybar-btn:active { transform: scale(.97); }
+.glowvai-root .gvp8 .gvp8-bar.is-stepper .shop-product-buybar-price small { display: none; }
+.glowvai-root .gvp8 .gvp8-bar.is-stepper .shop-product-buybar-price { flex: 0 0 auto; }
+.glowvai-root .gvp8 .gvp8-stepper { display: inline-flex; flex: none; align-items: center; height: 52px; border-radius: 999px; background: var(--p8-tint); animation: p8-pop .25s var(--p8-ease) both; }
+.glowvai-root .gvp8 .gvp8-stepper button { display: grid; width: 44px; height: 52px; place-items: center; border: 0; background: none; color: var(--p8-blue); }
+.glowvai-root .gvp8 .gvp8-stepper button:disabled { opacity: .4; }
+.glowvai-root .gvp8 .gvp8-stepper b { min-width: 22px; color: var(--p8-ink); text-align: center; font-size: 16px; font-weight: 700; }
+
+/* ======================= PRODUCT (desktop, PcProduct) ======================= */
+.glowvai-root .pcp .pcp-thumb { border: 0; border-radius: 50%; box-shadow: 0 0 0 1.5px var(--p8-tint-2); }
+.glowvai-root .pcp .pcp-thumb.is-on { box-shadow: 0 0 0 2px #fff, 0 0 0 4px var(--p8-blue), 0 8px 18px -8px rgba(0, 87, 251, .6); }
+.glowvai-root .pcp .pcp-stage { border: 0; border-radius: 32px; background: radial-gradient(circle at 50% 40%, #fff 0, var(--p8-tint) 80%); box-shadow: 0 0 0 1px var(--p8-line), 0 26px 50px -30px rgba(0, 87, 251, .5); }
+.glowvai-root .pcp .pcp-stage img { mix-blend-mode: multiply; }
+.glowvai-root .pcp .pcp-zoom-hint { background: rgba(255, 255, 255, .92); color: var(--p8-blue); font-weight: 500; }
+.glowvai-root .pcp .pcp-brand { letter-spacing: .1em; }
+.glowvai-root .pcp .pcp-title { font-size: 32px; letter-spacing: -.02em; }
+.glowvai-root .pcp .pcp-buybox { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--p8-line), var(--p8-glow); }
+.glowvai-root .pcp .pcp-save { color: #16794d; font-weight: 700; }
+.glowvai-root .pcp .shop-product-off { background: var(--p8-blue); color: #fff; }
+.glowvai-root .pcp .shop-product-rating { background: var(--p8-tint); color: var(--p8-blue); }
+.glowvai-root .pcp .pcp-pin input { border: 0; border-radius: 999px; background: var(--p8-tint); }
+.glowvai-root .pcp .pcp-buybox .shop-product-add-btn { box-shadow: 0 12px 24px -12px rgba(0, 87, 251, .7); }
+.glowvai-root .pcp .pcp-buybox .shop-btn-secondary { border: 0; border-radius: 999px; background: var(--p8-tint); color: var(--p8-blue); }
+.glowvai-root .pcp .shop-product-qty { border: 0; background: var(--p8-tint); }
+.glowvai-root .pcp .shop-product-qty button { box-shadow: none; color: var(--p8-blue); }
+.glowvai-root .pcp .pcp-tabs { border: 0; border-radius: 28px; box-shadow: 0 0 0 1px var(--p8-line); }
+.glowvai-root .pcp .pcp-tab.is-on { border-bottom-color: var(--p8-blue); color: var(--p8-blue); }
+.glowvai-root .pcp .shop-product-actives li { border: 0; background: #fff; box-shadow: inset 0 0 0 1px var(--p8-tint-2); color: var(--p8-blue); }
+.glowvai-root .pcp .pcp-rail h2 { font-size: 24px; letter-spacing: -.01em; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glowvai-root .gvp8 *, .glowvai-root .gvp8 *::before { animation: none !important; transition: none !important; }
+}
+
+/* gallery fixes */
+.glowvai-root .gvp8 .shop-product-gallery { border: 0; background: none; box-shadow: none; padding: 0; }
+.glowvai-root .gvp8 .shop-product-hero.gvp8-lens img { box-sizing: border-box; width: 100%; height: 100%; object-fit: contain !important; padding: 14% 14% 18%; border-radius: 50%; }
+
+/* ============ CART, CHECKOUT, PAYMENT, RESULTS, ADDRESSES, LOCATION ============ */
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-cart, .gvp-review, .gvp-payment, .gvp-processing, .gvp-result, .commerce-addresses, .commerce-location) { background: #f6f8fc; }
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-head, .commerce-head) { background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid var(--p8-line); }
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-round, .commerce-icon-btn) { border-radius: 50%; background: var(--p8-tint); color: var(--p8-blue); }
+
+/* Cards: big radius, hairline ring, no heavy shadow */
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-cart, .gvp-review, .gvp-payment, .gvp-processing, .gvp-result, .commerce-addresses, .commerce-location) :is(.gvp-card, .commerce-card, .commerce-pin-card, .commerce-empty-state, .commerce-address-add-tile) {
+  border: 0; border-radius: 24px; box-shadow: 0 0 0 1px var(--p8-line), 0 14px 30px -24px rgba(0, 87, 251, .3);
+}
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-section-head h2, .gvp-cart h2) { font-size: 18px; letter-spacing: -.01em; }
+
+/* Step strip: ring dots */
+.glowvai-root.glowvai-root .app-viewport .v2c-step.is-on .v2c-step-dot { box-shadow: 0 0 0 4px rgba(141, 184, 255, .3); }
+.glowvai-root.glowvai-root .app-viewport .v2c-step.is-done::before, .glowvai-root.glowvai-root .app-viewport .v2c-step.is-on::before { background: linear-gradient(90deg, var(--p8-sky), var(--p8-blue)); }
+
+/* Cart lines: clean cards, tinted image lens, pill stepper */
+.glowvai-root.glowvai-root .app-viewport .gvp-lines { padding: 6px 8px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line { padding: 12px 8px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line img { mix-blend-mode: multiply; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-brand { color: var(--p8-blue); font-weight: 700; letter-spacing: .08em; }
+.glowvai-root.glowvai-root .app-viewport .gvp-stepper { height: 40px; border: 0; border-radius: 999px; background: var(--p8-tint); color: var(--p8-blue); box-shadow: none; }
+.glowvai-root.glowvai-root .app-viewport .gvp-stepper button { color: var(--p8-blue); }
+.glowvai-root.glowvai-root .app-viewport .gvp-stepper :is(b, span) { color: var(--p8-ink); }
+
+/* Free delivery: a luminous progress track */
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel { border: 0; border-radius: 24px; background: var(--p8-tint); box-shadow: inset 0 0 0 1px var(--p8-tint-2); }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel-icon { position: relative; isolation: isolate; background: #fff; color: var(--p8-blue); border-radius: 50%; }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel-icon::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; padding: 2px; background: var(--p8-ring);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.glowvai-root.glowvai-root .app-viewport .gvp-progress { height: 8px; background: #fff; }
+.glowvai-root.glowvai-root .app-viewport .gvp-progress > span { background: linear-gradient(90deg, var(--p8-sky), var(--p8-blue)); box-shadow: 0 0 12px rgba(0, 87, 251, .45); transition: width .6s var(--p8-ease); }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel.is-done { background: #eaf7f0; }
+
+/* Bill card */
+.glowvai-root.glowvai-root .app-viewport .gvp-summary { padding: 18px 18px 14px; background: linear-gradient(170deg, #fff 55%, var(--p8-tint) 130%); }
+
+/* Sticky pay bar: floating pill */
+.glowvai-root.glowvai-root .app-viewport .gvp-bar { left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); width: auto; padding: 8px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, .96);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 0 0 1px var(--p8-tint-2), 0 18px 36px -14px rgba(0, 87, 251, .5); }
+.glowvai-root.glowvai-root .app-viewport .gvp-bar .gvp-btn { min-height: 52px; border-radius: 999px; box-shadow: 0 10px 22px -10px rgba(0, 87, 251, .7); }
+.glowvai-root.glowvai-root .app-viewport .gvp-btn { border-radius: 999px; transition: transform .16s var(--p8-ease), box-shadow .2s var(--p8-ease); }
+.glowvai-root.glowvai-root .app-viewport .gvp-btn.is-ghost, .glowvai-root.glowvai-root .app-viewport .gvp-btn.is-soft { background: var(--p8-tint); color: var(--p8-blue); box-shadow: none; }
+
+/* Address cards and location: pin lens */
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-address-pin, .gvp-pay-row-icon, .gvp-reco-icon) { border-radius: 50%; background: #fff; color: var(--p8-blue); box-shadow: 0 0 0 2px var(--p8-sky), 0 0 0 6px rgba(141, 184, 255, .18); }
+.glowvai-root.glowvai-root .app-viewport .gvp-address-panel { border: 0; border-radius: 20px; background: var(--p8-tint); }
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-input, .commerce-field input, .commerce-field textarea, .commerce-field select) { border-radius: 16px; }
+
+/* ---- Order confirmation: the glow ring completes ---- */
+.glowvai-root .gvp-confirming .gvp-confirm-art { display: none; }
+.glowvai-root .p8-ring { position: relative; display: grid; width: 132px; height: 132px; margin: 8px auto 20px; place-items: center; color: var(--p8-blue); border-radius: 50%; background: radial-gradient(circle, #fff 55%, var(--p8-tint) 100%); box-shadow: 0 0 0 8px rgba(141, 184, 255, .14), 0 24px 46px -22px rgba(0, 87, 251, .55); }
+.glowvai-root .p8-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.glowvai-root .p8-ring-track { fill: none; stroke: var(--p8-tint-2); stroke-width: 4; }
+.glowvai-root .p8-ring-arc { fill: none; stroke: var(--p8-blue); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - 100 * max(var(--p8-progress, 0), .12)); filter: drop-shadow(0 0 6px rgba(0, 87, 251, .55)); animation: p8-draw 1.3s var(--p8-ease) both; transition: stroke-dashoffset .8s var(--p8-ease); }
+.glowvai-root .p8-ring.is-done .p8-ring-arc { stroke-dashoffset: 0; }
+.glowvai-root .p8-ring-check { animation: p8-check .7s var(--p8-ease) .5s both; }
+.glowvai-root .p8-ring.is-cancelled { color: #c33a48; }
+.glowvai-root .p8-ring.is-cancelled .p8-ring-arc { stroke: #c33a48; stroke-dashoffset: 0; filter: none; }
+@keyframes p8-draw { from { stroke-dashoffset: 100; } }
+@keyframes p8-check { from { opacity: 0; transform: scale(.4) rotate(-20deg); } to { opacity: 1; transform: none; } }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-title { font-size: 26px; font-weight: 700; letter-spacing: -.02em; text-align: center; }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-sub { text-align: center; }
+
+/* Empty and failed results: calm ring icon */
+.glowvai-root.glowvai-root .app-viewport .gvp-empty-icon { position: relative; isolation: isolate; border-radius: 50%; background: #fff; box-shadow: 0 0 0 6px rgba(141, 184, 255, .16); }
+.glowvai-root.glowvai-root .app-viewport .gvp-empty-icon::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: 50%; padding: 2px; background: var(--p8-ring);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.glowvai-root.glowvai-root .app-viewport .gvp-result.is-failed .gvp-empty-icon::before { background: #e9a0a8; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glowvai-root .p8-ring-arc, .glowvai-root .p8-ring-check { animation: none !important; transition: none !important; }
+  .glowvai-root .gvp-progress > span, .glowvai-root .gvp-btn { transition: none !important; }
+}
+
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-steps li .gvp-confirm-dot { background: #fff; color: var(--p8-blue); box-shadow: inset 0 0 0 2px var(--p8-tint-2); }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-steps li.is-done .gvp-confirm-dot { background: var(--p8-blue); color: #fff; box-shadow: none; }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-steps li.is-current .gvp-confirm-dot { background: #fff; box-shadow: inset 0 0 0 2.5px var(--p8-blue), 0 0 0 5px rgba(141, 184, 255, .3); }
