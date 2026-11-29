@@ -63,6 +63,9 @@ export const ShopWishlistScreen: React.FC = () => {
             <button type="button" className="shop-btn-primary" onClick={() => navigate('shop-browse')}>
               Browse products
             </button>
+            <button type="button" className="v8b-scanlink" onClick={() => navigate('scan-tab')}>
+              Not sure what to save? Take the skin scan
+            </button>
           </div>
         ) : (
           <ul className="shop-wishlist-list" aria-label="Saved products">

@@ -10,6 +10,7 @@ import { PcListing } from '../desktop/PcListing';
 import { useIsPc } from '../desktop/useIsPc';
 import '../styles/shop-search-filters.css';
 import '../styles/v2-browse.css';
+import { CONCERN_KEYWORDS } from '../lib/firstVisit';
 
 const SUGGEST_LIST_ID = 'shop-search-suggestions';
 const REAL_CATEGORIES = ['Serums', 'Cleansers', 'Moisturizers', 'Suncare', 'Treatments'];
@@ -49,6 +50,22 @@ export const ShopSearchFiltersScreen: React.FC = () => {
   const [sort, setSort] = useState<SearchSort>('relevance');
   const [voiceSupported, setVoiceSupported] = useState(false);
   const resultsRef = useRef<HTMLElement>(null);
+  // Recent searches are the ones the header search already keeps on this device; nothing is stored from here.
+  const [recent, setRecent] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      const raw = JSON.parse(window.localStorage.getItem('glowvai_recent_searches_v1') || '[]');
+      if (Array.isArray(raw)) setRecent(raw.filter((x): x is string => typeof x === 'string').slice(0, 5));
+    } catch {
+      setRecent([]);
+    }
+  }, []);
+  // Ingredient suggestions are the actives most common across the live products.
+  const topIngredients = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const p of catalog) for (const a of new Set(p.keyActives.map((x) => x.trim()).filter(Boolean))) counts.set(a, (counts.get(a) ?? 0) + 1);
+    return [...counts.entries()].filter(([, n]) => n >= 2).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([a]) => a);
+  }, [catalog]);
 
   // A new query from the header search while this screen is already open.
   const incomingQ = typeof activeParams?.q === 'string' ? activeParams.q : null;
@@ -251,6 +268,37 @@ export const ShopSearchFiltersScreen: React.FC = () => {
       <div className="shop-search-body">
         {searchBar}
 
+        {query.trim() === '' && (recent.length > 0 || topIngredients.length > 0 || catalog.length > 0) && (
+          <section className="v8b-discover" aria-label="Search ideas">
+            {recent.length > 0 && (
+              <div className="v8b-chiprow is-wrap">
+                <span className="v8b-chiplabel">Recent</span>
+                {recent.map((t) => (
+                  <button key={t} type="button" className="v8b-chip" onClick={() => setQuery(t)}>{t}</button>
+                ))}
+              </div>
+            )}
+            {topIngredients.length > 0 && (
+              <div className="v8b-chiprow is-wrap">
+                <span className="v8b-chiplabel">Ingredients</span>
+                {topIngredients.map((a) => (
+                  <button key={a} type="button" className="v8b-chip" onClick={() => setQuery(a)}>{a}</button>
+                ))}
+              </div>
+            )}
+            {catalog.length > 0 && (
+              <div className="v8b-chiprow is-wrap">
+                <span className="v8b-chiplabel">Concerns</span>
+                {[['acne', 'Acne'], ['hydration', 'Hydration'], ['brightening', 'Glow'], ['antiaging', 'Firming'], ['barrier', 'Barrier repair']]
+                  .filter(([id]) => CONCERN_KEYWORDS[id])
+                  .map(([id, label]) => (
+                    <button key={id} type="button" className="v8b-chip is-soft" onClick={() => navigate('shop-browse', { concern: id })}>{label}</button>
+                  ))}
+              </div>
+            )}
+          </section>
+        )}
+
         <div className="shop-search-layout">
           <aside className="shop-search-filters">
             <div className="shop-search-filters-head">
@@ -344,6 +392,9 @@ export const ShopSearchFiltersScreen: React.FC = () => {
                   }}
                 >
                   Clear search and filters
+                </button>
+                <button type="button" className="v8b-scanlink" onClick={() => navigate('scan-tab')}>
+                  Not sure what suits you? Take the skin scan
                 </button>
               </div>
             )}

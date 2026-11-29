@@ -266,7 +266,7 @@ export const ShopBrowseScreen: React.FC = () => {
                           className={`v2-rail-item${activeRail.id === r.id ? ' is-active' : ''}`}
                           onClick={() => setRailCat(r.id)}
                         >
-                          <span className="v2-rail-img">{r.img ? <img src={r.img} alt="" width={64} height={64} loading="lazy" decoding="async" /> : <r.Icon size={22} />}</span>
+                          <span className="v2-rail-img v8b-lens-tile">{r.img ? <img src={r.img} alt="" width={64} height={64} loading="lazy" decoding="async" /> : <r.Icon size={22} />}</span>
                           <span className="v2-rail-name">{r.name}</span>
                           <span className="v2-rail-count">{r.count}</span>
                         </button>
@@ -288,7 +288,7 @@ export const ShopBrowseScreen: React.FC = () => {
                           See all <ChevronRight size={16} />
                         </span>
                       </span>
-                      <span className="v2-hero-img">{activeRail.img ? <img src={activeRail.img} alt="" width={120} height={120} loading="lazy" decoding="async" /> : <activeRail.Icon size={32} />}</span>
+                      <span className="v2-hero-img v8b-ring">{activeRail.img ? <img src={activeRail.img} alt="" width={120} height={120} loading="lazy" decoding="async" /> : <activeRail.Icon size={32} />}</span>
                     </button>
                   )}
                   <h3 className="v2-concern-title">Shop by concern</h3>
@@ -324,6 +324,9 @@ export const ShopBrowseScreen: React.FC = () => {
                   <SearchSuggestions />
                   <button type="button" className="shop-btn-primary" onClick={clearFilters}>
                     Clear Filters
+                  </button>
+                  <button type="button" className="v8b-scanlink" onClick={() => navigate('scan-tab')}>
+                    Not sure what suits you? Take the skin scan
                   </button>
                 </div>
               ) : (

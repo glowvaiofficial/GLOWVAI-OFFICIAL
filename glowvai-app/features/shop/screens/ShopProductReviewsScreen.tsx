@@ -89,7 +89,9 @@ export const ShopProductReviewsScreen: React.FC = () => {
           <section className="shop-reviews-summary" aria-label="Rating summary">
             {product.rating !== null ? (
               <>
-                <span className="shop-reviews-score-value">{product.rating.toFixed(1)}</span>
+                <span className="shop-reviews-ring" style={{ ['--pct' as string]: `${Math.max(0, Math.min(5, product.rating)) * 20}%` }}>
+                  <span className="shop-reviews-score-value">{product.rating.toFixed(1)}</span>
+                </span>
                 <div className="shop-reviews-score-meta">
                   <Stars value={product.rating} size={16} className="shop-reviews-stars" />
                   <span className="shop-reviews-total">
