@@ -16,6 +16,7 @@ import { BrandLogo } from '../../../shared/BrandLogo';
 import { ShopHomeFooter } from '../shared/ShopHomeFooter';
 import { SkinQuizBanner } from '../shared/SkinQuizBanner';
 import { HomeFacts } from '../shared/HomeFacts';
+import { IngredientChips } from '../mobile/MobileHomeParts';
 import { REQUIRE_PHONE_SIGN_IN } from '../../auth/accountGate';
 import { HeaderSearch } from '../shared/HeaderSearch';
 import { MiniBannersPlaceholder, OffersStripPlaceholder, FlashDealsPlaceholder, BrandStripPlaceholder, TrustBlockPlaceholder, HelpGiftPlaceholder } from '../shared/HomePlaceholders';
@@ -966,6 +967,10 @@ export const ShopDesktopHome: React.FC = () => {
     el.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block });
   };
 
+  // Skin-first order: the concern lenses and ingredient chips come right after the hero (when both are on).
+  const sequence = homeSequence(layoutOrder).filter((id) => id !== 'footer');
+  const hoistConcerns = sequence.includes('hero') && sequence.includes('concerns');
+
   const renderBlock = (id: HomeModuleId): React.ReactNode => {
     switch (id) {
       case 'hero':
@@ -974,6 +979,9 @@ export const ShopDesktopHome: React.FC = () => {
             <div className="shop-desk-hero-row">
               <HeroCarousel slides={slides} previewing={previewing} />
               <aside className="shop-desk-side gv7-story" aria-label="Free skin scan">
+                <span className="gvh-ring" aria-hidden="true">
+                  <ScanFace size={30} />
+                </span>
                 <span className="gv7-story-kicker">
                   <ScanFace size={14} aria-hidden="true" />
                   Free skin scan
@@ -995,6 +1003,7 @@ export const ShopDesktopHome: React.FC = () => {
             </div>
             {!(blockSettings['trust']?.items.length) && !layout.preview && <HomeFacts variant="desk" deliveryEta={deliveryEta} onReturns={() => navigate('profile-support')} />}
             <SkinQuizBanner />
+            {hoistConcerns && renderBlock('concerns')}
             {!failed && tab === 'for-you' && (loading ? <DeskSkeletonRail title="Deals of the day" /> : todayDeals.length > 0 ? <DeskProductRail icon={Zap} title="Deals of the day" titleId="shop-desk-today-title" accent={secAccent('deals')} products={todayDeals} /> : null)}
           </>
         );
@@ -1134,6 +1143,7 @@ export const ShopDesktopHome: React.FC = () => {
         return !loading && newLaunches.length > 0 ? <DeskProductRail icon={PackagePlus} title="New launches" titleId="shop-desk-new-title" accent={railAccent(2)} products={newLaunches} /> : null;
       case 'concerns':
         return (
+        <>
         <section className="shop-desk-section" aria-labelledby="shop-desk-concerns-title" style={accentStyle(secAccent('concerns'))}>
           <SectionHead id="shop-desk-concerns-title" icon={Droplets} title="Shop by Concern" action={<SeeAll onClick={() => navigate('shop-browse')} name="concerns" />} />
           <div className="shop-desk-concerns">
@@ -1155,6 +1165,10 @@ export const ShopDesktopHome: React.FC = () => {
             </button>
           </div>
         </section>
+        <div className="gvh h8-desk-ingr">
+          <IngredientChips items={['Niacinamide', 'Vitamin C', 'Hyaluronic acid', 'Salicylic acid', 'Retinol', 'Ceramide', 'SPF']} onOpen={(q) => navigate('shop-search-filters', { q })} />
+        </div>
+        </>
         );
       case 'recent':
         return recentProducts.length > 0 ? <DeskProductRail icon={Clock} title="Recently viewed" accent={railAccent(3)} products={recentProducts} /> : null;
@@ -1366,7 +1380,7 @@ export const ShopDesktopHome: React.FC = () => {
               )}
             </div>
           )}
-          {homeSequence(layoutOrder).filter((id) => id !== 'footer').map((id) => (
+          {sequence.filter((id) => !(hoistConcerns && id === 'concerns')).map((id) => (
             <React.Fragment key={id}><StyledBlock id={id}>{renderBlock(id)}</StyledBlock></React.Fragment>
           ))}
           {pinnedTail}

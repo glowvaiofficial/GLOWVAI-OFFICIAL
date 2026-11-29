@@ -54,6 +54,7 @@ import './features/shop/styles/v8-foundation.css';
 import './features/shop/styles/v8-discover.css';
 import './features/shop/styles/v8-checkout.css';
 import './features/shop/styles/v8-account.css';
+import './features/shop/styles/v8-home.css';
 
 const AppContent: React.FC = () => {
   const { currentScreen, activeParams, toastMessage, navigate } = useApp();

@@ -143,7 +143,7 @@ export function buildAboutPageGraph(): Record<string, any> {
         "name": "What is GLOW VAI?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "GLOW VAI is an Indian skincare retail brand offering a free face scan and WhatsApp ordering.",
+          "text": "GLOW VAI is an AI-powered skincare platform from India: a free AI face scan, a routine matched to your skin, and quick delivery.",
         },
       },
       {

@@ -1,0 +1,243 @@
+/* ==========================================================================
+   GLOW VAI shop, design layer v8: the HOME layout ("your skin, read by AI"). Loaded last, scoped to .glowvai-root.
+   Signature language: the GLOW RING (a thin luminous blue ring: avatar, skin card, active tab, concern lenses), round
+   "lens" crops, 24-28px radii on big surfaces, pill chips, soft blue glow only on lifted elements, one blue (#0057FB)
+   plus pale blue tints, system sans, weights 400/500/700, no emoji. Layout is skin-first: Your skin today, hero, picks,
+   concern lenses, ingredient chips, deals, rails. Looks only: no logic lives here.
+   ========================================================================== */
+
+.glowvai-root :is(.shop-home.gvh, .shop-desk) {
+  --h8-blue: #0057fb;
+  --h8-sky: #8db8ff;
+  --h8-tint: #eef4ff;
+  --h8-tint-2: #dfeaff;
+  --h8-ink: #0f1a33;
+  --h8-muted: #5d6882;
+  --h8-line: #e4e9f2;
+  --h8-glow: 0 10px 30px -12px rgba(0, 87, 251, .35);
+  --h8-ease: cubic-bezier(.22, 1, .36, 1);
+  background: #f6f8fc;
+}
+
+@property --h8-sweep { syntax: '<angle>'; inherits: false; initial-value: 360deg; }
+
+/* ---- The glow ring (reused: avatar, skin card, concern lenses, active tab) ---- */
+.glowvai-root .gvh .gvh-ring,
+.glowvai-root .gvh .gvh-concern-icon,
+.glowvai-root .gvh .gvh-avatar {
+  position: relative; isolation: isolate; border: 0;
+  background: #fff; color: var(--h8-blue);
+}
+.glowvai-root .gvh .gvh-ring::before,
+.glowvai-root .gvh .gvh-concern-icon::before,
+.glowvai-root .gvh .gvh-avatar::before {
+  content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 2px;
+  background: conic-gradient(from 200deg, var(--h8-blue), var(--h8-sky) 40%, #fff 52%, var(--h8-sky) 64%, var(--h8-blue));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+.glowvai-root .gvh .gvh-ring,
+.glowvai-root .gvh .gvh-concern-icon { box-shadow: 0 0 0 5px rgba(141, 184, 255, .16), 0 8px 22px -8px rgba(0, 87, 251, .4); }
+
+/* ---- Header: light and luminous, sticky, condenses on scroll ---- */
+.glowvai-root .shop-home.gvh .gvh-header {
+  position: sticky; top: 0; z-index: 40; margin-bottom: 0; padding: 12px 16px 0;
+  background: rgba(255, 255, 255, .94); -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  color: var(--h8-ink); border-bottom: 1px solid var(--h8-line); box-shadow: 0 8px 24px -18px rgba(0, 87, 251, .5);
+}
+.glowvai-root .gvh .gvh-top { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'logo loc actions' 'search search search'; gap: 8px 10px; }
+.glowvai-root .gvh .gvh-location { margin: 0; min-height: 44px; justify-self: stretch; padding: 4px 12px; border-radius: 999px; background: var(--h8-tint); color: var(--h8-ink); flex-wrap: wrap; row-gap: 0; }
+.glowvai-root .gvh .gvh-location svg:first-child { color: var(--h8-blue); }
+.glowvai-root .gvh .gvh-loc-label { font-size: 11px; opacity: .7; }
+.glowvai-root .gvh .gvh-location.has-eta .gvh-loc-label { display: none; }
+.glowvai-root .gvh .gvh-loc-eta { flex: 1 0 100%; order: -1; margin-left: 19px; color: var(--h8-blue); font-size: 11px; font-weight: 700; letter-spacing: .01em; }
+.glowvai-root .gvh .gvh-location.has-eta { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 4px; padding: 4px 12px; }
+.glowvai-root .gvh .gvh-location.has-eta svg:first-child { grid-row: 1 / span 2; align-self: center; }
+.glowvai-root .gvh .gvh-location.has-eta .gvh-loc-eta { grid-column: 2; margin: 0; }
+.glowvai-root .gvh .gvh-location.has-eta .gvh-loc-name { grid-column: 2; font-size: 13px; }
+.glowvai-root .gvh .gvh-location.has-eta svg:last-child { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+.glowvai-root .gvh .gvh-logo img { height: 24px; width: auto; }
+.glowvai-root .gvh .gvh-actions { gap: 0; }
+.glowvai-root .gvh .gvh-scan-out { display: none; }
+.glowvai-root .gvh .gvh-avatar { width: 44px; height: 44px; box-shadow: 0 0 0 4px rgba(141, 184, 255, .18); }
+.glowvai-root .gvh .gvh-avatar::before { padding: 2px; }
+.glowvai-root .gvh .gvh-search { height: 48px; border: 0; border-radius: 999px; background: #fff; box-shadow: 0 0 0 1.5px var(--h8-blue), 0 10px 24px -14px rgba(0, 87, 251, .55); }
+.glowvai-root .gvh .gvh-scan-in { display: inline-flex; min-height: 36px; align-items: center; gap: 6px; padding: 0 14px; border-radius: 999px; background: var(--h8-blue); color: #fff; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+
+/* Concern tabs: text with the active one marked by the ring */
+.glowvai-root .gvh .gvh-tabs { margin: 8px -16px 0; padding: 4px 16px 10px; gap: 6px; }
+.glowvai-root .gvh .gvh-tab { min-height: 40px; padding: 0 14px; border: 0; background: transparent; color: var(--h8-muted); font-weight: 500; box-shadow: none; }
+.glowvai-root .gvh .gvh-tab svg { color: var(--h8-muted); }
+.glowvai-root .gvh .gvh-tab.is-on { background: var(--h8-tint); color: var(--h8-blue); font-weight: 700; box-shadow: inset 0 0 0 1.5px var(--h8-blue), 0 6px 16px -8px rgba(0, 87, 251, .55); }
+.glowvai-root .gvh .gvh-tab.is-on svg { color: var(--h8-blue); }
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .glowvai-root .shop-home.gvh .gvh-tabs { animation: h8-condense linear both; animation-timeline: scroll(nearest); animation-range: 0 120px; }
+    @keyframes h8-condense { to { max-height: 0; padding-top: 0; padding-bottom: 0; margin-top: 0; opacity: 0; } }
+  }
+}
+
+/* ---- Your skin today: the personal card, framed by the ring ---- */
+.glowvai-root .gvh .gvh-skintoday {
+  display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px 16px; align-items: center; margin: 16px 16px 0; padding: 20px;
+  border-radius: 28px; background: linear-gradient(160deg, #fff 30%, var(--h8-tint) 100%); box-shadow: 0 0 0 1px var(--h8-line), var(--h8-glow);
+  animation: h8-rise .6s var(--h8-ease) both;
+}
+.glowvai-root .gvh .gvh-skintoday .gvh-ring { display: grid; width: 64px; height: 64px; place-items: center; border-radius: 50%; animation: h8-ring 1.1s var(--h8-ease) both; }
+.glowvai-root .gvh .gvh-skintoday h2 { color: var(--h8-ink); font-size: 20px; font-weight: 700; line-height: 1.2; letter-spacing: -.01em; }
+.glowvai-root .gvh .gvh-skintoday p { margin-top: 4px; color: var(--h8-muted); font-size: 13.5px; line-height: 1.45; }
+.glowvai-root .gvh .gvh-skintoday-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.glowvai-root .gvh .gvh-skintoday-chips li { padding: 4px 12px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px var(--h8-tint-2); color: var(--h8-blue); font-size: 12px; font-weight: 500; }
+.glowvai-root .gvh .gvh-skintoday-actions { display: flex; grid-column: 1 / -1; gap: 8px; }
+.glowvai-root .gvh .gvh-skintoday-main { display: inline-flex; flex: 1; min-height: 48px; align-items: center; justify-content: center; gap: 6px; padding: 0 16px; border-radius: 999px; background: var(--h8-blue); color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 10px 22px -10px rgba(0, 87, 251, .7); transition: transform .16s var(--h8-ease); }
+.glowvai-root .gvh .gvh-skintoday-alt { min-height: 48px; padding: 0 18px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--h8-tint-2); color: var(--h8-blue); font-size: 14px; font-weight: 700; transition: transform .16s var(--h8-ease); }
+.glowvai-root .gvh :is(.gvh-skintoday-main, .gvh-skintoday-alt):active { transform: scale(.98); }
+@keyframes h8-ring { from { opacity: 0; transform: scale(.8) rotate(-120deg); } to { opacity: 1; transform: none; } }
+@keyframes h8-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+
+/* The greeting line is only worth its space when there is an order to track */
+.glowvai-root .gvh .gvh-greet:not(:has(.gvh-track)) { display: none; }
+.glowvai-root .gvh .gvh-greet { margin: 12px 16px 0; border-radius: 24px; }
+
+/* ---- Hero: a calm luminous banner ---- */
+.glowvai-root .shop-home.gvh .gvh-hero { margin: 16px 16px 0; border-radius: 28px; box-shadow: var(--h8-glow); background: linear-gradient(135deg, #f3f7ff, var(--h8-tint-2)); }
+.glowvai-root .gvh .gvh-dots button.is-on { background: var(--h8-blue); }
+
+/* ---- Skin scan promo: a slim ring card ---- */
+.glowvai-root .gvh .gv7-pstory { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; margin: 16px 16px 0; padding: 16px 16px 16px 20px; border: 0; border-radius: 24px; background: linear-gradient(120deg, var(--h8-blue), #2b7bff 70%, var(--h8-sky)); color: #fff; box-shadow: var(--h8-glow); }
+.glowvai-root .gvh .gv7-pstory h2 { grid-column: 1; color: #fff; font-size: 16px; line-height: 1.25; }
+.glowvai-root .gvh .gv7-pstory p,
+.glowvai-root .gvh .gv7-pstory .gv7-story-kicker,
+.glowvai-root .gvh .gv7-pstory .gv7-story-alt { display: none; }
+.glowvai-root .gvh .gv7-pstory-actions { grid-column: 2; grid-row: 1; }
+.glowvai-root .gvh .gv7-pstory .gv7-story-cta { display: inline-flex; min-height: 44px; align-items: center; gap: 6px; padding: 0 16px; border-radius: 999px; background: #fff; color: var(--h8-blue); font-size: 13px; font-weight: 700; white-space: nowrap; }
+
+/* ---- Section heads: large and confident ---- */
+.glowvai-root .gvh .gvh-section { margin-top: 28px; }
+.glowvai-root .gvh .gvh-head { margin-bottom: 12px; }
+.glowvai-root .gvh .gvh-head h2 { font-size: 20px; letter-spacing: -.01em; }
+.glowvai-root .gvh .gvh-see-all { color: var(--h8-blue); font-weight: 700; }
+.glowvai-root .gvh .gvh-zap { color: var(--h8-blue); }
+
+/* ---- Concern lenses: large round tiles ---- */
+.glowvai-root .gvh .gvh-concerns { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 8px; }
+.glowvai-root .gvh .gvh-concerns .gvh-concern-tile,
+.glowvai-root .gvh .gvh-concerns .gvh-concern-tile:hover,
+.glowvai-root .gvh .gvh-concerns .gvh-concern-tile:active {
+  flex-direction: column; justify-content: flex-start; gap: 10px; min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; color: var(--h8-ink);
+  text-align: center; font-size: 12.5px; font-weight: 500; transform: none;
+}
+.glowvai-root .gvh .gvh-concerns .gvh-concern-tile:active { transform: scale(.98); }
+.glowvai-root .gvh .gvh-concerns .gvh-concern-icon,
+.glowvai-root .gvh .gvh-concerns .gvh-concern-tile:hover .gvh-concern-icon { width: 76px; height: 76px; border-radius: 50%; background: linear-gradient(160deg, #fff, var(--h8-tint)); color: var(--h8-blue); transition: transform .3s var(--h8-ease); }
+.glowvai-root .gvh .gvh-concerns .gvh-concern-icon svg { width: 30px; height: 30px; }
+.glowvai-root .gvh .gvh-concerns .gvh-concern-tile:hover .gvh-concern-icon { transform: scale(1.06); }
+.glowvai-root .gvh .gvh-concerns .gvh-concern-tile:active .gvh-concern-icon { background: var(--h8-blue); color: #fff; }
+
+/* ---- Ingredient chips ---- */
+.glowvai-root .gvh .gvh-chip-row { display: flex; gap: 8px; padding: 2px 16px 4px; overflow-x: auto; scrollbar-width: none; }
+.glowvai-root .gvh .gvh-chip-row::-webkit-scrollbar { display: none; }
+.glowvai-root .gvh .gvh-chip { flex: 0 0 auto; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--h8-tint-2); color: var(--h8-ink); font-size: 14px; font-weight: 500; transition: background .2s var(--h8-ease), color .2s var(--h8-ease), transform .16s var(--h8-ease); }
+.glowvai-root .gvh .gvh-chip:active { transform: scale(.98); background: var(--h8-blue); color: #fff; }
+@media (hover: hover) { .glowvai-root .gvh .gvh-chip:hover { background: var(--h8-tint); color: var(--h8-blue); } }
+
+/* ---- Product cards: tall, tinted image stage ---- */
+.glowvai-root .gvh .gvh-rail { gap: 12px; padding-bottom: 12px; }
+.glowvai-root .gvh .gvh-card { flex: 0 0 164px; border: 0; border-radius: 24px; background: #fff; box-shadow: 0 0 0 1px var(--h8-line), 0 12px 28px -20px rgba(0, 87, 251, .35); animation: h8-rise .5s var(--h8-ease) both; }
+.glowvai-root .gvh .gvh-card:hover { border: 0; box-shadow: 0 0 0 1px var(--h8-blue-line, #c7d8ff), var(--h8-glow); }
+.glowvai-root .gvh .gvh-card-media { aspect-ratio: 4 / 5; margin: 6px; border: 0; border-radius: 20px; background: linear-gradient(170deg, var(--h8-tint), #fff 120%); }
+.glowvai-root .gvh .gvh-card-media img { background: transparent; mix-blend-mode: multiply; }
+.glowvai-root .gvh .gvh-card-body { gap: 2px; padding: 6px 12px 12px; }
+.glowvai-root .gvh .gvh-card-brand { order: 1; overflow: hidden; color: var(--h8-blue); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; }
+.glowvai-root .gvh .gvh-card-name { order: 2; min-height: 36px; font-size: 13px; }
+.glowvai-root .gvh .gvh-card-price { order: 3; margin-top: 4px; }
+.glowvai-root .gvh .gvh-card-meta { order: 4; }
+.glowvai-root .gvh .gvh-card-body > :not(.gvh-card-brand, .gvh-card-name, .gvh-card-price, .gvh-card-meta, .gvh-card-foot) { order: 5; }
+.glowvai-root .gvh .gvh-card-foot { order: 9; justify-content: stretch; padding-top: 8px; }
+.glowvai-root .gvh .gvh-card-foot > * { width: 100%; justify-content: center; }
+.glowvai-root .gvh .gvh-card-price b { font-size: 17px; }
+.glowvai-root .gvh .gvh-rating { background: var(--h8-tint); color: var(--h8-blue); }
+.glowvai-root .gvh .gvh-rating small { color: var(--h8-muted); }
+.glowvai-root .gvh .gvh-off { background: #e6f6ec; color: #16794d; }
+.glowvai-root .gvh .gvh-add { min-height: 40px; border: 0; background: var(--h8-tint); color: var(--h8-blue); font-weight: 700; }
+.glowvai-root .gvh .gvh-add:hover,
+.glowvai-root .gvh .gvh-add:active { background: var(--h8-blue); color: #fff; }
+.glowvai-root .gvh .gvh-stepper { height: 40px; justify-content: space-between; background: var(--h8-blue); }
+.glowvai-root .gvh .gvh-stepper button { width: 44px; height: 40px; }
+.glowvai-root .gvh .gvh-card:not(.is-skel):active { transform: scale(.98); }
+.glowvai-root .gvh .gvh-card.is-skel { height: 300px; border-radius: 24px; }
+
+/* The old floating "N items" pill: the bottom bar's mini cart (items, total, View cart) replaces it */
+.glowvai-root .shop-home .shop-home-cart-pill { display: none; }
+
+@media (max-width: 380px) {
+  .glowvai-root .gvh .gvh-skintoday { padding: 16px; }
+  .glowvai-root .gvh .gvh-concerns .gvh-concern-icon { width: 68px; height: 68px; }
+  .glowvai-root .gvh .gvh-card { flex-basis: 148px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glowvai-root .gvh .gvh-skintoday, .glowvai-root .gvh .gvh-skintoday .gvh-ring, .glowvai-root .gvh .gvh-card { animation: none !important; }
+}
+
+/* ---- One blue: tiles that the older layers tinted per accent ---- */
+.glowvai-root .gvh :is(.gvh-price, .gvh-promo.is-light, .gvh-offer, .gvh-trend) { border: 0; background: linear-gradient(160deg, #fff, var(--h8-tint)); box-shadow: 0 0 0 1px var(--h8-tint-2); color: var(--h8-ink); border-radius: 24px; }
+.glowvai-root .gvh .gvh-price b, .glowvai-root .gvh .gvh-promo.is-light .gvh-promo-icon { color: var(--h8-blue); }
+.glowvai-root .gvh .gvh-promo.is-dark { background: linear-gradient(135deg, #0b2a6b, var(--h8-blue)); border-radius: 24px; }
+.glowvai-root .gvh .gvh-promo.is-light .gvh-promo-go { background: var(--h8-blue); }
+/* Category tiles become round lenses */
+.glowvai-root .gvh .gvh-cat-media { border-radius: 50%; border: 0; background: linear-gradient(160deg, #fff, var(--h8-tint)); box-shadow: 0 0 0 2px var(--h8-tint-2), 0 8px 20px -10px rgba(0, 87, 251, .4); }
+.glowvai-root .gvh .gvh-cat-media img { width: 72%; height: 72%; }
+.glowvai-root .gvh .gvh-cats { gap: 16px 8px; }
+
+/* ==========================================================================
+   Desktop home: the same language, wide. Personal skin panel (ring) left of the hero, concern lenses, ingredient chips,
+   tall product cards on a tinted stage.
+   ========================================================================== */
+.glowvai-root .shop-desk {
+  --h8-blue: #0057fb; --h8-sky: #8db8ff; --h8-tint: #eef4ff; --h8-tint-2: #dfeaff; --h8-ink: #0f1a33; --h8-muted: #5d6882;
+  --h8-glow: 0 14px 36px -16px rgba(0, 87, 251, .38); --h8-ease: cubic-bezier(.22, 1, .36, 1);
+}
+.glowvai-root .shop-desk .gvh-ring { position: relative; isolation: isolate; display: grid; width: 72px; height: 72px; place-items: center; border-radius: 50%; background: #fff; color: var(--h8-blue); box-shadow: 0 0 0 6px rgba(141, 184, 255, .22), 0 10px 26px -8px rgba(0, 87, 251, .45); animation: h8-ring 1.1s var(--h8-ease) both; }
+.glowvai-root .shop-desk .gvh-ring::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 2px; background: conic-gradient(from 200deg, var(--h8-blue), var(--h8-sky) 40%, #fff 52%, var(--h8-sky) 64%, var(--h8-blue)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+
+.glowvai-root .shop-screen.shop-desk .shop-desk-side.gv7-story { align-items: stretch; gap: 14px; padding: 28px; border-radius: 28px; background: linear-gradient(165deg, #fff 25%, var(--h8-tint) 100%); color: var(--h8-ink); box-shadow: 0 0 0 1px #e4e9f2, var(--h8-glow); }
+.glowvai-root .shop-desk .gv7-story .gv7-story-kicker { background: var(--h8-tint); color: var(--h8-blue); }
+.glowvai-root .shop-desk .gv7-story-title { color: var(--h8-ink); font-size: 24px; letter-spacing: -.01em; }
+.glowvai-root .shop-desk .gv7-story-steps li { color: var(--h8-ink); }
+.glowvai-root .shop-desk .gv7-story-steps b { background: var(--h8-tint-2); color: var(--h8-blue); }
+.glowvai-root .shop-desk .gv7-story .gv7-story-cta { min-height: 52px; border-radius: 999px; background: var(--h8-blue); color: #fff; box-shadow: 0 12px 24px -10px rgba(0, 87, 251, .7); }
+.glowvai-root .shop-desk .gv7-story .gv7-story-alt { color: var(--h8-blue); font-weight: 700; }
+@media (min-width: 1100px) {
+  .glowvai-root .shop-screen.shop-desk .shop-desk-hero-row { grid-template-columns: 360px minmax(0, 1fr); gap: 20px; }
+  .glowvai-root .shop-screen.shop-desk .shop-desk-hero-row .shop-desk-side { order: -1; }
+}
+.glowvai-root .shop-desk .shop-desk-hero { border-radius: 28px; box-shadow: var(--h8-glow); }
+
+/* Concern lenses */
+.glowvai-root .shop-desk .shop-desk-concerns { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 16px; }
+.glowvai-root .shop-desk .shop-desk-concerns .shop-desk-concern { flex-direction: column; justify-content: flex-start; gap: 12px; min-height: 0; padding: 8px 0; border: 0; background: transparent; box-shadow: none; color: var(--h8-ink); font-size: 14px; font-weight: 500; text-align: center; transform: none; }
+.glowvai-root .shop-desk .shop-desk-concerns .shop-desk-concern-go { display: none; }
+.glowvai-root .shop-desk .shop-desk-concerns .shop-desk-concern-icon { position: relative; isolation: isolate; display: grid; width: 96px; height: 96px; place-items: center; border-radius: 50%; background: linear-gradient(160deg, #fff, var(--h8-tint)); color: var(--h8-blue); box-shadow: 0 0 0 6px rgba(141, 184, 255, .16), 0 10px 26px -10px rgba(0, 87, 251, .45); transition: transform .3s var(--h8-ease); }
+.glowvai-root .shop-desk .shop-desk-concerns .shop-desk-concern-icon::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 2px; background: conic-gradient(from 200deg, var(--h8-blue), var(--h8-sky) 40%, #fff 52%, var(--h8-sky) 64%, var(--h8-blue)); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+.glowvai-root .shop-desk .shop-desk-concerns .shop-desk-concern-icon svg { width: 36px; height: 36px; }
+.glowvai-root .shop-desk .shop-desk-concerns .shop-desk-concern:hover .shop-desk-concern-icon { transform: scale(1.06); }
+
+/* Ingredient chips (desktop wrapper) */
+.glowvai-root .shop-desk .h8-desk-ingr .gvh-section { margin-top: 8px; }
+.glowvai-root .shop-desk .h8-desk-ingr .gvh-head { margin: 0 0 12px; }
+.glowvai-root .shop-desk .h8-desk-ingr .gvh-chip-row { flex-wrap: wrap; padding: 0; overflow: visible; }
+
+/* Product cards: tall, tinted stage, soft lift */
+.glowvai-root .shop-desk .shop-desk-card { border: 0; border-radius: 24px; box-shadow: 0 0 0 1px #e4e9f2, 0 14px 30px -22px rgba(0, 87, 251, .35); transition: box-shadow .25s var(--h8-ease), transform .25s var(--h8-ease); }
+.glowvai-root .shop-desk .shop-desk-card:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px #c7d8ff, var(--h8-glow); }
+.glowvai-root .shop-desk .shop-desk-card-media { aspect-ratio: 4 / 4.6; border-radius: 20px; background: linear-gradient(170deg, var(--h8-tint), #fff 120%); }
+.glowvai-root .shop-desk .shop-desk-card-brand { color: var(--h8-blue); font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.glowvai-root .shop-desk .shop-desk-add { border: 0; border-radius: 999px; background: var(--h8-tint); color: var(--h8-blue); font-weight: 700; }
+.glowvai-root .shop-desk .shop-desk-add:hover { background: var(--h8-blue); color: #fff; }
+.glowvai-root .shop-desk .shop-desk-card:active { transform: scale(.98); }
+.glowvai-root .shop-desk .shop-desk-head h2 { font-size: 24px; letter-spacing: -.01em; }
+@media (prefers-reduced-motion: reduce) { .glowvai-root .shop-desk .gvh-ring { animation: none; } .glowvai-root .shop-desk .shop-desk-card { transition: none; } }
+.glowvai-root .shop-desk .shop-desk-concerns .shop-desk-concern { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.glowvai-root .shop-desk .h8-desk-ingr { margin-top: 32px; }

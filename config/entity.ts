@@ -61,7 +61,7 @@ export const entityConfig: EntityConfig = {
     name: "GLOW VAI",
     alternateName: ["Glow Vai", "GlowVai"],
     url: SITE_URL,
-    description: "GLOW VAI is an Indian skincare retail brand offering a free face scan and WhatsApp ordering.",
+    description: "GLOW VAI is an AI-powered skincare platform from India: a free AI face scan, a routine matched to your skin, and quick delivery.",
     slogan: "Skincare that starts with a selfie.",
     email: "contact@glowvai.in",
     telephone: "+91 89778 55998",

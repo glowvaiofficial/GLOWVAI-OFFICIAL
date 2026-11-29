@@ -80,7 +80,7 @@ export default function PressPage() {
               The story of <span className="text-brand">accessible skin science.</span>
             </h1>
             <p className="mt-6 text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted max-w-[50ch]">
-              GLOW VAI is the Indian skincare brand redefining routine discovery. We combine on-device smartphone diagnostic intelligence with hyperlocal 15-minute doorstep delivery.
+              GLOW VAI is the AI skincare platform redefining routine discovery. We combine on-device smartphone diagnostic intelligence with hyperlocal 15-minute doorstep delivery.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <ButtonLink href={`mailto:${mail}?subject=Media Inquiry: GLOW VAI`} variant="primary" size="lg">

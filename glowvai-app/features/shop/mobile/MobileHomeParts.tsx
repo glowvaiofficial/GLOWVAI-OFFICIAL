@@ -55,8 +55,10 @@ export function MobileHomeHeader({
   embedded,
   unread,
   initial,
+  eta = null,
   tabs = HOME_TABS,
 }: {
+  eta?: number | null;
   tabs?: readonly HomeTab[];
   header: HeaderSettings;
   tab: HomeTab;
@@ -80,9 +82,10 @@ export function MobileHomeHeader({
             <span className="gvh-loc-name">{location}</span>
           </span>
         ) : (
-          <button type="button" className="gvh-location" onClick={() => navigate('location-setup')} aria-label={`Deliver to ${location}. Change location`}>
+          <button type="button" className={`gvh-location${eta ? ' has-eta' : ''}`} onClick={() => navigate('location-setup')} aria-label={`Deliver to ${location}. Change location`}>
             <MapPin size={15} aria-hidden="true" />
             <span className="gvh-loc-label">Deliver to</span>
+            {eta ? <span className="gvh-loc-eta">Delivery in {eta} mins</span> : null}
             <span className="gvh-loc-name">{location}</span>
             <ChevronDown size={14} aria-hidden="true" />
           </button>
@@ -417,8 +420,8 @@ export function HomeProductCard({ product, sale, accent }: { product: SkincarePr
           <b>{options && !sale ? `from ${formatRupee(price)}` : formatRupee(price)}</b>
           {mrp > price && <s>{formatRupee(mrp)}</s>}
         </p>
+        {product.brand ? <span className="gvh-card-brand">{product.brand}</span> : null}
         <button type="button" className="gvh-card-name" onClick={open}>
-          {product.brand ? `${product.brand} ` : ''}
           {product.name}
         </button>
         {(product.rating !== null || (mrp > price && !options)) && (
@@ -819,5 +822,73 @@ export function ConcernPicks({ tab, products, onSeeAll }: { tab: HomeTab; produc
         <p className="gvh-empty">Nothing for {tab.label.toLowerCase()} yet. Everything else is below.</p>
       )}
     </div>
+  );
+}
+
+// ---------- Your skin today: the personal card at the top of the home. It shows the saved skin concerns once the quiz is
+// answered, otherwise an invitation to read the skin. The glow ring frames it. ----------
+
+export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz }: { concerns: string[]; labels: Record<string, string>; onPicks: () => void; onScan: () => void; onQuiz: () => void }) {
+  const known = concerns.length > 0;
+  return (
+    <section className={`gvh-skintoday${known ? '' : ' is-new'}`} aria-labelledby="gvh-skintoday-title">
+      <span className="gvh-ring" aria-hidden="true">
+        <ScanFace size={26} />
+      </span>
+      <div className="gvh-skintoday-copy">
+        <h2 id="gvh-skintoday-title">Your skin today</h2>
+        {known ? (
+          <ul className="gvh-skintoday-chips">
+            {concerns.slice(0, 4).map((c) => (
+              <li key={c}>{labels[c] ?? c}</li>
+            ))}
+          </ul>
+        ) : (
+          <p>Scan one clear photo or take the 1-minute quiz to see products matched to your skin.</p>
+        )}
+      </div>
+      <div className="gvh-skintoday-actions">
+        {known ? (
+          <>
+            <button type="button" className="gvh-skintoday-main" onClick={onPicks}>
+              See my picks <ArrowRight size={15} aria-hidden="true" />
+            </button>
+            <button type="button" className="gvh-skintoday-alt" onClick={onScan}>
+              Scan again
+            </button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="gvh-skintoday-main" onClick={onScan}>
+              Start free skin scan <ArrowRight size={15} aria-hidden="true" />
+            </button>
+            <button type="button" className="gvh-skintoday-alt" onClick={onQuiz}>
+              Take the quiz
+            </button>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ---------- Ingredient chips: each opens the existing search with that ingredient ----------
+
+export function IngredientChips({ items, onOpen }: { items: string[]; onOpen: (term: string) => void }) {
+  return (
+    <section className="gvh-section gvh-ingredients" aria-label="Shop by ingredient">
+      <div className="gvh-head">
+        <div className="gvh-head-titles">
+          <h2>Shop by ingredient</h2>
+        </div>
+      </div>
+      <div className="gvh-chip-row">
+        {items.map((t) => (
+          <button key={t} type="button" className="gvh-chip" onClick={() => onOpen(t)}>
+            {t}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }

@@ -6,7 +6,6 @@ import { useCartStore } from '../../../core/state/cartStore';
 import { useCustomerStore } from '../../../core/state/customerStore';
 import { useInbox } from '../../../core/notifications/inboxStore';
 import { ShopHomeFooter } from '../shared/ShopHomeFooter';
-import { SkinQuizBanner } from '../shared/SkinQuizBanner';
 import { HomeFacts } from '../shared/HomeFacts';
 import { ITEM_BLOCK_IDS, useHomeDevice, useHomeLayout, type BlockItem, type BlockSettings, type HeroOverride, type HomeBlockId, type ItemBlockId } from '../lib/useHomeLayout';
 import { NewItemBlock } from '../shared/NewBlocks';
@@ -39,7 +38,9 @@ import {
   ProductRow,
   PromosBlock,
   SectionHead,
+  IngredientChips,
   SkeletonRow,
+  SkinToday,
   TrendingBlock,
   TrustBlock,
   useFlashSales,
@@ -53,6 +54,9 @@ import '../styles/shop-type.css';
 
 // Admin settings and items may carry an accent ("#RRGGBB", lib/shop/accents.ts); the layout types do not list it.
 type Accented = { accent?: string };
+
+// Search terms for the ingredient chips (each opens the existing search).
+const INGREDIENTS = ['Niacinamide', 'Vitamin C', 'Hyaluronic acid', 'Salicylic acid', 'Retinol', 'Ceramide', 'SPF'];
 
 function Notice({ title, children, action }: { title: string; children: React.ReactNode; action?: React.ReactNode }) {
   return (
@@ -146,12 +150,18 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
     el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
   };
 
+  // Skin-first order: the concern lenses and ingredient chips come right after the hero and picks (when both are on).
+  const sequence = homeSequence(layoutOrder).filter((id) => id !== 'footer');
+  const hoistConcerns = sequence.includes('hero') && sequence.includes('concerns');
+
   const renderBlock = (id: HomeModuleId): React.ReactNode => {
     switch (id) {
       case 'hero':
         return (
           <>
             <HeroCarousel hero={heroOverride as (HeroOverride & Accented) | null} deliveryEta={deliveryEta} accent={(heroOverride as (HeroOverride & Accented) | null)?.accent || accentOf('hero')} />
+            <ProductRow title="Picked for your skin" products={picks} accent={itemAccent(null, 4)} onSeeAll={() => navigate('shop-browse')} />
+            {hoistConcerns && renderBlock('concerns')}
             <section className="gv7-pstory" aria-labelledby="gv7-pstory-title">
               <span className="gv7-story-kicker">
                 <ScanFace size={13} aria-hidden="true" />
@@ -272,7 +282,6 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
             {configuredRows.map((rail, i) => (
               <ProductRow key={rail.id} title={rail.title} products={rail.products} accent={i === 0 ? accentOf('product-rails') : itemAccent(null, i + 1)} onSeeAll={() => navigate('shop-browse')} />
             ))}
-            <ProductRow title="Picked for your skin" products={picks} accent={itemAccent(null, 4)} onSeeAll={() => navigate('shop-browse')} />
           </>
         );
       case 'price-points':
@@ -282,7 +291,12 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
       case 'new-launches':
         return loading ? null : <ProductRow id="gvh-new-title" title="New launches" products={newLaunches} accent={itemAccent(null, 2)} onSeeAll={() => navigate('shop-browse')} />;
       case 'concerns':
-        return <ConcernGrid concerns={CONCERNS} onOpen={(concern) => navigate('shop-browse', { concern })} onAll={() => navigate('shop-browse')} />;
+        return (
+          <>
+            <ConcernGrid concerns={CONCERNS} onOpen={(concern) => navigate('shop-browse', { concern })} onAll={() => navigate('shop-browse')} />
+            <IngredientChips items={INGREDIENTS} onOpen={(q) => navigate('shop-search-filters', { q })} />
+          </>
+        );
       case 'recent':
         return loading && recentIds.length > 0 ? <SkeletonRow title="Recently viewed" /> : <ProductRow title="Recently viewed" products={recentProducts} accent={itemAccent(null, 3)} />;
       case 'recently-viewed':
@@ -360,9 +374,9 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
   return (
     <DesignerStyleProvider styles={designerStyles} look={designerLook} heroVideo={heroVideo}>
     <div className="shop-screen shop-home gvh">
-      <MobileHomeHeader tabs={visibleTabs} header={headerSettings} tab={tab} onTab={setTab} location={userLocation} embedded={embedded} unread={unread} initial={initial} />
+      <MobileHomeHeader tabs={visibleTabs} header={headerSettings} tab={tab} onTab={setTab} location={userLocation} embedded={embedded} unread={unread} initial={initial} eta={deliveryEta} />
 
-      <SkinQuizBanner />
+      <SkinToday concerns={skinState.recommendationsOn ? skinState.concerns : []} labels={Object.fromEntries(CONCERNS.map((c) => [c.id, c.label]))} onPicks={() => navigate('shop-browse')} onScan={() => navigate('scan-tab')} onQuiz={() => navigate('auth-onboarding')} />
 
       <GreetingCard
         greeting={greetingLine(name)}
@@ -372,7 +386,7 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
 
       <ConcernPicks tab={tab} products={concernProducts} onSeeAll={() => navigate('shop-browse', tab.concern ? { concern: tab.concern } : undefined)} />
 
-      {homeSequence(layoutOrder).filter((id) => id !== 'footer').map((id) => (
+      {sequence.filter((id) => !(hoistConcerns && id === 'concerns')).map((id) => (
         <React.Fragment key={id}><StyledBlock id={id}>{renderBlock(id)}</StyledBlock></React.Fragment>
       ))}
       {pinnedTail}
