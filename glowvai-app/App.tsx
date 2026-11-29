@@ -53,6 +53,7 @@ import './features/shop/styles/v7-scan-app.css';
 import './features/shop/styles/v8-foundation.css';
 import './features/shop/styles/v8-discover.css';
 import './features/shop/styles/v8-checkout.css';
+import './features/shop/styles/v8-account.css';
 
 const AppContent: React.FC = () => {
   const { currentScreen, activeParams, toastMessage, navigate } = useApp();
