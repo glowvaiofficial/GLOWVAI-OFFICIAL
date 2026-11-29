@@ -18,15 +18,15 @@ const stepOf = (subtitle?: string): number => {
 export const ScanHeader: React.FC<ScanHeaderProps> = ({ title, subtitle, onBack }) => {
   const step = stepOf(subtitle);
   return (
-    <header className="scan-header">
+    <header className="gva-pagehead">
       {onBack && (
-        <button type="button" className="scan-icon-button" onClick={onBack} aria-label="Go back">
+        <button type="button" className="gva-iconbtn" onClick={onBack} aria-label="Go back">
           <ArrowLeft size={20} strokeWidth={2.2} />
         </button>
       )}
-      <div className="scan-header-text">
-        <h1 className="scan-header-title">{title}</h1>
-        {subtitle && <p className="scan-header-subtitle">{subtitle}</p>}
+      <div className="gva-pagehead-text">
+        <h1 className="gva-pagehead-title">{title}</h1>
+        {subtitle && <p className="gva-pagehead-sub">{subtitle}</p>}
       </div>
       {step > 0 && (
         <ol className="v5-scan-steps" aria-hidden="true">

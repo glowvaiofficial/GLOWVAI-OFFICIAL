@@ -28,53 +28,53 @@ export const PatchTestGuideScreen = () => {
   const hasCart = useCartStore((state) => state.totalCount > 0);
 
   return (
-    <main className="rec-screen">
+    <main className="gva-r-screen">
       <RecHeader title="Patch test guide" eyebrow="Skincare guides" />
 
-      <div className="rec-body">
-        <section className="rec-hero">
-          <span className="rec-kicker">
+      <div className="gva-r-body">
+        <section className="gva-r-hero">
+          <span className="gva-r-kicker">
             <Clock size={12} />
             Takes 24 hours
           </span>
-          <h2 className="rec-headline">How to do a patch test</h2>
-          <p className="rec-subtext">
+          <h2 className="gva-r-headline">How to do a patch test</h2>
+          <p className="gva-r-subtext">
             Before using a new product with active ingredients on your face, try a small amount on a small patch of skin first.
           </p>
         </section>
 
-        <h3 className="rec-label">Four steps</h3>
-        <ol className="rec-steps-list is-four">
+        <h3 className="gva-r-label">Four steps</h3>
+        <ol className="gva-r-steps-list is-four">
           {STEPS.map((step, index) => (
-            <li key={step.title} className="rec-card">
-              <span className="rec-step-badge">{index + 1}</span>
-              <div className="rec-card-copy">
-                <h4 className="rec-card-title">{step.title}</h4>
-                <p className="rec-card-desc">{step.desc}</p>
+            <li key={step.title} className="gva-r-card">
+              <span className="gva-r-step-badge">{index + 1}</span>
+              <div className="gva-r-card-copy">
+                <h4 className="gva-r-card-title">{step.title}</h4>
+                <p className="gva-r-card-desc">{step.desc}</p>
               </div>
             </li>
           ))}
         </ol>
 
-        <div className="rec-card is-warning" role="note">
-          <span className="rec-card-icon is-error">
+        <div className="gva-r-card is-warning" role="note">
+          <span className="gva-r-card-icon is-error">
             <AlertCircle size={18} />
           </span>
-          <div className="rec-card-copy">
-            <h4 className="rec-card-title">If you notice a reaction</h4>
-            <p className="rec-card-desc">
+          <div className="gva-r-card-copy">
+            <h4 className="gva-r-card-title">If you notice a reaction</h4>
+            <p className="gva-r-card-desc">
               Wash the area with cool water and stop using the product. If it does not settle, speak to a doctor or pharmacist.
             </p>
           </div>
         </div>
 
-        <div className="rec-cta">
-          <p className="rec-cta-text">
+        <div className="gva-r-cta">
+          <p className="gva-r-cta-text">
             {hasCart ? 'Your cart is ready when you are.' : 'Find products for your routine in the shop.'}
           </p>
           <button
             type="button"
-            className="rec-primary rec-cta-btn"
+            className="gva-btn gva-btn-primary"
             onClick={() => navigate(hasCart ? 'cart-tab' : 'shop-browse')}
           >
             <ShoppingBag size={18} />

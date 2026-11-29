@@ -25,30 +25,30 @@ export const ChangePhoneNumberScreen: React.FC = () => {
       onBack={goBack}
       footer={
         <>
-          <button type="button" className="auth-primary-button" onClick={handleContactSupport}>
+          <button type="button" className="gva-btn gva-btn-primary" onClick={handleContactSupport}>
             <Headphones aria-hidden="true" />
             Contact support
           </button>
-          <button type="button" className="auth-secondary-button" onClick={goBack}>
+          <button type="button" className="gva-btn gva-btn-secondary" onClick={goBack}>
             Go back
           </button>
         </>
       }
     >
-      <h1 className="auth-title">Change phone number</h1>
-      <p className="auth-subtitle">Your phone number is how you sign in to GlowVAI.</p>
+      <h1 className="gva-title">Change phone number</h1>
+      <p className="gva-subtitle">Your phone number is how you sign in to GlowVAI.</p>
 
-      <span className="auth-section-label">Current phone number</span>
-      <div className="auth-card auth-current-phone">
-        <span className="auth-card-icon" aria-hidden="true"><Smartphone /></span>
+      <span className="gva-section-label">Current phone number</span>
+      <div className="gva-card gva-current-phone">
+        <span className="gva-lens-icon" aria-hidden="true"><Smartphone /></span>
         <div>
-          <span className="auth-hint">Registered mobile</span>
-          <strong className="auth-strong">{currentPhone || 'Not signed in'}</strong>
+          <span className="gva-hint">Registered mobile</span>
+          <strong className="gva-strong">{currentPhone || 'Not signed in'}</strong>
         </div>
-        {currentPhone && <span className="auth-active-badge"><CheckCircle2 aria-hidden="true" /> Active</span>}
+        {currentPhone && <span className="gva-badge"><CheckCircle2 aria-hidden="true" /> Active</span>}
       </div>
 
-      <div className="auth-info-banner">
+      <div className="gva-notice">
         <Info aria-hidden="true" />
         <div>
           <strong>Changing your number online is not available yet</strong>

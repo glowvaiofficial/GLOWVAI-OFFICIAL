@@ -45,28 +45,28 @@ export const LoginScreen: React.FC = () => {
   };
 
   return (
-    <main className="login-reference-screen is-details">
+    <main className="gva-sign is-details">
       <SignInHero />
 
-      <section className="login-reference-sheet">
-        <div className="login-sheet-copy">
+      <section className="gva-sign-sheet">
+        <div className="gva-sign-copy">
           <h1>Your details</h1>
           <p>We use these for your orders, deliveries and support requests.</p>
         </div>
 
-        <form className="login-reference-form" onSubmit={submit} noValidate>
-          <label htmlFor="details-name" className="login-field-label">Full name</label>
-          <div className="login-phone-field is-plain">
+        <form className="gva-form" onSubmit={submit} noValidate>
+          <label htmlFor="details-name" className="gva-label">Full name</label>
+          <div className="gva-field is-plain">
             <input id="details-name" type="text" autoComplete="name" maxLength={80} value={name} onChange={(e) => { setError(null); setName(e.target.value); }} placeholder="Your name" />
           </div>
 
-          <label htmlFor="details-mobile" className="login-field-label">Mobile number</label>
-          <div className="login-phone-field">
-            <span className="login-india-flag" role="img" aria-label="India">
+          <label htmlFor="details-mobile" className="gva-label">Mobile number</label>
+          <div className="gva-field">
+            <span className="gva-flag" role="img" aria-label="India">
               <i className="is-saffron" /><i className="is-white"><b /></i><i className="is-green" />
             </span>
             <strong>+91</strong>
-            <span className="login-phone-divider" aria-hidden="true" />
+            <span className="gva-field-divider" aria-hidden="true" />
             <input
               id="details-mobile"
               type="tel"
@@ -83,34 +83,34 @@ export const LoginScreen: React.FC = () => {
             />
           </div>
 
-          <label htmlFor="details-email" className="login-field-label">Email (optional)</label>
-          <div className="login-phone-field is-plain">
+          <label htmlFor="details-email" className="gva-label">Email (optional)</label>
+          <div className="gva-field is-plain">
             <input id="details-email" type="email" autoComplete="email" maxLength={120} value={email} onChange={(e) => { setError(null); setEmail(e.target.value); }} placeholder="For order receipts" />
           </div>
 
-          <p className="login-details-note">
+          <p className="gva-note">
             <Info aria-hidden="true" />
             <span>{verifiedPhone ? 'Verified by SMS when you signed in.' : 'We use this number for deliveries and order updates.'}</span>
           </p>
 
           {error && (
-            <div role="alert" className="login-phone-error">
+            <div role="alert" className="gva-error">
               <AlertCircle aria-hidden="true" />
               <span>{error}</span>
             </div>
           )}
 
-          <button className="login-continue-button" type="submit" disabled={loading}>
+          <button className="gva-btn gva-btn-primary" type="submit" disabled={loading}>
             {loading ? 'Saving…' : 'Save and continue'}
           </button>
         </form>
 
-        <p className="login-legal-copy">
-          <button type="button" onClick={() => (activeParams?.returnTo ? goBack() : navigate('shop-home'))}>
+        <p className="gva-legal">
+          <button type="button" className="gva-textbtn" onClick={() => (activeParams?.returnTo ? goBack() : navigate('shop-home'))}>
             {activeParams?.returnTo ? 'Back' : 'Skip for now and browse'}
           </button>
         </p>
-        <p className="login-legal-copy">
+        <p className="gva-legal">
           By continuing, you accept the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a><br />
           and <a href="/privacy" target="_blank" rel="noopener noreferrer" className="gv-link-inline">Privacy Policy</a>
         </p>

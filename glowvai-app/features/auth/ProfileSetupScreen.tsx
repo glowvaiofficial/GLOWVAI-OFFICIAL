@@ -5,6 +5,7 @@ import { getCurrentUser } from '../../core/services/authService';
 import { safeHapticImpact } from '../../core/utils/haptics';
 import { storage } from '../../core/utils/storage';
 import { AuthShell } from './components/AuthShell';
+import { GlowRing, StepRing } from './components/GlowRing';
 import { PROFILE_ANSWERS_KEY } from './authUtils';
 
 const AGE_RANGES = ['Under 18', '18-24', '25-34', '35-44', '45+'];
@@ -41,31 +42,33 @@ export const ProfileSetupScreen: React.FC = () => {
     <AuthShell
       onBack={goBack}
       footer={
-        <button type="button" className="auth-primary-button" onClick={handleContinue} disabled={!isFormValid || isLoading}>
-          {isLoading ? <span className="auth-spinner" aria-label="Saving" /> : 'Continue to Skin Survey'}
+        <button type="button" className="gva-btn gva-btn-primary" onClick={handleContinue} disabled={!isFormValid || isLoading}>
+          {isLoading ? <span className="gva-spinner" aria-label="Saving" /> : 'Continue to Skin Survey'}
         </button>
       }
     >
-      <div className="auth-step-header">
-        <div className="auth-step-track"><span style={{ width: '50%' }} /></div>
-        <span className="auth-step-label">Step 1 of 2: Profile setup</span>
-        <ol className="v5-steps" aria-hidden="true">
-          <li className="is-current">Profile</li>
-          <li className="">Skin quiz</li>
-        </ol>
+      <div className="gva-progress">
+        <StepRing done={1} total={2}>1/2</StepRing>
+        <div>
+          <span className="gva-progress-label">Step 1 of 2: Profile setup</span>
+          <ol className="gva-steps" aria-hidden="true">
+            <li className="is-current">Profile</li>
+            <li className="">Skin quiz</li>
+          </ol>
+        </div>
       </div>
 
-      <h1 className="auth-title">Set Up Your Profile</h1>
-      <p className="auth-subtitle">Tell us a little about you so we can personalise your recommendations.</p>
+      <h1 className="gva-title">Set Up Your Profile</h1>
+      <p className="gva-subtitle">Tell us a little about you so we can personalise your recommendations.</p>
 
-      <div className="auth-avatar-section" aria-hidden="true">
-        <span className="auth-avatar">
+      <div className="gva-avatar-wrap" aria-hidden="true">
+        <GlowRing size="lg">
           {avatarUrl ? <img src={avatarUrl} alt="" /> : initial ? <span>{initial}</span> : <UserRound />}
-        </span>
+        </GlowRing>
       </div>
 
-      <label className="auth-label" htmlFor="auth-profile-name">Full Name</label>
-      <div className="auth-field auth-field-plain">
+      <label className="gva-label" htmlFor="auth-profile-name">Full Name</label>
+      <div className="gva-field is-plain">
         <input
           id="auth-profile-name"
           placeholder="e.g. Priya Sharma"
@@ -74,13 +77,13 @@ export const ProfileSetupScreen: React.FC = () => {
         />
       </div>
 
-      <span className="auth-label auth-label-spaced">Age range (optional)</span>
-      <div className="auth-chips">
+      <span className="gva-label">Age range (optional)</span>
+      <div className="gva-chips">
         {AGE_RANGES.map((range) => (
           <button
             key={range}
             type="button"
-            className={`auth-chip${selectedAge === range ? ' is-selected' : ''}`}
+            className={`gva-chip${selectedAge === range ? ' is-selected' : ''}`}
             aria-pressed={selectedAge === range}
             onClick={() => {
               safeHapticImpact();
@@ -92,13 +95,13 @@ export const ProfileSetupScreen: React.FC = () => {
         ))}
       </div>
 
-      <span className="auth-label">Gender (optional)</span>
-      <div className="auth-chips">
+      <span className="gva-label">Gender (optional)</span>
+      <div className="gva-chips">
         {GENDERS.map((gender) => (
           <button
             key={gender}
             type="button"
-            className={`auth-chip${selectedGender === gender ? ' is-selected' : ''}`}
+            className={`gva-chip${selectedGender === gender ? ' is-selected' : ''}`}
             aria-pressed={selectedGender === gender}
             onClick={() => {
               safeHapticImpact();
