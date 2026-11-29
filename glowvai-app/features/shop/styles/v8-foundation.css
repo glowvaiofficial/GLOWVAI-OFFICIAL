@@ -1,0 +1,178 @@
+/* ==========================================================================
+   GLOW VAI shop, design layer v8: the foundation.
+   Loaded LAST, so it wins over the older layers (v2 to v7). Looks only: no logic.
+   Direction: white cards on a very light cool page, ONE brand blue, quiet shadows, strong type hierarchy, nothing tinted
+   per screen (the old per-screen colour washes are off). Real quick commerce apps (Zepto, Blinkit, Flipkart, Nykaa) feel
+   dense, flat and fast: this layer pushes the whole shop that way.
+   The primitives at the bottom (.gv8-*) are what every redesigned screen is built from. See docs/SHOP-DESIGN-V8.md.
+   ========================================================================== */
+
+/* ---- 1. Tokens ---------------------------------------------------------- */
+.glowvai-root {
+  /* colour */
+  --v8-blue: #0057fb;
+  --v8-blue-press: #0046cc;
+  --v8-blue-tint: #eef3ff;
+  --v8-blue-line: #c7d8ff;
+  --v8-ink: #0f1a33;
+  --v8-text: #25314d;
+  --v8-muted: #5d6882;
+  --v8-faint: #8a93a8;
+  --v8-line: #e4e9f2;
+  --v8-line-soft: #eef1f7;
+  --v8-page: #f6f8fc;
+  --v8-card: #ffffff;
+  --v8-green: #16794d;
+  --v8-green-tint: #e8f6ef;
+  --v8-red: #c33a48;
+  --v8-red-tint: #fdeeef;
+  --v8-amber: #9a6410;
+  --v8-amber-tint: #fff6e3;
+  /* shape, space, depth (4 / 8 point grid) */
+  --v8-r-sm: 8px;
+  --v8-r-md: 12px;
+  --v8-r-lg: 16px;
+  --v8-r-xl: 24px;
+  --v8-s1: 4px; --v8-s2: 8px; --v8-s3: 12px; --v8-s4: 16px; --v8-s5: 24px; --v8-s6: 32px; --v8-s7: 48px;
+  --v8-shadow-card: 0 1px 2px rgba(15, 26, 51, .05), 0 8px 24px -14px rgba(15, 26, 51, .16);
+  --v8-shadow-lift: 0 2px 4px rgba(15, 26, 51, .06), 0 18px 36px -16px rgba(15, 26, 51, .22);
+  --v8-ease: cubic-bezier(.22, 1, .36, 1);
+
+  /* The older layers read these: point them at the v8 values */
+  --bg: var(--v8-page);
+  --ds-pearl: var(--v8-page);
+  --ds-card: var(--v8-card);
+  --text-primary: var(--v8-ink);
+  --text-secondary: var(--v8-muted);
+  --border: var(--v8-line);
+  --border-light: var(--v8-line-soft);
+  --primary: var(--v8-blue);
+  --gv-blue: var(--v8-blue);
+  --gv-ink: var(--v8-ink);
+  --gv-muted: var(--v8-muted);
+  --gv-hairline: var(--v8-line);
+
+  /* The per-screen accent washes from the older layers: neutral, so no screen is tinted purple, pink or green */
+  --wash: #ffffff;
+  --v3-ac: #ffffff;
+  --v4-wash: #ffffff;
+}
+
+/* ---- 2. Page and shell ---------------------------------------------------- */
+.glowvai-root .app-viewport,
+.glowvai-root .app-viewport:not(:has(.shop-desk)):not(:has(.shop-home)) {
+  background: var(--v8-page);
+}
+.glowvai-root .shop-screen,
+.glowvai-root .shop-screen.shop-desk {
+  background: var(--v8-page);
+}
+/* The phone home header was a coloured wash fading into the page: a clean white header instead */
+.glowvai-root .gvh .gvh-header {
+  background: var(--v8-card);
+  border-bottom: 1px solid var(--v8-line-soft);
+}
+/* The old blue and glass bars (browse, wishlist and others): one white sticky bar with a hairline */
+.glowvai-root .v2-bluebar {
+  background: var(--v8-card);
+  color: var(--v8-ink);
+  border-bottom: 1px solid var(--v8-line-soft);
+  box-shadow: none;
+}
+
+/* ---- 3. Primitives: every redesigned screen is built from these ------------------- */
+.glowvai-root .gv8-card {
+  background: var(--v8-card);
+  border: 1px solid var(--v8-line-soft);
+  border-radius: var(--v8-r-lg);
+  box-shadow: var(--v8-shadow-card);
+}
+.glowvai-root .gv8-card.is-flat { box-shadow: none; }
+.glowvai-root .gv8-card.is-pressable { transition: transform .25s var(--v8-ease), box-shadow .25s var(--v8-ease); }
+.glowvai-root .gv8-card.is-pressable:hover { transform: translateY(-2px); box-shadow: var(--v8-shadow-lift); }
+.glowvai-root .gv8-card.is-pressable:active { transform: scale(.985); }
+
+/* Buttons: one primary per screen */
+.glowvai-root .gv8-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--v8-s2);
+  min-height: 48px; padding: 0 var(--v8-s5); border: 1px solid transparent; border-radius: var(--v8-r-md);
+  font-size: 15px; font-weight: 700; letter-spacing: .01em; line-height: 1; cursor: pointer;
+  transition: background-color .2s var(--v8-ease), transform .2s var(--v8-ease), box-shadow .2s var(--v8-ease);
+}
+.glowvai-root .gv8-btn:active { transform: scale(.98); }
+.glowvai-root .gv8-btn:focus-visible { outline: 3px solid var(--v8-blue-line); outline-offset: 2px; }
+.glowvai-root .gv8-btn.is-primary { background: var(--v8-blue); color: #fff; box-shadow: 0 8px 18px -10px rgba(0, 87, 251, .7); }
+.glowvai-root .gv8-btn.is-primary:hover { background: var(--v8-blue-press); }
+.glowvai-root .gv8-btn.is-secondary { background: var(--v8-card); color: var(--v8-blue); border-color: var(--v8-blue-line); }
+.glowvai-root .gv8-btn.is-secondary:hover { background: var(--v8-blue-tint); }
+.glowvai-root .gv8-btn.is-ghost { background: transparent; color: var(--v8-ink); }
+.glowvai-root .gv8-btn.is-ghost:hover { background: var(--v8-line-soft); }
+.glowvai-root .gv8-btn.is-danger { background: var(--v8-red-tint); color: var(--v8-red); }
+.glowvai-root .gv8-btn.is-block { width: 100%; }
+.glowvai-root .gv8-btn.is-sm { min-height: 36px; padding: 0 var(--v8-s4); font-size: 13px; border-radius: var(--v8-r-sm); }
+.glowvai-root .gv8-btn:disabled { opacity: .5; cursor: default; box-shadow: none; }
+
+/* Chips and badges */
+.glowvai-root .gv8-chip {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 var(--v8-s4);
+  border: 1px solid var(--v8-line); border-radius: 999px; background: var(--v8-card); color: var(--v8-text);
+  font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
+  transition: background-color .2s var(--v8-ease), border-color .2s var(--v8-ease), color .2s var(--v8-ease);
+}
+.glowvai-root .gv8-chip:hover { border-color: var(--v8-blue-line); }
+.glowvai-root .gv8-chip.is-on { background: var(--v8-blue); border-color: var(--v8-blue); color: #fff; }
+.glowvai-root .gv8-badge {
+  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px;
+  font-size: 11px; font-weight: 700; letter-spacing: .02em; line-height: 16px;
+  background: var(--v8-blue-tint); color: var(--v8-blue);
+}
+.glowvai-root .gv8-badge.is-off { background: var(--v8-green); color: #fff; }
+.glowvai-root .gv8-badge.is-warn { background: var(--v8-amber-tint); color: var(--v8-amber); }
+.glowvai-root .gv8-badge.is-bad { background: var(--v8-red-tint); color: var(--v8-red); }
+
+/* Screen header: white, sticky, back button on the left, title in the middle */
+.glowvai-root .gv8-header {
+  position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: var(--v8-s3);
+  min-height: 56px; padding: 0 var(--v8-s4); background: var(--v8-card); border-bottom: 1px solid var(--v8-line-soft);
+}
+.glowvai-root .gv8-header h1 { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; color: var(--v8-ink); letter-spacing: -.01em; }
+.glowvai-root .gv8-iconbtn {
+  display: inline-flex; align-items: center; justify-content: center; width: 40px; height: 40px;
+  border: 0; border-radius: var(--v8-r-md); background: transparent; color: var(--v8-ink); cursor: pointer;
+  transition: background-color .2s var(--v8-ease);
+}
+.glowvai-root .gv8-iconbtn:hover { background: var(--v8-line-soft); }
+
+/* Sections, rails, rows */
+.glowvai-root .gv8-section { padding: var(--v8-s5) var(--v8-s4) 0; }
+.glowvai-root .gv8-section > h2 { font-size: 18px; font-weight: 700; color: var(--v8-ink); letter-spacing: -.01em; margin-bottom: var(--v8-s3); }
+.glowvai-root .gv8-rail { display: flex; gap: var(--v8-s3); overflow-x: auto; padding: 2px var(--v8-s4) var(--v8-s2); margin: 0 calc(var(--v8-s4) * -1); scroll-snap-type: x proximity; scrollbar-width: none; }
+.glowvai-root .gv8-rail::-webkit-scrollbar { display: none; }
+.glowvai-root .gv8-rail > * { flex: none; scroll-snap-align: start; }
+.glowvai-root .gv8-row { display: flex; align-items: center; gap: var(--v8-s3); min-height: 56px; padding: var(--v8-s3) var(--v8-s4); border-bottom: 1px solid var(--v8-line-soft); }
+.glowvai-root .gv8-row:last-child { border-bottom: 0; }
+
+/* Price: sale price strong, original struck, discount in green */
+.glowvai-root .gv8-price { display: inline-flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; }
+.glowvai-root .gv8-price b { font-size: 16px; font-weight: 700; color: var(--v8-ink); }
+.glowvai-root .gv8-price s { font-size: 12px; color: var(--v8-faint); }
+.glowvai-root .gv8-price em { font-size: 12px; font-style: normal; font-weight: 700; color: var(--v8-green); }
+
+/* Quantity stepper, form fields, skeletons, empty and error states */
+.glowvai-root .gv8-qty { display: inline-flex; align-items: center; height: 36px; border-radius: var(--v8-r-sm); background: var(--v8-blue); color: #fff; overflow: hidden; }
+.glowvai-root .gv8-qty button { width: 36px; height: 100%; font-size: 18px; font-weight: 700; color: #fff; }
+.glowvai-root .gv8-qty span { min-width: 24px; text-align: center; font-size: 14px; font-weight: 700; }
+.glowvai-root .gv8-field { width: 100%; min-height: 48px; padding: 0 var(--v8-s4); border: 1px solid var(--v8-line); border-radius: var(--v8-r-md); background: var(--v8-card); color: var(--v8-ink); font-size: 16px; }
+.glowvai-root .gv8-field:focus { outline: none; border-color: var(--v8-blue); box-shadow: 0 0 0 4px var(--v8-blue-tint); }
+.glowvai-root .gv8-skeleton { border-radius: var(--v8-r-md); background: linear-gradient(90deg, #eef1f7 0%, #f7f9fc 50%, #eef1f7 100%); background-size: 200% 100%; animation: gv8-shimmer 1.4s linear infinite; }
+@keyframes gv8-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.glowvai-root .gv8-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: var(--v8-s3); padding: var(--v8-s7) var(--v8-s5); }
+.glowvai-root .gv8-empty h2 { font-size: 18px; font-weight: 700; color: var(--v8-ink); }
+.glowvai-root .gv8-empty p { max-width: 32ch; font-size: 14px; color: var(--v8-muted); }
+/* A bar pinned above the phone bottom navigation (cart total, Continue, Pay) */
+.glowvai-root .gv8-stickybar { position: sticky; bottom: 0; z-index: 25; display: flex; align-items: center; gap: var(--v8-s3); padding: var(--v8-s3) var(--v8-s4) calc(var(--v8-s3) + var(--safe-bottom)); background: var(--v8-card); border-top: 1px solid var(--v8-line-soft); box-shadow: 0 -10px 24px -18px rgba(15, 26, 51, .3); }
+
+@media (prefers-reduced-motion: reduce) {
+  .glowvai-root .gv8-skeleton { animation: none; }
+  .glowvai-root .gv8-card.is-pressable, .glowvai-root .gv8-btn, .glowvai-root .gv8-chip { transition: none; }
+}

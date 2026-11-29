@@ -50,6 +50,7 @@ import './features/shop/styles/v7-fixes.css';
 import './features/shop/styles/v7-footer.css';
 import './features/shop/styles/v7-account.css';
 import './features/shop/styles/v7-scan-app.css';
+import './features/shop/styles/v8-foundation.css';
 
 const AppContent: React.FC = () => {
   const { currentScreen, activeParams, toastMessage, navigate } = useApp();
