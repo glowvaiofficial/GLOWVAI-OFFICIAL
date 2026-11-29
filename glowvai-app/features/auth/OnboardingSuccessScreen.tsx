@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import { getCurrentUser } from '../../core/services/authService';
 import { safeHapticImpact } from '../../core/utils/haptics';
 import { storage } from '../../core/utils/storage';
+import { GlowRing } from './components/GlowRing';
 
 const AUTO_NAVIGATE_MS = 2000;
 
@@ -30,21 +31,25 @@ export const OnboardingSuccessScreen: React.FC = () => {
   };
 
   return (
-    <section className="auth-success">
-      <CheckCircle2 className="auth-success-icon" aria-hidden="true" />
-      <h1 className="auth-title auth-success-title">
+    <section className="gva-success">
+      <span className="gva-success-art" aria-hidden="true">
+        <span className="gva-halo gva-halo-3" />
+        <span className="gva-halo gva-halo-2" />
+        <GlowRing size="xl"><Check /></GlowRing>
+      </span>
+      <h1 className="gva-title">
         {userName ? `Welcome to GlowVAI, ${userName}!` : 'Welcome to GlowVAI!'}
       </h1>
-      <p className="auth-subtitle">
+      <p className="gva-subtitle">
         Your profile is set up. Explore products picked for you based on your skin check.
       </p>
 
-      <div className="auth-success-footer">
-        <p className="auth-hint">Taking you to the shop…</p>
-        <button type="button" className="auth-primary-button" onClick={handleExplore}>
+      <div className="gva-success-foot">
+        <p className="gva-hint">Taking you to the shop…</p>
+        <button type="button" className="gva-btn gva-btn-primary" onClick={handleExplore}>
           Explore Products
         </button>
-        <div className="auth-progress" aria-hidden="true">
+        <div className="gva-countdown" aria-hidden="true">
           <span />
         </div>
       </div>

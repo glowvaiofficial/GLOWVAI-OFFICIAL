@@ -34,23 +34,23 @@ export const PhoneSignInScreen: React.FC = () => {
   };
 
   return (
-    <main className="login-reference-screen">
+    <main className="gva-sign">
       <SignInHero />
 
-      <section className="login-reference-sheet">
-        <div className="login-sheet-copy">
+      <section className="gva-sign-sheet">
+        <div className="gva-sign-copy">
           <h1>Sign in with your mobile</h1>
           <p>We will text you a 6-digit code. No password needed.</p>
         </div>
 
-        <form className="login-reference-form" onSubmit={submit} noValidate>
-          <label htmlFor="sign-in-mobile" className="login-field-label">Mobile number</label>
-          <div className="login-phone-field">
-            <span className="login-india-flag" role="img" aria-label="India">
+        <form className="gva-form" onSubmit={submit} noValidate>
+          <label htmlFor="sign-in-mobile" className="gva-label">Mobile number</label>
+          <div className="gva-field">
+            <span className="gva-flag" role="img" aria-label="India">
               <i className="is-saffron" /><i className="is-white"><b /></i><i className="is-green" />
             </span>
             <strong>+91</strong>
-            <span className="login-phone-divider" aria-hidden="true" />
+            <span className="gva-field-divider" aria-hidden="true" />
             <input
               id="sign-in-mobile"
               type="tel"
@@ -67,7 +67,7 @@ export const PhoneSignInScreen: React.FC = () => {
           </div>
 
           {error && (
-            <div role="alert" id="sign-in-mobile-error" className="login-phone-error">
+            <div role="alert" id="sign-in-mobile-error" className="gva-error">
               <AlertCircle aria-hidden="true" />
               <span>{error}</span>
             </div>
@@ -76,19 +76,19 @@ export const PhoneSignInScreen: React.FC = () => {
           {/* The invisible reCAPTCHA attaches here. It draws no box of its own. */}
           <div id={RECAPTCHA_CONTAINER_ID} />
 
-          <button className="login-continue-button" type="submit" disabled={busy}>
+          <button className="gva-btn gva-btn-primary" type="submit" disabled={busy}>
             {busy ? 'Sending code…' : 'Send code'}
           </button>
         </form>
 
-        <p className="login-legal-copy">
+        <p className="gva-legal">
           {returnTo ? (
-            <button type="button" onClick={() => goBack()}>Back</button>
+            <button type="button" className="gva-textbtn" onClick={() => goBack()}>Back</button>
           ) : (
-            <button type="button" onClick={() => navigate('shop-home')}>Browse products first</button>
+            <button type="button" className="gva-textbtn" onClick={() => navigate('shop-home')}>Browse products first</button>
           )}
         </p>
-        <p className="login-legal-copy">
+        <p className="gva-legal">
           By continuing, you accept the <a href="/terms" target="_blank" rel="noopener noreferrer">Terms &amp; Conditions</a><br />
           and <a href="/privacy" target="_blank" rel="noopener noreferrer" className="gv-link-inline">Privacy Policy</a>
         </p>

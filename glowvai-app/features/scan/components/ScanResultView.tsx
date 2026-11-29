@@ -31,66 +31,66 @@ export const ScanResultView: React.FC<ScanResultViewProps> = ({ result, onRetake
 
   return (
     <>
-      <div className="scan-split scan-report-split">
-        <div className="scan-split-main">
+      <div className="gva-split">
+        <div className="gva-split-main">
           {lowConfidence && (
-            <div className="scan-alert scan-alert-warn" role="status">
+            <div className="gva-notice is-warn" role="status">
               <AlertTriangle size={18} />
               <span>Low confidence result. Lighting or angle may have affected it. Retaking the scan in even light can help.</span>
             </div>
           )}
 
           {result.skinScore && (
-            <div className="scan-skin-score">
-              <span className="v5-ring">
+            <div className="gva-score">
+              <span className="gva-ring gva-ring-xl gva-score-ring">
                 <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
-                  <circle className="v5-ring-track" cx="60" cy="60" r="52" />
-                  <circle className="v5-ring-fill" cx="60" cy="60" r="52" pathLength={100} strokeDasharray={`${Math.max(0, Math.min(100, result.skinScore.score))} 100`} />
+                  <circle className="gva-arc-track" cx="60" cy="60" r="52" />
+                  <circle className="gva-arc-fill" cx="60" cy="60" r="52" pathLength={100} strokeDasharray={`${Math.max(0, Math.min(100, result.skinScore.score))} 100`} />
                 </svg>
-                <span className="scan-skin-score-num" aria-label={`Skin score ${result.skinScore.score} out of 100`}>{result.skinScore.score}</span>
+                <span className="gva-score-num" aria-label={`Skin score ${result.skinScore.score} out of 100`}>{result.skinScore.score}</span>
               </span>
               <div>
-                <span className="scan-summary-value">Skin score{result.skinScore.label ? `: ${result.skinScore.label}` : ''}</span>
-                <span className="scan-summary-label">{result.skinScore.caption}</span>
+                <span className="gva-stat-value">Skin score{result.skinScore.label ? `: ${result.skinScore.label}` : ''}</span>
+                <span className="gva-stat-label">{result.skinScore.caption}</span>
               </div>
             </div>
           )}
 
-          <div className="scan-summary">
-            <div className="scan-summary-cell">
-              <span className="scan-summary-label">Skin type</span>
-              <span className="scan-summary-value">{SKIN_TYPE_LABEL[result.skinProfile.skinType]}</span>
+          <div className="gva-stats">
+            <div className="gva-stat">
+              <span className="gva-stat-label">Skin type</span>
+              <span className="gva-stat-value">{SKIN_TYPE_LABEL[result.skinProfile.skinType]}</span>
             </div>
-            <div className="scan-summary-cell">
-              <span className="scan-summary-label">Concerns seen</span>
-              <span className="scan-summary-value">
+            <div className="gva-stat">
+              <span className="gva-stat-label">Concerns seen</span>
+              <span className="gva-stat-value">
                 {presentConcerns.length} of {concerns.length}
               </span>
             </div>
-            <div className="scan-summary-cell">
-              <span className="scan-summary-label">Model confidence</span>
-              <span className="scan-summary-value">{Math.round(result.confidence * 100)}%</span>
+            <div className="gva-stat">
+              <span className="gva-stat-label">Model confidence</span>
+              <span className="gva-stat-value">{Math.round(result.confidence * 100)}%</span>
             </div>
           </div>
 
           {result.metrics ? (
             result.metrics.length > 0 && (
-              <section className="scan-section">
-                <h2 className="scan-section-title">What we measured</h2>
-                <ul className="scan-concern-list">
+              <section className="gva-section">
+                <h2 className="gva-section-title">What we measured</h2>
+                <ul className="gva-measures">
                   {result.metrics.map((m) => {
                     const fill = metricFillPercent(m.score);
                     const text = metricScoreText(m.score);
                     return (
-                      <li key={m.key} className={`scan-concern-item${m.score >= 0.5 ? ' is-present' : ''}`}>
-                        <div className="scan-concern-head">
-                          <span className="scan-concern-name">{m.label}</span>
-                          {m.estimate && <span className="scan-severity scan-severity-none">Estimate</span>}
-                          <span className="scan-severity scan-severity-mild">{metricLevel(m.score)}{text ? `, ${text}` : ''}</span>
+                      <li key={m.key} className={`gva-measure${m.score >= 0.5 ? ' is-present' : ''}`}>
+                        <div className="gva-measure-head">
+                          <span className="gva-measure-name">{m.label}</span>
+                          {m.estimate && <span className="gva-tag is-quiet">Estimate</span>}
+                          <span className="gva-tag">{metricLevel(m.score)}{text ? `, ${text}` : ''}</span>
                         </div>
                         {fill && (
-                          <div className="scan-meter" aria-hidden="true">
-                            <span className="scan-meter-fill" style={{ width: `${fill}%` }} />
+                          <div className="gva-meter" aria-hidden="true">
+                            <span className="gva-meter-fill" style={{ width: `${fill}%` }} />
                           </div>
                         )}
                       </li>
@@ -100,19 +100,19 @@ export const ScanResultView: React.FC<ScanResultViewProps> = ({ result, onRetake
               </section>
             )
           ) : concerns.length > 0 && (
-          <section className="scan-section">
-            <h2 className="scan-section-title">Visible skin concerns</h2>
-            <ul className="scan-concern-list">
+          <section className="gva-section">
+            <h2 className="gva-section-title">Visible skin concerns</h2>
+            <ul className="gva-measures">
               {concerns.map((concern) => (
-                <li key={concern.key} className={`scan-concern-item${concern.present ? ' is-present' : ''}`}>
-                  <div className="scan-concern-head">
-                    <span className="scan-concern-name">{concern.label}</span>
-                    <span className={`scan-severity ${concern.present ? `scan-severity-${concern.severity}` : 'scan-severity-none'}`}>
+                <li key={concern.key} className={`gva-measure${concern.present ? ' is-present' : ''}`}>
+                  <div className="gva-measure-head">
+                    <span className="gva-measure-name">{concern.label}</span>
+                    <span className={`gva-tag${concern.present ? '' : ' is-quiet'}`}>
                       {concern.present ? SEVERITY_LABEL[concern.severity] : 'Not detected'}
                     </span>
                   </div>
-                  <div className="scan-meter" aria-hidden="true">
-                    <span className="scan-meter-fill" style={{ width: `${Math.round(concern.score * 100)}%` }} />
+                  <div className="gva-meter" aria-hidden="true">
+                    <span className="gva-meter-fill" style={{ width: `${Math.round(concern.score * 100)}%` }} />
                   </div>
                 </li>
               ))}
@@ -120,16 +120,16 @@ export const ScanResultView: React.FC<ScanResultViewProps> = ({ result, onRetake
           </section>
           )}
 
-          <p className="scan-disclaimer">{result.disclaimer}</p>
+          <p className="gva-disclaimer">{result.disclaimer}</p>
         </div>
 
-        <div className="scan-split-side">
+        <div className="gva-split-side">
           <RoutineSection result={result} />
-          <button type="button" className="scan-secondary-button" onClick={onRetake}>
+          <button type="button" className="gva-btn gva-btn-secondary" onClick={onRetake}>
             <RotateCcw size={18} />
             Retake scan
           </button>
-          <p className="scan-privacy">Your photo is used only for this skin assessment.</p>
+          <p className="gva-hint">Your photo is used only for this skin assessment.</p>
         </div>
       </div>
     </>

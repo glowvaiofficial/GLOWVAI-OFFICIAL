@@ -4,6 +4,7 @@ import { useApp } from '../../context/useApp';
 import { safeHapticImpact } from '../../core/utils/haptics';
 import { browserStore, dismissQuiz, saveQuizAnswers } from '../shop/lib/firstVisit';
 import { AuthShell } from './components/AuthShell';
+import { GlowRing, StepRing } from './components/GlowRing';
 
 const SKIN_CONCERNS = [
   { id: 'ACNE', label: 'Acne & Blemishes', icon: <CircleDot /> },
@@ -38,49 +39,50 @@ export const SkinSurveyScreen: React.FC = () => {
     <AuthShell
       onBack={goBack}
       footer={
-        <button type="button" className="auth-primary-button" onClick={() => finish(true)} disabled={selectedConcerns.length === 0}>
+        <button type="button" className="gva-btn gva-btn-primary" onClick={() => finish(true)} disabled={selectedConcerns.length === 0}>
           Get my picks
         </button>
       }
     >
-      <div className="auth-step-header">
-        <div className="auth-step-track"><span style={{ width: '100%' }} /></div>
-        <span className="auth-step-label">Skin quiz (optional)</span>
-        <ol className="v5-steps" aria-hidden="true">
-          <li className="is-done">Profile</li>
-          <li className="is-current">Skin quiz</li>
-        </ol>
+      <div className="gva-progress">
+        <StepRing done={2} total={2}>2/2</StepRing>
+        <div>
+          <span className="gva-progress-label">Skin quiz (optional)</span>
+          <ol className="gva-steps" aria-hidden="true">
+            <li className="is-done">Profile</li>
+            <li className="is-current">Skin quiz</li>
+          </ol>
+        </div>
+        {selectedConcerns.length > 0 && <span className="gva-count" role="status">{selectedConcerns.length} selected</span>}
       </div>
 
-      <h1 className="auth-title">What are your main skin concerns?</h1>
-      <p className="auth-subtitle">
+      <h1 className="gva-title">What are your main skin concerns?</h1>
+      <p className="gva-subtitle">
         Select all that apply. Pick a few and we show skin-matched products on the shop home. You can skip this.
       </p>
 
-      <div className="auth-concern-grid">
+      <div className="gva-lens-grid">
         {SKIN_CONCERNS.map((item) => {
           const isSelected = selectedConcerns.includes(item.id);
           return (
             <button
               key={item.id}
               type="button"
-              className={`auth-concern${isSelected ? ' is-selected' : ''}`}
+              className={`gva-lens${isSelected ? ' is-selected' : ''}`}
               aria-pressed={isSelected}
               onClick={() => toggleConcern(item.id)}
             >
-              <span className="auth-concern-top">
-                <span className="auth-concern-icon" aria-hidden="true">{item.icon}</span>
-                {isSelected && (
-                  <span className="auth-concern-check" aria-hidden="true"><Check /></span>
-                )}
-              </span>
-              <span className="auth-concern-label">{item.label}</span>
+              <GlowRing size="md">{item.icon}</GlowRing>
+              {isSelected && (
+                <span className="gva-lens-check" aria-hidden="true"><Check /></span>
+              )}
+              <span className="gva-lens-label">{item.label}</span>
             </button>
           );
         })}
       </div>
 
-      <button type="button" className="auth-text-button auth-skip-link" onClick={() => finish(false)}>
+      <button type="button" className="gva-textbtn gva-skip" onClick={() => finish(false)}>
         Skip for now
       </button>
     </AuthShell>

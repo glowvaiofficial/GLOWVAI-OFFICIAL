@@ -10,13 +10,13 @@ interface RecHeaderProps {
 export const RecHeader = ({ title, eyebrow }: RecHeaderProps) => {
   const { goBack } = useApp();
   return (
-    <header className="rec-header">
-      <button type="button" className="rec-icon-button" onClick={goBack} aria-label="Go back">
+    <header className="gva-pagehead">
+      <button type="button" className="gva-iconbtn" onClick={goBack} aria-label="Go back">
         <ArrowLeft size={20} strokeWidth={2.2} />
       </button>
-      <div className="rec-header-copy">
-        {eyebrow && <span className="rec-header-eyebrow">{eyebrow}</span>}
-        <h1 className="rec-header-title">{title}</h1>
+      <div className="gva-pagehead-text">
+        {eyebrow && <span className="gva-eyebrow">{eyebrow}</span>}
+        <h1 className="gva-pagehead-title">{title}</h1>
       </div>
     </header>
   );
