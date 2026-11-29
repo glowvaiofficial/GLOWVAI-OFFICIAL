@@ -230,12 +230,12 @@ describe("social links", () => {
 });
 
 describe("home order (the designer's blocks set it)", () => {
-  const SPEC = ["hero", "categories", "offers", "promos", "deals", "product-rails", "brands", "mini-banners", "reorder", "help-gift", "trust", "footer"];
+  const SPEC = ["skin-today", "hero", "concern-lenses", "ingredients", "categories", "offers", "promos", "deals", "product-rails", "brands", "mini-banners", "reorder", "help-gift", "trust", "footer"];
 
   test("default order (no saved blocks) is the spec order, with anchored modules after their block", () => {
     assert.deepEqual(DEFAULT_BLOCK_ORDER, SPEC);
     assert.deepEqual(readLayoutResponse({}).order, SPEC);
-    assert.deepEqual(homeSequence(DEFAULT_BLOCK_ORDER), ["hero", "categories", "offers", "promos", "deals", "price-points", "bestsellers", "new-launches", "product-rails", "concerns", "brands", "mini-banners", "reorder", "recent", "help-gift", "trust", "scan", "footer"]);
+    assert.deepEqual(homeSequence(DEFAULT_BLOCK_ORDER), ["skin-today", "hero", "concerns", "ingredients", "categories", "offers", "promos", "deals", "price-points", "bestsellers", "new-launches", "product-rails", "brands", "mini-banners", "reorder", "recent", "help-gift", "trust", "scan", "footer"]);
   });
 
   test("modules follow the order of the blocks the layout returns", () => {
@@ -250,7 +250,7 @@ describe("home order (the designer's blocks set it)", () => {
   });
 
   test("anchored modules move with their block", () => {
-    assert.deepEqual(homeSequence(["product-rails", "deals"]).slice(0, 6), ["bestsellers", "new-launches", "product-rails", "concerns", "deals", "price-points"]);
+    assert.deepEqual(homeSequence(["product-rails", "deals"]).slice(0, 5), ["bestsellers", "new-launches", "product-rails", "deals", "price-points"]);
     assert.deepEqual(homeSequence(["reorder", "brands"]).slice(0, 3), ["reorder", "recent", "brands"]);
   });
 

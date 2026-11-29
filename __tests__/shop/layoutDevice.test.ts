@@ -63,7 +63,7 @@ describe("which layout is served", () => {
     const got = chooseLayoutSource(doc, "desktop", false);
     assert.equal(got.source, DESKTOP_PUBLISHED);
     assert.equal(got.fallback, false);
-    assert.equal(readHomeLayout(got.source)[0], "categories");
+    assert.equal(readHomeLayout(got.source).filter((id) => id !== "skin-today")[0], "categories");
   });
 
   test("desktop never serves the desktop draft without a preview", () => {

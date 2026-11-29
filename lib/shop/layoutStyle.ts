@@ -6,7 +6,7 @@
 export const BANNER_BLOCKS = ["hero", "banners", "festival-strip", "mini-banners", "sponsored"] as const;
 export const ROW_BLOCKS = ["product-rails", "deals", "recommended", "recently-viewed", "reorder", "brands", "partners", "categories", "promos", "offers", "bank-offers", "cashback", "help-gift"] as const;
 export const PRODUCT_BLOCKS = ["product-rails", "deals", "recommended", "recently-viewed", "reorder"] as const;
-export const NO_STYLE_BLOCKS = ["footer"] as const;
+export const NO_STYLE_BLOCKS = ["footer", "skin-today", "concern-lenses", "ingredients"] as const;
 
 export const BANNER_LAYOUTS = ["auto-slide", "arrows", "progress-bars", "story-strip", "full-bleed", "split", "video", "peek", "stacked", "parallax"] as const;
 export const ROW_LAYOUTS = ["rail", "grid", "two-column", "stacked-list", "banner-strip"] as const;

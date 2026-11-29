@@ -196,18 +196,22 @@ export function newLaunchList(catalog: SkincareProduct[]): SkincareProduct[] {
 
 // ---- Home order: one structure for the phone and the PC home (design spec section 5).
 
-export type HomeModuleId = HomeBlockId | 'price-points' | 'bestsellers' | 'new-launches' | 'concerns' | 'recent' | 'scan';
+export type HomeModuleId = HomeBlockId | 'price-points' | 'bestsellers' | 'new-launches' | 'concerns' | 'ingredients' | 'skin-today' | 'recent' | 'scan';
 
 // The admin designer controls the order and on/off of the blocks (layout `blocks`). Each block draws one or more modules;
 // modules the designer has no block for stay anchored right after their related block, so they move with it. To draw a new
 // designer block, add one entry here (and its case in the homes). Unknown block ids draw nothing.
 export const BLOCK_MODULES: Readonly<Record<string, readonly HomeModuleId[]>> = {
+  // The skin-first blocks: "Your skin today" card, the concern lenses row and the ingredient chips.
+  'skin-today': ['skin-today'],
   hero: ['hero'],
+  'concern-lenses': ['concerns'],
+  ingredients: ['ingredients'],
   categories: ['categories'],
   offers: ['offers'],
   promos: ['promos'],
   deals: ['deals', 'price-points'],
-  'product-rails': ['bestsellers', 'new-launches', 'product-rails', 'concerns'],
+  'product-rails': ['bestsellers', 'new-launches', 'product-rails'],
   brands: ['brands'],
   'mini-banners': ['mini-banners'],
   reorder: ['reorder', 'recent'],
@@ -243,6 +247,28 @@ export function homeSequence(layoutOrder: readonly string[]): HomeModuleId[] {
   }
   return out;
 }
+
+// The built-in ingredient chips (the home shows these when the admin has not set a list). Each searches for its own name.
+export const DEFAULT_INGREDIENTS: readonly string[] = ['Niacinamide', 'Vitamin C', 'Hyaluronic acid', 'Salicylic acid', 'Retinol', 'Ceramide', 'SPF'];
+
+// The chips to draw: the admin's list (name plus optional search term), else the built-in chips.
+export function ingredientChips(items: readonly { label: string; sub?: string }[] | undefined): { label: string; term: string }[] {
+  const set = (items ?? []).filter((i) => i.label.trim() !== '').map((i) => ({ label: i.label.trim(), term: (i.sub ?? '').trim() || i.label.trim() }));
+  return set.length > 0 ? set.slice(0, 12) : DEFAULT_INGREDIENTS.map((label) => ({ label, term: label }));
+}
+
+// The skin-first modules that sit right after the hero in the designer's order are drawn inside the hero block (as the
+// home always did), so a layout saved before these blocks existed looks exactly as it did. Moved elsewhere, they draw there.
+export function heroHoisted(sequence: readonly HomeModuleId[]): HomeModuleId[] {
+  const h = sequence.indexOf('hero');
+  if (h < 0) return [];
+  const out: HomeModuleId[] = [];
+  for (let i = h + 1; i < sequence.length && (sequence[i] === 'concerns' || sequence[i] === 'ingredients'); i++) out.push(sequence[i]);
+  return out;
+}
+
+// "Your skin today" first in the order is drawn in the fixed place above the greeting (as the phone home always did).
+export const skinTodayPinned = (sequence: readonly HomeModuleId[]): boolean => sequence[0] === 'skin-today';
 
 // ---- Recently viewed / Recommended blocks (admin designer): the number of products to show, from the block's maxItems.
 

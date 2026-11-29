@@ -28,7 +28,7 @@ import { balancedColumns } from '../lib/homeDevice';
 import { accentVars, blockAccent, isAccent, itemAccent, type AccentName } from '../lib/desktopAccents';
 import { CONCERNS, HERO_IMAGE, SCAN_PRIVACY, countLabel, useHomeNavigate, useReorderProducts } from '../lib/homeCommon';
 import { catalogReady, hideEmpty } from '../lib/hideEmpty';
-import { HOME_CATEGORY_TILES, clampMaxItems, homeSequence, recommendedProducts, type HomeModuleId, type PricePointTile } from '../lib/homeModel';
+import { HOME_CATEGORY_TILES, clampMaxItems, heroHoisted, homeSequence, ingredientChips, recommendedProducts, type HomeModuleId, type PricePointTile } from '../lib/homeModel';
 import type { HomeCategoryTile } from '../lib/homeModel';
 import { formatRupee, getDiscountPercent, getProductImageUrl, getProductThumbUrl, hasProductPhoto } from '../shared/shopUtils';
 import { DesignerStyleProvider, StyledBlock } from '../shared/DesignerStyle';
@@ -87,6 +87,9 @@ const SECTION_ACCENT: Record<HomeBlockId | 'concerns' | 'scan' | 'for-you', Acce
   'recently-viewed': 'indigo',
   recommended: 'indigo',
   concerns: 'rose',
+  'concern-lenses': 'rose',
+  'skin-today': 'sky',
+  ingredients: 'teal',
   scan: 'sky',
   'for-you': 'sky',
 };
@@ -969,7 +972,7 @@ export const ShopDesktopHome: React.FC = () => {
 
   // Skin-first order: the concern lenses and ingredient chips come right after the hero (when both are on).
   const sequence = homeSequence(layoutOrder).filter((id) => id !== 'footer');
-  const hoistConcerns = sequence.includes('hero') && sequence.includes('concerns');
+  const hoisted = heroHoisted(sequence);
 
   const renderBlock = (id: HomeModuleId): React.ReactNode => {
     switch (id) {
@@ -1003,7 +1006,7 @@ export const ShopDesktopHome: React.FC = () => {
             </div>
             {!(blockSettings['trust']?.items.length) && !layout.preview && <HomeFacts variant="desk" deliveryEta={deliveryEta} onReturns={() => navigate('profile-support')} />}
             <SkinQuizBanner />
-            {hoistConcerns && renderBlock('concerns')}
+            {hoisted.map((m) => <React.Fragment key={m}>{renderBlock(m)}</React.Fragment>)}
             {!failed && tab === 'for-you' && (loading ? <DeskSkeletonRail title="Deals of the day" /> : todayDeals.length > 0 ? <DeskProductRail icon={Zap} title="Deals of the day" titleId="shop-desk-today-title" accent={secAccent('deals')} products={todayDeals} /> : null)}
           </>
         );
@@ -1143,12 +1146,11 @@ export const ShopDesktopHome: React.FC = () => {
         return !loading && newLaunches.length > 0 ? <DeskProductRail icon={PackagePlus} title="New launches" titleId="shop-desk-new-title" accent={railAccent(2)} products={newLaunches} /> : null;
       case 'concerns':
         return (
-        <>
-        <section className="shop-desk-section" aria-labelledby="shop-desk-concerns-title" style={accentStyle(secAccent('concerns'))}>
-          <SectionHead id="shop-desk-concerns-title" icon={Droplets} title="Shop by Concern" action={<SeeAll onClick={() => navigate('shop-browse')} name="concerns" />} />
+        <section className="shop-desk-section" aria-labelledby="shop-desk-concerns-title" style={accentStyle(secAccent('concern-lenses'))}>
+          <SectionHead id="shop-desk-concerns-title" icon={Droplets} title={blockSettings['concern-lenses']?.title || 'Shop by Concern'} action={<SeeAll onClick={() => navigate('shop-browse')} name="concerns" />} />
           <div className="shop-desk-concerns">
             {CONCERNS.map(({ id: concernId, label, Icon }, i) => (
-              <button key={concernId} type="button" className="shop-desk-concern" onClick={() => navigate('shop-browse', { concern: concernId })} style={accentStyle(secAccent('concerns'))}>
+              <button key={concernId} type="button" className="shop-desk-concern" onClick={() => navigate('shop-browse', { concern: concernId })} style={accentStyle(secAccent('concern-lenses'))}>
                 <span className="shop-desk-concern-icon" aria-hidden="true">
                   <Icon size={18} />
                 </span>
@@ -1165,11 +1167,16 @@ export const ShopDesktopHome: React.FC = () => {
             </button>
           </div>
         </section>
-        <div className="gvh h8-desk-ingr">
-          <IngredientChips items={['Niacinamide', 'Vitamin C', 'Hyaluronic acid', 'Salicylic acid', 'Retinol', 'Ceramide', 'SPF']} onOpen={(q) => navigate('shop-search-filters', { q })} />
-        </div>
-        </>
         );
+      case 'ingredients':
+        return (
+        <div className="gvh h8-desk-ingr">
+          <IngredientChips items={ingredientChips(blockSettings['ingredients']?.items)} title={blockSettings['ingredients']?.title} onOpen={(q) => navigate('shop-search-filters', { q })} />
+        </div>
+        );
+      // "Your skin today" is a phone card. The PC home has its own scan card beside the hero, so this block draws nothing here.
+      case 'skin-today':
+        return null;
       case 'recent':
         return recentProducts.length > 0 ? <DeskProductRail icon={Clock} title="Recently viewed" accent={railAccent(3)} products={recentProducts} /> : null;
       case 'recently-viewed':
@@ -1380,7 +1387,7 @@ export const ShopDesktopHome: React.FC = () => {
               )}
             </div>
           )}
-          {sequence.filter((id) => !(hoistConcerns && id === 'concerns')).map((id) => (
+          {sequence.filter((id) => !hoisted.includes(id)).map((id) => (
             <React.Fragment key={id}><StyledBlock id={id}>{renderBlock(id)}</StyledBlock></React.Fragment>
           ))}
           {pinnedTail}

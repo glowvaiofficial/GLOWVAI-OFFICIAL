@@ -16,7 +16,8 @@ test("stored order is followed and switched-off blocks are removed", () => {
       { id: "footer", enabled: false, position: 0 },
     ],
   });
-  assert.equal(got[0], "deals");
+  assert.equal(got[0], "skin-today");
+  assert.equal(got[1], "deals");
   assert.ok(got.indexOf("deals") < got.indexOf("hero"));
   assert.ok(!got.includes("offers"));
   assert.equal(got[got.length - 1], "footer");
@@ -40,7 +41,8 @@ test("unknown and duplicate ids are ignored, footer stays last", () => {
 test("a block missing from the saved list is added at its default place", () => {
   const got = readHomeLayout({ blocks: [{ id: "hero", enabled: true, position: 0 }] });
   assert.ok(got.includes("trust"));
-  assert.equal(got[0], "hero");
+  assert.equal(got[0], "skin-today");
+  assert.equal(got[1], "hero");
 });
 
 test("a malformed value gives the default", () => {
