@@ -15,7 +15,7 @@ const facts = [
 ];
 
 const faqs = [
-  { q: "What is GLOW VAI?", a: "GLOW VAI is an Indian skincare retail brand offering a free face scan and WhatsApp ordering." },
+  { q: "What is GLOW VAI?", a: "GLOW VAI is an AI-powered skincare platform from India: a free AI face scan, a routine matched to your skin, and quick delivery." },
   {
     q: "Who founded GLOW VAI?",
     a: "GLOW VAI was founded by Sardar Musthafa (Founder), Rehmit (Co-Founder and Head of Marketing, Sales and Revenue), and Nalla Satvik (Co-Founder and Technical Lead) in Andhra Pradesh, India.",
@@ -60,7 +60,7 @@ export default function OurStoryClient() {
               Skincare that starts with a <span className="text-brand">selfie.</span>
             </h1>
             <p className="mt-7 text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted max-w-[52ch]">
-              GLOW VAI is an Indian skincare retail brand. We pair a free face scan with simple ordering, so choosing a routine is
+              GLOW VAI is an AI-powered skincare platform from India. We pair a free AI face scan with quick ordering, so choosing a routine is
               clear and quick.
             </p>
             <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-4">

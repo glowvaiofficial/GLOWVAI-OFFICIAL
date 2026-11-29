@@ -90,7 +90,7 @@ export function renderEmailLayout(props: EmailLayoutProps): string {
                 <span style="color: #FFFFFF; font-size: 24px; font-weight: 900; letter-spacing: 2px;">GLOW VAI</span>
               </a>
               <div style="color: #0050FF; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px; margin-top: 4px;">
-                Verified Skincare Retailer
+                AI Skincare Platform
               </div>
             </td>
           </tr>
