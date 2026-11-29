@@ -9,6 +9,7 @@ export type { HomeDevice } from './homeDevice';
 // order, so the page never waits for the request. The desktop home asks for the desktop layout (device=desktop); the
 // server answers with the mobile one when no desktop layout is saved (fallback).
 export type HomeBlockId =
+  | 'skin-today' | 'concern-lenses' | 'ingredients'
   | 'hero' | 'mini-banners' | 'offers' | 'categories' | 'promos' | 'deals' | 'reorder'
   | 'product-rails' | 'brands' | 'trust' | 'help-gift' | 'footer'
   | 'festival-strip' | 'bank-offers' | 'cashback' | 'partners' | 'stories' | 'sponsored' | 'recently-viewed' | 'recommended';
@@ -20,11 +21,13 @@ export const PRODUCT_BLOCK_IDS = ['recently-viewed', 'recommended'] as const;
 export type ProductBlockId = (typeof PRODUCT_BLOCK_IDS)[number];
 
 export const DEFAULT_BLOCK_ORDER: HomeBlockId[] = [
-  'hero', 'categories', 'offers', 'promos', 'deals', 'product-rails', 'brands', 'mini-banners', 'reorder', 'help-gift', 'trust', 'footer',
+  'skin-today', 'hero', 'concern-lenses', 'ingredients', 'categories', 'offers', 'promos', 'deals', 'product-rails', 'brands', 'mini-banners', 'reorder', 'help-gift', 'trust', 'footer',
 ];
 
 export interface BlockItem { label: string; sub: string; link: string; image: string; accent?: string }
-export interface BlockSettings { title: string; background: string; textColor: string; items: BlockItem[]; accent?: string; maxItems?: number }
+export interface BlockSettings { title: string; background: string; textColor: string; items: BlockItem[]; accent?: string; maxItems?: number; skinToday?: SkinTodayText }
+// The "Your skin today" card text the admin set ('' keeps the built-in text). Same shape the layout API serves.
+export interface SkinTodayText { title: string; subtitle: string; primaryLabel: string; secondaryLabel: string }
 export interface ProductRowView { title: string; source: 'category' | 'brand' | 'bestsellers' | 'new' | 'price-band' | 'price-drop'; value: string; limit: number }
 export interface HeroOverride { title: string; subtitle: string; ctaLabel: string; ctaLink: string; image: string }
 // The footer details the admin set: each URL is '' (hidden) or a checked https address; companyLine is '' or plain text.
@@ -106,6 +109,10 @@ export function readSettingsMap(value: unknown): Partial<Record<HomeBlockId, Blo
     });
     const settings: BlockSettings = { ...(r as object), title: str(r.title), background: str(r.background, 40), textColor: str(r.textColor, 40), items };
     if (!(typeof r.accent === 'string' && HEX.test(r.accent))) delete settings.accent;
+    if (id === 'skin-today') {
+      const t = r.skinToday && typeof r.skinToday === 'object' ? (r.skinToday as Record<string, unknown>) : {};
+      settings.skinToday = { title: str(t.title, 40), subtitle: str(t.subtitle, 120), primaryLabel: str(t.primaryLabel, 24), secondaryLabel: str(t.secondaryLabel, 24) };
+    } else delete settings.skinToday;
     if (!(typeof r.maxItems === 'number' && Number.isInteger(r.maxItems) && r.maxItems >= 1 && r.maxItems <= 24)) delete settings.maxItems;
     out[id as HomeBlockId] = settings;
   }

@@ -360,10 +360,10 @@ export function PricePoints({ tiles, onOpen }: { tiles: PricePointTile[]; onOpen
 
 // ---------- Shop by concern: accent tiles, two across ----------
 
-export function ConcernGrid({ concerns, onOpen, onAll }: { concerns: { id: string; label: string; Icon: LucideIcon }[]; onOpen: (id: string) => void; onAll: () => void }) {
+export function ConcernGrid({ concerns, onOpen, onAll, title }: { concerns: { id: string; label: string; Icon: LucideIcon }[]; onOpen: (id: string) => void; onAll: () => void; title?: string }) {
   return (
     <section className="gvh-section" aria-labelledby="gvh-concerns-title">
-      <SectionHead id="gvh-concerns-title" title="Shop by concern" accent="#7C3AED" onSeeAll={onAll} />
+      <SectionHead id="gvh-concerns-title" title={title || 'Shop by concern'} accent="#7C3AED" onSeeAll={onAll} />
       <div className="gvh-concerns">
         {concerns.map(({ id, label, Icon }, i) => (
           <button key={id} type="button" className="gvh-concern-tile" style={varsStyle(itemAccent({ label }, i))} onClick={() => onOpen(id)}>
@@ -828,7 +828,8 @@ export function ConcernPicks({ tab, products, onSeeAll }: { tab: HomeTab; produc
 // ---------- Your skin today: the personal card at the top of the home. It shows the saved skin concerns once the quiz is
 // answered, otherwise an invitation to read the skin. The glow ring frames it. ----------
 
-export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz }: { concerns: string[]; labels: Record<string, string>; onPicks: () => void; onScan: () => void; onQuiz: () => void }) {
+// `text` is the admin's wording ('' keeps the built-in text); the buttons for a customer with a skin result are not editable.
+export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz, text }: { concerns: string[]; labels: Record<string, string>; onPicks: () => void; onScan: () => void; onQuiz: () => void; text?: { title: string; subtitle: string; primaryLabel: string; secondaryLabel: string } }) {
   const known = concerns.length > 0;
   return (
     <section className={`gvh-skintoday${known ? '' : ' is-new'}`} aria-labelledby="gvh-skintoday-title">
@@ -836,7 +837,7 @@ export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz }: { conce
         <ScanFace size={26} />
       </span>
       <div className="gvh-skintoday-copy">
-        <h2 id="gvh-skintoday-title">Your skin today</h2>
+        <h2 id="gvh-skintoday-title">{text?.title || 'Your skin today'}</h2>
         {known ? (
           <ul className="gvh-skintoday-chips">
             {concerns.slice(0, 4).map((c) => (
@@ -844,7 +845,7 @@ export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz }: { conce
             ))}
           </ul>
         ) : (
-          <p>Scan one clear photo or take the 1-minute quiz to see products matched to your skin.</p>
+          <p>{text?.subtitle || 'Scan one clear photo or take the 1-minute quiz to see products matched to your skin.'}</p>
         )}
       </div>
       <div className="gvh-skintoday-actions">
@@ -860,10 +861,10 @@ export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz }: { conce
         ) : (
           <>
             <button type="button" className="gvh-skintoday-main" onClick={onScan}>
-              Start free skin scan <ArrowRight size={15} aria-hidden="true" />
+              {text?.primaryLabel || 'Start free skin scan'} <ArrowRight size={15} aria-hidden="true" />
             </button>
             <button type="button" className="gvh-skintoday-alt" onClick={onQuiz}>
-              Take the quiz
+              {text?.secondaryLabel || 'Take the quiz'}
             </button>
           </>
         )}
@@ -874,18 +875,19 @@ export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz }: { conce
 
 // ---------- Ingredient chips: each opens the existing search with that ingredient ----------
 
-export function IngredientChips({ items, onOpen }: { items: string[]; onOpen: (term: string) => void }) {
+// Each chip is a name and the term it searches for (the name when there is no term).
+export function IngredientChips({ items, onOpen, title }: { items: { label: string; term: string }[]; onOpen: (term: string) => void; title?: string }) {
   return (
     <section className="gvh-section gvh-ingredients" aria-label="Shop by ingredient">
       <div className="gvh-head">
         <div className="gvh-head-titles">
-          <h2>Shop by ingredient</h2>
+          <h2>{title || 'Shop by ingredient'}</h2>
         </div>
       </div>
       <div className="gvh-chip-row">
         {items.map((t) => (
-          <button key={t} type="button" className="gvh-chip" onClick={() => onOpen(t)}>
-            {t}
+          <button key={t.label} type="button" className="gvh-chip" onClick={() => onOpen(t.term || t.label)}>
+            {t.label}
           </button>
         ))}
       </div>

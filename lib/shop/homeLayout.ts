@@ -5,7 +5,12 @@
 import { readAccent } from "./accents";
 
 export const HOME_BLOCK_IDS = [
+  // The skin-first blocks (admin designer): "Your skin today" card, concern lenses and ingredient chips. An older layout
+  // that lacks them gets them switched on at these default places (see readHomeLayout), so the home looks as before.
+  "skin-today",
   "hero",
+  "concern-lenses",
+  "ingredients",
   "festival-strip",
   "mini-banners",
   "offers",
@@ -57,13 +62,17 @@ export function readHomeLayout(raw: unknown): HomeBlockId[] {
   HOME_BLOCK_IDS.forEach((id, di) => {
     if (seen.has(id)) return;
     let at = sorted.length;
+    // The skin-today card is not an anchor: it always sits first, so the blocks after it keep their old default places.
     for (let k = di - 1; k >= 0; k--) {
+      if (HOME_BLOCK_IDS[k] === "skin-today") continue;
       const idx = sorted.findIndex((b) => b.id === HOME_BLOCK_IDS[k]);
       if (idx >= 0) {
         at = idx + 1;
         break;
       }
     }
+    // An older layout shows the card in its fixed top place, as before.
+    if (id === "skin-today") at = 0;
     sorted.splice(at, 0, { id, enabled: true, position: 0 });
     seen.add(id);
   });
@@ -98,6 +107,30 @@ export interface BlockSettings {
   accent?: string;
   // Only on the data-driven blocks (recently-viewed, recommended): how many products to show, 4 to 12 (default 8).
   maxItems?: number;
+  // Only on the skin-today block: the card's text. A field left "" keeps the built-in text.
+  skinToday?: SkinTodayText;
+}
+
+// The "Your skin today" card text the admin set. Title applies always; the rest shows to a customer with no skin result yet
+// (a customer with a result keeps the built-in "See my picks" and "Scan again" buttons).
+export interface SkinTodayText {
+  title: string;
+  subtitle: string;
+  primaryLabel: string;
+  secondaryLabel: string;
+}
+export const SKIN_TODAY_LIMITS = { title: 40, subtitle: 120, label: 24 } as const;
+
+const plainText = (v: unknown, max: number): string => (typeof v === "string" && v.trim().length <= max && !/[\r\n\t<>]/.test(v) ? v.trim() : "");
+
+export function readSkinToday(raw: unknown): SkinTodayText {
+  const o = raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+  return {
+    title: plainText(o.title, SKIN_TODAY_LIMITS.title),
+    subtitle: plainText(o.subtitle, SKIN_TODAY_LIMITS.subtitle),
+    primaryLabel: plainText(o.primaryLabel, SKIN_TODAY_LIMITS.label),
+    secondaryLabel: plainText(o.secondaryLabel, SKIN_TODAY_LIMITS.label),
+  };
 }
 
 // { accent } for a valid "#RRGGBB" (any case, served upper case); nothing for "", missing or anything else.
@@ -105,6 +138,8 @@ const accentPart = (v: unknown): { accent?: string } => {
   const accent = readAccent(v);
   return accent ? { accent } : {};
 };
+
+export const INGREDIENT_CHIPS_MAX = 12;
 
 // The most items each block can show. Blocks not listed take no items.
 export const BLOCK_ITEM_LIMITS: Partial<Record<HomeBlockId, number>> = {
@@ -122,6 +157,8 @@ export const BLOCK_ITEM_LIMITS: Partial<Record<HomeBlockId, number>> = {
   partners: 12,
   stories: 8,
   sponsored: 1,
+  // Ingredient chips: name (label) and an optional search term (sub). Empty list means the built-in chips.
+  ingredients: INGREDIENT_CHIPS_MAX,
 };
 
 // Blocks the shop fills from its own data: no items. Listed in `settings` whenever they are on.
@@ -151,6 +188,16 @@ function readItem(raw: unknown, keepBadLink = false): BlockItem | null {
   const link = typeof d.link === "string" && isSafeInternal(d.link) ? d.link : keepBadLink ? "" : null;
   if (label === null || sub === null || link === null) return null;
   return { label, sub, link, image: readImage(d.image), ...accentPart(d.accent) };
+}
+
+// An ingredient chip: a name (label, 1 to 40) and an optional search term (sub, up to 80). No link or picture.
+function readIngredient(raw: unknown): BlockItem | null {
+  if (!raw || typeof raw !== "object") return null;
+  const d = raw as Record<string, unknown>;
+  const label = typeof d.label === "string" && d.label.trim().length > 0 && d.label.length <= 40 && !/[\r\n\t<>]/.test(d.label) ? d.label.trim() : null;
+  const sub = typeof d.sub === "string" && d.sub.length <= 80 && !/[\r\n\t<>]/.test(d.sub) ? d.sub.trim() : "";
+  if (label === null) return null;
+  return { label, sub, link: "", image: "" };
 }
 
 // A deals item names a product by its id (the link). The image is not used, so it is always "".
@@ -204,6 +251,31 @@ export function readBlockSettings(raw: unknown): Partial<Record<HomeBlockId, Blo
         textColor: s && typeof s.textColor === "string" && HEX.test(s.textColor) ? s.textColor : "",
         items: [],
         maxItems: readMaxItems(s?.maxItems),
+        ...accentPart(s?.accent),
+      };
+      continue;
+    }
+    // The skin-first blocks are listed whenever they are on (with built-in defaults for anything unset), so the shop can tell
+    // "switched on, nothing edited" from "switched off". A switched-off one is not in `blocks`, so it never draws.
+    if (id === "skin-today" || id === "concern-lenses") {
+      if (d.enabled !== true || out[id] !== undefined) continue;
+      out[id] = {
+        title: s && typeof s.title === "string" && s.title.length <= 60 ? s.title.trim() : "",
+        background: "",
+        textColor: "",
+        items: [],
+        ...(id === "skin-today" ? { skinToday: readSkinToday(s?.skinToday) } : {}),
+        ...accentPart(s?.accent),
+      };
+      continue;
+    }
+    if (id === "ingredients") {
+      if (d.enabled !== true || out[id] !== undefined) continue;
+      out[id] = {
+        title: s && typeof s.title === "string" && s.title.length <= 60 ? s.title.trim() : "",
+        background: "",
+        textColor: "",
+        items: Array.isArray(s?.items) ? s.items.map((i) => readIngredient(i)).filter((x): x is BlockItem => x !== null).slice(0, INGREDIENT_CHIPS_MAX) : [],
         ...accentPart(s?.accent),
       };
       continue;

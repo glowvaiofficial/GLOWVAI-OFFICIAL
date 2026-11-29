@@ -29,7 +29,7 @@ const block = (id: string, items: unknown[], extra: Record<string, unknown> = {}
 describe("new homepage blocks", () => {
   test("the block list and order", () => {
     assert.deepEqual([...HOME_BLOCK_IDS], [
-      "hero", "festival-strip", "mini-banners", "offers", "bank-offers", "cashback", "categories", "promos", "deals", "sponsored",
+      "skin-today", "hero", "concern-lenses", "ingredients", "festival-strip", "mini-banners", "offers", "bank-offers", "cashback", "categories", "promos", "deals", "sponsored",
       "reorder", "product-rails", "recommended", "recently-viewed", "brands", "partners", "trust", "stories", "help-gift", "footer",
     ]);
   });
@@ -81,12 +81,12 @@ describe("new homepage blocks", () => {
     const old = ["hero", "mini-banners", "offers", "categories", "promos", "deals", "reorder", "product-rails", "brands", "trust", "help-gift", "footer"];
     const order = readHomeLayout({ blocks: old.map((id, i) => ({ id, enabled: id !== "trust", position: i })) });
     assert.deepEqual(order, [
-      "hero", "festival-strip", "mini-banners", "offers", "bank-offers", "cashback", "categories", "promos", "deals", "sponsored",
+      "skin-today", "hero", "concern-lenses", "ingredients", "festival-strip", "mini-banners", "offers", "bank-offers", "cashback", "categories", "promos", "deals", "sponsored",
       "reorder", "product-rails", "recommended", "recently-viewed", "brands", "partners", "stories", "help-gift", "footer",
     ]);
     const custom = readHomeLayout({ blocks: [{ id: "offers", enabled: true, position: 0 }, { id: "hero", enabled: true, position: 1 }] });
-    assert.deepEqual(custom.slice(0, 3), ["offers", "bank-offers", "cashback"]);
-    assert.equal(custom[custom.indexOf("hero") + 1], "festival-strip");
+    assert.deepEqual(custom.slice(0, 4), ["skin-today", "offers", "bank-offers", "cashback"]);
+    assert.deepEqual(custom.slice(custom.indexOf("hero") + 1, custom.indexOf("hero") + 4), ["concern-lenses", "ingredients", "festival-strip"]);
     assert.equal(custom.at(-1), "footer");
   });
 });
