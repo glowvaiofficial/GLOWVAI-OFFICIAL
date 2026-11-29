@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HowItWorks } from "@/components/home/HowItWorks";
 import { PhoneDemo } from "@/components/home/PhoneDemo";
+import { PendulumSection } from "@/components/home/pendulum/PendulumSection";
 import { TaglineReveal } from "@/components/home/TaglineReveal";
 import { Section } from "@/components/home/shared";
 import { WhatScanChecks } from "@/components/home/WhatScanChecks";
@@ -62,6 +63,7 @@ export default async function HomePage() {
       <JsonLd data={homeGraph} />
       <HomeTracking />
       <HomeHero city={locationData.city} />
+      <PendulumSection />
       <Section tone="paper" pad="tight" labelledBy="demo-title">
         <h2 id="demo-title" className="sr-only">See the scan flow</h2>
         <div className="flex justify-center">
