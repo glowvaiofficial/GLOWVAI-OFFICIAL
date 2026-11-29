@@ -1,0 +1,279 @@
+/* ==========================================================================
+   GLOW VAI shop, design layer v8: CHECKOUT group.
+   Cart, checkout (delivery details), payment, processing, success and failed results, addresses, location setup, map
+   picker and serviceability. Looks only. Loaded after v8-foundation.css, so it wins over v2 to v7 and premium.css.
+   Direction: a quick commerce checkout (Zepto, Blinkit, Flipkart): white sticky header with a hairline, a compact step
+   strip, a delivery-time strip, dense item rows with a blue quantity stepper, a green savings banner, one bill card,
+   and a sticky pay bar with the total beside the single primary button.
+   ========================================================================== */
+
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-cart, .gvp-review, .gvp-payment, .gvp-processing, .gvp-result, .commerce-addresses, .commerce-location) {
+  --gvp-page: var(--v8-page);
+  --gvp-blue: var(--v8-blue);
+  --gvp-blue-dark: var(--v8-blue-press);
+  --gvp-blue-tint: var(--v8-blue-tint);
+  --gvp-line: var(--v8-line);
+  --gvp-ink: var(--v8-ink);
+  --gvp-green: var(--v8-green);
+  --gvp-green-tint: var(--v8-green-tint);
+  --gvp-red: var(--v8-red);
+  --gvp-red-tint: var(--v8-red-tint);
+  --gvp-radius: 16px;
+  --gvp-radius-sm: 12px;
+  --gvp-shadow: var(--v8-shadow-card);
+  background: var(--v8-page);
+}
+
+/* ---- 1. Header: white, sticky, hairline ------------------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-head, .commerce-head) {
+  position: sticky; top: 0; z-index: 30; min-height: 60px; padding: 8px 16px;
+  background: var(--v8-card); border-bottom: 1px solid var(--v8-line-soft); box-shadow: none;
+}
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-head-copy h1, .commerce-head-copy h1, .commerce-head h1) { font-size: 18px; letter-spacing: -.01em; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-head-copy p, .commerce-head-copy p) { font-size: 12px; color: var(--v8-muted); margin-top: 1px; }
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-round, .commerce-icon-btn) {
+  width: 40px; height: 40px; border: 0; background: var(--v8-line-soft); color: var(--v8-ink); box-shadow: none; border-radius: 12px;
+}
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-round, .commerce-icon-btn):hover { background: var(--v8-blue-tint); }
+.glowvai-root.glowvai-root .app-viewport .gvp-head .gvp-link { min-height: 36px; padding: 0 12px; display: inline-flex; align-items: center; border-radius: 999px; background: var(--v8-blue-tint); color: var(--v8-blue); font-size: 13px; font-weight: 700; }
+.glowvai-root.glowvai-root .app-viewport .gvp-head-total b { font-size: 18px; color: var(--v8-ink); }
+
+/* ---- 2. Step strip: compact, one line ------------------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport .v2c-steps { max-width: none; padding: 10px 16px 12px; background: var(--v8-card); border-bottom: 1px solid var(--v8-line-soft); margin: 0; }
+.glowvai-root.glowvai-root .app-viewport .v2c-step { gap: 4px; }
+.glowvai-root.glowvai-root .app-viewport .v2c-step-dot { width: 24px; height: 24px; font-size: 12px; font-weight: 700; border: 1.5px solid var(--v8-line); background: var(--v8-card); color: var(--v8-faint); }
+.glowvai-root.glowvai-root .app-viewport .v2c-step::before { top: 11px; height: 2px; background: var(--v8-line); }
+.glowvai-root.glowvai-root .app-viewport .v2c-step.is-on .v2c-step-dot { background: var(--v8-blue); border-color: var(--v8-blue); color: #fff; }
+.glowvai-root.glowvai-root .app-viewport .v2c-step.is-done .v2c-step-dot { background: var(--v8-blue-tint); border-color: var(--v8-blue-line); color: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .v2c-step.is-done::before, .glowvai-root.glowvai-root .app-viewport .v2c-step.is-on::before { background: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .v2c-step-label { font-size: 12px; font-weight: 600; color: var(--v8-faint); }
+.glowvai-root.glowvai-root .app-viewport .v2c-step.is-on .v2c-step-label, .glowvai-root.glowvai-root .app-viewport .v2c-step.is-done .v2c-step-label { color: var(--v8-ink); }
+
+/* ---- 3. Body and cards ----------------------------------------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-body, .commerce-body) { padding-top: 12px; gap: 12px; }
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-cart, .gvp-review, .gvp-payment, .gvp-processing, .gvp-result, .commerce-addresses, .commerce-location) :is(.gvp-card, .commerce-card, .commerce-pin-card, .commerce-empty-state, .commerce-address-add-tile) {
+  background: var(--v8-card); border: 1px solid var(--v8-line-soft); border-radius: 16px; box-shadow: var(--v8-shadow-card);
+}
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-section-head h2, .gvp-cart h2, .gvp-review > .commerce-body h2) { font-size: 15px; font-weight: 700; letter-spacing: -.005em; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-section-head { margin: 4px 2px 8px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-link { color: var(--v8-blue); font-weight: 700; }
+.glowvai-root.glowvai-root .app-viewport .gvp-link.is-danger { color: var(--v8-red); }
+
+/* Deliver-to: a delivery strip with a pin chip */
+.glowvai-root.glowvai-root .app-viewport .gvp-address { padding: 12px 14px; gap: 12px; align-items: flex-start; }
+.glowvai-root.glowvai-root .app-viewport .gvp-address-pin { width: 40px; height: 40px; border-radius: 12px; background: var(--v8-blue-tint); color: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .gvp-address-copy > small:first-child { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .gvp-address-copy b { font-size: 15px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-address-copy p { font-size: 13px; color: var(--v8-muted); line-height: 1.4; }
+.glowvai-root.glowvai-root .app-viewport .gvp-address-panel { background: var(--v8-blue-tint); border: 1px solid var(--v8-blue-line); border-radius: 12px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-address.is-missing { background: var(--v8-amber-tint); border-color: #f4e0b0; }
+.glowvai-root.glowvai-root .app-viewport .gvp-warn { color: var(--v8-red); background: var(--v8-red-tint); border-radius: 8px; padding: 8px 10px; font-size: 12.5px; }
+
+/* Free delivery progress strip */
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel { padding: 12px 14px; gap: 12px; background: var(--v8-blue-tint); border-color: var(--v8-blue-line); box-shadow: none; }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel-icon { width: 40px; height: 40px; border-radius: 12px; background: var(--v8-card); color: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel-copy b { font-size: 13.5px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel-copy small { font-size: 12px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-progress { height: 6px; border-radius: 999px; background: #fff; margin: 8px 0 6px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-progress > span { background: var(--v8-blue); border-radius: 999px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel.is-done { background: var(--v8-green-tint); border-color: #c4e6d4; }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel.is-done .gvp-freedel-icon { color: var(--v8-green); }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel.is-done .gvp-progress > span { background: var(--v8-green); }
+.glowvai-root.glowvai-root .app-viewport .gvp-freedel.is-done b { color: var(--v8-green); }
+
+/* ---- 4. Item rows with a quantity stepper ------------------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport .gvp-lines { padding: 0; overflow: hidden; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line { display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 14px; border: 0; border-bottom: 1px solid var(--v8-line-soft); }
+.glowvai-root.glowvai-root .app-viewport .gvp-line:last-child { border-bottom: 0; }
+.glowvai-root.glowvai-root .app-viewport .gvp-thumb { border-radius: 12px; background: var(--v8-page); border: 1px solid var(--v8-line-soft); overflow: hidden; }
+.glowvai-root.glowvai-root .app-viewport .gvp-thumb.is-lg { width: 72px; height: 72px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line .gvp-heart { top: 3px; left: 3px; right: auto; width: 24px; height: 24px; border-radius: 50%; background: rgba(255, 255, 255, .92); box-shadow: 0 1px 3px rgba(15, 26, 51, .15); }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-brand { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--v8-faint); }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-copy h3 { font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--v8-ink); margin: 2px 0; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-copy small { font-size: 12px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin-top: 6px; font-variant-numeric: tabular-nums; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-price b { font-size: 16px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-price s { font-size: 12px; color: var(--v8-faint); }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-price span { font-size: 12px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-actions { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-stepper { display: inline-flex; align-items: center; height: 36px; border: 0; border-radius: 10px; background: var(--v8-blue); color: #fff; overflow: hidden; box-shadow: 0 6px 14px -8px rgba(0, 87, 251, .7); }
+.glowvai-root.glowvai-root .app-viewport .gvp-stepper button { width: 34px; height: 100%; min-width: 34px; border: 0; background: transparent; color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.glowvai-root.glowvai-root .app-viewport .gvp-stepper button:active { background: var(--v8-blue-press); }
+.glowvai-root.glowvai-root .app-viewport .gvp-stepper b { min-width: 22px; text-align: center; font-size: 14px; color: #fff; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-actions .gvp-icon-btn { width: 32px; height: 32px; border: 0; background: transparent; color: var(--v8-faint); border-radius: 8px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-actions .gvp-icon-btn:hover { background: var(--v8-red-tint); color: var(--v8-red); }
+/* Checkout review lines */
+.glowvai-root.glowvai-root .app-viewport .gvp-review-items { padding: 4px 14px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-review-line { padding: 10px 0; border-bottom: 1px solid var(--v8-line-soft); gap: 12px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-review-line:last-child { border-bottom: 0; }
+
+/* ---- 5. Savings banner and coupon ----------------------------------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport .gvp-save { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--v8-green-tint); border: 1px dashed #9fd5b8; border-radius: 14px; box-shadow: none; color: var(--v8-green); }
+.glowvai-root.glowvai-root .app-viewport .gvp-save-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--v8-green); color: #fff; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.glowvai-root.glowvai-root .app-viewport .gvp-save-copy b { font-size: 14px; color: var(--v8-green); }
+.glowvai-root.glowvai-root .app-viewport .gvp-save-copy small { font-size: 12px; color: #3d7a5c; }
+.glowvai-root.glowvai-root .app-viewport .gvp-offer-note { display: flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; color: var(--v8-green); background: var(--v8-green-tint); padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-coupon { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--v8-line); }
+.glowvai-root.glowvai-root .app-viewport .gvp-coupon-form { display: flex; flex-wrap: wrap; gap: 8px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-input { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; border: 1px solid var(--v8-line); border-radius: 12px; background: var(--v8-card); color: var(--v8-faint); }
+.glowvai-root.glowvai-root .app-viewport .gvp-input:focus-within { border-color: var(--v8-blue); box-shadow: 0 0 0 4px var(--v8-blue-tint); }
+.glowvai-root.glowvai-root .app-viewport .gvp-input input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; font-size: 14px; font-weight: 600; letter-spacing: .04em; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-btn.is-soft { min-height: 44px; padding: 0 16px; border: 1px solid var(--v8-blue-line); border-radius: 12px; background: var(--v8-card); color: var(--v8-blue); font-weight: 700; }
+.glowvai-root.glowvai-root .app-viewport .gvp-error { flex-basis: 100%; font-style: normal; font-size: 12.5px; color: var(--v8-red); }
+
+/* ---- 6. Bill summary --------------------------------------------------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport .gvp-summary, .glowvai-root.glowvai-root .app-viewport .gvp-card:has(> .gvp-sum), .glowvai-root.glowvai-root .app-viewport .gvp-sum { font-variant-numeric: tabular-nums; }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum dl { display: grid; gap: 10px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; color: var(--v8-text); }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum-row dt { display: inline-flex; align-items: center; gap: 8px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum-row dd { font-weight: 600; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum-row.is-save dd, .glowvai-root.glowvai-root .app-viewport .gvp-sum-row.is-save dt, .glowvai-root.glowvai-root .app-viewport .gvp-sum-row.is-free dd { color: var(--v8-green); }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum-row.is-free dd { font-weight: 700; letter-spacing: .04em; }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum-total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 4px; padding-top: 12px; border-top: 1px dashed var(--v8-line); font-size: 16px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum-total dt, .glowvai-root.glowvai-root .app-viewport .gvp-sum-total dd { font-weight: 800; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum-total dd { font-size: 20px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-sum-note { margin-top: 10px; font-size: 12.5px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-help { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 10px 12px; min-height: 52px; border: 1px solid var(--v8-line-soft); border-radius: 12px; background: var(--v8-page); text-align: left; }
+.glowvai-root.glowvai-root .app-viewport .gvp-help-icon { color: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .gvp-help-copy { flex: 1; min-width: 0; }
+.glowvai-root.glowvai-root .app-viewport .gvp-help-copy b { display: block; font-size: 13.5px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-help-copy small { font-size: 12px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-secure { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-secure svg { color: var(--v8-green); flex: none; }
+
+/* ---- 7. Buttons and the sticky pay bar ------------------------------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport .gvp-btn:not(.is-soft):not(.is-ghost), .glowvai-root.glowvai-root .app-viewport .commerce-primary {
+  min-height: 52px; border: 0; border-radius: 14px; background: var(--v8-blue); color: #fff; font-size: 15px; font-weight: 700; letter-spacing: .01em;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; box-shadow: 0 10px 20px -12px rgba(0, 87, 251, .8);
+}
+.glowvai-root.glowvai-root .app-viewport .gvp-btn.is-ghost, .glowvai-root.glowvai-root .app-viewport .commerce-ghost, .glowvai-root.glowvai-root .app-viewport .commerce-secondary-button {
+  min-height: 48px; border: 1px solid var(--v8-blue-line); border-radius: 14px; background: var(--v8-card); color: var(--v8-blue); font-weight: 700;
+}
+.glowvai-root.glowvai-root .app-viewport .gvp-btn:not(.is-soft):not(.is-ghost):disabled, .glowvai-root.glowvai-root .app-viewport .commerce-primary:disabled { background: #b9c9ee; box-shadow: none; color: #fff; opacity: 1; }
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-cart, .gvp-review, .gvp-payment, .commerce-addresses, .commerce-location) > :is(.commerce-sticky-bar, .gvp-bar) {
+  position: sticky; bottom: 0; z-index: 25; display: flex; align-items: center; gap: 12px;
+  padding: 10px 16px calc(10px + var(--safe-bottom, 0px)); background: var(--v8-card); border-top: 1px solid var(--v8-line-soft); box-shadow: 0 -10px 24px -18px rgba(15, 26, 51, .35);
+  backdrop-filter: none; -webkit-backdrop-filter: none;
+}
+.glowvai-root.glowvai-root .app-viewport .gvp > .gvp-bar { background: var(--v8-card); }
+.glowvai-root.glowvai-root .app-viewport .commerce-sticky-bar b { font-size: 18px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .commerce-sticky-bar small { font-size: 12px; color: var(--v8-muted); }
+
+/* ---- 8. Delivery slots, partner, tip ----------------------------------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport .gvp-partner { padding: 14px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-partner-eta { color: var(--v8-green); font-weight: 600; }
+.glowvai-root.glowvai-root .app-viewport .gvp-promises { border-top: 1px solid var(--v8-line-soft); }
+.glowvai-root.glowvai-root .app-viewport .gvp-dashed, .glowvai-root.glowvai-root .app-viewport .share-location { border-radius: 12px; border: 1px dashed var(--v8-blue-line); background: var(--v8-blue-tint); color: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .commerce-slot-grid > *, .glowvai-root.glowvai-root .app-viewport .gvp-slots [role="radio"] { border-radius: 12px; border: 1px solid var(--v8-line); background: var(--v8-card); }
+.glowvai-root.glowvai-root .app-viewport .gvp-slots [aria-checked="true"], .glowvai-root.glowvai-root .app-viewport .commerce-slot-grid [aria-checked="true"] { border-color: var(--v8-blue); background: var(--v8-blue-tint); box-shadow: 0 0 0 1px var(--v8-blue) inset; }
+.glowvai-root.glowvai-root .app-viewport .gvp-tip-options > * { border-radius: 999px; border: 1px solid var(--v8-line); min-height: 40px; }
+
+/* ---- 9. Payment method rows ------------------------------------------------------------------------------------------ */
+.glowvai-root.glowvai-root .app-viewport .gvp-pay-row { padding: 14px; gap: 12px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-pay-row-icon, .glowvai-root.glowvai-root .app-viewport .gvp-reco-icon { border-radius: 12px; background: var(--v8-blue-tint); color: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .gvp-pay-row-copy b { font-size: 15px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-pay-row-copy small, .glowvai-root.glowvai-root .app-viewport .gvp-reco-copy small { font-size: 12.5px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-pill.is-green { background: var(--v8-green); color: #fff; border-radius: 6px; font-size: 11px; font-weight: 700; padding: 3px 8px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-app-grid > *, .glowvai-root.glowvai-root .app-viewport .gvp-bank-grid > * { border: 1px solid var(--v8-line-soft); border-radius: 12px; background: var(--v8-card); }
+.glowvai-root.glowvai-root .app-viewport .gvp-pay-section-head { font-size: 15px; font-weight: 700; color: var(--v8-ink); }
+
+/* ---- 10. Empty, processing, success and failed states --------------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport .gvp-empty { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; padding: 40px 24px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-empty-icon, .glowvai-root.glowvai-root .app-viewport .commerce-empty-icon { width: 76px; height: 76px; border-radius: 50%; background: var(--v8-blue-tint); color: var(--v8-blue); box-shadow: 0 0 0 10px var(--v8-page) inset, 0 0 0 1px var(--v8-blue-line); display: inline-flex; align-items: center; justify-content: center; }
+.glowvai-root.glowvai-root .app-viewport .gvp-empty h2 { font-size: 18px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .gvp-empty p { max-width: 32ch; font-size: 14px; line-height: 1.5; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-empty .gvp-btn { margin-top: 8px; min-width: 200px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-result.is-failed .gvp-empty-icon { background: var(--v8-red-tint); color: var(--v8-red); box-shadow: 0 0 0 10px var(--v8-page) inset, 0 0 0 1px #f3c7cb; }
+.glowvai-root.glowvai-root .app-viewport .gvp-result.is-failed .gvp-empty h2 { color: var(--v8-red); }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-top { text-align: center; padding: 24px 16px 8px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-art-icon, .glowvai-root.glowvai-root .app-viewport .gvp-confirm-dot { background: var(--v8-green); color: #fff; }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-title { font-size: 22px; color: var(--v8-ink); letter-spacing: -.01em; }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-sub { font-size: 14px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-meta, .glowvai-root.glowvai-root .app-viewport .gvp-confirm-address { padding: 14px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-label { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--v8-faint); }
+.glowvai-root.glowvai-root .app-viewport .gvp-result-meta { font-variant-numeric: tabular-nums; }
+.glowvai-root.glowvai-root .app-viewport .gvp-confirm-actions { display: grid; gap: 10px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-processing-hero { text-align: center; }
+.glowvai-root.glowvai-root .app-viewport .commerce-orb-core { background: var(--v8-blue); box-shadow: 0 12px 28px -10px rgba(0, 87, 251, .7); }
+.glowvai-root.glowvai-root .app-viewport .commerce-orb-pulse, .glowvai-root.glowvai-root .app-viewport .commerce-orb-spin { border-color: var(--v8-blue-line); }
+.glowvai-root.glowvai-root .app-viewport .commerce-processing-steps { padding: 14px; border: 1px solid var(--v8-line-soft); border-radius: 16px; background: var(--v8-card); box-shadow: var(--v8-shadow-card); }
+.glowvai-root.glowvai-root .app-viewport .commerce-processing-summary { border-radius: 16px; background: var(--v8-card); border: 1px solid var(--v8-line-soft); }
+
+/* ---- 11. Addresses ------------------------------------------------------------------------------------------------------ */
+.glowvai-root.glowvai-root .app-viewport .commerce-address { padding: 0; overflow: hidden; border-radius: 16px; transition: border-color .2s var(--v8-ease), box-shadow .2s var(--v8-ease); }
+.glowvai-root.glowvai-root .app-viewport .commerce-address.is-selected { border: 1.5px solid var(--v8-blue); box-shadow: 0 0 0 4px var(--v8-blue-tint), var(--v8-shadow-card); }
+.glowvai-root.glowvai-root .app-viewport .commerce-address-pick { padding: 14px; min-height: 64px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-address-pick b { font-size: 15px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .commerce-address-pick span { font-size: 13px; color: var(--v8-muted); line-height: 1.4; }
+.glowvai-root.glowvai-root .app-viewport .commerce-address-actions { border-top: 1px solid var(--v8-line-soft); background: var(--v8-page); padding: 4px 14px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-address-actions :is(button, .commerce-link) { min-height: 44px; font-size: 13px; font-weight: 700; color: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .commerce-address-actions .is-danger { color: var(--v8-red); }
+.glowvai-root.glowvai-root .app-viewport .commerce-tag { background: var(--v8-blue-tint); color: var(--v8-blue); border-radius: 6px; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; padding: 2px 7px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-tag.is-warn { background: var(--v8-amber-tint); color: var(--v8-amber); }
+.glowvai-root.glowvai-root .app-viewport .commerce-address-add-tile { min-height: 64px; border: 1.5px dashed var(--v8-blue-line); background: var(--v8-card); color: var(--v8-blue); font-weight: 700; box-shadow: none; }
+.glowvai-root.glowvai-root .app-viewport .commerce-warn, .glowvai-root.glowvai-root .app-viewport .commerce-note { border-radius: 12px; font-size: 13px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-warn { background: var(--v8-amber-tint); border: 1px solid #f4e0b0; color: var(--v8-amber); padding: 12px 14px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-error, .glowvai-root.glowvai-root .app-viewport .v7-note.is-error { background: var(--v8-red-tint); color: var(--v8-red); border-radius: 12px; padding: 10px 12px; font-size: 13px; }
+
+/* Forms (add address, map picker details) */
+.glowvai-root.glowvai-root .app-viewport .commerce-form { padding: 16px; display: grid; gap: 14px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-card-head h2, .glowvai-root.glowvai-root .app-viewport .commerce-form h2 { font-size: 15px; font-weight: 700; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .commerce-field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--v8-text); }
+.glowvai-root.glowvai-root .app-viewport .commerce-field :is(input, textarea, select) { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid var(--v8-line); border-radius: 12px; background: var(--v8-card); color: var(--v8-ink); font-size: 16px; font-weight: 500; }
+.glowvai-root.glowvai-root .app-viewport .commerce-field textarea { min-height: 84px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-field :is(input, textarea, select):focus { outline: none; border-color: var(--v8-blue); box-shadow: 0 0 0 4px var(--v8-blue-tint); }
+.glowvai-root.glowvai-root .app-viewport .commerce-segment { display: flex; gap: 8px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-segment > * { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--v8-line); background: var(--v8-card); font-weight: 600; font-size: 13px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-segment > [aria-pressed="true"], .glowvai-root.glowvai-root .app-viewport .commerce-segment > .is-on, .glowvai-root.glowvai-root .app-viewport .commerce-segment > [aria-checked="true"] { background: var(--v8-blue); border-color: var(--v8-blue); color: #fff; }
+
+/* ---- 12. Location: search, options, suggestions, serviceability -------------------------------------------------------- */
+.glowvai-root.glowvai-root .app-viewport .commerce-search, .glowvai-root.glowvai-root .app-viewport .v7-search { min-height: 48px; border: 1px solid var(--v8-line); border-radius: 14px; background: var(--v8-card); box-shadow: none; }
+.glowvai-root.glowvai-root .app-viewport .commerce-search:focus-within, .glowvai-root.glowvai-root .app-viewport .v7-search:focus-within { border-color: var(--v8-blue); box-shadow: 0 0 0 4px var(--v8-blue-tint); }
+.glowvai-root.glowvai-root .app-viewport .commerce-locate { min-height: 64px; padding: 12px 14px; border-radius: 16px; background: var(--v8-blue-tint); border: 1px solid var(--v8-blue-line); box-shadow: none; }
+.glowvai-root.glowvai-root .app-viewport .commerce-locate.is-plain { background: var(--v8-card); border-color: var(--v8-line-soft); box-shadow: var(--v8-shadow-card); }
+.glowvai-root.glowvai-root .app-viewport .commerce-locate b { font-size: 15px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .commerce-locate small { font-size: 12.5px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .commerce-suggest { padding: 4px 0; }
+.glowvai-root.glowvai-root .app-viewport .commerce-suggest-row { min-height: 60px; padding: 10px 16px; border-bottom: 1px solid var(--v8-line-soft); }
+.glowvai-root.glowvai-root .app-viewport .commerce-suggest-row:last-child { border-bottom: 0; }
+.glowvai-root.glowvai-root .app-viewport .commerce-suggest-icon { width: 36px; height: 36px; border-radius: 50%; background: var(--v8-blue-tint); color: var(--v8-blue); }
+.glowvai-root.glowvai-root .app-viewport .commerce-suggest-row b { font-size: 14.5px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .commerce-suggest-row small { font-size: 12.5px; color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .commerce-eta-pill { background: var(--v8-green-tint); color: var(--v8-green); border-radius: 999px; font-size: 12px; font-weight: 700; padding: 3px 10px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-serve { padding: 32px 24px; border-radius: 20px; text-align: center; }
+.glowvai-root.glowvai-root .app-viewport .commerce-serve.is-ok { background: var(--v8-card); border: 1px solid #c4e6d4; }
+.glowvai-root.glowvai-root .app-viewport .commerce-serve.is-no { background: var(--v8-card); border: 1px solid #f4e0b0; }
+.glowvai-root.glowvai-root .app-viewport .commerce-serve-icon { width: 76px; height: 76px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+.glowvai-root.glowvai-root .app-viewport .commerce-serve.is-ok .commerce-serve-icon { background: var(--v8-green-tint); color: var(--v8-green); }
+.glowvai-root.glowvai-root .app-viewport .commerce-serve.is-no .commerce-serve-icon { background: var(--v8-amber-tint); color: var(--v8-amber); }
+
+.glowvai-root.glowvai-root .app-viewport .commerce-suggest { overflow: hidden; }
+.glowvai-root.glowvai-root .app-viewport .commerce-suggest > :is(h2, h3, .commerce-muted, p) { padding-inline: 16px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-suggest > h2:first-child { padding-top: 14px; }
+
+/* Map picker chrome: rounded map, floating zoom and locate, the details card as a bottom sheet on phones */
+.glowvai-root.glowvai-root .app-viewport .v7-map { border-radius: 16px; overflow: hidden; border: 1px solid var(--v8-line-soft); box-shadow: var(--v8-shadow-card); }
+.glowvai-root.glowvai-root .app-viewport .v7-map-zoom { gap: 0; border-radius: 12px; overflow: hidden; background: var(--v8-card); box-shadow: var(--v8-shadow-lift); border: 1px solid var(--v8-line-soft); }
+.glowvai-root.glowvai-root .app-viewport .v7-map-zoom button { width: 40px; height: 40px; background: var(--v8-card); color: var(--v8-ink); border: 0; }
+.glowvai-root.glowvai-root .app-viewport .v7-map-zoom button + button { border-top: 1px solid var(--v8-line-soft); }
+.glowvai-root.glowvai-root .app-viewport .v7-locate { min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--v8-card); color: var(--v8-blue); font-size: 13px; font-weight: 700; border: 1px solid var(--v8-blue-line); box-shadow: var(--v8-shadow-lift); }
+.glowvai-root.glowvai-root .app-viewport .v7-coords { font-size: 11px; color: var(--v8-faint); }
+.glowvai-root.glowvai-root .app-viewport .commerce-pin-card { padding: 16px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-location-picker .commerce-pin-card { border-radius: 20px 20px 16px 16px; }
+.glowvai-root.glowvai-root .app-viewport .commerce-pin-card h2 { font-size: 16px; color: var(--v8-ink); }
+.glowvai-root.glowvai-root .app-viewport .commerce-confirm-sheet { border-radius: 24px 24px 0 0; background: var(--v8-card); }
+.glowvai-root.glowvai-root .app-viewport .commerce-confirm-total { font-size: 18px; font-weight: 800; color: var(--v8-ink); }
+
+/* ---- 13. Desktop ----------------------------------------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .glowvai-root.glowvai-root .app-viewport :is(.gvp-cart, .gvp-review, .gvp-payment).has-aside > :is(.commerce-sticky-bar, .gvp-bar) { display: none; }
+  .glowvai-root.glowvai-root .app-viewport :is(.gvp-head, .commerce-head) { position: static; background: transparent; border: 0; padding-inline: 0; }
+  .glowvai-root.glowvai-root .app-viewport .v2c-steps { background: transparent; border: 0; max-width: 520px; margin: 0 auto; }
+  .glowvai-root.glowvai-root .app-viewport .commerce-aside .gvp-card { position: sticky; top: 88px; box-shadow: var(--v8-shadow-lift); }
+  .glowvai-root.glowvai-root .app-viewport .gvp-line { grid-template-columns: 88px minmax(0, 1fr) auto; padding: 16px 18px; }
+  .glowvai-root.glowvai-root .app-viewport .gvp-thumb.is-lg { width: 88px; height: 88px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glowvai-root.glowvai-root .app-viewport .commerce-address { transition: none; }
+}
