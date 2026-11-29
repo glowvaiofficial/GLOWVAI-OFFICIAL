@@ -241,3 +241,9 @@
 @media (prefers-reduced-motion: reduce) { .glowvai-root .shop-desk .gvh-ring { animation: none; } .glowvai-root .shop-desk .shop-desk-card { transition: none; } }
 .glowvai-root .shop-desk .shop-desk-concerns .shop-desk-concern { border: 0 !important; background: transparent !important; box-shadow: none !important; }
 .glowvai-root .shop-desk .h8-desk-ingr { margin-top: 32px; }
+
+/* A hero picture uploaded from the admin is a wide poster with its own words. The hero box is taller than the poster, so
+   `cover` cut the sides off ("Your Beauty Destination" lost its first letters). Show the whole poster on a matching pale stage. */
+.glowvai-root .shop-desk .shop-desk-slide.is-cover .shop-desk-slide-media { background: linear-gradient(180deg, #e3ecff, #eef3ff); }
+.glowvai-root .shop-desk .shop-desk-slide.is-cover .shop-desk-slide-media img { object-fit: contain; object-position: center; }
+.glowvai-root .shop-desk .shop-desk-slide.is-cover .shop-desk-slide-media::after { display: none; }
