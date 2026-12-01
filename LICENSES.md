@@ -39,9 +39,12 @@ owner records them, treat each as UNCONFIRMED (see Part 9 D5 and D7).
 | `app/opengraph-image.tsx` | Share image | Original. Built from the brand mark, text and shapes. |
 
 ## Code
-All page and component code was written for this project. No code from templates, blogs or Q&A sites was pasted.
+All page and component code was written for this project. No code from blogs or Q&A sites was pasted. One template is adapted, listed below.
+
+Fathom (smartduke.studio) adapted code in components/home/descent, owner to confirm licence terms.
 
 Prism (smartduke.studio) adapted code in components/home/prism, owner to confirm licence terms.
+Aether (smartduke.studio) adapted code in components/home/aether, owner to confirm licence terms.
 
 Nova (smartduke.studio) adapted code in components/home/nova, owner to confirm licence terms.
 

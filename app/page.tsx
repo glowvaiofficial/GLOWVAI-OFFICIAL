@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HowItWorks } from "@/components/home/HowItWorks";
+import { DescentSection } from "@/components/home/descent/DescentSection";
 import { PhoneDemo } from "@/components/home/PhoneDemo";
 import { PendulumSection } from "@/components/home/pendulum/PendulumSection";
 import { TaglineReveal } from "@/components/home/TaglineReveal";
@@ -9,6 +10,7 @@ import { WhatScanChecks } from "@/components/home/WhatScanChecks";
 import { ShopByConcernSection } from "@/components/home/ShopByConcernSection";
 import { FeaturedProducts } from "@/components/home/FeaturedProducts";
 import { Prism } from "@/components/home/prism/Prism";
+import { Aether } from "@/components/home/aether/Aether";
 import { DeliverySection } from "@/components/home/DeliverySection";
 import { StorySection, PromisesSection } from "@/components/home/StoryAndPromises";
 import { FeedbackSection } from "@/components/home/FeedbackSection";
@@ -74,11 +76,13 @@ export default async function HomePage() {
         </div>
       </Section>
       <HowItWorks />
+      <DescentSection />
       <TaglineReveal />
       <WhatScanChecks />
       <ShopByConcernSection />
       <FeaturedProducts />
       <Prism />
+      <Aether />
       <DeliverySection />
       <StorySection />
       <PromisesSection />

@@ -1,0 +1,42 @@
+/* AETHER: "Your routine, on its way". The static version is the base; .gv-ae-live adds the tall scroll track. */
+.gv-ae {
+  --ae-sky: #020a14; --ae-brand: #0057fb; --ae-pale: #cfe0ff;
+  background: var(--ae-sky); color: #fff; position: relative;
+}
+.gv-ae-eyebrow { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ae-pale); margin: 0 0 14px; }
+.gv-ae-title { font-family: var(--font-display), sans-serif; font-weight: 600; font-size: clamp(1.875rem, 1.3rem + 2.4vw, 3rem); line-height: 1.08; letter-spacing: -.02em; margin: 0; max-width: 16ch; color: #fff; }
+.gv-ae-lede { margin: 14px 0 0; max-width: 46ch; color: rgba(207, 224, 255, .86); font-size: 1.0625rem; line-height: 1.5; }
+.gv-ae-note { margin: 0; max-width: 56ch; font-size: 13px; line-height: 1.45; color: rgba(207, 224, 255, .7); }
+.gv-ae-n { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .12em; color: var(--ae-pale); }
+.gv-ae-stepTitle { font-family: var(--font-display), sans-serif; font-weight: 600; font-size: 1.25rem; line-height: 1.2; margin: 4px 0 6px; color: #fff; }
+.gv-ae-stepBody { margin: 0; font-size: 15px; line-height: 1.5; color: rgba(207, 224, 255, .88); max-width: 40ch; }
+
+/* static version */
+.gv-ae-static { padding-block: 64px; }
+@media (min-width: 1024px) { .gv-ae-static { padding-block: 104px; } }
+.gv-ae-route { position: relative; margin: 36px 0 28px; padding-left: 44px; }
+.gv-ae-line { position: absolute; left: 0; top: 8px; width: 24px; height: calc(100% - 16px); color: var(--ae-brand); filter: drop-shadow(0 0 6px rgba(0, 87, 251, .8)); }
+.gv-ae-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 28px; }
+.gv-ae-step { position: relative; }
+.gv-ae-dot { position: absolute; left: -44px; top: 4px; width: 14px; height: 14px; margin-left: 5px; border-radius: 999px; background: var(--ae-pale); box-shadow: 0 0 0 4px rgba(0, 87, 251, .55), 0 0 14px rgba(207, 224, 255, .7); }
+@media (min-width: 900px) { .gv-ae-route { max-width: 640px; } }
+
+/* live version: a tall track with one sticky screen */
+.gv-ae-track { height: 320vh; height: 320svh; position: relative; }
+@media (min-width: 900px) { .gv-ae-track { height: 400vh; height: 400svh; } }
+.gv-ae-sticky { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.gv-ae-gl { position: absolute; inset: 0; }
+.gv-ae-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgba(2, 10, 20, .9), rgba(2, 10, 20, .55) 18%, rgba(2, 10, 20, .08) 40%, rgba(2, 10, 20, 0) 55%, rgba(2, 10, 20, .86)); }
+.gv-ae-overlay { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: space-between; padding-top: 88px; padding-bottom: 28px; pointer-events: none; }
+.gv-ae-live .gv-ae-title { font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.75rem); }
+.gv-ae-live .gv-ae-lede { font-size: 1rem; }
+@media (max-width: 700px) { .gv-ae-live .gv-ae-lede { display: none; } .gv-ae-overlay { padding-top: 76px; padding-bottom: 92px; } .gv-ae-card, .gv-ae-rail, .gv-ae-note { max-width: calc(100% - 68px); } .gv-ae-note { font-size: 11px; } }
+.gv-ae-bottom { display: grid; gap: 12px; }
+.gv-ae-cards { list-style: none; margin: 0; padding: 0; display: grid; }
+.gv-ae-card { grid-area: 1 / 1; max-width: 420px; padding: 16px 18px; border-radius: 20px; background: rgba(2, 10, 20, .72); border: 1px solid rgba(207, 224, 255, .18); backdrop-filter: blur(8px); opacity: 0; transform: translateY(10px); transition: opacity .45s ease, transform .45s ease; visibility: hidden; }
+.gv-ae-card.is-on { opacity: 1; transform: none; visibility: visible; }
+.gv-ae-rail { display: flex; gap: 6px; max-width: 420px; }
+.gv-ae-tick { flex: 1; height: 3px; border-radius: 3px; background: rgba(207, 224, 255, .22); transition: background-color .4s; }
+.gv-ae-tick.is-on { background: var(--ae-brand); box-shadow: 0 0 8px rgba(0, 87, 251, .9); }
+.gv-ae-live .gv-ae-note { font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .gv-ae-card, .gv-ae-tick { transition: none; } }

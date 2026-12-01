@@ -1,0 +1,73 @@
+/* "Go deeper than the surface" (components/home/descent). GlowVai blues only. */
+.gv-ds {
+  --ds-ink: #ffffff;
+  --ds-soft: #cfe0ff;
+  --ds-brand: #0057fb;
+  --ds-top: 76px; /* the sticky site header */
+  position: relative;
+  color: var(--ds-ink);
+  background: #020a14;
+  overflow-x: clip;
+}
+
+/* ---------- copy (shared by the live and the plain version) ---------- */
+.gv-ds-label { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.8125rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ds-soft); }
+.gv-ds-title { margin-top: 0.75rem; font-family: var(--font-display, inherit); font-weight: 600; letter-spacing: -0.03em; line-height: 1.04; font-size: clamp(2.1rem, 1.2rem + 4.2vw, 4.25rem); text-wrap: balance; color: #fff; }
+.gv-ds-body { margin-top: 1.1rem; max-width: 34rem; font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem); line-height: 1.5; color: #e4edff; }
+.gv-ds-chips { margin-top: 1.4rem; display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; }
+.gv-ds-chips li { border: 1px solid rgba(207, 224, 255, 0.4); background: rgba(2, 10, 20, 0.35); border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.9375rem; color: #fff; }
+.gv-ds-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 1.75rem; padding: 0 1.75rem; border-radius: 10px; background: #fff; color: #0a1f66; font-weight: 600; font-size: 1.0625rem; transition: background-color 0.2s; }
+.gv-ds-cta:hover { background: #cfe0ff; }
+.gv-ds-cta:focus-visible { outline: 3px solid #cfe0ff; outline-offset: 3px; }
+
+/* ---------- plain version: four depth bands ---------- */
+.gv-ds-band { padding: clamp(3.5rem, 2rem + 6vw, 7rem) 0; }
+.gv-ds-band[data-zone="0"] { background: linear-gradient(180deg, #4a88f6 0%, #1f5ddc 100%); }
+.gv-ds-band[data-zone="1"] { background: linear-gradient(180deg, #1f5ddc 0%, #0a2f84 100%); }
+.gv-ds-band[data-zone="2"] { background: linear-gradient(180deg, #0a2f84 0%, #04184a 55%, #020c22 100%); }
+.gv-ds-band[data-zone="3"] { background: radial-gradient(700px 360px at 50% 100%, rgba(207, 224, 255, 0.35), rgba(207, 224, 255, 0) 70%), linear-gradient(180deg, #020c22 0%, #08235a 100%); }
+.gv-ds-static .gv-ds-copy { max-width: 36rem; }
+
+/* ---------- live version: tall track, sticky stage ---------- */
+.gv-ds-track { position: relative; height: 400vh; height: 400svh; }
+@media (max-width: 767px) { .gv-ds-track { height: 300vh; height: 300svh; } }
+.gv-ds-stage {
+  position: sticky; top: var(--ds-top); height: calc(100vh - var(--ds-top)); height: calc(100svh - var(--ds-top)); overflow: hidden;
+  background: linear-gradient(180deg, #78adff 0%, #0a2f84 55%, #020c22 100%);
+}
+.gv-ds-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 0.8s ease; }
+.gv-ds[data-ready="true"] .gv-ds-canvas { opacity: 1; }
+.gv-ds-scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(2, 10, 20, 0.5) 0%, rgba(2, 10, 20, 0.16) 55%, rgba(2, 10, 20, 0) 100%),
+    linear-gradient(180deg, rgba(2, 10, 20, 0.25) 0%, rgba(2, 10, 20, 0) 30%, rgba(2, 10, 20, 0.35) 100%);
+}
+@media (max-width: 767px) {
+  .gv-ds-scrim { background: linear-gradient(180deg, rgba(2, 10, 20, 0.35) 0%, rgba(2, 10, 20, 0.15) 30%, rgba(2, 10, 20, 0.72) 70%, rgba(2, 10, 20, 0.85) 100%); }
+}
+.gv-ds-copies { position: absolute; inset: 0; display: grid; align-items: center; pointer-events: none; padding-right: 5.5rem; }
+.gv-ds-copies .gv-ds-copy { grid-area: 1 / 1; max-width: 36rem; opacity: 0; transform: translateY(18px); visibility: hidden; transition: opacity 0.55s ease, transform 0.55s ease, visibility 0s linear 0.55s; }
+.gv-ds-copies .gv-ds-copy[data-active="true"] { opacity: 1; transform: none; visibility: visible; pointer-events: auto; transition: opacity 0.6s ease 0.1s, transform 0.6s ease 0.1s, visibility 0s; }
+.gv-ds-copies .gv-ds-copy[data-zone="1"] { justify-self: end; }
+@media (max-width: 767px) {
+  .gv-ds { --ds-top: 64px; }
+  .gv-ds-copies { align-items: end; padding: 0 var(--gv-gutter, 20px) 5.75rem; padding-right: 3.5rem; }
+  .gv-ds-copies .gv-ds-chips { display: none; }
+  .gv-ds-copies .gv-ds-copy[data-zone] { justify-self: start; }
+  .gv-ds-title { font-size: clamp(1.85rem, 1.2rem + 4.5vw, 2.5rem); }
+  .gv-ds-body { margin-top: 0.8rem; font-size: 1.0625rem; }
+  .gv-ds-cta { margin-top: 1.25rem; }
+}
+
+/* the depth gauge */
+.gv-ds-gauge { position: absolute; right: clamp(14px, 3vw, 36px); top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: flex-end; gap: 0.5rem; pointer-events: none; }
+.gv-ds-gauge-name { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.6875rem; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ds-soft); writing-mode: vertical-rl; display: none; }
+@media (min-width: 768px) { .gv-ds-gauge-name { display: block; } }
+.gv-ds-gauge-layer { font-family: var(--font-mono, ui-monospace, monospace); font-size: 0.8125rem; color: #fff; font-variant-numeric: tabular-nums; }
+.gv-ds-gauge-bar { position: relative; display: block; width: 2px; height: clamp(90px, 22vh, 170px); background: rgba(207, 224, 255, 0.28); }
+.gv-ds-gauge-fill { position: absolute; inset: 0; background: #cfe0ff; transform-origin: top; transform: scaleY(0); display: block; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gv-ds-copies .gv-ds-copy, .gv-ds-canvas { transition: none; }
+}
