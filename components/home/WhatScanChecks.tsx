@@ -2,156 +2,122 @@ import React from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Check } from "lucide-react";
-import { Section, SectionTitle, focusRing } from "./shared";
+import { Section, SectionTitle, ChapterMark, ArtSlot, pillCta, focusRing } from "./shared";
 import { PRIVACY_LEAD, PRIVACY_EMAIL, MEDICAL_NOTE } from "@/config/privacy-copy";
 import { scanMarkers, scanPrivacyChecks, sampleScores } from "@/config/home-content";
+import { HOME_ART } from "@/config/hero-art";
 import { getAssetPath } from "@/lib/utils";
 
-const markerImages = [
-  { src: "/images/face-analysis/barrier_depth.png", alt: "Hydration barrier analysis visualization" },
-  { src: "/images/face-scan/skin_grid.png", alt: "Skin texture and pore alignment scan" },
-  { src: "/images/face-analysis/glow_results.png", alt: "Skin tone and radiance mapping" },
-  { src: "/images/face-scan/indian_female.png", alt: "Skin clarity and barrier redness check" },
-];
+const R = 26;
+const C = 2 * Math.PI * R;
 
+// A small score ring: the same thin luminous ring as everywhere else, filled to the example value.
+function ScoreRing({ value, label }: { value: number; label: string }) {
+  return (
+    <div className="relative h-[68px] w-[68px] shrink-0">
+      <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90" aria-hidden="true" focusable="false">
+        <circle cx="32" cy="32" r={R} fill="none" stroke="rgba(20,71,230,0.12)" strokeWidth="4" />
+        <circle
+          cx="32"
+          cy="32"
+          r={R}
+          fill="none"
+          stroke="#1447E6"
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray={`${(C * value) / 100} ${C}`}
+        />
+      </svg>
+      <span
+        aria-hidden="true"
+        className="absolute inset-0 flex items-center justify-center font-display text-lg font-semibold text-ink [font-feature-settings:'tnum']"
+      >
+        {value}
+      </span>
+      <span className="sr-only">{`${label} example score ${value} out of 100`}</span>
+    </div>
+  );
+}
+
+// Chapter 02: understand. The scan's four markers as four glowing score rings.
 export function WhatScanChecks() {
   return (
     <Section id="what-we-check" labelledBy="checks-title">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10">
-        {/* Oversized numeral: the one big typographic moment */}
-        <div className="lg:col-span-4">
-          <p
-            aria-hidden="true"
-            className="font-display font-semibold text-[clamp(7rem,5rem+12vw,13rem)] leading-[0.8] tracking-[-0.06em] text-brand [font-feature-settings:'tnum']"
-          >
-            30
-          </p>
-          <p className="mt-3 font-mono text-sm uppercase tracking-[0.12em] text-ink-muted">seconds, start to finish</p>
-          <div className="relative mt-8 aspect-[4/3] w-full max-w-[360px] rounded-[24px] overflow-hidden border border-ink/15 shadow-sm">
-            <Image
-              src={getAssetPath("/images/home-ai/ai_scan.png")}
-              alt="Person holding a phone showing a face scan"
-              fill
-              sizes="(max-width: 1024px) 90vw, 360px"
-              className="object-cover"
-            />
-          </div>
-        </div>
-
-        <div className="lg:col-span-8">
-          <SectionTitle id="checks-title">Four markers. Thirty seconds.</SectionTitle>
-          <p className="mt-4 text-ink-muted max-w-[52ch]">Each marker gets a plain-language score and one clear next step.</p>
-
-          <table className="mt-8 w-full text-left border-collapse">
-            <caption className="sr-only">What the scan checks, with example scores</caption>
-            <thead>
-              <tr className="border-b border-ink text-ink">
-                <th scope="col" className="py-3 pr-4 font-mono text-xs uppercase tracking-[0.12em] font-medium">
-                  Marker
-                </th>
-                <th scope="col" className="py-3 pr-4 font-mono text-xs uppercase tracking-[0.12em] font-medium">
-                  What it looks at
-                </th>
-                <th scope="col" className="py-3 font-mono text-xs uppercase tracking-[0.12em] font-medium text-right">
-                  Example
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {scanMarkers.map((m, i) => {
-                const sample = sampleScores[i];
-                const img = markerImages[i];
-                return (
-                  <tr key={m.title} className="border-b border-ink/15 align-middle">
-                    <th scope="row" className="py-4 pr-4">
-                      <div className="flex items-center gap-3">
-                        <div className="relative w-12 h-12 shrink-0 rounded-[10px] bg-paper-deep border border-ink/15 overflow-hidden">
-                          <Image
-                            src={getAssetPath(img.src)}
-                            alt={img.alt}
-                            fill
-                            sizes="48px"
-                            className="object-cover"
-                          />
-                        </div>
-                        <div>
-                          <span className="font-display font-semibold text-lg sm:text-xl text-ink block leading-tight">{m.title}</span>
-                          <span className="font-mono text-xs text-ink-light uppercase tracking-wider">Marker 0{i + 1}</span>
-                        </div>
-                      </div>
-                    </th>
-                    <td className="py-4 pr-4 text-ink-muted text-sm sm:text-base">{m.body}</td>
-                    <td className="py-4 w-[112px] text-right">
-                      <span className="font-mono text-lg text-ink [font-feature-settings:'tnum']">{sample.value}</span>
-                      <div
-                        role="progressbar"
-                        aria-label={`${m.title} example score`}
-                        aria-valuenow={sample.value}
-                        aria-valuemin={0}
-                        aria-valuemax={100}
-                        className="mt-2 h-1.5 bg-ink/10 overflow-hidden rounded-[3px]"
-                      >
-                        <div className="h-full bg-brand" style={{ width: `${sample.value}%` }} />
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-          <p className="mt-3 text-[13px] text-ink-light">Example values for illustration.</p>
-
-          <div className="mt-6 flex items-center gap-4 border border-ink/15 rounded-[10px] bg-white p-3">
-            <div className="relative w-16 h-16 shrink-0 rounded-[10px] bg-paper overflow-hidden">
-              <Image
-                src={getAssetPath("/images/hero/product.webp")}
-                alt="Example serum bottle with dropper"
-                fill
-                sizes="64px"
-                className="object-contain p-1.5"
-              />
-            </div>
-            <p className="text-[15px] text-ink-muted">
-              <span className="block font-mono text-xs uppercase tracking-[0.12em] text-ink-light">
-                Your top pick (example)
-              </span>
-              <span className="font-display font-semibold text-ink">Clarity Pop Niacinamide Serum.</span> Matched for Texture.
+      <ChapterMark n="02" label="Understand your skin" />
+      <div className="grid grid-cols-1 items-center gap-x-14 gap-y-14 lg:grid-cols-12">
+        <div className="lg:col-span-5">
+          <div className="relative mx-auto w-full max-w-[420px]">
+            <ArtSlot art={HOME_ART.scanLens} sizes="(max-width: 1024px) 80vw, 420px" className="aspect-square w-full rounded-full gv-ring" />
+            <p className="absolute -bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-white px-5 py-2 font-display text-[15px] font-semibold text-ink gv-ring-soft">
+              <span className="text-brand">30</span> seconds, start to finish
             </p>
           </div>
 
-          <aside aria-label="Privacy" className="mt-10 border-l-[3px] border-ink pl-5 max-w-[62ch]">
+          <div className="mx-auto mt-10 flex max-w-[420px] items-center gap-4 rounded-[28px] bg-white/90 p-3 pr-5 shadow-card">
+            <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-[18px] bg-paper">
+              <Image
+                src={getAssetPath("/images/products/serum-1.png")}
+                alt="Clarity Pop Niacinamide Serum, an amber dropper bottle"
+                fill
+                sizes="64px"
+                className="object-cover"
+              />
+            </div>
+            <p className="text-[15px] leading-snug text-ink-muted">
+              <span className="block font-mono text-xs uppercase tracking-[0.12em] text-ink-light">Example match</span>
+              <span className="font-display font-semibold text-ink">Clarity Pop Niacinamide Serum</span> for Texture.
+            </p>
+          </div>
+        </div>
+
+        <div className="lg:col-span-7">
+          <SectionTitle id="checks-title">Four markers. Thirty seconds.</SectionTitle>
+          <p className="mt-4 max-w-[52ch] text-ink-muted">Each marker gets a plain-language score and one clear next step.</p>
+
+          <ul className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {scanMarkers.map((m, i) => {
+              const sample = sampleScores[i];
+              return (
+                <li key={m.title} className="gv-lift flex items-center gap-4 rounded-[28px] bg-white/90 p-4 shadow-card">
+                  <ScoreRing value={sample.value} label={m.title} />
+                  <div className="min-w-0">
+                    <h3 className="font-display text-xl font-semibold leading-tight text-ink">{m.title}</h3>
+                    <p className="mt-1 text-[15px] leading-snug text-ink-muted">{m.body}</p>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="mt-3 text-[13px] text-ink-light">Example values for illustration.</p>
+
+          <aside aria-label="Privacy" className="mt-8 max-w-[62ch] rounded-[28px] bg-brand/[0.06] p-5 sm:p-6">
             <p className="text-ink">
               {PRIVACY_LEAD}{" "}
-              <a href={`mailto:${PRIVACY_EMAIL}`} className={`gv-link-inline underline underline-offset-[3px] rounded ${focusRing}`}>
+              <a href={`mailto:${PRIVACY_EMAIL}`} className={`gv-link-inline rounded underline underline-offset-[3px] ${focusRing}`}>
                 {PRIVACY_EMAIL}
               </a>
               .
             </p>
-            <ul className="mt-4 space-y-2 text-[15px] text-ink-muted">
+            <ul className="mt-4 flex flex-wrap gap-2">
               {scanPrivacyChecks.map((c) => (
-                <li key={c} className="flex items-center gap-2.5">
-                  <Check className="w-4 h-4 text-brand shrink-0" aria-hidden="true" />
+                <li key={c} className="gv-ring-soft inline-flex items-center gap-2 rounded-full bg-white px-3.5 py-1.5 text-[14px] text-ink-muted">
+                  <Check className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
                   <span>{c}</span>
                 </li>
               ))}
             </ul>
-            <Link href="/privacy" className={`mt-4 inline-block min-h-11 font-medium text-ink underline underline-offset-[3px] rounded ${focusRing}`}>
+            <Link href="/privacy" className={`mt-3 inline-flex min-h-11 items-center rounded font-medium text-ink underline underline-offset-[3px] ${focusRing}`}>
               Read the privacy policy
             </Link>
           </aside>
 
-          <p className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-ink-light">
-            <Link
-              href="/face-analysis"
-              data-track="scan_cta_click"
-              data-track-location="markers_link"
-              className={`inline-flex min-h-11 items-center gap-2 font-medium text-brand underline underline-offset-[3px] rounded ${focusRing}`}
-            >
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-4">
+            <Link href="/face-analysis" data-track="scan_cta_click" data-track-location="markers_link" className={pillCta}>
               <span>Start the free scan</span>
-              <ArrowRight className="w-4 h-4" aria-hidden="true" />
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Link>
-            <span>{MEDICAL_NOTE}</span>
-          </p>
+            <p className="max-w-[34ch] text-sm text-ink-light">{MEDICAL_NOTE}</p>
+          </div>
         </div>
       </div>
     </Section>

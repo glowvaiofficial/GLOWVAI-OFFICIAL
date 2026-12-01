@@ -1,16 +1,16 @@
 import React from "react";
-import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
-import { Section, SectionTitle } from "./shared";
+import { Section, SectionTitle, RingNode, ArtSlot } from "./shared";
 import { assetConfig } from "@/config/assets";
+import { HOME_ART } from "@/config/hero-art";
 import { getAssetPath } from "@/lib/utils";
 import { founders, timeline, promises, storyParagraphs, storyQuote, referralStrip } from "@/config/home-content";
 
 const founderCards = founders.map((f) => ({ ...f, src: assetConfig.story[f.photo].src }));
 
-// Layout: oversized pull-line, then plain rows. No cards.
+// The story: one pull-line, the lab picture, the founders, and the dates as beads on one thread.
 export function StorySection() {
   return (
     <Section id="story" labelledBy="story-title">
@@ -18,44 +18,30 @@ export function StorySection() {
         Skincare shopping should not be guesswork.
       </SectionTitle>
 
-      <blockquote className="mt-10 lg:mt-14 border-l-[4px] border-brand pl-6 sm:pl-10 font-display font-medium text-[clamp(1.875rem,1.2rem+3vw,4rem)] leading-[1.08] tracking-[-0.025em] text-ink max-w-[22ch] sm:max-w-[26ch]">
+      <blockquote className="mt-10 max-w-[24ch] border-l-[3px] border-brand pl-6 font-display text-[clamp(1.75rem,1.2rem+2.6vw,3.25rem)] font-medium leading-[1.1] tracking-[-0.025em] text-ink sm:max-w-[26ch] sm:pl-10 lg:mt-14">
         &ldquo;{storyQuote}&rdquo;
       </blockquote>
 
-      <div className="mt-14 lg:mt-20 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-12">
-        <div className="lg:col-span-6 space-y-5 text-[1.0625rem] leading-[1.6] text-ink-muted max-w-[62ch]">
-          <div className="relative aspect-[16/9] w-full rounded-[16px] overflow-hidden border border-ink/15 mb-6 shadow-2xs">
-            <Image
-              src={getAssetPath("/images/story-ai/lab.png")}
-              alt="GLOW VAI skincare formulation and ingredient research"
-              fill
-              sizes="(max-width: 1024px) 100vw, 560px"
-              className="object-cover"
-            />
-          </div>
+      <div className="mt-14 grid grid-cols-1 gap-x-12 gap-y-12 lg:mt-20 lg:grid-cols-12">
+        <div className="max-w-[62ch] space-y-5 text-[1.0625rem] leading-[1.6] text-ink-muted lg:col-span-6">
+          <ArtSlot art={HOME_ART.storyLab} sizes="(max-width: 1024px) 100vw, 560px" className="gv-ring-soft mb-6 aspect-[16/9] w-full rounded-[28px]" />
           {storyParagraphs.map((p) => (
             <p key={p}>{p}</p>
           ))}
-          <ButtonLink href="/our-story" variant="outline" size="md" className="mt-2">
-              <span>Read our full story</span>
-              <ArrowRight className="w-5 h-5" aria-hidden="true" />
-            </ButtonLink>
+          <ButtonLink href="/our-story" variant="outline" size="md" className="mt-2 rounded-full">
+            <span>Read our full story</span>
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
+          </ButtonLink>
         </div>
 
-        <ul className="lg:col-span-6 lg:col-start-7 border-t border-ink/20">
+        <ul className="flex flex-col gap-3 lg:col-span-5 lg:col-start-8">
           {founderCards.map((f) => (
-            <li key={f.name} className="flex items-center gap-5 py-5 border-b border-ink/20">
-              <div className="relative w-[72px] h-[72px] shrink-0 rounded-full overflow-hidden bg-paper-deep">
-                <Image
-                  src={getAssetPath(f.src)}
-                  alt={`Photo of ${f.name}, ${f.role}`}
-                  fill
-                  sizes="72px"
-                  className={`object-cover ${f.position}`}
-                />
+            <li key={f.name} className="flex items-center gap-5 rounded-[28px] bg-white/90 p-4 shadow-card">
+              <div className="gv-ring-soft relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full bg-paper-deep">
+                <Image src={getAssetPath(f.src)} alt={`Photo of ${f.name}, ${f.role}`} fill sizes="72px" className={`object-cover ${f.position}`} />
               </div>
               <div className="min-w-0">
-                <h3 className="font-display font-semibold text-xl text-ink leading-tight">{f.name}</h3>
+                <h3 className="font-display text-xl font-semibold leading-tight text-ink">{f.name}</h3>
                 <p className="text-[15px] text-ink-muted">{f.role}</p>
                 {f.bio ? <p className="text-sm text-ink-light">{f.bio}</p> : null}
               </div>
@@ -64,13 +50,17 @@ export function StorySection() {
         </ul>
       </div>
 
-      <ol className="mt-14 grid grid-cols-1 md:grid-cols-4 gap-x-6 gap-y-6">
+      <ol className="relative mt-16 grid grid-cols-1 gap-x-6 gap-y-8 md:grid-cols-4">
+        <span aria-hidden="true" className="gv-hairline absolute left-[18px] top-[18px] hidden h-px w-[calc(100%-36px)] md:block" />
         {timeline.map((t, i) => (
-          <li key={i} className="border-t-2 border-ink pt-3">
-            <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-light">
-              <time dateTime={t.iso}>{t.date}</time>
-            </p>
-            <h3 className="mt-1.5 font-display font-semibold text-base text-ink leading-snug">{t.title}</h3>
+          <li key={i} className="relative flex gap-4 md:block">
+            <RingNode className="relative bg-paper">{i + 1}</RingNode>
+            <div className="md:mt-4">
+              <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-light">
+                <time dateTime={t.iso}>{t.date}</time>
+              </p>
+              <h3 className="mt-1 font-display text-base font-semibold leading-snug text-ink">{t.title}</h3>
+            </div>
           </li>
         ))}
       </ol>
@@ -78,44 +68,42 @@ export function StorySection() {
   );
 }
 
-// Layout: four ruled columns. No cards.
+// Trust: only promises the site already makes elsewhere (config/home-content.ts), set as four rings.
 export function PromisesSection() {
   return (
     <Section id="promises" tone="deep" labelledBy="promises-title" pad="tight">
       <SectionTitle id="promises-title" className="mb-10">
         Plain skincare. Plain promises.
       </SectionTitle>
-      <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-8 gap-y-10">
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {promises.map((p) => (
-          <li key={p.n} className="border-t-2 border-ink pt-4">
-            <p className="font-mono text-xs tracking-[0.12em] text-ink-muted">{p.n}</p>
-            <h3 className="mt-3 font-display font-semibold text-[clamp(1.25rem,1.1rem+0.8vw,1.625rem)] text-ink">
-              {p.title}
-            </h3>
-            <p className="mt-2 text-ink-muted">{p.body}</p>
+          <li key={p.n} className="gv-lift rounded-[28px] bg-white/90 p-6 shadow-card">
+            <RingNode className="h-11 w-11 text-sm">{p.n}</RingNode>
+            <h3 className="mt-5 font-display text-[clamp(1.25rem,1.1rem+0.8vw,1.5rem)] font-semibold text-ink">{p.title}</h3>
+            <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{p.body}</p>
           </li>
         ))}
       </ul>
 
-      <div className="mt-14 border-t border-ink/20 pt-8 grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-        <div className="relative md:col-span-2 w-28 h-28 rounded-[10px] overflow-hidden bg-paper">
+      <div className="mt-6 grid grid-cols-1 items-center gap-6 rounded-[28px] bg-white/90 p-5 shadow-card sm:p-6 md:grid-cols-12">
+        <div className="gv-ring relative h-24 w-24 overflow-hidden rounded-full bg-paper md:col-span-2 md:justify-self-center">
           <Image
             src={getAssetPath("/images/home-ai/referral_rewards.png")}
             alt="Friends sharing the GLOW VAI referral program"
             fill
-            sizes="112px"
+            sizes="96px"
             className="object-cover"
           />
         </div>
-        <div className="md:col-span-7 space-y-1.5">
+        <div className="space-y-1.5 md:col-span-7">
           <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-light">{referralStrip.eyebrow}</p>
-          <h3 className="font-display font-semibold text-2xl leading-tight text-ink">{referralStrip.title}</h3>
-          <p className="text-ink-muted max-w-[62ch]">{referralStrip.terms}</p>
+          <h3 className="font-display text-2xl font-semibold leading-tight text-ink">{referralStrip.title}</h3>
+          <p className="max-w-[62ch] text-ink-muted">{referralStrip.terms}</p>
         </div>
         <div className="md:col-span-3 md:text-right">
-          <ButtonLink href="/referral" variant="dark" size="md" className="w-full md:w-auto whitespace-normal text-center py-2">
-              <span>{referralStrip.button}</span>
-            </ButtonLink>
+          <ButtonLink href="/referral" variant="dark" size="md" className="w-full whitespace-normal rounded-full py-2 text-center md:w-auto">
+            <span>{referralStrip.button}</span>
+          </ButtonLink>
         </div>
       </div>
     </Section>

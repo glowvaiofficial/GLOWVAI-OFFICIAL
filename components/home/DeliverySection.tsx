@@ -2,56 +2,19 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Section, Eyebrow, SectionTitle, focusRing } from "./shared";
+import { Section, SectionTitle, ChapterMark, RingNode, ArtSlot, pillGhost } from "./shared";
+import { HOME_ART } from "@/config/hero-art";
 import { serviceablePincodes } from "@/config/serviceablePincodes";
 import { submitPublicForm } from "@/lib/forms/submit";
-import { getAssetPath } from "@/lib/utils";
 import { track } from "@/lib/analytics";
 import { deliverySteps } from "@/config/home-content";
 
 type Status = "idle" | "available" | "unavailable" | "invalid" | "pending-list";
 
 const inputClass =
-  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
-
-// Brand graphic: a minute dial with the first 15 minutes marked. Drawn for GLOW VAI.
-function MinuteDial({ minute }: { minute: number }) {
-  const ticks = Array.from({ length: 60 }, (_, i) => i);
-  return (
-    <svg viewBox="0 0 200 200" aria-hidden="true" focusable="false" className="w-full max-w-[220px]">
-      <circle cx="100" cy="100" r="92" fill="#fff" stroke="#12161F" strokeWidth="2" />
-      <path d="M100 100 L100 12 A88 88 0 0 1 188 100 Z" fill="#1447E6" />
-      {ticks.map((i) => {
-        const long = i % 5 === 0;
-        const a = (i / 60) * Math.PI * 2;
-        const r1 = long ? 78 : 83;
-        return (
-          <line
-            key={i}
-            x1={100 + Math.sin(a) * r1}
-            y1={100 - Math.cos(a) * r1}
-            x2={100 + Math.sin(a) * 90}
-            y2={100 - Math.cos(a) * 90}
-            stroke={i < 15 ? "#fff" : "#12161F"}
-            strokeWidth={long ? 2 : 1}
-          />
-        );
-      })}
-      <line x1="100" y1="100" x2="100" y2="22" stroke="#12161F" strokeWidth="3" strokeLinecap="round" transform={`rotate(${minute * 6} 100 100)`} />
-      <circle cx="100" cy="100" r="5" fill="#12161F" />
-    </svg>
-  );
-}
-
-const deliveryStepImages = [
-  { src: "/images/home-ai/products_shelf.png", alt: "Pick a matched skincare routine" },
-  { src: "/images/home-ai/vendor_store.png", alt: "Partner store packing order fresh" },
-  { src: "/images/home-ai/express_delivery.png", alt: "Rider dispatched immediately" },
-  { src: "/glowvai/assets/onboarding/hero-delivery-v2.png", alt: "Doorstep delivery in 15 minutes" },
-];
+  "w-full min-h-[52px] px-5 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-full placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
 
 export function DeliverySection() {
   const [pincode, setPincode] = useState("");
@@ -59,7 +22,6 @@ export function DeliverySection() {
   const [contact, setContact] = useState("");
   const [waitlistDone, setWaitlistDone] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [minute, setMinute] = useState(14);
 
   const handleCheck = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,111 +56,62 @@ export function DeliverySection() {
   };
 
   return (
-    <Section id="delivery" tone="deep" labelledBy="delivery-title" pad="open">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-12">
+    <Section id="delivery" tone="deep" labelledBy="delivery-title" pad="md">
+      <ChapterMark n="04" label="At your doorstep" />
+      <div className="grid grid-cols-1 items-start gap-x-14 gap-y-14 lg:grid-cols-12">
         <div className="lg:col-span-5">
-          <p
-            aria-hidden="true"
-            className="font-display font-semibold text-[clamp(8rem,5rem+14vw,15rem)] leading-[0.78] tracking-[-0.06em] text-ink [font-feature-settings:'tnum']"
-          >
-            15
-          </p>
-          <p className="mt-3 font-mono text-sm uppercase tracking-[0.12em] text-ink-muted">minutes, about</p>
-          <div className="mt-8 flex items-end gap-5">
-            <MinuteDial minute={minute} />
-            <p className="pb-2 font-mono text-xs uppercase tracking-[0.12em] text-ink-light">
-              Example
-              <br />
-              <span className="text-ink text-base">about {minute} min</span>
+          {/* Two round lenses that overlap, like a pair of frames: the store, then the rider. */}
+          <div className="relative mx-auto h-[330px] w-full max-w-[420px] sm:h-[400px]">
+            <ArtSlot
+              art={HOME_ART.deliveryStore}
+              sizes="(max-width: 640px) 55vw, 250px"
+              className="gv-ring absolute left-0 top-0 aspect-square w-[58%] rounded-full"
+            />
+            <ArtSlot
+              art={HOME_ART.deliveryRider}
+              sizes="(max-width: 640px) 70vw, 300px"
+              className="gv-ring absolute bottom-0 right-0 aspect-square w-[70%] rounded-full border-[6px] border-paper"
+            />
+            <p className="gv-ring-soft absolute left-1 bottom-6 rounded-full bg-white px-4 py-2 font-display text-[15px] font-semibold text-ink sm:left-2">
+              About <span className="text-brand">15</span> minutes
             </p>
           </div>
-          <label htmlFor="minute-range" className="mt-5 block font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">
-            Drag to move the clock hand
-          </label>
-          <input
-            id="minute-range"
-            type="range"
-            min={1}
-            max={15}
-            value={minute}
-            onChange={(e) => setMinute(Number(e.target.value))}
-            className={`mt-2 h-11 w-full max-w-[320px] accent-[#1447E6] rounded ${focusRing}`}
-          />
-          <div className="mt-10 grid grid-cols-2 gap-4">
-            <figure className="space-y-2">
-              <div className="relative aspect-[4/3] rounded-[10px] overflow-hidden border border-ink/15 bg-paper">
-                <Image
-                  src={getAssetPath("/images/home-ai/express_delivery.png")}
-                  alt="A rider carrying a skincare order"
-                  fill
-                  sizes="(max-width: 1024px) 45vw, 300px"
-                  className="object-cover"
-                />
-              </div>
-              <figcaption className="text-[13px] text-ink-light">Illustration</figcaption>
-            </figure>
-            <figure className="space-y-2">
-              <div className="relative aspect-[4/3] rounded-[10px] overflow-hidden border border-ink/15 bg-paper">
-                <Image
-                  src={getAssetPath("/images/home-ai/vendor_store.png")}
-                  alt="A partner store counter with skincare products"
-                  fill
-                  sizes="(max-width: 1024px) 45vw, 300px"
-                  className="object-cover"
-                />
-              </div>
-              <figcaption className="text-[13px] text-ink-light">Illustration</figcaption>
-            </figure>
-          </div>
+          <p className="mx-auto mt-4 max-w-[420px] text-[13px] text-ink-light">Illustrations. Times are estimates.</p>
         </div>
 
         <div className="lg:col-span-7">
-          <Eyebrow>How it reaches you</Eyebrow>
-          <SectionTitle id="delivery-title" className="mt-4">
-            From a store near you to your door.
-          </SectionTitle>
-          <p className="mt-5 text-ink-muted max-w-[56ch]">
+          <SectionTitle id="delivery-title">From a store near you to your door.</SectionTitle>
+          <p className="mt-5 max-w-[56ch] text-ink-muted">
             Orders are packed at partner stores in Vijayawada and sent by rider. Delivery time depends on distance,
             traffic and stock.
           </p>
 
-          <ol className="mt-8 border-t border-ink/20">
+          <ol className="mt-8">
             {deliverySteps.map((s, i) => (
-              <li key={s.title} className="flex items-center gap-4 py-3.5 border-b border-ink/20">
-                <div className="relative w-14 h-14 shrink-0 rounded-[10px] bg-paper-deep border border-ink/15 overflow-hidden">
-                  <Image
-                    src={getAssetPath(deliveryStepImages[i].src)}
-                    alt={deliveryStepImages[i].alt}
-                    fill
-                    sizes="56px"
-                    className="object-cover"
-                  />
-                  <span className="absolute bottom-1 right-1 bg-ink/80 text-white font-mono text-[9px] px-1 py-0.5 rounded-[3px]">
-                    0{i + 1}
-                  </span>
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-display font-semibold text-lg text-ink leading-tight">{s.title}</h3>
-                  <p className="text-[14px] text-ink-muted">{s.body}</p>
+              <li key={s.title} className="relative flex items-start gap-4 pb-6 last:pb-0">
+                {i < deliverySteps.length - 1 && (
+                  <span aria-hidden="true" className="absolute left-[17px] top-10 bottom-0 w-px bg-gradient-to-b from-brand/50 to-brand/10" />
+                )}
+                <RingNode>{i + 1}</RingNode>
+                <div className="min-w-0 pt-0.5">
+                  <h3 className="font-display text-lg font-semibold leading-tight text-ink">{s.title}</h3>
+                  <p className="mt-0.5 text-[15px] text-ink-muted">{s.body}</p>
                 </div>
               </li>
             ))}
           </ol>
-          <Link
-            href="/delivery"
-            className={`mt-5 inline-flex min-h-11 items-center gap-2 font-medium text-ink underline underline-offset-[5px] decoration-ink/30 hover:decoration-ink rounded ${focusRing}`}
-          >
+          <Link href="/delivery" className={`${pillGhost} mt-6`}>
             <span>See delivery details</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
 
-          <form onSubmit={handleCheck} className="mt-10 bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8" noValidate>
-            <h3 className="font-display font-semibold text-xl text-ink">Check your pincode</h3>
+          <form onSubmit={handleCheck} className="gv-ring-soft mt-10 rounded-[28px] bg-white p-5 sm:p-8" noValidate>
+            <h3 className="font-display text-xl font-semibold text-ink">Check your pincode</h3>
             <p className="mt-1 text-[15px] text-ink-muted">Find out if delivery reaches you.</p>
             <label htmlFor="pincode" className="mt-5 block text-sm font-semibold text-ink">
               6-digit pincode
             </label>
-            <div className="mt-2 flex flex-col sm:flex-row gap-3">
+            <div className="mt-2 flex flex-col gap-3 sm:flex-row">
               <input
                 id="pincode"
                 inputMode="numeric"
@@ -215,7 +128,7 @@ export function DeliverySection() {
                 aria-describedby="pincode-result"
                 className={inputClass}
               />
-              <Button type="submit" variant="primary" size="md" className="sm:shrink-0">
+              <Button type="submit" variant="primary" size="md" className="rounded-full sm:shrink-0">
                 <span>Check availability</span>
               </Button>
             </div>
@@ -233,7 +146,7 @@ export function DeliverySection() {
                   {waitlistDone ? (
                     <p className="font-semibold text-ink">Thanks. We will be in touch.</p>
                   ) : (
-                    <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="flex flex-col gap-3 sm:flex-row">
                       <label htmlFor="waitlist-contact" className="sr-only">
                         Phone number or email
                       </label>
@@ -244,7 +157,7 @@ export function DeliverySection() {
                         placeholder="Phone number or email"
                         className={inputClass}
                       />
-                      <Button type="button" onClick={handleWaitlist} disabled={busy} variant="outline" size="md" className="sm:shrink-0">
+                      <Button type="button" onClick={handleWaitlist} disabled={busy} variant="outline" size="md" className="rounded-full sm:shrink-0">
                         <span>{busy ? "Sending..." : "Notify me"}</span>
                       </Button>
                     </div>
@@ -256,8 +169,6 @@ export function DeliverySection() {
               Delivery times are estimates and can vary with traffic, weather and stock.
             </p>
           </form>
-
-          
         </div>
       </div>
     </Section>
