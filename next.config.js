@@ -76,6 +76,8 @@ if (process.env.VERCEL_ENV === 'production' && missingShopEnv.length > 0) {
 const nextConfig = {
   // Do not announce the framework in a response header.
   poweredByHeader: false,
+  // Inline the (small, atomic) stylesheet so the first paint does not wait on extra CSS round trips.
+  experimental: { inlineCss: true },
   ...(isStaticExport ? { output: 'export' } : {}),
   env: {
     CUSTOM_DOMAIN: 'true',

@@ -21,9 +21,37 @@ export function PendulumSection() {
     if (!el) return;
     if (isLite()) return; // a device that could not keep up before keeps the plain version
     if (typeof IntersectionObserver === "undefined") { setNear(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "700px 0px" });
-    io.observe(el);
-    return () => io.disconnect();
+    // Wait until the page has finished loading and the browser is idle, so the 3D code never competes with the first screen
+    // (the swing sits just under the hero, so it would otherwise start on the first paint).
+    let io: IntersectionObserver | undefined;
+    let cancelled = false;
+    let idleId = 0;
+    const w = window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number; cancelIdleCallback?: (n: number) => void };
+    const arm = () => {
+      if (cancelled) return;
+      io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); io?.disconnect(); } }, { rootMargin: "300px 0px" });
+      io.observe(el);
+    };
+    // Start on the first touch, scroll or key press, or after a few seconds for a visitor who is just looking.
+    const events = ["pointerdown", "touchstart", "scroll", "keydown", "wheel"] as const;
+    let timer = 0;
+    const go = () => {
+      events.forEach((ev) => window.removeEventListener(ev, go));
+      window.clearTimeout(timer);
+      const run = () => arm();
+      if (typeof w.requestIdleCallback === "function") idleId = w.requestIdleCallback(run, { timeout: 1500 });
+      else idleId = window.setTimeout(run, 200);
+    };
+    events.forEach((ev) => window.addEventListener(ev, go, { passive: true, once: true }));
+    timer = window.setTimeout(go, 9000);
+    const afterLoad = go;
+    return () => {
+      cancelled = true;
+      events.forEach((ev) => window.removeEventListener(ev, afterLoad));
+      window.clearTimeout(timer);
+      if (idleId) { if (w.cancelIdleCallback) w.cancelIdleCallback(idleId); else window.clearTimeout(idleId); }
+      io?.disconnect();
+    };
   }, []);
 
   const options = { ...PENDULUM, logo: PENDULUM.logo ? getAssetPath(PENDULUM.logo) : "" };

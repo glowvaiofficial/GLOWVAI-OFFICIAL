@@ -25,7 +25,7 @@ const shopFont = Roboto({
   variable: "--font-roboto",
   display: "swap",
   weight: ["400", "500", "700"],
-  preload: true,
+  preload: false,
 });
 
 const bodyFont = Inter({
