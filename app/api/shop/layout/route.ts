@@ -5,6 +5,8 @@ import { readBlockStyles, readHeroVideo, readLook } from "@/lib/shop/layoutStyle
 import { verifyHomePreviewToken } from "@/lib/shop/previewToken";
 import { activePreset, orderWithPreset } from "@/lib/shop/presets";
 import { loadPresets } from "@/lib/shop/presetLookup";
+import { externalizeImages } from "@/lib/shop/layoutImages";
+import { createHash } from "node:crypto";
 
 export const dynamic = "force-dynamic";
 
@@ -44,9 +46,18 @@ export async function GET(req: NextRequest) {
     // Header settings are shared (mobile layout); maintenance is doc level. Both fall back to "unset" values, never throw.
     const headerSettings = readHeaderSettings(footerSource);
     const maintenance = readMaintenance(data);
-    const res = json({ ok: true, blocks, settings, rows, hero, footer, headerSettings, maintenance, sectionAccents, styles, look, heroVideo, preview: isPreview, device, fallback });
-    res.headers.set("Cache-Control", isPreview ? "private, no-store" : "public, max-age=0, s-maxage=60, stale-while-revalidate=120");
-    return res;
+    // Large pictures the admin stored as data addresses are sent as short /api/shop/layout-image/<id> addresses.
+    const body = externalizeImages({ ok: true, blocks, settings, rows, hero, footer, headerSettings, maintenance, sectionAccents, styles, look, heroVideo, preview: isPreview, device, fallback });
+    if (isPreview) {
+      const res = json(body);
+      res.headers.set("Cache-Control", "private, no-store");
+      return res;
+    }
+    const text = JSON.stringify(body);
+    const etag = `"${createHash("sha1").update(text).digest("hex").slice(0, 24)}"`;
+    const cache = "public, max-age=0, s-maxage=60, stale-while-revalidate=120";
+    if (req.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers: { ETag: etag, "Cache-Control": cache } });
+    return new Response(text, { status: 200, headers: { "Content-Type": "application/json", ETag: etag, "Cache-Control": cache } });
   } catch {
     return json({ ok: true, blocks: readHomeLayout(undefined), settings: {}, hero: null, footer: readFooterDetails(undefined), headerSettings: readHeaderSettings(undefined), maintenance: readMaintenance(undefined), sectionAccents: {}, styles: {}, look: null, heroVideo: null, preview: isPreview, device, fallback: device === "desktop" });
   }

@@ -1,6 +1,5 @@
-import { collection, getDocs, query, where } from 'firebase/firestore';
 import { create } from 'zustand';
-import { db } from '../config/firebase';
+import { getDb } from '../config/firebase';
 import { setLiveCatalog, type SkincareProduct } from '../data/indianSkincareCatalog';
 import { defaultVariant, readProductVariants } from '../../../lib/shop/variants';
 import { trackedStock } from "../../../lib/shop/platformStock";
@@ -112,6 +111,7 @@ export function startProductFeed(): () => void {
 
   const load = async () => {
     try {
+      const [{ collection, getDocs, query, where }, db] = await Promise.all([import('firebase/firestore'), getDb()]);
       const [snap, ratings] = await Promise.all([
         getDocs(query(collection(db, 'products'), where('status', '==', 'PUBLISHED'))),
         fetchRatings(),
