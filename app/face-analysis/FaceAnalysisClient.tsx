@@ -4,7 +4,8 @@ import React, { useReducer, useRef, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { Section, Eyebrow, SectionTitle, focusRing } from "@/components/home/shared";
+import { Section, Eyebrow, SectionTitle, RingNode, focusRing } from "@/components/home/shared";
+import "@/app/pages-kit.css";
 import { analyse, detectFace, DEMOGRAPHIC_BASE_SCORES, AnalysisReport } from "@/lib/analysis";
 import { parseUserAgent, fetchClientIP, requestLocationWithOSPermission } from "@/lib/clientInfo";
 import { PRIVACY_STATEMENT, MEDICAL_NOTE } from "@/config/privacy-copy";
@@ -309,10 +310,10 @@ export function FaceAnalysisClient() {
     <div className="bg-paper text-ink">
       {scanning && (
         <>
-          <Section pad="tight" labelledBy="scan-title">
+          <div className="gv-hero"><span aria-hidden="true" className="gv-lens" /><Section pad="tight" labelledBy="scan-title">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10 items-start">
               <div className="lg:col-span-6">
-                <Eyebrow>Free face scan</Eyebrow>
+                <div className="flex items-center gap-3"><RingNode>01</RingNode><p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">Free face scan</p><span aria-hidden="true" className="gv-hairline h-px w-16 sm:w-28" /></div>
                 <h1
                   id="scan-title"
                   ref={headingRef}
@@ -345,10 +346,10 @@ export function FaceAnalysisClient() {
               </div>
 
               <div className="lg:col-span-6">
-                <div className="bg-white border border-ink/15 rounded-[24px] p-4 sm:p-6">
+                <div className="gv-card p-4 sm:p-6">
                   {flow.step === "SCAN_READY" && (
                     <>
-                      <div className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[10px] overflow-hidden bg-paper-deep">
+                      <div className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[20px] overflow-hidden bg-paper-deep">
                         <Image
                           src={getAssetPath("/images/hero/face-scan-selfie.webp")}
                           alt="Example of a selfie being scanned on a phone"
@@ -404,7 +405,7 @@ export function FaceAnalysisClient() {
 
                   {flow.step === "CAMERA_RUNNING" && (
                     <>
-                      <div className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[10px] overflow-hidden bg-ink">
+                      <div className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[20px] overflow-hidden bg-ink">
                         <video ref={videoRef} autoPlay playsInline muted aria-label="Camera preview" className="w-full h-full object-cover scale-x-[-1]" />
                         <div
                           aria-hidden="true"
@@ -422,7 +423,7 @@ export function FaceAnalysisClient() {
                   )}
 
                   {flow.step === "ANALYSING" && (
-                    <div role="status" aria-live="polite" className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[10px] overflow-hidden bg-paper-deep flex flex-col items-center justify-center text-center gap-3">
+                    <div role="status" aria-live="polite" className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[20px] overflow-hidden bg-paper-deep flex flex-col items-center justify-center text-center gap-3">
                       <div aria-hidden="true" className="gv-scan-line" />
                       <p className="font-display font-semibold text-2xl">Checking your photo</p>
                       <p className="text-ink-muted">This takes a few seconds.</p>
@@ -451,7 +452,7 @@ export function FaceAnalysisClient() {
                 </div>
               </div>
             </div>
-          </Section>
+          </Section></div>
 
           <Section tone="deep" pad="tight" labelledBy="how-title">
             <Eyebrow>How it works</Eyebrow>
@@ -461,7 +462,7 @@ export function FaceAnalysisClient() {
             <ol className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
               {steps.map((s, i) => (
                 <li key={s.t}>
-                  <div className="relative aspect-[16/10] rounded-[10px] overflow-hidden border border-ink/15 bg-paper">
+                  <div className="relative aspect-[16/10] rounded-[20px] overflow-hidden border border-ink/15 bg-paper">
                     <Image src={s.img} alt={s.alt} fill sizes="(max-width: 640px) 100vw, 25vw" className="object-cover" />
                   </div>
                   <p className="mt-4 font-mono text-xs tracking-[0.12em] text-ink-muted">0{i + 1}</p>
@@ -477,7 +478,7 @@ export function FaceAnalysisClient() {
             <ul className="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
               {gallery.map((g) => (
                 <li key={g.src}>
-                  <div className="relative aspect-square rounded-[10px] overflow-hidden border border-ink/15 bg-paper-deep">
+                  <div className="relative aspect-square rounded-[20px] overflow-hidden border border-ink/15 bg-paper-deep">
                     <Image src={g.src} alt={g.alt} fill sizes="(max-width: 640px) 50vw, 20vw" className="object-cover" />
                   </div>
                   <p className="mt-2 text-[15px] font-medium">{g.cap}</p>
@@ -491,7 +492,7 @@ export function FaceAnalysisClient() {
 
       {flow.step === "FACE_NOT_DETECTED" && (
         <Section pad="md" labelledBy="nf-title">
-          <div className="max-w-[560px] mx-auto bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8">
+          <div className="max-w-[560px] mx-auto gv-card p-6 sm:p-8">
             <AlertCircle className="w-8 h-8 text-[#9B1C1C]" aria-hidden="true" />
             <h1 id="nf-title" ref={headingRef} tabIndex={-1} className="mt-3 font-display font-semibold text-3xl outline-none">
               We could not find a face
@@ -523,7 +524,7 @@ export function FaceAnalysisClient() {
                 Face found. Two details to get your report.
               </h1>
               {flow.capturedImage && (
-                <div className="mt-6 relative aspect-[4/3] max-w-[360px] rounded-[10px] overflow-hidden border border-ink/15 bg-paper-deep">
+                <div className="mt-6 relative aspect-[4/3] max-w-[360px] rounded-[20px] overflow-hidden border border-ink/15 bg-paper-deep">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={flow.capturedImage} alt="Your photo" className="w-full h-full object-cover" />
                 </div>
@@ -532,7 +533,7 @@ export function FaceAnalysisClient() {
               <p className="mt-2 text-[14px] text-ink-light max-w-[46ch]">{MEDICAL_NOTE}</p>
             </div>
 
-            <form onSubmit={handleFormSubmit} noValidate className="lg:col-span-7 bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8 space-y-5">
+            <form onSubmit={handleFormSubmit} noValidate className="lg:col-span-7 gv-card p-6 sm:p-8 space-y-5">
               <div>
                 <label htmlFor="fa-name" className="block text-sm font-semibold">Full name</label>
                 <input id="fa-name" type="text" autoComplete="name" required placeholder="Ananya Roy" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-invalid={!!errors.name} aria-describedby={errors.name ? "fa-name-err" : undefined} className={`${input} mt-2`} />

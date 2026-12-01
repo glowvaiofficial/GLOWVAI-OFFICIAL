@@ -3,7 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { SITE_URL } from "@/lib/site-url";
-import { Section, Eyebrow, focusRing } from "@/components/home/shared";
+import { Section, focusRing } from "@/components/home/shared";
+import { PageHero, ScanBand, textLink, EmptyState } from "@/components/pages/PageKit";
 import { concernPages } from "@/config/concerns";
 
 export const metadata: Metadata = {
@@ -16,42 +17,44 @@ export const metadata: Metadata = {
 export default function ConcernsIndexPage() {
   return (
     <div className="bg-paper text-ink">
-      <Section pad="tight" labelledBy="concerns-title">
-        <nav aria-label="Breadcrumb" className="mb-8 text-sm text-ink-muted">
-          <ol className="flex items-center gap-2">
-            <li><Link href="/" className={`gv-link-inline underline underline-offset-4 rounded ${focusRing}`}>Home</Link></li>
-            <li aria-hidden="true">/</li>
-            <li className="text-ink font-medium">Concerns</li>
-          </ol>
-        </nav>
-        <Eyebrow>Shop by concern</Eyebrow>
-        <h1 id="concerns-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.6rem+3.5vw,4rem)] leading-[1.05] tracking-[-0.03em] max-w-[18ch]">
-          What would you like to work on?
-        </h1>
-        <ul className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+      <PageHero
+        id="concerns-title"
+        n="01"
+        label="Shop by concern"
+        title="What would you like to work on?"
+        crumbs={[{ label: "Concerns" }]}
+      />
+      <Section pad="tight" labelledBy="concerns-list">
+        <h2 id="concerns-list" className="sr-only">Skin concerns</h2>
+        {concernPages.length === 0 ? (
+          <EmptyState title="Concern guides are coming" body="Browse the whole shop in the meantime." />
+        ) : (
+        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {concernPages.map((c) => (
             <li key={c.slug}>
-              <Link href={`/concerns/${c.slug}`} className={`group block rounded-[20px] border border-ink/15 bg-white overflow-hidden ${focusRing}`}>
-                <div className="relative aspect-[4/3] bg-paper-deep">
+              <Link href={`/concerns/${c.slug}`} className={`gv-card gv-card-link group block h-full overflow-hidden ${focusRing}`}>
+                <div className="relative aspect-[4/3] bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_70%)]">
                   <Image src={c.image} alt={c.imageAlt} fill sizes="(max-width: 640px) 90vw, 360px" className="object-cover" />
                 </div>
-                <div className="p-5">
-                  <h2 className="font-display font-semibold text-xl">{c.name}</h2>
+                <div className="p-6">
+                  <h3 className="font-display text-xl font-semibold">{c.name}</h3>
                   <p className="mt-2 text-ink-muted">{c.intro}</p>
-                  <span className="mt-4 inline-flex items-center gap-2 font-medium">
-                    See guidance <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                  <span className="mt-4 inline-flex items-center gap-2 font-medium text-brand">
+                    See guidance <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
                   </span>
                 </div>
               </Link>
             </li>
           ))}
         </ul>
+        )}
         <p className="mt-10">
-          <Link href="/shop" className={`inline-flex items-center gap-2 font-medium underline underline-offset-[5px] rounded ${focusRing}`}>
-            Or browse the whole shop <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          <Link href="/shop" className={textLink}>
+            Or browse the whole shop <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </p>
       </Section>
+      <ScanBand id="concerns-scan" title="Not sure which one is yours?" body="Take the free face scan and let it read your skin. Photos are stored privately." />
     </div>
   );
 }

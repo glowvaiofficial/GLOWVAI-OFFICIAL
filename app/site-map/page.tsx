@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/site-url";
 import { Section, focusRing } from "@/components/home/shared";
-import { InfoHero } from "@/components/pages/InfoPage";
+import { PageHero, ScanBand } from "@/components/pages/PageKit";
 import { footerLinks } from "@/config/nav";
 import { careerAreas, helpTopics, partnerKinds } from "@/config/subpages";
 
@@ -26,20 +26,23 @@ export default function SiteMapPage() {
   ];
   return (
     <div className="bg-paper text-ink">
-      <InfoHero id="map-title" eyebrow="Site map" title="Every page, one list." intro="Find anything on GLOW VAI from here." />
+      <PageHero id="map-title" n="01" label="Site map" title="Every page, one list." intro="Find anything on GLOW VAI from here." crumbs={[{ label: "Site map" }]} />
       <Section pad="tight">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10 border-t border-ink/20 pt-8">
-          {groups.map((g) => {
+        <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {groups.map((g, gi) => {
             const seen = new Set<string>();
             return (
-              <nav key={g.title} aria-label={g.title}>
-                <h2 className="font-display font-semibold text-2xl">{g.title}</h2>
-                <ul className="mt-3 space-y-1">
+              <nav key={g.title} aria-label={g.title} className="gv-card p-6 sm:p-7">
+                <h2 className="flex items-center gap-3 font-display text-2xl font-semibold">
+                  <span aria-hidden="true" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white font-mono text-xs font-medium text-brand gv-ring-soft">{String(gi + 1).padStart(2, "0")}</span>
+                  {g.title}
+                </h2>
+                <ul className="mt-4 divide-y divide-ink/10">
                   {g.links
                     .filter((l) => (seen.has(l.href) ? false : (seen.add(l.href), true)))
                     .map((l) => (
                       <li key={l.href}>
-                        <Link href={l.href} className={`inline-flex items-center min-h-11 text-ink-muted hover:text-brand underline underline-offset-4 decoration-ink/20 rounded ${focusRing}`}>
+                        <Link href={l.href} className={`flex items-center min-h-11 w-full text-ink-muted hover:text-brand rounded ${focusRing}`}>
                           {l.title}
                         </Link>
                       </li>
@@ -50,6 +53,7 @@ export default function SiteMapPage() {
           })}
         </div>
       </Section>
+      <ScanBand id="map-scan" />
     </div>
   );
 }
