@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { runIdle } from "@/lib/idle";
 import { AETHER_COPY, AETHER_STAGE_STARTS, AETHER_STEPS } from "@/config/aether";
 import "./aether.css";
 
@@ -29,6 +30,7 @@ export function Aether() {
   const trackRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+  const [on, setOn] = useState(false); // the engine (and its WebGL context) exists only while the reader is near
   const [can, setCan] = useState(false);
   const [live, setLive] = useState(false);
   const [stage, setStage] = useState(0);
@@ -37,9 +39,11 @@ export function Aether() {
     const el = rootRef.current;
     if (!el) return;
     if (typeof IntersectionObserver === "undefined") { setNear(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "1200px 0px" });
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); setOn(true); } }, { rootMargin: "900px 0px" });
+    const far = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) setOn(false); }, { rootMargin: "1600px 0px" });
     io.observe(el);
-    return () => io.disconnect();
+    far.observe(el);
+    return () => { io.disconnect(); far.disconnect(); };
   }, []);
 
   useEffect(() => {
@@ -59,13 +63,22 @@ export function Aether() {
 
   // start the engine after the track and its canvas mount exist
   useEffect(() => {
-    if (!live || !mod) return;
+    if (!live || !mod || !on) return;
     const mount = mountRef.current;
     const track = trackRef.current;
     if (!mount || !track) return;
     const phone = window.matchMedia("(max-width: 700px)").matches;
-    const eng = mod.createAether({ mount, phone, onLost: () => { setLive(false); setMod(null); } });
-    if (!eng) { setLive(false); setMod(null); return; }
+    let eng: ReturnType<typeof mod.createAether> | null = null;
+    let cleanup = () => {};
+    // build the scene between frames, not in the middle of a scroll
+    const cancelIdle = runIdle(() => {
+      eng = mod.createAether({ mount, phone, onLost: () => { setLive(false); setMod(null); } });
+      if (!eng) { setLive(false); setMod(null); return; }
+      cleanup = wire(eng, track);
+    });
+    return () => { cancelIdle(); cleanup(); eng?.destroy(); eng = null; };
+
+    function wire(eng: { resize(): void; setProgress(p: number): void; setActive(a: boolean): void }, track: HTMLDivElement) {
     const io = new IntersectionObserver(([e]) => eng.setActive(!!e?.isIntersecting), { rootMargin: "100px 0px" });
     io.observe(track);
     let ticking = false;
@@ -87,9 +100,9 @@ export function Aether() {
       io.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onResize);
-      eng.destroy();
     };
-  }, [live, mod]);
+    }
+  }, [live, mod, on]);
 
   const head = (
     <div className="gv-ae-head">

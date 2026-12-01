@@ -110,7 +110,7 @@ export function createAether({ mount, phone, onLost }: Opts): AetherEngine | nul
   } catch {
     return null;
   }
-  const maxDpr = phone ? 1.25 : 1.5;
+  const maxDpr = phone ? 1 : 1.25;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;

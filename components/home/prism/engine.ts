@@ -161,7 +161,7 @@ export function createPrism(root: HTMLElement, opts: PrismEngineOptions): PrismE
   let renderer: Renderer;
   try {
     renderer = new Renderer({
-      dpr: Math.min(window.devicePixelRatio || 1, phone ? 1.25 : 1.5),
+      dpr: Math.min(window.devicePixelRatio || 1, phone ? 1 : 1.25),
       alpha: true,
       premultipliedAlpha: true,
       antialias: false,
