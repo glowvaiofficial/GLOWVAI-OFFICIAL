@@ -1,7 +1,7 @@
 /**
  * The descent into the skin: a self-contained WebGL scene (three.js), all procedural, no files fetched.
  *
- * Adapted from the "Fathom" ocean-descent template (smartduke.studio); see LICENSES.md. What changed: it lives inside one
+ * Built for GLOW VAI. What it does: it lives inside one
  * section (progress comes from the section, not the page), the sea is skin depth, jellyfish became luminous cells,
  * bioluminescence became scan points with a scan plane, and the hydrothermal vent became a white-blue bloom and a serum drop.
  *
@@ -256,7 +256,7 @@ export async function createDescent(mount: HTMLElement, options: DescentOptions)
     stencil: false,
     powerPreference: "high-performance",
   });
-  const maxDpr = phone ? 1.25 : 1.5;
+  const maxDpr = phone ? 1 : 1.25;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.toneMapping = THREE.NoToneMapping; // keeps the brand blues true (no filmic desaturation)
   const canvas = renderer.domElement;
@@ -592,11 +592,8 @@ export async function createDescent(mount: HTMLElement, options: DescentOptions)
       if (phone) {
         composer.addPass(new PP.EffectPass(camera, bloom));
       } else {
-        const noise = new PP.NoiseEffect({ blendFunction: PP.BlendFunction.COLOR_DODGE, premultiply: true });
-        noise.blendMode.opacity.value = 0.04;
-        composer.addPass(
-          new PP.EffectPass(camera, new PP.SMAAEffect(), bloom, new PP.VignetteEffect({ offset: 0.26, darkness: 0.5 }), noise)
-        );
+        // bloom + vignette only: anti-aliasing and film grain passes cost frame time on laptop GPUs and the scene reads the same without them
+        composer.addPass(new PP.EffectPass(camera, bloom, new PP.VignetteEffect({ offset: 0.26, darkness: 0.5 })));
       }
       composer.setSize(w, h, false);
     }

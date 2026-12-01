@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { DESCENT_CTA, DESCENT_GAUGE, DESCENT_ZONES } from "@/config/descent";
+import { runIdle } from "@/lib/idle";
 import type { Descent } from "./engine";
 import "./descent.css";
 
@@ -77,6 +78,8 @@ export function DescentSection() {
     let dead = false;
     let engine: Descent | null = null;
     let starting = false;
+    let epoch = 0;
+    let cancelIdle: () => void = () => {};
     let visible = false;
     let p = 0;
     let raf = 0;
@@ -102,13 +105,14 @@ export function DescentSection() {
     };
 
     const start = async () => {
-      if (starting || dead) return;
+      if (starting || engine || dead) return;
       starting = true;
+      const mine = epoch;
       try {
         const { createDescent } = await import("./engine");
         const phone = window.matchMedia("(max-width: 767px)").matches || window.matchMedia("(pointer: coarse)").matches;
         const e = await createDescent(mount, { phone, host: track });
-        if (dead) {
+        if (dead || mine !== epoch) {
           e.destroy();
           return;
         }
@@ -119,17 +123,35 @@ export function DescentSection() {
         setReady(true);
       } catch {
         if (!dead) setMode("static"); // the scene could not start: the plain version still tells the story
+      } finally {
+        starting = false;
       }
+    };
+    // Only the scene near the screen keeps its WebGL context: when the reader is far away it is released, and rebuilt
+    // (between frames) when they come back. Several live contexts at once made scrolling stutter.
+    const stop = () => {
+      epoch++;
+      cancelIdle();
+      if (!engine) return;
+      engine.destroy();
+      engine = null;
+      setReady(false);
     };
 
     const ioNear = new IntersectionObserver(
       ([e]) => {
         if (e?.isIntersecting) {
-          ioNear.disconnect();
-          void start();
+          cancelIdle();
+          cancelIdle = runIdle(() => void start());
         }
       },
       { rootMargin: "900px 0px" }
+    );
+    const ioFar = new IntersectionObserver(
+      ([e]) => {
+        if (!e?.isIntersecting) stop();
+      },
+      { rootMargin: "1500px 0px" }
     );
     const ioVisible = new IntersectionObserver(
       ([e]) => {
@@ -139,6 +161,7 @@ export function DescentSection() {
       { rootMargin: "80px 0px" }
     );
     ioNear.observe(track);
+    ioFar.observe(track);
     ioVisible.observe(track);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
@@ -146,7 +169,9 @@ export function DescentSection() {
 
     return () => {
       dead = true;
+      cancelIdle();
       ioNear.disconnect();
+      ioFar.disconnect();
       ioVisible.disconnect();
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("resize", onScroll);

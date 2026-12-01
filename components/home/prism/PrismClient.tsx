@@ -1,5 +1,6 @@
 "use client";
 
+import { runIdle } from "@/lib/idle";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PRISM_COLORS, PRISM_COPY, PRISM_WIDE, type PrismItem } from "@/config/prism";
@@ -23,9 +24,12 @@ export function PrismClient({ items }: { items: PrismItem[] }) {
     const el = rootRef.current;
     if (!el) return;
     if (typeof IntersectionObserver === "undefined") { setNear(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "700px 0px" });
+    // near: build the scene; far: release its WebGL context (the engine draws over the same boxes, so the layout does not change)
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) setNear(true); }, { rootMargin: "700px 0px" });
+    const far = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) setNear(false); }, { rootMargin: "1500px 0px" });
     io.observe(el);
-    return () => io.disconnect();
+    far.observe(el);
+    return () => { io.disconnect(); far.disconnect(); };
   }, []);
 
   useEffect(() => {
@@ -35,7 +39,8 @@ export function PrismClient({ items }: { items: PrismItem[] }) {
     if (!stage || !mount) return;
     let cancelled = false;
     let engine: { destroy: () => void } | null = null;
-    import("./engine")
+    // build the scene between frames, not in the middle of a scroll
+    const cancelIdle = runIdle(() => { import("./engine")
       .then((m) => {
         if (cancelled) return;
         const images = [
@@ -52,8 +57,8 @@ export function PrismClient({ items }: { items: PrismItem[] }) {
         });
         setLive(!!engine);
       })
-      .catch(() => setLive(false));
-    return () => { cancelled = true; engine?.destroy(); setLive(false); };
+      .catch(() => setLive(false)); });
+    return () => { cancelled = true; cancelIdle(); engine?.destroy(); setLive(false); };
   }, [near, items]);
 
   const cur = items[idx] ?? items[0];

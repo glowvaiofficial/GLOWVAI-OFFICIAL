@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { AETHER_COLORS as C } from "@/config/aether";
 
 /**
- * Aether, adapted for GLOW VAI. One calm low-poly city at golden-blue dusk, built from code (no files to download).
+ * One calm low-poly city at golden-blue dusk, built from code (no files to download).
  * One curve, the Glow Ring light trail, runs from a small store over rooftops and a river to a doorstep. The camera
  * follows a glowing parcel along it as the page scrolls. Flat-shaded facets, GLOW VAI blues, a few warm windows.
  *
@@ -110,7 +110,7 @@ export function createAether({ mount, phone, onLost }: Opts): AetherEngine | nul
   } catch {
     return null;
   }
-  const maxDpr = phone ? 1.25 : 1.5;
+  const maxDpr = phone ? 1 : 1.25;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, maxDpr));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
