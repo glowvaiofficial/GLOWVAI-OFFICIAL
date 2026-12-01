@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Clock, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Section, SectionTitle, focusRing } from "./shared";
+import { Section, SectionTitle, ChapterMark, RingNode, chipClass, pillGhost, focusRing } from "./shared";
 import { bestsellerProducts } from "@/config/content";
 import { useCartStore } from "@/lib/store/cart";
 import { formatPrice, getAssetPath } from "@/lib/utils";
@@ -24,8 +24,6 @@ const toCartItem = (p: Bestseller) => ({
   mrp: p.originalPrice ?? p.price,
   image: getAssetPath(p.image),
 });
-
-const chip = "text-[13px] font-medium px-2.5 py-1 rounded-[10px] bg-paper text-ink";
 
 export function FeaturedProducts() {
   const addItem = useCartStore((s) => s.addItem);
@@ -62,66 +60,61 @@ export function FeaturedProducts() {
   const mrpTotal = items.reduce((sum, i) => sum + (i.data.originalPrice ?? i.data.price), 0);
 
   return (
-    <>
-      <Section id="products" labelledBy="products-title" pad="md">
-        <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
-          <div>
-            <SectionTitle id="products-title">Start with the basics.</SectionTitle>
-            <p className="mt-4 text-ink-muted max-w-[52ch]">Cleanse, treat, moisturise, protect. Four steps is plenty.</p>
-          </div>
-          <Link
-            href="/shop"
-            className={`hidden md:inline-flex min-h-11 items-center gap-2 font-medium text-ink underline underline-offset-[5px] decoration-ink/30 hover:decoration-ink rounded ${focusRing}`}
-          >
-            <span>View all products</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
+    <Section id="products" labelledBy="products-title" pad="md">
+      <ChapterMark n="03" label="Build your routine" />
+      <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+        <div>
+          <SectionTitle id="products-title">Start with the basics.</SectionTitle>
+          <p className="mt-4 max-w-[52ch] text-ink-muted">Cleanse, treat, moisturise, protect. Four steps is plenty.</p>
         </div>
+        <Link href="/shop" className={`${pillGhost} hidden md:inline-flex`}>
+          <span>View all products</span>
+          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        </Link>
+      </div>
 
-        <ul className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-          {items.map((p, i) => {
-            const sale = p.data.price;
-            const mrp = p.data.originalPrice ?? sale;
-            const discount = mrp > sale ? Math.round(((mrp - sale) / mrp) * 100) : 0;
-            return (
-              <li key={p.slug} data-product-slug={p.slug} className="flex flex-col">
-                <p className="mb-3 font-mono text-xs uppercase tracking-[0.12em] text-ink-light">
-                  <span className="text-brand">{i + 1}</span> {p.step}
-                </p>
-                <div className="flex-1 bg-white border border-ink/15 rounded-[24px] p-3 sm:p-5 flex flex-col">
-                  <div className="relative aspect-square rounded-[10px] bg-paper overflow-hidden mb-4">
-                    {discount > 0 && (
-                      <span className="absolute top-3 left-3 z-10 bg-ink text-white font-mono text-xs px-2.5 py-1 rounded-[10px]">
-                        {discount}% off
-                      </span>
-                    )}
-                    <Image
-                      src={getAssetPath(p.image)}
-                      alt={`${p.name}, ${p.data.size}`}
-                      fill
-                      sizes="(max-width: 1024px) 45vw, 280px"
-                      className="object-contain p-4"
-                    />
-                  </div>
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-8 sm:gap-x-4 lg:grid-cols-4 lg:gap-x-6">
+        {items.map((p, i) => {
+          const sale = p.data.price;
+          const mrp = p.data.originalPrice ?? sale;
+          const discount = mrp > sale ? Math.round(((mrp - sale) / mrp) * 100) : 0;
+          return (
+            <li key={p.slug} data-product-slug={p.slug} className="flex flex-col">
+              <p className="mb-3 flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">
+                <RingNode className="h-7 w-7 text-[11px]">{i + 1}</RingNode>
+                <span>{p.step}</span>
+                {i < items.length - 1 && <span aria-hidden="true" className="gv-hairline hidden h-px flex-1 lg:block" />}
+              </p>
+              <div className="gv-lift flex flex-1 flex-col rounded-[28px] bg-white p-2.5 shadow-card sm:p-3">
+                <div className="relative mb-4 aspect-square overflow-hidden rounded-[20px] bg-paper">
+                  {discount > 0 && (
+                    <span className="absolute left-3 top-3 z-10 rounded-full bg-white/90 px-2.5 py-1 font-mono text-xs font-medium text-brand gv-ring-soft">
+                      {discount}% off
+                    </span>
+                  )}
+                  <Image
+                    src={getAssetPath(p.image)}
+                    alt={`${p.name}, ${p.data.size}`}
+                    fill
+                    sizes="(max-width: 1024px) 45vw, 280px"
+                    className="object-cover"
+                  />
+                </div>
 
+                <div className="flex flex-1 flex-col px-1.5 pb-1.5 sm:px-2.5 sm:pb-2.5">
                   <div className="mb-3">
-                    <span className={chip}>{p.skin}</span>
+                    <span className={chipClass}>{p.skin}</span>
                   </div>
 
-                  <h3
-                    title={p.name}
-                    className="font-display font-semibold text-lg leading-snug text-ink line-clamp-2 [overflow-wrap:anywhere]"
-                  >
-                    <Link href={`/product/${p.slug}`} className={`hover:text-brand rounded ${focusRing}`}>
+                  <h3 title={p.name} className="line-clamp-3 font-display text-base font-semibold leading-snug text-ink [overflow-wrap:anywhere] sm:text-lg">
+                    <Link href={`/product/${p.slug}`} className={`rounded hover:text-brand ${focusRing}`}>
                       {p.name}
                     </Link>
                   </h3>
-                  <p className="hidden min-[480px]:block mt-1.5 text-[15px] leading-snug text-ink-muted line-clamp-2">
-                    {p.descriptor}
-                  </p>
-                  <ul className="hidden min-[480px]:flex mt-3 flex-wrap gap-2" aria-label="Key actives">
+                  <p className="mt-1.5 hidden line-clamp-2 text-[15px] leading-snug text-ink-muted min-[480px]:block">{p.descriptor}</p>
+                  <ul className="mt-3 hidden flex-wrap gap-2 min-[480px]:flex" aria-label="Key actives">
                     {p.actives.slice(0, 3).map((a) => (
-                      <li key={a} className={chip}>
+                      <li key={a} className="rounded-full border border-ink/15 px-2.5 py-0.5 text-[13px] text-ink-muted">
                         {a}
                       </li>
                     ))}
@@ -144,57 +137,57 @@ export function FeaturedProducts() {
                     <Button
                       variant="primary"
                       size="sm"
-                      className="w-full"
+                      className="w-full rounded-full"
                       onClick={() => handleAdd(p.data.id)}
                       aria-label={`Add ${p.name} to bag`}
                     >
-                      {added[p.data.id] ? <Check className="w-4 h-4" aria-hidden="true" /> : null}
+                      {added[p.data.id] ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
                       <span>{added[p.data.id] ? "Added" : "Add"}</span>
                     </Button>
-                    <p className="mt-2.5 inline-flex items-center gap-1.5 text-[13px] text-ink-light">
-                      <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                      About 15 min in Vijayawada
-                    </p>
                   </div>
                 </div>
-              </li>
-            );
-          })}
-        </ul>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
 
-        <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-5 border-t border-ink/20 pt-6">
-          <p className="font-mono text-sm text-ink-muted [font-feature-settings:'tnum']">
-            Full routine: {items.length} products, {formatPrice(total)} (MRP {formatPrice(mrpTotal)})
+      <div className="gv-ring-soft mt-10 flex flex-col gap-5 rounded-[28px] bg-white/90 p-5 sm:flex-row sm:items-center sm:justify-between sm:p-6">
+        <div>
+          <p className="font-display text-lg font-semibold text-ink [font-feature-settings:'tnum']">
+            Full routine: {items.length} products, {formatPrice(total)}
           </p>
-          <Button variant="primary" size="md" onClick={handleAddAll} className="sm:w-auto">
-            <span>Add full routine</span>
-          </Button>
+          <p className="mt-0.5 text-sm text-ink-light [font-feature-settings:'tnum']">MRP {formatPrice(mrpTotal)}</p>
         </div>
-        {brandSourcePlaceholder && <p className="mt-4 text-sm text-ink-light max-w-[62ch]">{brandSourcePlaceholder}</p>}
-        <Link
-          href="/shop"
-          className={`md:hidden mt-4 inline-flex min-h-11 items-center gap-2 font-medium text-ink underline underline-offset-[5px] rounded ${focusRing}`}
-        >
-          <span>View all products</span>
-          <ArrowRight className="w-4 h-4" aria-hidden="true" />
-        </Link>
+        <Button variant="primary" size="md" onClick={handleAddAll} className="rounded-full sm:w-auto">
+          <span>Add full routine</span>
+        </Button>
+      </div>
+      <p className="mt-4 inline-flex items-center gap-1.5 text-[13px] text-ink-light">
+        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+        About 15 minutes in Vijayawada, depending on distance and stock.
+      </p>
+      {brandSourcePlaceholder && <p className="mt-2 max-w-[62ch] text-sm text-ink-light">{brandSourcePlaceholder}</p>}
+      <Link href="/shop" className={`${pillGhost} mt-5 md:hidden`}>
+        <span>View all products</span>
+        <ArrowRight className="h-4 w-4" aria-hidden="true" />
+      </Link>
 
-        {toast && (
-          <div
-            role="status"
-            className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[300] w-[min(420px,calc(100vw-32px))] bg-ink text-white rounded-[10px] px-[18px] py-3.5 flex items-center justify-between gap-4"
+      {toast && (
+        <div
+          role="status"
+          className="fixed bottom-24 left-1/2 z-[300] flex w-[min(420px,calc(100vw-32px))] -translate-x-1/2 items-center justify-between gap-4 rounded-full bg-ink px-5 py-3.5 text-white md:bottom-8"
+        >
+          <span>{toast}</span>
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("gv:open-cart"))}
+            className="cursor-pointer rounded font-semibold underline underline-offset-[3px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
           >
-            <span>{toast}</span>
-            <button
-              type="button"
-              onClick={() => window.dispatchEvent(new Event("gv:open-cart"))}
-              className="font-semibold underline underline-offset-[3px] cursor-pointer rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              View bag
-            </button>
-          </div>
-        )}
-      </Section>
-    </>
+            View bag
+          </button>
+        </div>
+      )}
+    </Section>
   );
 }

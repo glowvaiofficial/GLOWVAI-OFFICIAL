@@ -1,10 +1,11 @@
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight, Plus } from "lucide-react";
-import { Section, SectionTitle, focusRing } from "./shared";
-import { faqItems } from "@/config/content";
+import Image from "next/image";
+import { Section, SectionTitle, ArtSlot, focusRing } from "./shared";
+import { HOME_ART } from "@/config/hero-art";
 import { getAssetPath } from "@/lib/utils";
+import { faqItems } from "@/config/content";
 
 export function FaqHome() {
   return (
@@ -13,7 +14,7 @@ export function FaqHome() {
         <div className="lg:col-span-4">
           <SectionTitle id="faq-title">Everything you need to know.</SectionTitle>
           <p className="mt-5 text-ink-muted max-w-[34ch]">Clear answers about the scan, privacy and delivery.</p>
-          <div className="mt-8 border-t border-ink/20 pt-5 text-[15px] text-ink-muted space-y-2">
+          <div className="gv-ring-soft mt-8 rounded-[28px] bg-white/90 p-5 text-[15px] text-ink-muted space-y-2">
             <p className="font-display font-semibold text-lg text-ink">Still curious?</p>
             <p>
               <a
@@ -22,32 +23,34 @@ export function FaqHome() {
                 rel="noopener noreferrer"
                 data-track="whatsapp_click"
                 data-track-location="faq"
-                className={`font-medium text-ink gv-link-inline underline underline-offset-[3px] rounded ${focusRing}`}
+                className={`inline-flex min-h-11 items-center font-medium text-ink gv-link-inline underline underline-offset-[3px] rounded ${focusRing}`}
               >
                 Chat on WhatsApp
               </a>
             </p>
             <p>
-              <a href="mailto:contact@glowvai.in" className={`font-medium text-ink gv-link-inline underline underline-offset-[3px] rounded ${focusRing}`}>
+              <a href="mailto:contact@glowvai.in" className={`inline-flex min-h-11 items-center font-medium text-ink gv-link-inline underline underline-offset-[3px] rounded ${focusRing}`}>
                 Email contact@glowvai.in
               </a>
             </p>
           </div>
         </div>
 
-        <div className="lg:col-span-8">
+        <div className="flex flex-col gap-3 lg:col-span-8">
           {faqItems.map((item, i) => (
-            <details key={item.question} open={i === 0} data-faq-id={`q${i + 1}`} className="group border-b border-ink/20 first:border-t">
+            <details key={item.question} open={i === 0} data-faq-id={`q${i + 1}`} className="group rounded-[28px] bg-white/90 px-5 shadow-card transition-shadow duration-300 open:gv-ring-soft sm:px-7">
               <summary
-                className={`flex items-center justify-between gap-6 py-5 cursor-pointer list-none [&::-webkit-details-marker]:hidden rounded ${focusRing}`}
+                className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-full py-5 [&::-webkit-details-marker]:hidden ${focusRing}`}
               >
                 <h3 className="font-display font-semibold text-lg text-ink">{item.question}</h3>
-                <Plus
-                  className="w-6 h-6 shrink-0 text-ink group-open:rotate-45 motion-reduce:transition-none"
-                  aria-hidden="true"
-                />
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/[0.08] text-brand">
+                  <Plus
+                    className="h-5 w-5 transition-transform duration-300 [transition-timing-function:cubic-bezier(0.22,1,0.36,1)] group-open:rotate-45 motion-reduce:transition-none"
+                    aria-hidden="true"
+                  />
+                </span>
               </summary>
-              <p className="pb-5 text-ink-muted max-w-[62ch]">
+              <p className="max-w-[62ch] pb-6 text-ink-muted">
                 {item.answer}
                 {item.question === "What is your returns policy?" && (
                   <>
@@ -66,32 +69,59 @@ export function FaqHome() {
   );
 }
 
-// Layout: one strong sentence and one button, on the only dark band.
+// The closing chapter: the ring comes full circle. Scan, routine, doorstep, as three round lenses, then the one button.
+const closingLenses = [
+  { art: HOME_ART.finalScan, label: "Scan" },
+  { art: HOME_ART.finalRoutine, label: "Routine" },
+  { art: HOME_ART.finalDoorstep, label: "Doorstep" },
+] as const;
+
 export function FinalCta() {
   return (
-    <Section id="start" tone="ink" labelledBy="final-title" pad="open" bleed className="relative isolate overflow-hidden">
+    <Section id="start" tone="ink" labelledBy="final-title" pad="md" bleed className="relative isolate overflow-hidden">
       {/* Calm water light behind the closing call to action; a deep blue shade keeps the white words readable */}
-      <Image src={getAssetPath("/images/home/cta-water.webp")} alt="" fill sizes="100vw" className="object-cover opacity-70 mix-blend-screen -z-10" />
+      <Image src={getAssetPath("/images/home/cta-water.webp")} alt="" fill sizes="100vw" className="-z-10 object-cover opacity-60 mix-blend-screen" />
       <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(5,12,43,0.55),rgba(5,12,43,0.15)_70%)]" />
+      {/* Concentric glow rings: the page's motif, finished */}
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        viewBox="0 0 1000 1000"
+        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[1100px] w-[1100px] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-60"
+      >
+        {[200, 300, 400, 500].map((r, i) => (
+          <circle key={r} cx="500" cy="500" r={r - 1} fill="none" stroke="#ffffff" strokeOpacity={0.2 - i * 0.04} strokeWidth="1.5" />
+        ))}
+      </svg>
+
       <div className="gv-page text-center">
+        <ul className="mx-auto mb-10 flex items-start justify-center gap-5 sm:gap-8">
+          {closingLenses.map((l) => (
+            <li key={l.label} className="flex flex-col items-center gap-3">
+              <ArtSlot art={l.art} sizes="(max-width: 640px) 24vw, 112px" className="gv-ring-light h-[72px] w-[72px] rounded-full sm:h-28 sm:w-28" />
+              <span className="font-mono text-xs uppercase tracking-[0.14em] text-white/85">{l.label}</span>
+            </li>
+          ))}
+        </ul>
+
         <h2
           id="final-title"
-          className="font-display font-semibold text-[clamp(2.5rem,1.5rem+4.5vw,5.5rem)] leading-[1] tracking-[-0.03em] max-w-[18ch] mx-auto"
+          className="mx-auto max-w-[18ch] font-display text-[clamp(2.5rem,1.5rem+4.5vw,5.5rem)] font-semibold leading-[1] tracking-[-0.03em]"
         >
           Ready to know your skin?
         </h2>
-        <p className="mt-6 text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-white/85 max-w-[44ch] mx-auto">
+        <p className="mx-auto mt-6 max-w-[44ch] text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-white/90">
           Take a 30-second scan. Get your report, then your routine.
         </p>
-        <div className="mt-9 flex flex-col sm:flex-row items-center justify-center gap-x-8 gap-y-5">
+        <div className="mt-9 flex flex-col items-center justify-center gap-x-8 gap-y-5 sm:flex-row">
           <Link
             href="/face-analysis"
             data-track="scan_cta_click"
             data-track-location="final_cta"
-            className="inline-flex items-center justify-center gap-2.5 min-h-[60px] px-9 text-lg font-semibold rounded-[10px] bg-white text-ink hover:bg-paper-deep transition-colors focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
+            className="inline-flex min-h-[60px] items-center justify-center gap-2.5 rounded-full bg-white px-10 text-lg font-semibold text-ink shadow-[0_0_0_8px_rgba(255,255,255,0.14),0_18px_40px_-14px_rgba(0,0,0,0.5)] transition-colors hover:bg-paper-deep focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[6px] focus-visible:outline-white"
           >
             <span>Start free scan</span>
-            <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Link>
           <a
             href="https://wa.me/918977855998"
@@ -99,61 +129,20 @@ export function FinalCta() {
             rel="noopener noreferrer"
             data-track="whatsapp_click"
             data-track-location="final_cta"
-            className="gv-link-inline font-medium text-white underline underline-offset-[5px] decoration-white/40 hover:decoration-white rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
+            className="gv-link-inline inline-flex min-h-11 items-center rounded font-medium text-white underline decoration-white/40 underline-offset-[5px] hover:decoration-white focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
           >
             or chat on WhatsApp
           </a>
         </div>
 
-        {/* Visual trust & feature elements */}
-        <div className="mt-12 flex flex-wrap items-center justify-center gap-3.5 max-w-[760px] mx-auto">
-          <div className="flex items-center gap-2.5 bg-white/10 backdrop-blur-xs border border-white/15 px-3.5 py-2 rounded-full">
-            <div className="relative w-6 h-6 rounded-full overflow-hidden bg-white/20 shrink-0">
-              <Image
-                src={getAssetPath("/images/hero/face-scan-selfie.webp")}
-                alt="AI Face Scan"
-                fill
-                sizes="24px"
-                className="object-cover"
-              />
-            </div>
-            <span className="font-mono text-xs text-white/90">30s AI Scan</span>
-          </div>
-
-          <div className="flex items-center -space-x-1.5 bg-white/10 backdrop-blur-xs border border-white/15 px-3 py-1.5 rounded-full">
-            <div className="relative w-6 h-6 rounded-full overflow-hidden bg-white/20 shrink-0 p-0.5">
-              <Image src={getAssetPath("/images/products/cleanser-1.png")} alt="Cleanser" fill sizes="24px" className="object-contain" />
-            </div>
-            <div className="relative w-6 h-6 rounded-full overflow-hidden bg-white/20 shrink-0 p-0.5">
-              <Image src={getAssetPath("/images/products/serum-1.png")} alt="Serum" fill sizes="24px" className="object-contain" />
-            </div>
-            <div className="relative w-6 h-6 rounded-full overflow-hidden bg-white/20 shrink-0 p-0.5">
-              <Image src={getAssetPath("/images/products/moisturiser-1.png")} alt="Moisturiser" fill sizes="24px" className="object-contain" />
-            </div>
-            <div className="relative w-6 h-6 rounded-full overflow-hidden bg-white/20 shrink-0 p-0.5">
-              <Image src={getAssetPath("/images/products/sunscreen-1.png")} alt="Sunscreen" fill sizes="24px" className="object-contain" />
-            </div>
-            <span className="font-mono text-xs text-white/90 pl-3 pr-1">4-Step Custom Routine</span>
-          </div>
-
-          <div className="flex items-center gap-2.5 bg-white/10 backdrop-blur-xs border border-white/15 px-3.5 py-2 rounded-full">
-            <div className="relative w-6 h-6 rounded-full overflow-hidden bg-white/20 shrink-0">
-              <Image
-                src={getAssetPath("/images/home-ai/express_delivery.png")}
-                alt="15-Min Delivery"
-                fill
-                sizes="24px"
-                className="object-cover"
-              />
-            </div>
-            <span className="font-mono text-xs text-white/90">15-Min Vijayawada Delivery</span>
-          </div>
-        </div>
-        <p className="mt-6 font-mono text-[13px] text-white/70">
+        <p className="mt-8 font-mono text-[13px] text-white/80">
           Free &middot; Photos stored privately &middot;{" "}
-          <a href="tel:+918977855998" className="gv-link-inline text-white underline underline-offset-[3px] rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white">
+          <a href="tel:+918977855998" className="gv-link-inline rounded text-white underline underline-offset-[3px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white">
             +91 89778 55998
           </a>
+        </p>
+        <p className="mx-auto mt-3 max-w-[52ch] text-[13px] text-white/70">
+          About 15 minutes in Vijayawada, depending on distance and stock.
         </p>
       </div>
     </Section>

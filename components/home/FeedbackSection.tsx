@@ -12,7 +12,7 @@ import { feedbackUses } from "@/config/home-content";
 import { getAssetPath } from "@/lib/utils";
 
 const inputClass =
-  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
+  "w-full min-h-[52px] px-5 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-full placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
 
 const uses = feedbackUses;
 
@@ -64,35 +64,19 @@ export function FeedbackSection() {
               ))}
             </ol>
 
-            <div className="mt-8 p-4 rounded-[16px] bg-white border border-ink/15 space-y-3 shadow-2xs">
-              <div className="flex items-center gap-3">
-                <div className="relative w-10 h-10 rounded-full overflow-hidden bg-paper-deep shrink-0 border border-ink/10">
-                  <Image
-                    src={getAssetPath("/images/face-scan/indian_female.png")}
-                    alt="Customer who used GLOW VAI scan"
-                    fill
-                    sizes="40px"
-                    className="object-cover"
-                  />
-                </div>
-                <div>
-                  <p className="font-semibold text-sm text-ink leading-tight">Ananya R. &middot; Benz Circle</p>
-                  <p className="text-xs text-ink-light">Verified Skin Scan &middot; Vijayawada</p>
-                </div>
-              </div>
-              <p className="text-[14px] text-ink-muted leading-relaxed italic">
-                &ldquo;Scanned my face in the morning, got a routine for my dry cheeks, and the rider delivered it in 14 minutes. Game changer.&rdquo;
-              </p>
-            </div>
+            <p className="gv-ring-soft mt-8 inline-flex items-center gap-2 rounded-full bg-white px-4 py-2 text-[14px] text-ink-muted">
+              <span aria-hidden="true" className="h-2 w-2 rounded-full bg-brand" />
+              GLOW VAI is new. Your first words shape what we build next.
+            </p>
           </div>
 
           <div className="lg:col-span-7">
             {status === "success" ? (
-              <div role="status" aria-live="polite" className="bg-white border border-ink/15 rounded-[24px] p-8">
+              <div role="status" aria-live="polite" className="gv-ring-soft bg-white rounded-[28px] p-8">
                 <p className="font-display font-semibold text-xl text-ink">Thank you. We read every message.</p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} className="bg-white border border-ink/15 rounded-[24px] p-5 sm:p-8 space-y-5" noValidate>
+              <form onSubmit={handleSubmit} className="gv-ring-soft bg-white rounded-[28px] p-5 sm:p-8 space-y-5" noValidate>
                 <h3 className="font-display font-semibold text-xl text-ink">Share your feedback</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   <div>
@@ -122,7 +106,7 @@ export function FeedbackSection() {
                         aria-checked={rating === n}
                         aria-label={`${n} out of 5`}
                         onClick={() => setRating(rating === n ? null : n)}
-                        className={`w-12 h-12 rounded-[10px] border-[1.5px] font-mono font-medium transition-colors cursor-pointer ${focusRing} ${
+                        className={`w-12 h-12 rounded-full border-[1.5px] font-mono font-medium transition-colors cursor-pointer ${focusRing} ${
                           rating === n ? "bg-brand border-brand text-white" : "bg-white border-ink/30 text-ink hover:border-ink"
                         }`}
                       >
@@ -144,7 +128,7 @@ export function FeedbackSection() {
                     onChange={(e) => setMessage(e.target.value)}
                     aria-invalid={Boolean(error)}
                     aria-describedby={error ? "fb-error" : undefined}
-                    className={`${inputClass} min-h-[120px] py-3`}
+                    className={`${inputClass} !rounded-[24px] min-h-[120px] py-3`}
                   />
                   {error && (
                     <p id="fb-error" role="alert" className="mt-2 text-sm text-[#9B1C1C]">
@@ -163,7 +147,7 @@ export function FeedbackSection() {
                   <span>You may publish my feedback on the website.</span>
                 </label>
 
-                <Button type="submit" variant="primary" size="md" disabled={status === "loading"} className="w-full sm:w-auto">
+                <Button type="submit" variant="primary" size="md" disabled={status === "loading"} className="w-full rounded-full sm:w-auto">
                   <span>{status === "loading" ? "Sending..." : "Send feedback"}</span>
                 </Button>
                 <p className="text-[13px] text-ink-light">
@@ -194,8 +178,8 @@ export function FeedbackSection() {
               </h2>
               <p className="text-sm text-ink-muted">Honest ingredients, explained without technical jargon.</p>
             </div>
-            <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-12 gap-6 bg-white border border-ink/15 rounded-[20px] p-4 sm:p-6 items-center shadow-2xs">
-              <div className="sm:col-span-5 relative aspect-[16/10] rounded-[14px] overflow-hidden bg-paper-deep border border-ink/10">
+            <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-12 gap-6 bg-white/90 rounded-[28px] p-4 sm:p-6 items-center shadow-card">
+              <div className="sm:col-span-5 relative aspect-[16/10] rounded-[20px] overflow-hidden bg-paper-deep">
                 <Image
                   src={getAssetPath("/images/hero/skincare-studio-hero.jpg")}
                   alt="Reading skincare ingredient labels"
