@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { BrandLogo } from '../../shared/BrandLogo';
 import { homeLayoutUrl } from './lib/homeDevice';
+import { fetchLayoutJson } from './lib/layoutFetch';
 import { readLayoutResponse } from './lib/useHomeLayout';
 import { backAtLabel, currentMaintenance, isPreviewRequest, maintenanceActive, publishMaintenance, subscribeMaintenance, type MaintenanceInfo } from './lib/maintenance';
 import './styles/maintenance.css';
@@ -20,9 +21,9 @@ export function MaintenanceGate({ children }: { children: React.ReactNode }) {
     setBusy(true);
     try {
       const token = null;
-      const r = await fetch(homeLayoutUrl('mobile', token), { credentials: 'same-origin', cache: 'no-store' });
-      if (r.ok) {
-        const view = readLayoutResponse(await r.json());
+      const data = await fetchLayoutJson(homeLayoutUrl('mobile', token));
+      if (data) {
+        const view = readLayoutResponse(data);
         publishMaintenance(view.maintenance, view.preview);
       }
     } catch {

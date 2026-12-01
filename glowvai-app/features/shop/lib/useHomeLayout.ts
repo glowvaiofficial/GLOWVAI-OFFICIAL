@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { readBlockStyles, sanitizeLook, sanitizeVideoUrl, type BlockStyle, type LookSettings } from "../../../../lib/shop/layoutStyle";
 import { publishMaintenance } from './maintenance';
+import { fetchLayoutJson } from './layoutFetch';
 import { DESKTOP_MEDIA_QUERY, forcedHomeDevice, homeLayoutUrl, pickHomeDevice, type HomeDevice } from './homeDevice';
 
 export type { HomeDevice } from './homeDevice';
@@ -171,8 +172,7 @@ export function useHomeLayout(device: HomeDevice = 'mobile'): HomeLayoutView {
     let alive = true;
     const cached = layoutCache.get(url);
     if (cached) setView(cached);
-    fetch(url, { credentials: 'same-origin', cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
+    fetchLayoutJson(url)
       .then((data) => {
         if (!alive || !data) return;
         const next = readLayoutResponse(data);

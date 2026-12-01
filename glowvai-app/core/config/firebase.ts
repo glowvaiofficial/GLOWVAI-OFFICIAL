@@ -7,7 +7,7 @@
  */
 
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getFirestore, Firestore, connectFirestoreEmulator } from 'firebase/firestore';
+import type { Firestore } from 'firebase/firestore';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, getAuth, Auth } from 'firebase/auth';
 
 // Each variable is read by its full name so Next.js can inline it into the client bundle.
@@ -48,14 +48,22 @@ try {
 }
 export const auth: Auth = authInstance;
 
-export const db: Firestore = getFirestore(app);
-
-// Optional: connect to a local Firestore emulator when configured in .env.
-if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true') {
-  const host = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR_HOST || '10.0.2.2';
-  try {
-    connectFirestoreEmulator(db, host, 8080);
-  } catch (emulatorErr) {
-    console.warn('[Firebase Emulators] Failed to connect emulator:', emulatorErr);
-  }
+// Firestore is only used to load the product list, after the first screen is drawn, so its code (about 150 KB) is fetched
+// then instead of with the first screen. Callers get the same instance every time.
+let dbPromise: Promise<Firestore> | undefined;
+export function getDb(): Promise<Firestore> {
+  dbPromise ??= import('firebase/firestore').then(({ getFirestore, connectFirestoreEmulator }) => {
+    const db = getFirestore(app);
+    // Optional: connect to a local Firestore emulator when configured in .env.
+    if (process.env.NEXT_PUBLIC_USE_FIREBASE_EMULATOR === 'true') {
+      const host = process.env.NEXT_PUBLIC_FIREBASE_EMULATOR_HOST || '10.0.2.2';
+      try {
+        connectFirestoreEmulator(db, host, 8080);
+      } catch (emulatorErr) {
+        console.warn('[Firebase Emulators] Failed to connect emulator:', emulatorErr);
+      }
+    }
+    return db;
+  });
+  return dbPromise;
 }
