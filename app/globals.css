@@ -404,3 +404,18 @@ html[data-gv-onboarding] .gv-consent-banner { display: none; }
   .gv-lift { transition: none; }
   .gv-lift:hover, .gv-lift:focus-within { transform: none; }
 }
+
+/* Shell: the closing mark in the footer breathes in white; the mobile menu sheet fades up. */
+@keyframes gv-ring-breathe-light {
+  0%, 100% { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5), 0 0 0 8px rgba(255, 255, 255, 0.08); }
+  50% { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.7), 0 0 0 13px rgba(255, 255, 255, 0.12); }
+}
+.gv-breathe-light { animation: gv-ring-breathe-light 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
+@keyframes gv-sheet-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.gv-menu-sheet { animation: gv-sheet-in 320ms cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) {
+  .gv-breathe-light, .gv-menu-sheet { animation: none; }
+}

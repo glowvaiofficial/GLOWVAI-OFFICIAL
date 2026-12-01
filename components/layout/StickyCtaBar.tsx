@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
-import { ButtonLink } from "@/components/ui/Button";
 import { getAssetPath } from "@/lib/utils";
 
 export function StickyCtaBar() {
@@ -30,7 +29,7 @@ export function StickyCtaBar() {
 
   return (
     <div
-      className={`md:hidden fixed inset-x-0 bottom-0 z-[60] bg-white border-t border-ink/10 shadow-[0_-8px_24px_rgba(10,27,77,.08)] transition-transform duration-200 ${
+      className={`md:hidden fixed inset-x-0 bottom-0 z-[60] bg-white/95 backdrop-blur border-t border-ink/10 rounded-t-[24px] shadow-[0_-10px_30px_-12px_rgba(20,71,230,.25)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
         visible ? "translate-y-0" : "translate-y-full"
       }`}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
@@ -38,12 +37,12 @@ export function StickyCtaBar() {
     >
       <div className="h-[72px] px-[var(--gv-gutter)] flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="relative w-9 h-9 rounded-full overflow-hidden bg-paper-deep shrink-0 border border-ink/15">
+          <div className="relative w-10 h-10 rounded-full overflow-hidden bg-paper-deep shrink-0 gv-ring-soft">
             <Image
               src={getAssetPath("/images/hero/face-scan-selfie.webp")}
               alt="Face scan"
               fill
-              sizes="36px"
+              sizes="40px"
               className="object-cover"
             />
           </div>
@@ -52,9 +51,7 @@ export function StickyCtaBar() {
             <p className="text-[12px] text-ink-muted">Routine in 15 min</p>
           </div>
         </div>
-        <ButtonLink href="/face-analysis" tabIndex={visible ? 0 : -1} data-track="scan_cta_click" data-track-location="sticky_bar" variant="primary" size="sm">
-            <span>Scan my face</span>
-          </ButtonLink>
+        <Link href="/face-analysis" tabIndex={visible ? 0 : -1} data-track="scan_cta_click" data-track-location="sticky_bar" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-brand px-5 text-[15px] font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand">Scan my face</Link>
       </div>
     </div>
   );

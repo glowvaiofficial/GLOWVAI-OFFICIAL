@@ -101,7 +101,7 @@ export function CookieNotice() {
       ref={barRef}
       role="dialog"
       aria-label="Privacy and analytics choice"
-      className="gv-consent-banner fixed bottom-24 md:bottom-4 left-3 right-[76px] sm:right-auto z-[60] sm:w-[360px] bg-white text-ink border border-ink/15 rounded-[14px] md:rounded-[24px] p-2 md:p-5 shadow-[0_8px_24px_rgba(10,27,77,.10)] max-md:flex max-md:items-center max-md:gap-2"
+      className="gv-consent-banner fixed bottom-24 md:bottom-4 left-3 right-[76px] sm:right-auto z-[60] sm:w-[360px] bg-white text-ink border border-brand/15 rounded-[22px] md:rounded-[24px] p-2 pl-4 md:p-5 shadow-[0_12px_32px_-12px_rgba(20,71,230,.3)] max-md:flex max-md:items-center max-md:gap-2"
     >
       <div className="max-md:min-w-0 max-md:flex-1">
       <h2 className={`${isShopPath(pathname) ? "" : "font-display "}font-semibold text-sm md:text-base text-ink max-md:sr-only`}>Analytics, your choice</h2>
@@ -117,14 +117,14 @@ export function CookieNotice() {
         <button
           id="btn-accept-analytics"
           onClick={() => updateConsent(true)}
-          className="min-h-11 px-3 md:px-4 rounded-[10px] border-[1.5px] border-ink/25 bg-white text-ink text-[0.9375rem] font-semibold hover:border-ink transition-colors cursor-pointer focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="min-h-11 px-3 md:px-4 rounded-full border border-ink/20 bg-white text-ink text-[0.9375rem] font-semibold hover:border-brand hover:text-brand transition-colors cursor-pointer focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           Accept
         </button>
         <button
           id="btn-decline-analytics"
           onClick={() => updateConsent(false)}
-          className="min-h-11 px-3 md:px-4 rounded-[10px] border-[1.5px] border-ink/25 bg-white text-ink text-[0.9375rem] font-semibold hover:border-ink transition-colors cursor-pointer focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand"
+          className="min-h-11 px-3 md:px-4 rounded-full border border-ink/20 bg-white text-ink text-[0.9375rem] font-semibold hover:border-brand hover:text-brand transition-colors cursor-pointer focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand"
         >
           Reject
         </button>
