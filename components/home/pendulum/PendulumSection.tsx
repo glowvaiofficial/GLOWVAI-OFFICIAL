@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { PENDULUM, PENDULUM_FOOT } from "@/config/pendulum";
+import { isLite } from "@/lib/gl-governor";
 import { getAssetPath } from "@/lib/utils";
 
 // The 3D swing (three.js) is fetched only when the section is about to scroll into view, and only where WebGL works, so it never
@@ -18,6 +19,7 @@ export function PendulumSection() {
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
+    if (isLite()) return; // a device that could not keep up before keeps the plain version
     if (typeof IntersectionObserver === "undefined") { setNear(true); return; }
     const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "700px 0px" });
     io.observe(el);

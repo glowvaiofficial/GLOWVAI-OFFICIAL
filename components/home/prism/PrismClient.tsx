@@ -1,6 +1,7 @@
 "use client";
 
 import { runIdle } from "@/lib/idle";
+import { isLite, markLite, onLite, watchFrames } from "@/lib/gl-governor";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { PRISM_COLORS, PRISM_COPY, PRISM_WIDE, type PrismItem } from "@/config/prism";
@@ -18,6 +19,7 @@ export function PrismClient({ items }: { items: PrismItem[] }) {
   const glRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
   const [live, setLive] = useState(false);
+  const [lite, setLite] = useState(false);
   const [idx, setIdx] = useState(0);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export function PrismClient({ items }: { items: PrismItem[] }) {
   }, []);
 
   useEffect(() => {
-    if (!near) return;
+    if (!near || lite) return;
     const stage = stageRef.current;
     const mount = glRef.current;
     if (!stage || !mount) return;
@@ -59,7 +61,15 @@ export function PrismClient({ items }: { items: PrismItem[] }) {
       })
       .catch(() => setLive(false)); });
     return () => { cancelled = true; cancelIdle(); engine?.destroy(); setLive(false); };
-  }, [near, items]);
+  }, [near, items, lite]);
+
+  // slow device: the plain grid of the same products stays, the cloth scene is released
+  useEffect(() => { setLite(isLite()); return onLite(() => setLite(true)); }, []);
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!live || !el) return;
+    return watchFrames(el, markLite);
+  }, [live]);
 
   const cur = items[idx] ?? items[0];
 

@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { runIdle } from "@/lib/idle";
+import { isLite, markLite, onLite, watchFrames } from "@/lib/gl-governor";
 import { AETHER_COPY, AETHER_STAGE_STARTS, AETHER_STEPS } from "@/config/aether";
 import "./aether.css";
 
@@ -30,6 +31,7 @@ export function Aether() {
   const trackRef = useRef<HTMLDivElement>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const [near, setNear] = useState(false);
+  const [lite, setLite] = useState(false);
   const [on, setOn] = useState(false); // the engine (and its WebGL context) exists only while the reader is near
   const [can, setCan] = useState(false);
   const [live, setLive] = useState(false);
@@ -49,7 +51,7 @@ export function Aether() {
   useEffect(() => {
     if (!near) return;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setCan(!reduced && webglWorks());
+    setCan(!reduced && !isLite() && webglWorks());
   }, [near]);
 
   // once the engine module has loaded, switch to the tall track
@@ -63,7 +65,7 @@ export function Aether() {
 
   // start the engine after the track and its canvas mount exist
   useEffect(() => {
-    if (!live || !mod || !on) return;
+    if (!live || !mod || !on || lite) return;
     const mount = mountRef.current;
     const track = trackRef.current;
     if (!mount || !track) return;
@@ -102,7 +104,15 @@ export function Aether() {
       window.removeEventListener("resize", onResize);
     };
     }
-  }, [live, mod, on]);
+  }, [live, mod, on, lite]);
+
+  // slow device: release the scene, keep the tall layout and its text
+  useEffect(() => onLite(() => setLite(true)), []);
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!live || !on || lite || !el) return;
+    return watchFrames(el, markLite);
+  }, [live, on, lite]);
 
   const head = (
     <div className="gv-ae-head">

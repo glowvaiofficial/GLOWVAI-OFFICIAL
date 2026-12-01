@@ -1,6 +1,7 @@
 "use client";
 
 import { runIdle } from "@/lib/idle";
+import { isLite, markLite, onLite, watchFrames } from "@/lib/gl-governor";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { NOVA_COLORS, NOVA_CTA, NOVA_HEAD, NOVA_NOTE, NOVA_STAGES } from "@/config/nova";
@@ -20,15 +21,25 @@ export function NovaSection() {
   const [tall, setTall] = useState(false);
   const [near, setNear] = useState(false);
   const [live, setLive] = useState(false);
+  const [lite, setLite] = useState(false); // this device cannot keep up: the scene stays off and the CSS ring shows
   const [stage, setStage] = useState(0);
 
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const apply = () => setTall(!mq.matches);
+    const apply = () => setTall(!mq.matches && !isLite());
     apply();
+    setLite(isLite());
     mq.addEventListener("change", apply);
-    return () => mq.removeEventListener("change", apply);
+    const off = onLite(() => setLite(true));
+    return () => { mq.removeEventListener("change", apply); off(); };
   }, []);
+
+  // while the scene is on screen, check the page really draws smoothly; if not, every 3D section goes plain
+  useEffect(() => {
+    const el = rootRef.current;
+    if (!live || !el) return;
+    return watchFrames(el, markLite);
+  }, [live]);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -75,7 +86,7 @@ export function NovaSection() {
     document.addEventListener("visibilitychange", sync);
     measure();
 
-    if (near) {
+    if (near && !lite) {
       // WebGL check first, so the three.js bundle is never downloaded where it cannot run
       let ok = false;
       try {
@@ -116,7 +127,7 @@ export function NovaSection() {
       engine?.destroy();
       setLive(false);
     };
-  }, [tall, near]);
+  }, [tall, near, lite]);
 
   const cls = ["gv-nova", tall ? "gv-nova-tall" : "gv-nova-static", live ? "gv-nova-live" : ""].join(" ");
   const last = stage === NOVA_STAGES.length - 1;

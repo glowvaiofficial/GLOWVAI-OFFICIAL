@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { DESCENT_CTA, DESCENT_GAUGE, DESCENT_ZONES } from "@/config/descent";
 import { runIdle } from "@/lib/idle";
+import { isLite, markLite, onLite, watchFrames } from "@/lib/gl-governor";
 import type { Descent } from "./engine";
 import "./descent.css";
 
@@ -66,8 +67,15 @@ export function DescentSection() {
   // decide once, on the client: the full scene or the plain version
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (!reduce && webglWorks()) setMode("live");
+    if (!reduce && !isLite() && webglWorks()) setMode("live");
   }, []);
+
+  // while the scene is on screen, check the page really draws smoothly; if not, every 3D section goes plain
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!ready || !el) return;
+    return watchFrames(el, markLite);
+  }, [ready]);
 
   useEffect(() => {
     if (mode !== "live") return;
@@ -105,7 +113,7 @@ export function DescentSection() {
     };
 
     const start = async () => {
-      if (starting || engine || dead) return;
+      if (starting || engine || dead || isLite()) return;
       starting = true;
       const mine = epoch;
       try {
@@ -160,6 +168,7 @@ export function DescentSection() {
       },
       { rootMargin: "80px 0px" }
     );
+    const offLite = onLite(stop); // the layout stays; only the scene is released and the plain depth bands show
     ioNear.observe(track);
     ioFar.observe(track);
     ioVisible.observe(track);
@@ -169,6 +178,7 @@ export function DescentSection() {
 
     return () => {
       dead = true;
+      offLite();
       cancelIdle();
       ioNear.disconnect();
       ioFar.disconnect();
