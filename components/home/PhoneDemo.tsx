@@ -44,7 +44,6 @@ function ScanScreen({ go }: ScreenProps) {
           src={getAssetPath("/images/hero/face-scan-selfie.webp")}
           alt=""
           fill
-          priority
           sizes="(max-width: 1024px) 60vw, 320px"
           className="object-cover"
         />

@@ -82,7 +82,8 @@ export function HeroSlides({ slides, interval = 7500 }: { slides: HeroSlide[]; i
                   src={getAssetPath(s.src)}
                   alt={active ? s.alt : ""}
                   fill
-                  priority={i === 0}
+                  // Phones show the other picture, so this one is neither preloaded nor fetched while it is hidden.
+                  loading="lazy"
                   sizes="100vw"
                   className={`hidden object-cover lg:block ${active && !reduced ? "gv-kenburns" : ""} [object-position:var(--pd)]`}
                   style={{ ["--pd" as string]: s.desktop }}
