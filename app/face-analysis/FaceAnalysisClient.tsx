@@ -4,7 +4,7 @@ import React, { useReducer, useRef, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
-import { Section, Eyebrow, SectionTitle, RingNode, focusRing } from "@/components/home/shared";
+import { Section, Eyebrow, SectionTitle, RingNode, focusRing, chipClass, pillGhost } from "@/components/home/shared";
 import "@/app/pages-kit.css";
 import { analyse, detectFace, DEMOGRAPHIC_BASE_SCORES, AnalysisReport } from "@/lib/analysis";
 import { parseUserAgent, fetchClientIP, requestLocationWithOSPermission } from "@/lib/clientInfo";
@@ -72,7 +72,7 @@ function flowReducer(state: FlowContext, action: FlowAction): FlowContext {
 }
 
 const input =
-  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
+  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/25 rounded-[14px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
 
 const tips = [
   { Icon: Sun, t: "Face a window", d: "Even daylight gives the clearest photo." },
@@ -101,6 +101,22 @@ const scoreLabels: { key: keyof AnalysisReport["subScores"]; label: string }[] =
   { key: "tone", label: "Tone" },
   { key: "clarity", label: "Clarity" },
 ];
+
+/** A thin score ring. The number sits in the middle; the arc is the share out of 100. */
+function ScoreRing({ value, size, stroke, big }: { value: number; size: number; stroke: number; big?: boolean }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const pct = Math.max(0, Math.min(100, value));
+  return (
+    <div aria-hidden="true" className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(20,71,230,0.1)" strokeWidth={stroke} />
+        <circle className="gv-score-arc" cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1447E6" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
+      </svg>
+      <span className={`absolute inset-0 flex items-center justify-center font-display font-semibold [font-feature-settings:'tnum'] ${big ? "text-[clamp(3.5rem,2.5rem+4vw,4.75rem)] tracking-[-0.05em] text-brand" : "text-xl text-ink"}`}>{value}</span>
+    </div>
+  );
+}
 
 export function FaceAnalysisClient() {
   const [flow, dispatch] = useReducer(flowReducer, {
@@ -349,7 +365,7 @@ export function FaceAnalysisClient() {
                 <div className="gv-card p-4 sm:p-6">
                   {flow.step === "SCAN_READY" && (
                     <>
-                      <div className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[20px] overflow-hidden bg-paper-deep">
+                      <div className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[24px] overflow-hidden bg-paper-deep">
                         <Image
                           src={getAssetPath("/images/hero/face-scan-selfie.webp")}
                           alt="Example of a selfie being scanned on a phone"
@@ -358,19 +374,12 @@ export function FaceAnalysisClient() {
                           sizes="(max-width: 1024px) 90vw, 560px"
                           className="object-cover"
                         />
-                        <svg aria-hidden="true" viewBox="0 0 200 250" className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
-                          <g fill="none" stroke="#fff" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeLinecap="round" strokeLinejoin="round">
-                            <path vectorEffect="non-scaling-stroke" d="M20 50 V32 a8 8 0 0 1 8 -8 H46" />
-                            <path vectorEffect="non-scaling-stroke" d="M154 24 H172 a8 8 0 0 1 8 8 V50" />
-                            <path vectorEffect="non-scaling-stroke" d="M20 200 V218 a8 8 0 0 0 8 8 H46" />
-                            <path vectorEffect="non-scaling-stroke" d="M154 226 H172 a8 8 0 0 0 8 -8 V200" />
-                          </g>
-                        </svg>
+                        <div aria-hidden="true" className="gv-oval absolute left-1/2 top-1/2 w-[52%] aspect-[4/5] -translate-x-1/2 -translate-y-1/2 rounded-[50%] pointer-events-none" />
                         <div aria-hidden="true" className="gv-scan-line" />
                       </div>
 
                       {inAppBrowser && (
-                        <div className="mt-4 rounded-[10px] border border-ink/20 bg-paper p-4 text-[15px] space-y-2">
+                        <div className="mt-4 rounded-[20px] bg-brand/[0.06] p-4 text-[15px] space-y-2">
                           <p>You are in an in-app browser. Open this page in Chrome or Safari for a better camera.</p>
                           <button
                             type="button"
@@ -386,14 +395,13 @@ export function FaceAnalysisClient() {
                           </button>
                         </div>
                       )}
-
                       <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <Button variant="primary" size="lg" onClick={handleOpenCamera} className="w-full">
+                        <Button variant="primary" size="lg" onClick={handleOpenCamera} className="w-full rounded-full">
                           <Camera className="w-5 h-5" aria-hidden="true" />
                           <span>Start camera</span>
                         </Button>
                         <label
-                          className={`inline-flex items-center justify-center gap-2 min-h-[60px] px-9 rounded-[10px] border-[1.5px] border-ink/20 bg-white text-lg font-semibold text-ink cursor-pointer hover:border-ink focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-[3px] focus-within:outline-brand`}
+                          className={`inline-flex items-center justify-center gap-2 min-h-[60px] px-9 rounded-full border border-ink/15 bg-white text-lg font-semibold text-ink cursor-pointer hover:border-brand hover:text-brand focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-[3px] focus-within:outline-brand`}
                         >
                           <Upload className="w-5 h-5" aria-hidden="true" />
                           <span>Upload a photo</span>
@@ -405,17 +413,22 @@ export function FaceAnalysisClient() {
 
                   {flow.step === "CAMERA_RUNNING" && (
                     <>
-                      <div className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[20px] overflow-hidden bg-ink">
+                      <div className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[24px] overflow-hidden bg-ink">
                         <video ref={videoRef} autoPlay playsInline muted aria-label="Camera preview" className="w-full h-full object-cover scale-x-[-1]" />
                         <div
                           aria-hidden="true"
-                          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[46%] aspect-[4/5] rounded-[50%] border-2 border-dashed border-white pointer-events-none"
+                          className="gv-oval absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[52%] aspect-[4/5] rounded-[50%] pointer-events-none"
                         />
-                        <p className="absolute top-3 left-1/2 -translate-x-1/2 text-[13px] font-medium text-white bg-ink/80 rounded-[10px] px-3 py-1">
+                        <p className="absolute top-3 left-1/2 -translate-x-1/2 text-[13px] font-medium text-white bg-ink/70 backdrop-blur rounded-full px-4 py-1.5 whitespace-nowrap">
                           Keep your face inside the oval
                         </p>
                       </div>
-                      <Button variant="primary" size="lg" onClick={handleShutterClick} className="mt-5 w-full">
+                      <ul className="mt-4 flex flex-wrap justify-center gap-2">
+                        {tips.map(({ t }) => (
+                          <li key={t} className={chipClass}>{t}</li>
+                        ))}
+                      </ul>
+                      <Button variant="primary" size="lg" onClick={handleShutterClick} className="mt-4 w-full rounded-full">
                         <Camera className="w-5 h-5" aria-hidden="true" />
                         <span>Take photo</span>
                       </Button>
@@ -423,25 +436,25 @@ export function FaceAnalysisClient() {
                   )}
 
                   {flow.step === "ANALYSING" && (
-                    <div role="status" aria-live="polite" className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[20px] overflow-hidden bg-paper-deep flex flex-col items-center justify-center text-center gap-3">
-                      <div aria-hidden="true" className="gv-scan-line" />
-                      <p className="font-display font-semibold text-2xl">Checking your photo</p>
+                    <div role="status" aria-live="polite" className="relative aspect-[4/5] sm:aspect-[5/4] rounded-[24px] overflow-hidden bg-brand/[0.05] flex flex-col items-center justify-center text-center gap-3 px-6">
+                      <div aria-hidden="true" className="gv-loader" />
+                      <p className="mt-4 font-display font-semibold text-2xl">Checking your photo</p>
                       <p className="text-ink-muted">This takes a few seconds.</p>
                     </div>
                   )}
 
                   {flow.step === "CAMERA_DENIED" && (
-                    <div className="rounded-[10px] bg-paper p-6 space-y-4">
-                      <div className="flex items-center gap-3">
-                        <AlertCircle className="w-6 h-6 text-[#9B1C1C]" aria-hidden="true" />
-                        <p className="font-display font-semibold text-xl">We could not open your camera</p>
-                      </div>
+                    <div className="rounded-[24px] bg-brand/[0.05] p-6 sm:p-8 text-center space-y-4">
+                      <span aria-hidden="true" className="gv-ring-soft mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white">
+                        <AlertCircle className="w-7 h-7 text-[#9B1C1C]" />
+                      </span>
+                      <p className="font-display font-semibold text-xl">We could not open your camera</p>
                       <p className="text-ink-muted">Allow camera access in your browser, or upload a photo instead.</p>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <Button variant="primary" size="md" onClick={() => dispatch({ type: "RETAKE" })} className="w-full">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left">
+                        <Button variant="primary" size="md" onClick={() => dispatch({ type: "RETAKE" })} className="w-full rounded-full">
                           Try again
                         </Button>
-                        <label className={`inline-flex items-center justify-center gap-2 min-h-[52px] px-7 rounded-[10px] border-[1.5px] border-ink/20 bg-white font-semibold cursor-pointer hover:border-ink focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-[3px] focus-within:outline-brand`}>
+                        <label className={`${pillGhost} min-h-[52px] px-7 cursor-pointer focus-within:outline focus-within:outline-[3px] focus-within:outline-offset-[3px] focus-within:outline-brand`}>
                           <Upload className="w-5 h-5" aria-hidden="true" />
                           <span>Upload a photo</span>
                           <input type="file" accept="image/*" onChange={handleFileUpload} className="sr-only" />
@@ -492,23 +505,25 @@ export function FaceAnalysisClient() {
 
       {flow.step === "FACE_NOT_DETECTED" && (
         <Section pad="md" labelledBy="nf-title">
-          <div className="max-w-[560px] mx-auto gv-card p-6 sm:p-8">
-            <AlertCircle className="w-8 h-8 text-[#9B1C1C]" aria-hidden="true" />
-            <h1 id="nf-title" ref={headingRef} tabIndex={-1} className="mt-3 font-display font-semibold text-3xl outline-none">
+          <div className="max-w-[560px] mx-auto gv-card p-6 sm:p-8 text-center">
+            <span aria-hidden="true" className="gv-ring-soft mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-white">
+              <AlertCircle className="w-7 h-7 text-[#9B1C1C]" />
+            </span>
+            <h1 id="nf-title" ref={headingRef} tabIndex={-1} className="mt-4 font-display font-semibold text-3xl outline-none">
               We could not find a face
             </h1>
             <p role="alert" className="mt-2 text-ink-muted">
               {flow.errorMessage || "We could not detect a face in the photo. No score was made."}
             </p>
-            <ul className="mt-5 border-t border-ink/20">
+            <ul className="mt-5 space-y-2 text-left">
               {["Centre your face in the frame", "Face a window for daylight", "Take the photo when your face is clear"].map((t) => (
-                <li key={t} className="flex items-center gap-3 py-3 border-b border-ink/20">
+                <li key={t} className="flex items-center gap-3 rounded-[16px] bg-brand/[0.05] px-4 py-3">
                   <Check className="w-5 h-5 text-brand shrink-0" aria-hidden="true" />
                   <span>{t}</span>
                 </li>
               ))}
             </ul>
-            <Button variant="primary" size="lg" onClick={() => dispatch({ type: "RETAKE" })} className="mt-6 w-full">
+            <Button variant="primary" size="lg" onClick={() => dispatch({ type: "RETAKE" })} className="mt-6 w-full rounded-full">
               Try again
             </Button>
           </div>
@@ -524,7 +539,7 @@ export function FaceAnalysisClient() {
                 Face found. Two details to get your report.
               </h1>
               {flow.capturedImage && (
-                <div className="mt-6 relative aspect-[4/3] max-w-[360px] rounded-[20px] overflow-hidden border border-ink/15 bg-paper-deep">
+                <div className="mt-6 relative aspect-square w-[180px] rounded-full overflow-hidden gv-ring bg-paper-deep">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img src={flow.capturedImage} alt="Your photo" className="w-full h-full object-cover" />
                 </div>
@@ -543,7 +558,7 @@ export function FaceAnalysisClient() {
               <div>
                 <label htmlFor="fa-phone" className="block text-sm font-semibold">Mobile number</label>
                 <div className="mt-2 flex gap-2">
-                  <span className="inline-flex items-center px-4 rounded-[10px] border-[1.5px] border-ink/30 bg-paper text-ink-muted font-semibold">+91</span>
+                  <span className="inline-flex items-center px-4 rounded-[14px] border-[1.5px] border-ink/25 bg-paper text-ink-muted font-semibold">+91</span>
                   <input id="fa-phone" type="tel" inputMode="numeric" autoComplete="tel-national" maxLength={10} required placeholder="9876543210" value={form.phone} onChange={(e) => setForm({ ...form, phone: e.target.value.replace(/\D/g, "") })} aria-invalid={!!errors.phone} aria-describedby={errors.phone ? "fa-phone-err" : undefined} className={input} />
                 </div>
                 {errors.phone && <p id="fa-phone-err" role="alert" className="mt-1 text-sm text-[#9B1C1C]">{errors.phone}</p>}
@@ -575,7 +590,7 @@ export function FaceAnalysisClient() {
                 </div>
               </div>
 
-              <Button type="submit" variant="primary" size="lg" disabled={flow.isSubmittingForm} className="w-full">
+              <Button type="submit" variant="primary" size="lg" disabled={flow.isSubmittingForm} className="w-full rounded-full">
                 <span>{flow.isSubmittingForm ? "Making your report..." : "Get my report"}</span>
                 <ArrowRight className="w-5 h-5" aria-hidden="true" />
               </Button>
@@ -597,7 +612,7 @@ export function FaceAnalysisClient() {
               <button
                 type="button"
                 onClick={() => dispatch({ type: "RETAKE" })}
-                className={`inline-flex items-center gap-2 min-h-[48px] px-5 rounded-[10px] border-[1.5px] border-ink/20 bg-white font-semibold hover:border-ink ${focusRing}`}
+                className={`${pillGhost} min-h-[48px] gap-2 px-5 font-semibold`}
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
                 New scan
@@ -606,38 +621,41 @@ export function FaceAnalysisClient() {
 
             <div className="mt-10 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10 items-start">
               <div className="lg:col-span-5">
-                <p aria-hidden="true" className="font-display font-semibold leading-[0.8] tracking-[-0.06em] text-brand text-[clamp(7rem,4rem+10vw,12rem)] [font-feature-settings:'tnum']">
-                  {flow.report.overall}
-                </p>
-                <p className="mt-3 font-mono text-sm uppercase tracking-[0.12em] text-ink-muted">
-                  <span className="sr-only">Overall score: {flow.report.overall} </span>out of 100, overall
-                </p>
-                <p className="mt-6 text-lg leading-snug max-w-[40ch]">{flow.report.summary}</p>
+                <div className="gv-card p-6 sm:p-8 flex flex-col items-center text-center">
+                  <ScoreRing value={flow.report.overall} size={220} stroke={10} big />
+                  <p className="mt-4 font-mono text-sm uppercase tracking-[0.12em] text-ink-muted">
+                    <span className="sr-only">Overall score: {flow.report.overall} </span>out of 100, overall
+                  </p>
+                  <p className="mt-4 text-lg leading-snug max-w-[40ch]">{flow.report.summary}</p>
+                </div>
               </div>
 
               <div className="lg:col-span-7">
-                <ul className="border-t border-ink/20">
+                <ul className="grid grid-cols-2 gap-4">
                   {scoreLabels.map(({ key, label }) => {
                     const v = flow.report!.subScores[key];
                     return (
-                      <li key={key} className="py-4 border-b border-ink/20">
-                        <div className="flex items-baseline justify-between">
-                          <span className="font-display font-semibold text-xl">{label}</span>
-                          <span className="font-mono text-lg [font-feature-settings:'tnum']">{v}</span>
+                      <li key={key} className="gv-card p-4 sm:p-5 flex flex-col items-center sm:flex-row sm:gap-4 text-center sm:text-left">
+                        <div role="progressbar" aria-label={label} aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
+                          <ScoreRing value={v} size={84} stroke={6} />
                         </div>
-                        <div className="mt-2 h-2 rounded-[3px] bg-ink/10 overflow-hidden" role="progressbar" aria-label={label} aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
-                          <div className="h-full bg-brand" style={{ width: `${v}%` }} />
+                        <div className="mt-2 sm:mt-0">
+                          <p className="font-display font-semibold text-lg leading-tight">{label}</p>
+                          <p className="text-[13px] text-ink-muted">out of 100</p>
                         </div>
                       </li>
                     );
                   })}
                 </ul>
                 {flow.report.concerns.length > 0 && (
-                  <div className="mt-6">
+                  <div className="mt-8">
                     <h2 className="font-display font-semibold text-xl">What to focus on</h2>
-                    <ul className="mt-2 space-y-1.5 text-ink-muted">
+                    <ul className="mt-3 flex flex-col gap-2 text-ink">
                       {flow.report.concerns.map((c) => (
-                        <li key={c} className="pl-5 relative before:content-[''] before:absolute before:left-0 before:top-[0.7em] before:w-2 before:h-px before:bg-ink">{c}</li>
+                        <li key={c} className="flex items-start gap-3 rounded-[16px] bg-brand/[0.06] px-4 py-3">
+                          <span aria-hidden="true" className="mt-[0.55em] h-2 w-2 shrink-0 rounded-full bg-brand" />
+                          <span>{c}</span>
+                        </li>
                       ))}
                     </ul>
                   </div>
@@ -655,7 +673,7 @@ export function FaceAnalysisClient() {
               </div>
               <Button
                 variant="primary"
-                size="lg"
+                size="lg" className="rounded-full"
                 onClick={() => {
                   routine.forEach(addProduct);
                   setAddedAll(true);
@@ -669,9 +687,9 @@ export function FaceAnalysisClient() {
 
             <ul className="mt-10 grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
               {routine.map((p) => (
-                <li key={p.id} className="bg-white border border-ink/15 rounded-[10px] p-3 flex flex-col">
+                <li key={p.id} className="gv-card gv-card-link p-3 flex flex-col">
                   <Link href={`/product/${p.slug}`} className={`block rounded ${focusRing}`}>
-                    <div className="relative aspect-[4/5] rounded-[8px] overflow-hidden bg-paper">
+                    <div className="relative aspect-[4/5] rounded-[18px] overflow-hidden bg-paper">
                       <Image src={getAssetPath(p.image)} alt={p.altText} fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />
                     </div>
                     <h3 className="mt-3 font-display font-semibold text-base leading-snug">{p.name}</h3>
@@ -683,7 +701,7 @@ export function FaceAnalysisClient() {
                   <button
                     type="button"
                     onClick={() => addProduct(p)}
-                    className={`mt-3 min-h-[44px] rounded-[10px] bg-brand text-white font-semibold text-sm hover:bg-brand-dark ${focusRing}`}
+                    className={`mt-3 min-h-[44px] rounded-full bg-brand text-white font-semibold text-sm hover:bg-brand-dark ${focusRing}`}
                   >
                     Add to bag
                   </button>
