@@ -67,15 +67,38 @@ export function HeroSlides({ slides, interval = 7500 }: { slides: HeroSlide[]; i
             className="absolute inset-0 transition-opacity duration-[1400ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
             style={{ opacity: active ? 1 : 0 }}
           >
-            <Image
-              src={getAssetPath(s.src)}
-              alt={active ? s.alt : ""}
-              fill
-              priority={i === 0}
-              sizes="100vw"
-              className={`object-cover ${active && !reduced ? "gv-kenburns" : ""} [object-position:var(--pm)] lg:[object-position:var(--pd)]`}
-              style={{ ["--pm" as string]: s.mobile, ["--pd" as string]: s.desktop }}
-            />
+            {s.mobileSrc ? (
+              <>
+                <Image
+                  src={getAssetPath(s.mobileSrc)}
+                  alt={active ? s.mobileAlt ?? s.alt : ""}
+                  fill
+                  priority={i === 0}
+                  sizes="100vw"
+                  className={`object-cover lg:hidden ${active && !reduced ? "gv-kenburns" : ""} [object-position:var(--pm)]`}
+                  style={{ ["--pm" as string]: s.mobile }}
+                />
+                <Image
+                  src={getAssetPath(s.src)}
+                  alt={active ? s.alt : ""}
+                  fill
+                  priority={i === 0}
+                  sizes="100vw"
+                  className={`hidden object-cover lg:block ${active && !reduced ? "gv-kenburns" : ""} [object-position:var(--pd)]`}
+                  style={{ ["--pd" as string]: s.desktop }}
+                />
+              </>
+            ) : (
+              <Image
+                src={getAssetPath(s.src)}
+                alt={active ? s.alt : ""}
+                fill
+                priority={i === 0}
+                sizes="100vw"
+                className={`object-cover ${active && !reduced ? "gv-kenburns" : ""} [object-position:var(--pm)] lg:[object-position:var(--pd)]`}
+                style={{ ["--pm" as string]: s.mobile, ["--pd" as string]: s.desktop }}
+              />
+            )}
           </div>
         );
       })}
