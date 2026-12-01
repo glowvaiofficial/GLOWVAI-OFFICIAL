@@ -13,6 +13,7 @@ import { DeliverySection } from "@/components/home/DeliverySection";
 import { StorySection, PromisesSection } from "@/components/home/StoryAndPromises";
 import { FeedbackSection } from "@/components/home/FeedbackSection";
 import { FaqHome, FinalCta } from "@/components/home/FaqAndFinalCta";
+import { NovaSection } from "@/components/home/nova/NovaSection";
 import { HomeTracking } from "@/components/home/HomeTracking";
 import { getLocationFromIP } from "@/lib/location";
 
@@ -83,6 +84,7 @@ export default async function HomePage() {
       <PromisesSection />
       <FeedbackSection />
       <FaqHome />
+      <NovaSection />
       <FinalCta />
     </>
   );
