@@ -4,7 +4,9 @@ import Link from "next/link";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildFAQSchema } from "@/lib/seo/schema/faq";
 import { SITE_URL } from "@/lib/site-url";
-import { Section, Eyebrow, SectionTitle, focusRing } from "@/components/home/shared";
+import { Section, focusRing, pillCta, pillGhost } from "@/components/home/shared";
+import { PageHero, ScanBand, SectionHead } from "@/components/pages/PageKit";
+import { Mail, Phone } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Frequently Asked Questions & Support",
@@ -47,7 +49,6 @@ const faqList = [
   },
 ];
 
-const link = `gv-link-inline underline underline-offset-4 decoration-ink/30 hover:decoration-ink rounded ${focusRing}`;
 
 export default function FAQPage() {
   const faqSchema = {
@@ -59,69 +60,59 @@ export default function FAQPage() {
     <div className="bg-paper text-ink">
       <JsonLd data={faqSchema} />
 
-      <Section pad="md" labelledBy="faq-title">
-        <nav aria-label="Breadcrumb" className="mb-8 text-sm text-ink-muted">
-          <ol className="flex items-center gap-2">
-            <li>
-              <Link href="/" className={link}>Home</Link>
+      <PageHero
+        id="faq-title"
+        n="01"
+        label="Support center"
+        title="Questions, answered."
+        intro="The face scan, express delivery and routine recommendations, in plain words."
+        crumbs={[{ label: "FAQ" }]}
+        actions={
+          <>
+            <a href="tel:+918977855998" className={`${pillGhost} gap-2`}>
+              <Phone className="h-4 w-4" aria-hidden="true" />
+              +91 89778 55998
+            </a>
+            <a href="mailto:contact@glowvai.in" className={`${pillGhost} gap-2`}>
+              <Mail className="h-4 w-4" aria-hidden="true" />
+              contact@glowvai.in
+            </a>
+          </>
+        }
+      />
+      <Section pad="tight" labelledBy="faq-list">
+        <h2 id="faq-list" className="sr-only">Frequently asked questions</h2>
+        <ul className="mx-auto max-w-[860px] space-y-3">
+          {faqList.map((item, i) => (
+            <li key={item.question}>
+              <details className="gv-acc group gv-card" {...(i === 0 ? { open: true } : {})}>
+                <summary className={`flex cursor-pointer list-none items-center justify-between gap-5 rounded-[24px] px-5 py-5 font-display text-lg font-semibold sm:px-7 sm:text-xl ${focusRing}`}>
+                  <span>{item.question}</span>
+                  <span aria-hidden="true" className="gv-acc-icon inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/[0.08] font-mono text-xl text-brand">+</span>
+                </summary>
+                <p className="px-5 pb-6 pr-12 text-[17px] leading-relaxed text-ink-muted sm:px-7 max-w-[62ch]">{item.answer}</p>
+              </details>
             </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-ink font-medium">FAQ</li>
-          </ol>
-        </nav>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10">
-          <div className="lg:col-span-5">
-            <Eyebrow>Support center</Eyebrow>
-            <h1 id="faq-title" className="mt-4 font-display font-semibold text-[clamp(2.5rem,1.6rem+4.5vw,5rem)] leading-[1] tracking-[-0.03em]">
-              Questions, answered.
-            </h1>
-            <p className="mt-6 text-[clamp(1.0625rem,1rem+0.4vw,1.25rem)] leading-[1.5] text-ink-muted max-w-[40ch]">
-              The face scan, express delivery and routine recommendations, in plain words.
-            </p>
-            <div className="mt-8 border-t border-ink/20 pt-6 space-y-3 text-[15px]">
-              <p>
-                <a href="tel:+918977855998" className={`font-semibold ${link}`}>+91 89778 55998</a>
-              </p>
-              <p>
-                <a href="mailto:contact@glowvai.in" className={`font-semibold ${link}`}>contact@glowvai.in</a>
-              </p>
-            </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <ul className="border-t border-ink/20">
-              {faqList.map((item) => (
-                <li key={item.question} className="border-b border-ink/20">
-                  <details className="group">
-                    <summary className={`flex cursor-pointer list-none items-center justify-between gap-6 py-5 font-display font-semibold text-lg sm:text-xl rounded ${focusRing} [&::-webkit-details-marker]:hidden`}>
-                      <span>{item.question}</span>
-                      <span aria-hidden="true" className="font-mono text-xl text-brand transition-transform group-open:rotate-45">+</span>
-                    </summary>
-                    <p className="pb-6 pr-10 text-[17px] leading-relaxed text-ink-muted max-w-[62ch]">{item.answer}</p>
-                  </details>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
+          ))}
+        </ul>
       </Section>
 
       <Section tone="deep" pad="tight" labelledBy="faq-more">
         <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
           <div>
-            <SectionTitle id="faq-more">Still have a question?</SectionTitle>
-            <p className="mt-3 text-ink-muted max-w-[52ch]">Our team in Andhra Pradesh replies on working days, or use the help center for order and payment questions.</p>
+            <SectionHead n="02" label="More help" id="faq-more" title="Still have a question?" intro="Our team in Andhra Pradesh replies on working days, or use the help center for order and payment questions." className="mb-0" />
           </div>
           <div className="flex flex-col sm:flex-row gap-3 shrink-0">
-            <Link href="/help" className={`inline-flex items-center justify-center min-h-[52px] px-6 rounded-[10px] border-[1.5px] border-ink/20 bg-white font-semibold hover:border-ink ${focusRing}`}>
+            <Link href="/help" className={pillGhost}>
               Help center
             </Link>
-            <Link href="/contact" className={`inline-flex items-center justify-center min-h-[52px] px-6 rounded-[10px] bg-brand text-white font-semibold ${focusRing}`}>
+            <Link href="/contact" className={pillCta}>
               Contact us
             </Link>
           </div>
         </div>
       </Section>
+      <ScanBand id="faq-scan" />
     </div>
   );
 }

@@ -15,7 +15,7 @@ const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-[12px] border border-ink/15 bg-white p-4">
+    <div className="gv-pg-card p-4">
       <p className="text-sm text-ink-muted">{label}</p>
       <p className="mt-1 font-display text-2xl font-semibold">{value}</p>
     </div>
@@ -44,10 +44,10 @@ export function AffiliateDashboard() {
 
   if (a.state === "NONE") {
     return (
-      <div className="rounded-[14px] border border-ink/20 bg-white p-6">
+      <div className="gv-pg-card p-6">
         <p className="text-ink">{a.statusMessage}</p>
         {eligibility.eligible ? (
-          <Link href="/affiliate/apply" className={`mt-4 inline-block rounded-full bg-ink px-6 py-3 font-medium text-paper ${focusRing}`}>Apply to the affiliate programme</Link>
+          <Link href="/affiliate/apply" className={`mt-4 inline-block min-h-[52px] items-center justify-center rounded-full bg-brand px-7 font-semibold text-white hover:bg-brand-dark ${focusRing}`}>Apply to the affiliate programme</Link>
         ) : (
           <p className="mt-3 text-ink-light">Verify your email, or use your GlowVai account for 7 days, before you apply.</p>
         )}
@@ -56,7 +56,7 @@ export function AffiliateDashboard() {
   }
 
   const profile = a.profile && (
-    <div className="rounded-[14px] border border-ink/20 bg-white p-6">
+    <div className="gv-pg-card p-6">
       <h2 className="font-display text-xl font-semibold">Your profile</h2>
       <dl className="mt-3 grid grid-cols-1 gap-2 text-[15px] sm:grid-cols-2">
         <div><dt className="text-ink-muted">Name</dt><dd>{a.profile.displayName}</dd></div>
@@ -76,7 +76,7 @@ export function AffiliateDashboard() {
   );
 
   const status = (
-    <div className="rounded-[14px] border border-ink/20 bg-white p-6" role="status">
+    <div className="gv-pg-card p-6" role="status">
       <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">Status</p>
       <p className="mt-2 text-[17px] text-ink">{a.statusMessage}</p>
     </div>
@@ -95,7 +95,7 @@ export function AffiliateDashboard() {
     return (
       <div className="space-y-6">
         {status}
-        <div className="rounded-[14px] border border-ink/20 bg-white p-6">
+        <div className="gv-pg-card p-6">
           <h2 className="font-display text-xl font-semibold">Your affiliate link</h2>
           <p className="mt-2 break-all font-mono text-[15px]">{link.url}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
@@ -132,7 +132,7 @@ export function AffiliateDashboard() {
       {status}
       {profile}
       {a.state === "REJECTED" && (
-        <Link href="/affiliate/apply" className={`inline-block rounded-full bg-ink px-6 py-3 font-medium text-paper ${focusRing}`}>Apply again</Link>
+        <Link href="/affiliate/apply" className={`inline-block min-h-[52px] items-center justify-center rounded-full bg-brand px-7 font-semibold text-white hover:bg-brand-dark ${focusRing}`}>Apply again</Link>
       )}
     </div>
   );
@@ -140,7 +140,7 @@ export function AffiliateDashboard() {
 
 function Money({ commission, payout }: { commission: string; payout: string }) {
   return (
-    <div className="rounded-[14px] border border-ink/20 bg-white p-6">
+    <div className="gv-pg-card p-6">
       <h2 className="font-display text-xl font-semibold">Commission and payouts</h2>
       <p className="mt-2 text-[15px] text-ink-light">{commission}.</p>
       <p className="mt-1 text-[15px] text-ink-light">{payout}.</p>

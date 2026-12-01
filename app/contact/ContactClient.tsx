@@ -3,14 +3,15 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { submitPublicForm, normalizePhone } from "@/lib/forms/submit";
-import { Section, Eyebrow, focusRing } from "@/components/home/shared";
+import { Section, focusRing } from "@/components/home/shared";
 import { siteConfig } from "@/config/site";
 import { complianceConfig } from "@/config/compliance";
 import { contactFormSchema } from "@/lib/schemas";
-import { Check, Mail, Phone } from "lucide-react";
+import { Check, Mail, Phone, MapPin, Clock, ArrowRight } from "lucide-react";
+import { PageHero, ScanBand } from "@/components/pages/PageKit";
 
 const input =
-  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
+  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/25 rounded-[14px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
 
 const label = "block text-sm font-semibold text-ink";
 const err = "mt-1 text-sm text-[#9B1C1C]";
@@ -68,21 +69,21 @@ export function ContactClient() {
 
   return (
     <div className="bg-paper text-ink">
-      <Section pad="md" labelledBy="contact-title">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-12">
+      <PageHero
+        id="contact-title"
+        n="01"
+        label="Get in touch"
+        title="We reply on working days."
+        intro="Ask about your scan report, a routine, or an order. Tell us what you need and we will reply."
+        crumbs={[{ label: "Contact" }]}
+      />
+      <Section pad="tight">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10">
           <div className="lg:col-span-5">
-            <Eyebrow>Get in touch</Eyebrow>
-            <h1 id="contact-title" className="mt-4 font-display font-semibold text-[clamp(2.5rem,1.6rem+4.5vw,5rem)] leading-[1] tracking-[-0.03em]">
-              We reply on working days.
-            </h1>
-            <p className="mt-6 text-[clamp(1.0625rem,1rem+0.4vw,1.25rem)] leading-[1.5] text-ink-muted max-w-[40ch]">
-              Ask about your scan report, a routine, or an order. Tell us what you need and we will reply.
-            </p>
-
-            <ul className="mt-8 border-t border-ink/20">
+            <ul className="gv-card divide-y divide-ink/10 px-6">
               {siteConfig.supportEmail && siteConfig.supportEmail.trim() !== "" && (
-                <li className="flex items-start gap-4 py-4 border-b border-ink/20">
-                  <Mail className="w-5 h-5 text-brand shrink-0 mt-1" aria-hidden="true" />
+                <li className="flex items-start gap-4 py-5">
+                  <span aria-hidden="true" className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-brand gv-ring-soft"><Mail className="h-4 w-4" /></span>
                   <div>
                     <p className="font-semibold text-sm">Direct Support Email</p>
                     <a href={`mailto:${siteConfig.supportEmail}`} className={`inline-flex min-h-11 items-center text-[16px] text-ink-muted underline underline-offset-4 decoration-ink/30 hover:decoration-ink rounded ${focusRing}`}>
@@ -93,8 +94,8 @@ export function ContactClient() {
                 </li>
               )}
               {siteConfig.phone && siteConfig.phone.trim() !== "" && (
-                <li className="flex items-start gap-4 py-4 border-b border-ink/20">
-                  <Phone className="w-5 h-5 text-brand shrink-0 mt-1" aria-hidden="true" />
+                <li className="flex items-start gap-4 py-5">
+                  <span aria-hidden="true" className="mt-0.5 inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-brand gv-ring-soft"><Phone className="h-4 w-4" /></span>
                   <div>
                     <p className="font-semibold text-sm">WhatsApp Helpline & Voice</p>
                     <a
@@ -111,30 +112,30 @@ export function ContactClient() {
               )}
             </ul>
 
-            <div className="mt-6 p-4 rounded-[16px] bg-white border border-ink/15 space-y-2 text-xs text-ink-muted shadow-2xs">
-              <p className="font-semibold text-ink text-sm">Headquarters & Operating Hours</p>
-              <p>📍 GLOW VAI Retail, Vijayawada, Andhra Pradesh, 520001, India</p>
-              <p>⏰ Mon – Sat: 9:00 AM – 8:00 PM IST &middot; Sunday: 10:00 AM – 4:00 PM</p>
+            <div className="gv-card mt-5 space-y-3 p-6 text-sm text-ink-muted">
+              <p className="font-semibold text-ink">Headquarters & Operating Hours</p>
+              <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />GLOW VAI Retail, Vijayawada, Andhra Pradesh, 520001, India</p>
+              <p className="flex items-start gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />Mon – Sat: 9:00 AM – 8:00 PM IST &middot; Sunday: 10:00 AM – 4:00 PM</p>
             </div>
 
-            <div className="mt-6 flex flex-wrap gap-2 text-xs">
-              <Link href="/delivery" className="inline-flex min-h-11 items-center px-3 py-1.5 rounded-[8px] bg-white border border-ink/15 text-ink hover:border-brand">
+            <div className="mt-5 flex flex-wrap gap-2 text-sm">
+              <Link href="/delivery" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-1.5 text-ink gv-ring-soft hover:text-brand">
                 15-Min Delivery Info &rarr;
               </Link>
-              <Link href="/returns" className="inline-flex min-h-11 items-center px-3 py-1.5 rounded-[8px] bg-white border border-ink/15 text-ink hover:border-brand">
+              <Link href="/returns" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-1.5 text-ink gv-ring-soft hover:text-brand">
                 Returns & 14-Day Guarantee &rarr;
               </Link>
-              <Link href="/grievance" className="inline-flex min-h-11 items-center px-3 py-1.5 rounded-[8px] bg-white border border-ink/15 text-ink hover:border-brand">
+              <Link href="/grievance" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-1.5 text-ink gv-ring-soft hover:text-brand">
                 Grievance Officer &rarr;
               </Link>
             </div>
           </div>
 
           <div className="lg:col-span-7">
-            <div className="bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8">
+            <div className="gv-card p-6 sm:p-8 lg:p-10">
               {success ? (
-                <div role="status" className="space-y-3 py-6">
-                  <Check className="w-8 h-8 text-brand" aria-hidden="true" />
+                <div role="status" className="space-y-3 py-8 text-center sm:py-12">
+                  <span aria-hidden="true" className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-white text-brand gv-ring gv-breathe"><Check className="h-7 w-7" /></span>
                   <h2 className="font-display font-semibold text-2xl">Thanks. Your message is with us.</h2>
                   <p className="text-ink-muted">We will reply to the email you gave. Working days only.</p>
                   <Link href="/" className={`inline-block pt-2 font-semibold underline underline-offset-4 rounded ${focusRing}`}>
@@ -194,7 +195,7 @@ export function ContactClient() {
                       value={form.message}
                       onChange={(e) => setForm({ ...form, message: e.target.value })}
                       aria-invalid={!!errors.message}
-                      className="mt-2 w-full px-4 py-3 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20"
+                      className="mt-2 w-full px-4 py-3 text-[17px] text-ink bg-white border-[1.5px] border-ink/25 rounded-[14px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20"
                     />
                     {errors.message && <p className={err} role="alert">{errors.message}</p>}
                   </div>
@@ -217,15 +218,15 @@ export function ContactClient() {
                   </div>
 
                   {errors.form && (
-                    <p role="alert" className="rounded-[10px] border border-[#9B1C1C]/40 bg-paper p-3 text-[15px] text-[#9B1C1C]">{errors.form}</p>
+                    <p role="alert" className="rounded-[14px] border border-[#9B1C1C]/40 bg-[#FFF5F5] p-4 text-[15px] text-[#9B1C1C]">{errors.form}</p>
                   )}
 
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className={`w-full min-h-[52px] rounded-[10px] bg-brand text-white font-semibold text-[16px] hover:bg-brand-dark disabled:opacity-50 ${focusRing}`}
+                    className={`inline-flex w-full min-h-[52px] items-center justify-center gap-2 rounded-full bg-brand text-white font-semibold text-[16px] transition-colors hover:bg-brand-dark disabled:opacity-50 ${focusRing}`}
                   >
-                    {isSubmitting ? "Sending…" : "Send message"}
+                    {isSubmitting ? "Sending…" : (<>Send message<ArrowRight className="h-4 w-4" aria-hidden="true" /></>)}
                   </button>
                 </form>
               )}
@@ -233,6 +234,7 @@ export function ContactClient() {
           </div>
         </div>
       </Section>
+      <ScanBand id="contact-scan" />
     </div>
   );
 }

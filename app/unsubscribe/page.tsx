@@ -3,10 +3,10 @@
 import React, { useState, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Section, Eyebrow, focusRing } from "@/components/home/shared";
+import { Section, focusRing } from "@/components/home/shared";
+import { Eyebrow } from "@/components/pages/kit";
 
-const input =
-  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
+const input = "gv-field";
 
 function UnsubscribeContent() {
   const searchParams = useSearchParams();
@@ -59,22 +59,22 @@ function UnsubscribeContent() {
 
   return (
     <div className="bg-paper text-ink">
-      <Section pad="md" labelledBy="unsub-title">
+      <Section pad="md" labelledBy="unsub-title" className="gv-pg-halo">
         <div className="max-w-[560px]">
           <Eyebrow>Email preferences</Eyebrow>
-          <h1 id="unsub-title" className="mt-4 font-display font-semibold text-[clamp(2.5rem,1.6rem+4.5vw,4.5rem)] leading-[1] tracking-[-0.03em]">
+          <h1 id="unsub-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]">
             Unsubscribe.
           </h1>
 
           {status === "success" ? (
-            <div role="status" className="mt-10 border border-ink/20 bg-white rounded-[24px] p-6 sm:p-8 space-y-3">
+            <div role="status" className="mt-10 gv-pg-card p-6 sm:p-8 space-y-3">
               <p className="font-display font-semibold text-2xl">You are unsubscribed.</p>
               <p className="text-[17px] text-ink-muted">
                 Your email has been removed from GLOW VAI marketing emails. Order updates about any orders you place will still be sent.
               </p>
             </div>
           ) : !token ? (
-            <div role="status" className="mt-10 border border-ink/20 bg-white rounded-[24px] p-6 sm:p-8 space-y-3">
+            <div role="status" className="mt-10 gv-pg-card p-6 sm:p-8 space-y-3">
               <p className="font-display font-semibold text-2xl">Use the link in your email.</p>
               <p className="text-[17px] text-ink-muted">
                 To stop GLOW VAI marketing emails, open the &ldquo;Unsubscribe&rdquo; link at the bottom of any email we sent you. That link
@@ -82,7 +82,7 @@ function UnsubscribeContent() {
               </p>
             </div>
           ) : (
-            <form onSubmit={handleUnsubscribe} noValidate className="mt-10 space-y-5 border border-ink/15 bg-white rounded-[24px] p-6 sm:p-8">
+            <form onSubmit={handleUnsubscribe} noValidate className="mt-10 space-y-5 gv-pg-card p-6 sm:p-8">
               <div>
                 <label htmlFor="unsub-email" className="block text-sm font-semibold">Email address</label>
                 <input
@@ -106,7 +106,7 @@ function UnsubscribeContent() {
               <button
                 type="submit"
                 disabled={status === "submitting"}
-                className={`w-full min-h-[52px] rounded-[10px] bg-brand text-white font-semibold hover:bg-brand-dark disabled:opacity-50 ${focusRing}`}
+                className={`w-full min-h-[52px] rounded-full bg-brand text-white font-semibold hover:bg-brand-dark disabled:opacity-50 ${focusRing}`}
               >
                 {status === "submitting" ? "Processing…" : "Unsubscribe"}
               </button>

@@ -399,14 +399,14 @@ export function ReferralPortalClient() {
           <button type="button" onClick={() => setView("WELCOME")} className="text-sm font-medium underline underline-offset-4 rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand">
             Back to the referral overview
           </button>
-          <h1 id="ref-portal-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.6rem+3vw,3.75rem)] leading-[1] tracking-[-0.03em]">
+          <h1 id="ref-portal-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]">
             Partner <span className="text-brand">referral</span> network
           </h1>
         </div>
 
         {/* ----------------- SCREEN 2: AUTO DRIVER WIZARD ----------------- */}
         {view === "LOGIN" && (
-          <div className="max-w-md mx-auto bg-white p-6 sm:p-8 rounded-[24px] border border-ink/10 space-y-5">
+          <div className="max-w-md mx-auto gv-pg-card p-6 sm:p-8 space-y-5">
             <div className="space-y-1 text-center">
               <h3 className="font-display font-bold text-xl text-ink">Partner Log In</h3>
               <p className="text-xs text-ink-muted font-medium">
@@ -422,7 +422,7 @@ export function ReferralPortalClient() {
                   value={loginPartnerId}
                   onChange={(e) => setLoginPartnerId(e.target.value)}
                   placeholder="e.g. GLV-AUTO-001-ABCD or GLV-STUDENT-001-ABCD"
-                  className="w-full px-3.5 py-2.5 rounded-[10px] bg-paper-deep border border-ink/20 text-ink font-semibold focus:outline-none focus:border-brand"
+                  className="gv-field font-semibold"
                 />
               </div>
               <div className="space-y-1">
@@ -433,7 +433,7 @@ export function ReferralPortalClient() {
                   value={loginPhone}
                   onChange={(e) => setLoginPhone(e.target.value)}
                   placeholder="10-digit mobile number"
-                  className="w-full px-3.5 py-2.5 rounded-[10px] bg-paper-deep border border-ink/20 text-ink font-semibold focus:outline-none focus:border-brand"
+                  className="gv-field font-semibold"
                 />
               </div>
               {loginError && (
@@ -442,7 +442,7 @@ export function ReferralPortalClient() {
               <button
                 type="submit"
                 disabled={loginBusy}
-                className="w-full py-3.5 px-4 rounded-[10px] bg-brand hover:bg-brand-dark text-white font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                className="w-full py-3.5 px-4 rounded-full bg-brand hover:bg-brand-dark text-white font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <span>{loginBusy ? "Checking..." : "Log In"}</span>
               </button>
@@ -460,7 +460,7 @@ export function ReferralPortalClient() {
         )}
 
         {view === "DRIVER_WIZARD" && (
-          <div className="bg-white p-6 sm:p-10 rounded-[24px] border border-ink/15 max-w-lg mx-auto space-y-6">
+          <div className="gv-pg-card p-6 sm:p-10 max-w-lg mx-auto space-y-6">
             <div className="flex items-center justify-between border-b border-ink/10 pb-4">
               <div>
                 <span className="text-xs font-bold text-brand uppercase tracking-[0.1em] block">
@@ -494,7 +494,7 @@ export function ReferralPortalClient() {
                       placeholder="e.g. Rajesh Kumar"
                       value={dName}
                       onChange={(e) => setDName(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none"
+                      className="gv-field"
                     />
                   </div>
 
@@ -507,7 +507,7 @@ export function ReferralPortalClient() {
                       placeholder="10-digit mobile number"
                       value={dPhone}
                       onChange={(e) => setDPhone(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none"
+                      className="gv-field"
                     />
                   </div>
 
@@ -540,7 +540,7 @@ export function ReferralPortalClient() {
                       placeholder="AP 16 XX 1234"
                       value={dVehicle}
                       onChange={(e) => setDVehicle(e.target.value.toUpperCase())}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none uppercase"
+                      className="gv-field uppercase"
                     />
                   </div>
 
@@ -549,7 +549,7 @@ export function ReferralPortalClient() {
                     <select aria-label="Primary hub or stand location"
                       value={dHub}
                       onChange={(e) => setDHub(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none bg-white font-medium"
+                      className="gv-field bg-white font-medium"
                     >
                       <option value="Benz Circle">Benz Circle</option>
                       <option value="Bus Stand / Railway Station">Bus Stand / Railway Station</option>
@@ -566,7 +566,7 @@ export function ReferralPortalClient() {
                       placeholder="9876543210@ybl"
                       value={dUpi}
                       onChange={(e) => setDUpi(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none"
+                      className="gv-field"
                     />
                   </div>
 
@@ -664,7 +664,7 @@ export function ReferralPortalClient() {
 
         {/* ----------------- SCREEN 3: STUDENT WIZARD ----------------- */}
         {view === "STUDENT_WIZARD" && (
-          <div className="bg-white p-6 sm:p-10 rounded-[24px] border border-ink/15 max-w-lg mx-auto space-y-6">
+          <div className="gv-pg-card p-6 sm:p-10 max-w-lg mx-auto space-y-6">
             <div className="flex items-center justify-between border-b border-ink/10 pb-4">
               <div>
                 <span className="text-xs font-bold text-brand uppercase tracking-[0.1em] block">
@@ -698,7 +698,7 @@ export function ReferralPortalClient() {
                       placeholder="e.g. Sai Teja"
                       value={sName}
                       onChange={(e) => setSName(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none"
+                      className="gv-field"
                     />
                   </div>
 
@@ -712,7 +712,7 @@ export function ReferralPortalClient() {
                       placeholder="e.g. 20"
                       value={sAge}
                       onChange={(e) => setSAge(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none"
+                      className="gv-field"
                     />
                   </div>
 
@@ -745,7 +745,7 @@ export function ReferralPortalClient() {
                       placeholder="e.g. VR Siddhartha Engineering College"
                       value={sCollege}
                       onChange={(e) => setSCollege(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none"
+                      className="gv-field"
                     />
                   </div>
 
@@ -757,7 +757,7 @@ export function ReferralPortalClient() {
                       placeholder="student@gmail.com"
                       value={sEmail}
                       onChange={(e) => setSEmail(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none"
+                      className="gv-field"
                     />
                   </div>
 
@@ -770,7 +770,7 @@ export function ReferralPortalClient() {
                       placeholder="10-digit mobile number"
                       value={sPhone}
                       onChange={(e) => setSPhone(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none"
+                      className="gv-field"
                     />
                   </div>
 
@@ -814,7 +814,7 @@ export function ReferralPortalClient() {
                       placeholder="username@upi / mobile@ybl"
                       value={sUpi}
                       onChange={(e) => setSUpi(e.target.value)}
-                      className="w-full px-4 py-3 rounded-[10px] border border-ink/20 text-xs focus:border-brand focus:outline-none"
+                      className="gv-field"
                     />
                   </div>
 
@@ -865,7 +865,7 @@ export function ReferralPortalClient() {
         {view === "DASHBOARD" && (
           <div className="space-y-8 max-w-2xl mx-auto">
             {/* Header Badge & Partner ID */}
-            <div className="bg-white p-6 rounded-[24px] border border-ink/15 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div className="gv-pg-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-[10px] bg-brand/10 text-brand flex items-center justify-center text-2xl font-bold">
                   {category === "STUDENT" ? <GraduationCap className="w-6 h-6 text-brand" /> : <Car className="w-6 h-6 text-brand" />}
@@ -889,7 +889,7 @@ export function ReferralPortalClient() {
 
             {/* 4 Metric Cards Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="bg-white p-4 rounded-[10px] border border-ink/10 space-y-1">
+              <div className="gv-pg-card p-4 space-y-1">
                 <span className="text-xs font-bold text-ink/60 uppercase tracking-[0.1em] block">
                   Referrals
                 </span>
@@ -899,7 +899,7 @@ export function ReferralPortalClient() {
                 <span className="text-xs text-ink/60 block">Verified scans</span>
               </div>
 
-              <div className="bg-white p-4 rounded-[10px] border border-ink/10 space-y-1">
+              <div className="gv-pg-card p-4 space-y-1">
                 <span className="text-xs font-bold text-ink/60 uppercase tracking-[0.1em] block">
                   Total Earned
                 </span>
@@ -909,7 +909,7 @@ export function ReferralPortalClient() {
                 <span className="text-xs text-ink/60 block">₹10 / referral</span>
               </div>
 
-              <div className="bg-white p-4 rounded-[10px] border border-ink/10 space-y-1">
+              <div className="gv-pg-card p-4 space-y-1">
                 <span className="text-xs font-bold text-ink/60 uppercase tracking-[0.1em] block">
                   Declined
                 </span>
@@ -919,7 +919,7 @@ export function ReferralPortalClient() {
                 <span className="text-xs text-ink/60 block">Duplicates</span>
               </div>
 
-              <div className="bg-white p-4 rounded-[10px] border border-ink/10 space-y-1">
+              <div className="gv-pg-card p-4 space-y-1">
                 <span className="text-xs font-bold text-ink/60 uppercase tracking-[0.1em] block">
                   Payout Cycle
                 </span>
@@ -953,7 +953,7 @@ export function ReferralPortalClient() {
             </div>
 
             {/* QR Code & Link Sharing Card */}
-            <div className="bg-white p-6 sm:p-8 rounded-[24px] border border-ink/15 space-y-6 text-center">
+            <div className="gv-pg-card p-6 sm:p-8 space-y-6 text-center">
               <div className="space-y-1">
                 <h3 className="font-display font-bold text-lg text-ink">Your Unique Referral QR Code</h3>
                 <p className="text-xs text-ink/70">Show this QR code to customers or friends to scan directly.</p>

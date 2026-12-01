@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ShieldCheck, Clock, FileText, CheckCircle2, AlertTriangle, Mail, Phone, MapPin } from "lucide-react";
 import { SITE_URL } from "@/lib/site-url";
-import { Section, Eyebrow, SectionTitle, focusRing } from "@/components/home/shared";
+import { Section, SectionTitle, focusRing } from "@/components/home/shared";
+import { Eyebrow, PageHero, StepNode, pillCta } from "@/components/pages/kit";
 import { emailFor } from "@/config/emails";
 
 const DESC =
@@ -27,27 +28,23 @@ export default function GrievancePage() {
   return (
     <div className="bg-paper text-ink">
       {/* Hero */}
-      <Section pad="md" labelledBy="grv-title">
-        <div className="max-w-[760px]">
-          <Eyebrow>Consumer Protection & Compliance</Eyebrow>
-          <h1
-            id="grv-title"
-            className="mt-4 font-display font-semibold text-[clamp(2.5rem,1.6rem+4.5vw,5rem)] leading-[1] tracking-[-0.03em]"
-          >
+      <PageHero
+        id="grv-title"
+        eyebrow="Consumer Protection & Compliance"
+        title={
+          <>
             Statutory <span className="text-brand">Grievance Redressal.</span>
-          </h1>
-          <p className="mt-6 text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted">
-            In compliance with the Consumer Protection (E-Commerce) Rules, 2020 and the Digital Personal Data Protection (DPDP) Act, 2023, GLOW VAI maintains an independent, dedicated grievance redressal mechanism for consumer disputes, order issues, and personal data concerns.
-          </p>
-        </div>
-      </Section>
+          </>
+        }
+        intro="In compliance with the Consumer Protection (E-Commerce) Rules, 2020 and the Digital Personal Data Protection (DPDP) Act, 2023, GLOW VAI maintains an independent, dedicated grievance redressal mechanism for consumer disputes, order issues, and personal data concerns."
+      />
 
       {/* Grievance Officer Profile */}
       <Section tone="deep" pad="tight" labelledBy="officer-title">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          <div className="lg:col-span-7 bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8 shadow-2xs space-y-6">
+          <div className="lg:col-span-7 bg-white gv-pg-card p-6 sm:p-8 shadow-2xs space-y-6">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-[14px] bg-brand/10 text-brand flex items-center justify-center shrink-0">
+              <div className="gv-ring-soft flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-brand">
                 <ShieldCheck className="w-6 h-6" aria-hidden="true" />
               </div>
               <div>
@@ -98,7 +95,7 @@ export default function GrievancePage() {
             </dl>
           </div>
 
-          <div className="lg:col-span-5 bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8 space-y-5 shadow-2xs">
+          <div className="lg:col-span-5 bg-white gv-pg-card p-6 sm:p-8 space-y-5 shadow-2xs">
             <h3 className="font-display font-semibold text-xl text-ink">Statutory Timelines</h3>
             <p className="text-sm text-ink-muted">
               Under Rule 5(9) of the Consumer Protection (E-Commerce) Rules, 2020:
@@ -124,7 +121,7 @@ export default function GrievancePage() {
             <div className="pt-4 border-t border-ink/10">
               <a
                 href={`mailto:${mail}?subject=Formal Grievance Submission`}
-                className={`w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-[10px] bg-ink text-white font-semibold text-sm hover:bg-brand transition-colors ${focusRing}`}
+                className={`${pillCta} w-full`}
               >
                 <span>Submit Grievance to Officer</span>
               </a>
@@ -135,15 +132,15 @@ export default function GrievancePage() {
 
       {/* 3-Tier Escalation Matrix */}
       <Section pad="md" labelledBy="matrix-title">
-        <Eyebrow>Dispute Resolution</Eyebrow>
-        <SectionTitle id="matrix-title" className="mt-2">3-Tier Escalation Matrix</SectionTitle>
+        <Eyebrow className="mb-4">Dispute Resolution</Eyebrow>
+        <SectionTitle id="matrix-title">3-Tier Escalation Matrix</SectionTitle>
         <p className="mt-3 text-ink-muted max-w-xl">
           Follow our transparent step-by-step resolution flow to ensure your complaint is handled promptly.
         </p>
 
         <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="bg-white border border-ink/15 rounded-[20px] p-6 shadow-2xs space-y-3">
-            <span className="font-mono text-xs uppercase tracking-wider text-brand font-semibold px-2.5 py-1 rounded-[6px] bg-brand/10">
+          <div className="bg-white gv-pg-card p-6 shadow-2xs space-y-3">
+            <span className="font-mono text-xs uppercase tracking-wider text-brand font-semibold px-3 py-1 rounded-full bg-brand/10">
               Level 1
             </span>
             <h3 className="font-display font-semibold text-xl text-ink">Frontline Support</h3>
@@ -154,8 +151,8 @@ export default function GrievancePage() {
             <p className="text-xs text-ink-light">Typical response: 1 to 3 hours</p>
           </div>
 
-          <div className="bg-white border-2 border-brand/40 rounded-[20px] p-6 shadow-xs space-y-3">
-            <span className="font-mono text-xs uppercase tracking-wider text-brand font-semibold px-2.5 py-1 rounded-[6px] bg-brand/10">
+          <div className="gv-pg-card gv-ring p-6 shadow-xs space-y-3">
+            <span className="font-mono text-xs uppercase tracking-wider text-brand font-semibold px-3 py-1 rounded-full bg-brand/10">
               Level 2 (Statutory)
             </span>
             <h3 className="font-display font-semibold text-xl text-ink">Grievance Redressal Officer</h3>
@@ -166,8 +163,8 @@ export default function GrievancePage() {
             <p className="text-xs text-ink-light">Acknowledgment in 48 hrs &middot; Full resolution in 15 days</p>
           </div>
 
-          <div className="bg-white border border-ink/15 rounded-[20px] p-6 shadow-2xs space-y-3">
-            <span className="font-mono text-xs uppercase tracking-wider text-ink-light font-semibold px-2.5 py-1 rounded-[6px] bg-paper-deep">
+          <div className="bg-white gv-pg-card p-6 shadow-2xs space-y-3">
+            <span className="font-mono text-xs uppercase tracking-wider text-ink-light font-semibold px-3 py-1 rounded-full bg-paper-deep">
               Level 3 (External)
             </span>
             <h3 className="font-display font-semibold text-xl text-ink">Regulatory Authorities</h3>

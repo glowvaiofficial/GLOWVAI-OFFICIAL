@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Section, Eyebrow } from "@/components/home/shared";
+import { Section } from "@/components/home/shared";
+import { PageHero, Panel } from "@/components/pages/kit";
 import { AffiliateApplyForm } from "@/components/affiliate/AffiliateApplyForm";
 
 export const metadata: Metadata = {
@@ -11,15 +12,18 @@ export const metadata: Metadata = {
 export default function AffiliateApplyPage() {
   return (
     <div className="bg-paper text-ink">
-      <Section pad="tight" labelledBy="apply-title">
-        <Eyebrow>Affiliate application</Eyebrow>
-        <h1 id="apply-title" className="mt-4 font-display text-[clamp(2.25rem,1.5rem+3.5vw,3.75rem)] font-semibold leading-[1.02] tracking-[-0.025em]">
-          Apply to the programme
-        </h1>
-        <p className="mt-4 max-w-[62ch] text-ink-light">We review each application. You will see the status on your dashboard.</p>
-        <div className="mt-10 max-w-[640px]">
+      <PageHero
+        id="apply-title"
+        size="sm"
+        eyebrow="Affiliate application"
+        title="Apply to the programme"
+        intro="We review each application. You will see the status on your dashboard."
+        crumbs={[{ label: "Home", href: "/" }, { label: "Affiliate", href: "/affiliate" }, { label: "Apply" }]}
+      />
+      <Section pad="tight">
+        <Panel className="max-w-[680px]">
           <AffiliateApplyForm />
-        </div>
+        </Panel>
       </Section>
     </div>
   );
