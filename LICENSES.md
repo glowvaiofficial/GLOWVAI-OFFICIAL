@@ -46,6 +46,8 @@ Fathom (smartduke.studio) adapted code in components/home/descent, owner to conf
 Prism (smartduke.studio) adapted code in components/home/prism, owner to confirm licence terms.
 Aether (smartduke.studio) adapted code in components/home/aether, owner to confirm licence terms.
 
+Nova (smartduke.studio) adapted code in components/home/nova, owner to confirm licence terms.
+
 ## Open item
 `lib/recommend.ts` (used by the scan result) names third-party branded products. Using another company's product
 names needs written permission (Part 9 C1 and C2). It is listed as an open risk in `docs/ORIGINALITY-REPORT.md`.
