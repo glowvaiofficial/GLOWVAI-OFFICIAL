@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import "@/components/vendor-web/vendor.css";
 
 // The store pages are for signed-in vendors only: keep them out of search results.
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ const VENDOR_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Ne
 
 export default function VendorLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="vendor-web min-h-screen bg-paper text-ink" style={{ fontFamily: VENDOR_FONT }}>
+    <div className="vendor-web min-h-screen" style={{ fontFamily: VENDOR_FONT }}>
       {children}
     </div>
   );

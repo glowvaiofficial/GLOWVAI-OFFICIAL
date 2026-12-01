@@ -3,10 +3,10 @@ import type { ButtonHTMLAttributes } from "react";
 export type ButtonVariant = "primary" | "secondary" | "ghost" | "danger";
 
 const BASE =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl px-5 text-[15px] font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FB] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60";
+  "vw-press inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0057FB] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-55";
 
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "bg-[#0057FB] text-white hover:bg-[#0047D1]",
+  primary: "bg-[#0057FB] text-white shadow-[0_10px_22px_-12px_rgba(0,87,251,0.7)] hover:bg-[#0047D1]",
   secondary: "border border-[#0057FB]/30 bg-white text-[#0057FB] hover:bg-[#EAF2FF]",
   ghost: "text-[#0057FB] hover:bg-[#EAF2FF]",
   danger: "bg-[#B42318] text-white hover:bg-[#912018]",
@@ -19,7 +19,7 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   fullWidth?: boolean;
 }
 
-/** Touch target is at least 44px high. `loading` disables the button, so a request cannot be sent twice. */
+/** Touch target is at least 48px high. `loading` disables the button, so a request cannot be sent twice. */
 export function Button({ variant = "primary", loading = false, fullWidth = false, disabled, className = "", children, type = "button", ...rest }: ButtonProps) {
   return (
     <button

@@ -48,7 +48,7 @@ export default function VendorProfilePage() {
     <VendorShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[24px] font-semibold leading-tight">Profile</h1>
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Profile</h1>
           <StatusChip tone={STATE_COPY[s.me.state].tone}>{STATE_COPY[s.me.state].label}</StatusChip>
         </header>
 
@@ -57,7 +57,7 @@ export default function VendorProfilePage() {
             title="Your store details are not in yet"
             body="Set up your store to see your details here."
             action={
-              <Link href="/vendor/onboarding" className="inline-flex min-h-[44px] items-center rounded-xl bg-[#0057FB] px-5 text-[15px] font-semibold text-white">
+              <Link href="/vendor/onboarding" className="inline-flex min-h-[48px] items-center rounded-[14px] bg-[#0057FB] px-5 text-[15px] font-semibold text-white">
                 Set up your store
               </Link>
             }
@@ -68,7 +68,7 @@ export default function VendorProfilePage() {
             <Card title="Request a change" description="Changes to your store details are made by our team. Tell us what should change and we will reply in support.">
               <ChangeRequest />
             </Card>
-            <p className="text-[14px] text-ink-muted">
+            <p className="text-[14px] text-[#4F5B76]">
               To change these details now, <Link href="/vendor/onboarding" className="font-semibold text-[#0057FB] underline underline-offset-2">edit your application</Link> while it is still open.
             </p>
           </>
@@ -81,7 +81,7 @@ export default function VendorProfilePage() {
 function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:gap-4">
-      <dt className="w-40 shrink-0 text-[14px] text-ink-muted">{label}</dt>
+      <dt className="w-40 shrink-0 text-[14px] text-[#4F5B76]">{label}</dt>
       <dd className="min-w-0 flex-1 break-words text-[15px] font-medium">{value || "Not added"}</dd>
     </div>
   );

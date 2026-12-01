@@ -90,8 +90,8 @@ export function ProductRequestsScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[24px] font-semibold text-ink">Product requests</h1>
-      <p className="text-[14px] text-ink-muted">Ask GlowVai to add a product that is not in the catalogue yet. You can send up to 5 requests a day.</p>
+      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Product requests</h1>
+      <p className="text-[14px] text-[#4F5B76]">Ask GlowVai to add a product that is not in the catalogue yet. You can send up to 5 requests a day.</p>
 
       <Card title="Request a product">
         {limitReached ? (
@@ -125,8 +125,8 @@ export function ProductRequestsScreen() {
           </Field>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-[15px] font-medium text-ink">Pictures (optional, up to {MAX_PICTURES})</legend>
-            <p className="text-[13px] text-ink-muted">Links must be https and from an image host GlowVai accepts.</p>
+            <legend className="text-[15px] font-medium text-[#0B1B3F]">Pictures (optional, up to {MAX_PICTURES})</legend>
+            <p className="text-[13px] text-[#4F5B76]">Links must be https and from an image host GlowVai accepts.</p>
             {form.pictureUrls.map((url, i) => (
               <TextInput
                 key={i}
@@ -166,7 +166,7 @@ export function ProductRequestsScreen() {
       </Card>
 
       <section aria-labelledby="pr-list-title" className="flex flex-col gap-3">
-        <h2 id="pr-list-title" className="text-[17px] font-semibold text-ink">
+        <h2 id="pr-list-title" className="text-[17px] font-semibold text-[#0B1B3F]">
           Your requests
         </h2>
         {list.status === "error" ? (
@@ -182,16 +182,16 @@ export function ProductRequestsScreen() {
           ? list.items.map((r) => (
               <Card key={r.id} className="!p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[15px] font-semibold text-ink">
+                  <p className="text-[15px] font-semibold text-[#0B1B3F]">
                     {r.name} · {r.brand}
                   </p>
                   <StatusChip tone={STATUS_TONE[r.status]}>{REQUEST_STATUS_LABELS[r.status] ?? "Waiting for review"}</StatusChip>
                 </div>
-                <p className="mt-1 text-[13px] text-ink-muted">
+                <p className="mt-1 text-[13px] text-[#4F5B76]">
                   MRP ₹{r.mrp}
                   {r.barcode ? ` · Barcode ${r.barcode}` : ""} · Sent {new Date(r.createdAt).toLocaleDateString("en-IN")}
                 </p>
-                {r.staffNote ? <p className="mt-2 text-[14px] text-ink">GlowVai: {r.staffNote}</p> : null}
+                {r.staffNote ? <p className="mt-2 text-[14px] text-[#0B1B3F]">GlowVai: {r.staffNote}</p> : null}
               </Card>
             ))
           : null}

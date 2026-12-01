@@ -50,7 +50,7 @@ export default function VendorStatusPage() {
     <VendorShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[24px] font-semibold leading-tight">Store status</h1>
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Store status</h1>
           <StatusChip tone={copy.tone}>{copy.label}</StatusChip>
         </header>
 
@@ -75,8 +75,8 @@ export default function VendorStatusPage() {
           ) : null}
 
           {!suspended && me.reason ? (
-            <div className="mt-4 rounded-xl bg-[#F6F7F9] px-4 py-3">
-              <p className="text-[13px] font-semibold text-ink-muted">Message from our team</p>
+            <div className="mt-4 rounded-[14px] bg-[#F6F7F9] px-4 py-3">
+              <p className="text-[13px] font-semibold text-[#4F5B76]">Message from our team</p>
               <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{me.reason}</p>
             </div>
           ) : null}
@@ -91,29 +91,29 @@ export default function VendorStatusPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-[14px] text-ink-muted">Our team will contact you with the details.</p>
+                <p className="mt-1 text-[14px] text-[#4F5B76]">Our team will contact you with the details.</p>
               )}
-              <p className="mt-3 text-[14px] text-ink-muted">Our team will contact you to verify documents. You do not need to upload anything here.</p>
+              <p className="mt-3 text-[14px] text-[#4F5B76]">Our team will contact you to verify documents. You do not need to upload anything here.</p>
             </div>
           ) : null}
 
-          {underReview ? <p className="mt-4 text-[14px] text-ink-muted">You cannot edit the application while it is being reviewed.</p> : null}
-          {updatedAt ? <p className="mt-4 text-[13px] text-ink-muted">Last updated {updatedAt}</p> : null}
+          {underReview ? <p className="mt-4 text-[14px] text-[#4F5B76]">You cannot edit the application while it is being reviewed.</p> : null}
+          {updatedAt ? <p className="mt-4 text-[13px] text-[#4F5B76]">Last updated {updatedAt}</p> : null}
         </Card>
 
         <div className="flex flex-wrap gap-3">
           {me.state === "NO_APPLICATION" ? (
-            <Link href="/vendor/onboarding" className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0047D1]">
+            <Link href="/vendor/onboarding" className="inline-flex min-h-[48px] items-center justify-center rounded-[14px] bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0047D1]">
               Start your application
             </Link>
           ) : null}
           {editable ? (
-            <Link href="/vendor/onboarding" className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0047D1]">
+            <Link href="/vendor/onboarding" className="inline-flex min-h-[48px] items-center justify-center rounded-[14px] bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0047D1]">
               Edit and resubmit
             </Link>
           ) : null}
           {approved ? (
-            <Link href="/vendor/home" className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0047D1]">
+            <Link href="/vendor/home" className="inline-flex min-h-[48px] items-center justify-center rounded-[14px] bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0047D1]">
               Go to your store
             </Link>
           ) : null}
@@ -121,7 +121,7 @@ export default function VendorStatusPage() {
             Refresh
           </Button>
         </div>
-        <p className="text-[13px] text-ink-muted">Refresh only when you need to. This page does not update by itself.</p>
+        <p className="text-[13px] text-[#4F5B76]">Refresh only when you need to. This page does not update by itself.</p>
       </div>
     </VendorShell>
   );

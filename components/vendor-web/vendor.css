@@ -1,0 +1,36 @@
+/* Vendor portal: calm partner tool in the GlowVai ring language. Scoped to .vendor-web. */
+.vendor-web {
+  --vw-bg: #f4f7fd;
+  --vw-ink: #0b1b3f;
+  --vw-line: rgba(11, 27, 63, 0.09);
+  --vw-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--vw-bg);
+  color: var(--vw-ink);
+  font-style: normal;
+}
+.vendor-web em, .vendor-web i { font-style: normal; }
+.vendor-web :focus-visible { outline: 2px solid #0057fb; outline-offset: 2px; }
+
+.vw-card { box-shadow: 0 1px 0 rgba(11, 27, 63, 0.03), 0 14px 30px -24px rgba(20, 71, 230, 0.35); }
+.vw-press { transition: transform 220ms var(--vw-ease), background-color 220ms var(--vw-ease), box-shadow 220ms var(--vw-ease); }
+.vw-press:active { transform: scale(0.985); }
+.vw-row-link { transition: box-shadow 320ms var(--vw-ease), transform 320ms var(--vw-ease), border-color 320ms var(--vw-ease); }
+.vw-row-link:hover { border-color: rgba(20, 71, 230, 0.35); box-shadow: 0 2px 4px rgba(20, 40, 110, 0.05), 0 18px 34px -20px rgba(20, 71, 230, 0.35); }
+
+@keyframes vw-sheet-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes vw-fade { from { opacity: 0; } to { opacity: 1; } }
+.vw-sheet { animation: vw-sheet-up 320ms var(--vw-ease); }
+.vw-backdrop { animation: vw-fade 240ms var(--vw-ease); }
+@keyframes vw-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
+.vw-shimmer {
+  background: linear-gradient(100deg, #e8eefb 30%, #f6f9ff 50%, #e8eefb 70%);
+  background-size: 240% 100%;
+  animation: vw-shimmer 1.8s linear infinite;
+}
+.vw-ring-arc { transition: stroke-dashoffset 600ms var(--vw-ease); }
+.vw-tick { transition: background-color 220ms var(--vw-ease), border-color 220ms var(--vw-ease); }
+@media (prefers-reduced-motion: reduce) {
+  .vw-sheet, .vw-backdrop, .vw-shimmer { animation: none; }
+  .vw-ring-arc, .vw-press, .vw-row-link, .vw-tick { transition: none; }
+  .vw-press:active { transform: none; }
+}
