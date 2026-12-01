@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HomeHero } from "@/components/home/HomeHero";
 import { HowItWorks } from "@/components/home/HowItWorks";
+import { DescentSection } from "@/components/home/descent/DescentSection";
 import { PhoneDemo } from "@/components/home/PhoneDemo";
 import { PendulumSection } from "@/components/home/pendulum/PendulumSection";
 import { TaglineReveal } from "@/components/home/TaglineReveal";
@@ -71,6 +72,7 @@ export default async function HomePage() {
         </div>
       </Section>
       <HowItWorks />
+      <DescentSection />
       <TaglineReveal />
       <WhatScanChecks />
       <ShopByConcernSection />

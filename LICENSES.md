@@ -39,7 +39,9 @@ owner records them, treat each as UNCONFIRMED (see Part 9 D5 and D7).
 | `app/opengraph-image.tsx` | Share image | Original. Built from the brand mark, text and shapes. |
 
 ## Code
-All page and component code was written for this project. No code from templates, blogs or Q&A sites was pasted.
+All page and component code was written for this project. No code from blogs or Q&A sites was pasted. One template is adapted, listed below.
+
+Fathom (smartduke.studio) adapted code in components/home/descent, owner to confirm licence terms.
 
 ## Open item
 `lib/recommend.ts` (used by the scan result) names third-party branded products. Using another company's product
