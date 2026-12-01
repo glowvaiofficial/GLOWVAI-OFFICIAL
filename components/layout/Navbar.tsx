@@ -6,7 +6,6 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { navLinks } from "@/config/nav";
 import { BRAND_NAME } from "@/config/site";
-import { ButtonLink } from "@/components/ui/Button";
 import { ShoppingBag, Menu } from "lucide-react";
 import { MobileMenu } from "./MobileMenu";
 import { CartDrawer } from "@/components/cart/CartDrawer";
@@ -17,7 +16,7 @@ function GlowVaiLogo({ light = false }: { light?: boolean }) {
   return (
     <div className="flex items-center gap-2.5 select-none group">
       <Image src={getAssetPath(light ? "/brand/glowvai-wordmark-white.png" : "/brand/glowvai-wordmark.png")} alt="GLOW VAI" width={132} height={35} priority className="h-8 w-auto" />
-      <span className={cn("hidden min-[480px]:inline md:hidden lg:inline text-xs font-semibold tracking-widest uppercase border px-2 py-0.5 rounded-full transition-colors duration-300", light ? "text-white border-white/70" : "text-ink border-ink")}>
+      <span className={cn("hidden min-[480px]:inline md:hidden lg:inline text-[11px] font-semibold tracking-[0.12em] uppercase px-2.5 py-1 rounded-full transition-colors duration-300", light ? "text-white bg-white/15" : "text-brand bg-brand/[0.08]")}>
         Quick commerce
       </span>
     </div>
@@ -56,7 +55,7 @@ export function Navbar() {
     <>
       <a
         href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] focus:bg-white focus:text-ink focus:px-4 focus:py-3 focus:rounded-[10px] focus:border-2 focus:border-brand"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] focus:bg-white focus:text-ink focus:px-4 focus:py-3 focus:rounded-full focus:border-2 focus:border-brand"
       >
         Skip to main content
       </a>
@@ -78,19 +77,25 @@ export function Navbar() {
           </Link>
 
           <nav className="hidden md:flex items-center gap-1 lg:gap-3" aria-label="Primary">
-            {navLinks.map((link) => (
-              <Link
-                key={link.title}
-                href={link.href}
-                className={cn(
-                  "px-3.5 py-2 text-sm lg:text-[15px] font-medium transition-colors rounded-lg",
-                  onHero ? "text-white hover:text-white/75" : "text-ink hover:text-brand",
-                  focusRing
-                )}
-              >
-                {link.title}
-              </Link>
-            ))}
+            {navLinks.map((link) => {
+              const active = !link.href.includes("#") && (pathname === link.href || pathname.startsWith(link.href + "/"));
+              return (
+                <Link
+                  key={link.title}
+                  href={link.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "relative inline-flex min-h-11 items-center px-3.5 text-sm lg:text-[15px] font-medium rounded-full transition-colors duration-200",
+                    onHero
+                      ? active ? "bg-white/20 text-white" : "text-white hover:bg-white/10"
+                      : active ? "bg-brand/[0.09] text-brand" : "text-ink hover:bg-brand/[0.06] hover:text-brand",
+                    focusRing
+                  )}
+                >
+                  {link.title}
+                </Link>
+              );
+            })}
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
@@ -98,8 +103,8 @@ export function Navbar() {
               onClick={() => openCart()}
               aria-label={`Cart, ${cartItemCount} ${cartItemCount === 1 ? "item" : "items"}`}
               className={cn(
-                "relative w-[46px] h-[46px] inline-flex items-center justify-center rounded-[10px] border-[1.5px] transition-colors cursor-pointer",
-                onHero ? "border-white/45 text-white hover:border-white" : "border-ink/20 text-ink hover:border-ink",
+                "relative w-11 h-11 inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer",
+                onHero ? "border-white/45 text-white hover:border-white hover:bg-white/10" : "border-ink/15 text-ink hover:border-brand hover:text-brand",
                 focusRing
               )}
             >
@@ -112,17 +117,26 @@ export function Navbar() {
             </button>
 
             <div className="hidden sm:block">
-              <ButtonLink href="/face-analysis" data-track="scan_cta_click" data-track-location="nav" variant={onHero ? "secondary" : "dark"} size="sm">
-                  <span>Scan my face</span>
-                </ButtonLink>
+              <Link
+                href="/face-analysis"
+                data-track="scan_cta_click"
+                data-track-location="nav"
+                className={cn(
+                  "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-[15px] font-semibold transition-colors duration-200 active:translate-y-px",
+                  onHero ? "bg-white text-brand hover:bg-white/90" : "bg-brand text-white hover:bg-brand-dark",
+                  focusRing
+                )}
+              >
+                Scan my face
+              </Link>
             </div>
 
             <button
               onClick={() => setIsMobileMenuOpen(true)}
               aria-label="Open navigation menu"
               className={cn(
-                "md:hidden w-[46px] h-[46px] inline-flex items-center justify-center rounded-[10px] transition-colors cursor-pointer",
-                onHero ? "text-white hover:bg-white/10" : "text-ink hover:bg-paper-deep",
+                "md:hidden w-11 h-11 inline-flex items-center justify-center rounded-full transition-colors cursor-pointer",
+                onHero ? "text-white hover:bg-white/10" : "text-ink hover:bg-brand/[0.07]",
                 focusRing
               )}
             >
