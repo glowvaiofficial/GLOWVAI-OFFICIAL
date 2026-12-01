@@ -49,8 +49,8 @@ export default function ForgotPasswordPage() {
       {sent ? (
         <div className="space-y-5">
           <Notice tone="success">{RESET_CONFIRMATION}</Notice>
-          <p className="text-[14px] text-ink-muted">Check your inbox and spam folder. The link works for a limited time.</p>
-          <Link href="/vendor/sign-in" className="inline-flex min-h-[44px] items-center font-semibold text-[#0057FB] underline underline-offset-2">
+          <p className="text-[14px] text-[#4F5B76]">Check your inbox and spam folder. The link works for a limited time.</p>
+          <Link href="/vendor/sign-in" className="inline-flex min-h-[48px] items-center font-semibold text-[#0057FB] underline underline-offset-2">
             Back to sign in
           </Link>
         </div>

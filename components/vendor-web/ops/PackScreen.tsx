@@ -7,6 +7,8 @@ import { Card } from "@/components/vendor-web/ui/Card";
 import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
 import { Notice } from "@/components/vendor-web/ui/Notice";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
+import { Check } from "lucide-react";
+import { OrderSteps } from "@/components/vendor-web/ui/OrderSteps";
 import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
 import { isVendorApiError } from "@/lib/vendor-web/errors";
 import { markPacked, markReady } from "@/lib/vendor-web/ops/api";
@@ -94,22 +96,32 @@ export function PackScreen({ orderId }: { orderId: string }) {
     }
   }
 
+  const doneCount = packed ? lines.length : lines.filter((l) => ticked.has(l.key)).length;
+
   return (
     <div className="flex flex-col gap-5">
       <BackLink orderId={orderId} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[24px] font-semibold text-ink">Pack order {order.reference}</h1>
-        {isReady ? <StatusChip tone="ok">Ready for pickup</StatusChip> : packed ? <StatusChip tone="ok">Packed</StatusChip> : order.cancelled ? <StatusChip tone="bad">Cancelled</StatusChip> : <StatusChip tone="warn">To pack</StatusChip>}
+      <div className="flex items-center gap-4">
+        <ProgressRing done={doneCount} total={lines.length} />
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[28px]">Pack order {order.reference}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {isReady ? <StatusChip tone="ok">Ready for pickup</StatusChip> : packed ? <StatusChip tone="ok">Packed</StatusChip> : order.cancelled ? <StatusChip tone="bad">Cancelled</StatusChip> : <StatusChip tone="warn">To pack</StatusChip>}
+            {order.customerFirstName ? <span className="text-[14px] text-[#4F5B76]">For {order.customerFirstName}</span> : null}
+          </div>
+        </div>
       </div>
 
-      {order.customerFirstName ? <p className="text-[15px] text-ink">For {order.customerFirstName}</p> : null}
+      <OrderSteps order={order} />
 
       {!waiting && !packed ? <Notice tone="warning">This order cannot be packed right now.</Notice> : null}
       {success ? <Notice tone="success">{success}</Notice> : null}
       {actionError ? <Notice tone="error">{actionError}</Notice> : null}
 
-      <Card title="Items" description="Tick each item once you have put it in the bag.">
-        <ul className="flex flex-col gap-2">
+      <section aria-labelledby="pack-items-title">
+        <h2 id="pack-items-title" className="text-[17px] font-semibold text-[#0B1B3F]">Items</h2>
+        <p className="mt-1 text-[14px] text-[#4F5B76]">Tick each item once you have put it in the bag.</p>
+        <ul className="mt-3 flex flex-col gap-2.5">
           {lines.map((l) => {
             const id = `pack-${l.key}`;
             const checked = packed || ticked.has(l.key);
@@ -117,21 +129,22 @@ export function PackScreen({ orderId }: { orderId: string }) {
               <li key={l.key}>
                 <label
                   htmlFor={id}
-                  className={`flex min-h-[56px] cursor-pointer items-center gap-3 rounded-xl border px-4 py-3 ${
-                    checked ? "border-[#B7E4C7] bg-[#EDF9F1]" : "border-black/10 bg-white"
-                  }`}
+                  className={`vw-tick flex min-h-[68px] cursor-pointer items-center gap-4 rounded-[22px] border px-4 py-3 ${
+                    checked ? "border-[#0057FB]/35 bg-[#EAF2FF]" : "border-[#0B1B3F]/[0.09] bg-white"
+                  } ${!waiting || busy ? "cursor-default" : ""}`}
                 >
-                  <input
-                    id={id}
-                    type="checkbox"
-                    className="h-6 w-6"
-                    checked={checked}
-                    disabled={!waiting || busy}
-                    onChange={() => toggle(l.key)}
-                  />
-                  <span className="flex-1">
-                    <span className="block text-[15px] font-semibold text-ink">{l.title}</span>
-                    <span className="block text-[13px] text-ink-muted">
+                  <input id={id} type="checkbox" className="peer sr-only" checked={checked} disabled={!waiting || busy} onChange={() => toggle(l.key)} />
+                  <span
+                    aria-hidden="true"
+                    className={`vw-tick grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-[#0057FB] peer-focus-visible:ring-offset-2 ${
+                      checked ? "border-[#0057FB] bg-[#0057FB] text-white" : "border-[#0B1B3F]/25 bg-white text-transparent"
+                    }`}
+                  >
+                    <Check width={20} height={20} strokeWidth={3} />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[16px] font-semibold leading-snug text-[#0B1B3F]">{l.title}</span>
+                    <span className="block text-[13px] text-[#4F5B76]">
                       Qty {l.quantity}
                       {l.variantLabel ? ` · ${l.variantLabel}` : ""}
                     </span>
@@ -141,22 +154,23 @@ export function PackScreen({ orderId }: { orderId: string }) {
             );
           })}
         </ul>
-        {waiting ? (
-          <div className="mt-4">
-            <Button fullWidth disabled={!ready || busy} loading={busy} onClick={() => void submit()}>
-              Mark packed
-            </Button>
-            {!ready ? <p className="mt-2 text-[13px] text-ink-muted">Tick every item to enable Mark packed.</p> : null}
-          </div>
-        ) : null}
-      </Card>
+      </section>
+
+      {waiting ? (
+        <div className="sticky bottom-[76px] z-20 rounded-[26px] border border-[#0B1B3F]/[0.09] bg-white/95 p-3 shadow-[0_18px_40px_-20px_rgba(20,71,230,0.5)] backdrop-blur md:bottom-4">
+          <Button fullWidth className="!min-h-[56px] text-[16px]" disabled={!ready || busy} loading={busy} onClick={() => void submit()}>
+            Mark packed
+          </Button>
+          {!ready ? <p className="mt-2 text-center text-[13px] text-[#4F5B76]">Tick every item to enable Mark packed.</p> : null}
+        </div>
+      ) : null}
 
       {packed && !order.cancelled ? (
         <Card title="Pickup" description={READY_NOTE}>
           {isReady ? (
-            <p className="text-[15px] font-semibold text-ink">Ready for pickup</p>
+            <p className="text-[15px] font-semibold text-[#0B1B3F]">Ready for pickup</p>
           ) : (
-            <Button fullWidth disabled={busy} loading={busy} aria-label="Mark this order ready for pickup" onClick={() => void submitReady()}>
+            <Button fullWidth className="!min-h-[56px] text-[16px]" disabled={busy} loading={busy} aria-label="Mark this order ready for pickup" onClick={() => void submitReady()}>
               Mark ready for pickup
             </Button>
           )}
@@ -195,8 +209,27 @@ export function PackScreen({ orderId }: { orderId: string }) {
 
 function BackLink({ orderId }: { orderId: string }) {
   return (
-    <Link href={`/vendor/orders/${encodeURIComponent(orderId)}`} className="text-[14px] font-semibold text-[#0057FB]">
+    <Link href={`/vendor/orders/${encodeURIComponent(orderId)}`} className="inline-flex min-h-[48px] w-fit items-center rounded-full px-1 text-[14px] font-semibold text-[#0057FB]">
       ← Order
     </Link>
+  );
+}
+
+/** Round progress meter: how many lines are in the bag. The number is text, the arc is decoration. */
+function ProgressRing({ done, total }: { done: number; total: number }) {
+  const r = 30;
+  const c = 2 * Math.PI * r;
+  const frac = total > 0 ? done / total : 0;
+  return (
+    <div role="img" aria-label={`${done} of ${total} items packed`} className="gv-ring-soft relative grid h-[76px] w-[76px] shrink-0 place-items-center rounded-full bg-white">
+      <svg viewBox="0 0 72 72" className="absolute inset-0 h-full w-full -rotate-90" aria-hidden="true">
+        <circle cx="36" cy="36" r={r} fill="none" stroke="#E3EBFA" strokeWidth="6" />
+        <circle className="vw-ring-arc" cx="36" cy="36" r={r} fill="none" stroke="#0057FB" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} />
+      </svg>
+      <span aria-hidden="true" className="relative text-[18px] font-semibold leading-none text-[#0B1B3F]">
+        {done}
+        <span className="text-[12px] font-medium text-[#4F5B76]">/{total}</span>
+      </span>
+    </div>
   );
 }

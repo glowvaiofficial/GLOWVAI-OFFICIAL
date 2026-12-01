@@ -1,5 +1,5 @@
 "use client";
-
+import "@/components/vendor-web/vendor.css";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 // The rider screen. It talks only to /api/rider/* on this site. Nothing secret is in the bundle: the session is an
@@ -186,7 +186,7 @@ export function RiderApp() {
   if (phase === "loading") {
     return (
       <Shell>
-        <p className="py-16 text-center text-[15px] text-[#5B6478]">Loading…</p>
+        <p className="py-16 text-center text-[15px] text-[#4F5B76]">Loading…</p>
       </Shell>
     );
   }
@@ -202,7 +202,7 @@ export function RiderApp() {
   return (
     <Shell
       right={
-        <button type="button" onClick={signOut} className="min-h-[44px] rounded-full px-4 text-[14px] font-semibold text-white/90 underline-offset-4 hover:underline">
+        <button type="button" onClick={signOut} className="min-h-[48px] rounded-full px-4 text-[14px] font-semibold text-[#0057FB] hover:bg-[#EAF2FF]">
           Sign out
         </button>
       }
@@ -210,7 +210,7 @@ export function RiderApp() {
       subtitle="Your deliveries for today"
     >
       {notice && (
-        <div role="alert" className={`mb-4 rounded-2xl px-4 py-3 text-[14px] leading-snug ${notice.tone === "ok" ? "bg-[#E8F7EE] text-[#0E6B3A]" : "bg-[#FDECEC] text-[#9B1C1C]"}`}>
+        <div role="alert" className={`mb-4 rounded-full px-4 py-3 text-[14px] leading-snug ${notice.tone === "ok" ? "bg-[#E8F7EE] text-[#0E6B3A]" : "bg-[#FDECEC] text-[#9B1C1C]"}`}>
           {notice.text}
         </div>
       )}
@@ -220,7 +220,7 @@ export function RiderApp() {
           <h2 id="deliveries-heading" className="text-[18px] font-semibold tracking-tight text-[#0B1B3F]">
             Today&apos;s deliveries
           </h2>
-          <button type="button" onClick={() => refresh().catch((e: Error) => setNotice({ tone: "error", text: e.message }))} className="min-h-[44px] rounded-full px-4 text-[14px] font-semibold text-[#0057FB]">
+          <button type="button" onClick={() => refresh().catch((e: Error) => setNotice({ tone: "error", text: e.message }))} className="min-h-[48px] rounded-full px-4 text-[14px] font-semibold text-[#0057FB]">
             Refresh
           </button>
         </div>
@@ -228,9 +228,9 @@ export function RiderApp() {
         <LocationCard sharing={sharing} outCount={outCount} note={geoNote} onStart={() => setSharing(true)} onStop={stopSharing} />
 
         {rows.length === 0 && (
-          <div className="rounded-3xl bg-white p-6 text-center shadow-[0_8px_30px_rgba(11,27,63,0.06)]">
+          <div className="vw-card rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-6 text-center ">
             <p className="text-[16px] font-semibold text-[#0B1B3F]">No deliveries right now</p>
-            <p className="mt-1 text-[14px] text-[#5B6478]">New deliveries appear here when staff assign them to you.</p>
+            <p className="mt-1 text-[14px] text-[#4F5B76]">New deliveries appear here when staff assign them to you.</p>
           </div>
         )}
 
@@ -238,22 +238,22 @@ export function RiderApp() {
           const open = openId === row.orderId;
           const d = details[row.orderId];
           return (
-            <article key={row.orderId} className="rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgba(11,27,63,0.06)]">
+            <article key={row.orderId} className="vw-card rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5 ">
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="font-mono text-[13px] tracking-wide text-[#5B6478]">{row.orderId}</p>
+                  <p className="font-mono text-[13px] tracking-wide text-[#4F5B76]">{row.orderId}</p>
                   <p className="mt-1 text-[16px] font-semibold text-[#0B1B3F]">
                     {row.area || "Delivery area"}
                     {row.pincode ? ` · ${row.pincode}` : ""}
                   </p>
-                  <p className="mt-1 text-[14px] text-[#5B6478]">
+                  <p className="mt-1 text-[14px] text-[#4F5B76]">
                     {row.itemsCount} {row.itemsCount === 1 ? "item" : "items"}
                   </p>
                 </div>
                 <StatusChip row={row} />
               </div>
 
-              <div className="mt-4 rounded-2xl bg-[#F4F7FF] px-4 py-3 text-[15px]">
+              <div className="mt-4 rounded-full bg-[#F4F7FF] px-4 py-3 text-[15px]">
                 {row.payment.method === "COD" ? (
                   <p className="font-semibold text-[#0B1B3F]">
                     Cash on delivery · collect {money(row.payment.amountToCollect ?? 0)}
@@ -268,7 +268,7 @@ export function RiderApp() {
                   type="button"
                   disabled={busy === row.orderId || row.cancelled}
                   onClick={() => startDelivery(row.orderId)}
-                  className="mt-4 min-h-[48px] w-full rounded-2xl bg-[#0057FB] px-5 text-[16px] font-semibold text-white shadow-[0_6px_18px_rgba(0,87,251,0.3)] disabled:opacity-60"
+                  className="mt-4 min-h-[48px] w-full rounded-full bg-[#0057FB] px-5 text-[16px] font-semibold text-white shadow-[0_6px_18px_rgba(0,87,251,0.3)] disabled:opacity-60"
                 >
                   {busy === row.orderId ? "Starting…" : "Start delivery"}
                 </button>
@@ -279,7 +279,7 @@ export function RiderApp() {
                   type="button"
                   aria-expanded={open}
                   onClick={() => setOpenId(open ? null : row.orderId)}
-                  className="mt-4 min-h-[44px] w-full rounded-2xl border border-[#D6E0FF] px-5 text-[15px] font-semibold text-[#0057FB]"
+                  className="mt-4 min-h-[48px] w-full rounded-full border border-[#D6E0FF] px-5 text-[15px] font-semibold text-[#0057FB]"
                 >
                   {open ? "Hide details" : "Show address and complete delivery"}
                 </button>
@@ -309,16 +309,22 @@ export function RiderApp() {
 
 function Shell({ children, title, subtitle, right }: { children: ReactNode; title?: string; subtitle?: string; right?: ReactNode }) {
   return (
-    <div className="min-h-dvh bg-[#F4F7FF] font-[family-name:var(--font-body),Inter,system-ui,sans-serif] text-[#0B1B3F]">
-      <header className="bg-[linear-gradient(135deg,#0057FB,#0A3FC4)] px-5 pb-8 pt-6 text-white">
-        <div className="mx-auto flex max-w-md items-center justify-between">
-          <p className="text-[13px] font-semibold uppercase tracking-[0.16em] text-white/80">GLOW VAI · Partner</p>
+    <div className="vendor-web min-h-dvh font-[family-name:var(--font-body),Inter,system-ui,sans-serif] text-[#0B1B3F]">
+      <header className="border-b border-[#0B1B3F]/[0.08] bg-white px-5 pb-6 pt-4">
+        <div className="mx-auto flex max-w-md items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <span aria-hidden="true" className="gv-ring-soft grid h-10 w-10 place-items-center rounded-full bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand/glowvai-mark.png" alt="" width={18} height={21} />
+            </span>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#0057FB]">GlowVai partner</p>
+          </div>
           {right}
         </div>
         {title && (
           <div className="mx-auto mt-5 max-w-md">
-            <h1 className="text-[26px] font-bold tracking-tight">{title}</h1>
-            {subtitle && <p className="mt-1 text-[15px] text-white/85">{subtitle}</p>}
+            <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em]">{title}</h1>
+            {subtitle && <p className="mt-1 text-[15px] text-[#4F5B76]">{subtitle}</p>}
           </div>
         )}
       </header>
@@ -350,9 +356,9 @@ function SignInForm({ onSubmit }: { onSubmit: (phone: string, pin: string) => Pr
   }
 
   return (
-    <form onSubmit={submit} className="rounded-3xl bg-white p-6 shadow-[0_8px_30px_rgba(11,27,63,0.08)]" noValidate>
+    <form onSubmit={submit} className="vw-card rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-6 " noValidate>
       <h2 className="text-[20px] font-semibold tracking-tight">Sign in</h2>
-      <p className="mt-1 text-[14px] text-[#5B6478]">Use the mobile number and PIN your GLOW VAI team gave you.</p>
+      <p className="mt-1 text-[14px] text-[#4F5B76]">Use the mobile number and PIN your GLOW VAI team gave you.</p>
 
       <label className="mt-5 block text-[14px] font-semibold" htmlFor="rider-phone">
         Mobile number
@@ -367,7 +373,7 @@ function SignInForm({ onSubmit }: { onSubmit: (phone: string, pin: string) => Pr
         value={phone}
         onChange={(e) => setPhone(e.target.value)}
         placeholder="98765 43210"
-        className="mt-2 min-h-[48px] w-full rounded-2xl border border-[#D6E0FF] bg-white px-4 text-[16px] outline-none focus:border-[#0057FB] focus:ring-4 focus:ring-[#0057FB]/15"
+        className="mt-2 min-h-[48px] w-full rounded-full border border-[#D6E0FF] bg-white px-4 text-[16px] outline-none focus:border-[#0057FB] focus:ring-4 focus:ring-[#0057FB]/15"
       />
 
       <label className="mt-4 block text-[14px] font-semibold" htmlFor="rider-pin">
@@ -382,16 +388,16 @@ function SignInForm({ onSubmit }: { onSubmit: (phone: string, pin: string) => Pr
         maxLength={6}
         value={pin}
         onChange={(e) => setPin(e.target.value.replace(/\D/g, ""))}
-        className="mt-2 min-h-[48px] w-full rounded-2xl border border-[#D6E0FF] bg-white px-4 text-[18px] tracking-[0.3em] outline-none focus:border-[#0057FB] focus:ring-4 focus:ring-[#0057FB]/15"
+        className="mt-2 min-h-[48px] w-full rounded-full border border-[#D6E0FF] bg-white px-4 text-[18px] tracking-[0.3em] outline-none focus:border-[#0057FB] focus:ring-4 focus:ring-[#0057FB]/15"
       />
 
       {error && (
-        <p role="alert" className="mt-4 rounded-2xl bg-[#FDECEC] px-4 py-3 text-[14px] text-[#9B1C1C]">
+        <p role="alert" className="mt-4 rounded-full bg-[#FDECEC] px-4 py-3 text-[14px] text-[#9B1C1C]">
           {error}
         </p>
       )}
 
-      <button type="submit" disabled={busy} className="mt-6 min-h-[52px] w-full rounded-2xl bg-[#0057FB] text-[16px] font-semibold text-white shadow-[0_6px_18px_rgba(0,87,251,0.3)] disabled:opacity-60">
+      <button type="submit" disabled={busy} className="mt-6 min-h-[52px] w-full rounded-full bg-[#0057FB] text-[16px] font-semibold text-white shadow-[0_6px_18px_rgba(0,87,251,0.3)] disabled:opacity-60">
         {busy ? "Signing in…" : "Sign in"}
       </button>
     </form>
@@ -407,15 +413,15 @@ function StatusChip({ row }: { row: Row }) {
 function LocationCard({ sharing, outCount, note, onStart, onStop }: { sharing: boolean; outCount: number; note: string | null; onStart: () => void; onStop: () => void }) {
   if (outCount === 0 && !sharing) return null;
   return (
-    <div className="rounded-3xl bg-white p-5 shadow-[0_8px_30px_rgba(11,27,63,0.06)]">
+    <div className="vw-card rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5 ">
       <p className="text-[15px] font-semibold">Share my location</p>
-      <p className="mt-1 text-[14px] text-[#5B6478]">{note ?? "Lets the customer see roughly where you are while a delivery is out."}</p>
+      <p className="mt-1 text-[14px] text-[#4F5B76]">{note ?? "Lets the customer see roughly where you are while a delivery is out."}</p>
       {sharing ? (
-        <button type="button" onClick={onStop} className="mt-3 min-h-[44px] w-full rounded-2xl border border-[#D6E0FF] text-[15px] font-semibold text-[#0057FB]">
+        <button type="button" onClick={onStop} className="mt-3 min-h-[48px] w-full rounded-full border border-[#D6E0FF] text-[15px] font-semibold text-[#0057FB]">
           Stop sharing
         </button>
       ) : (
-        <button type="button" onClick={onStart} className="mt-3 min-h-[44px] w-full rounded-2xl bg-[#E6EEFF] text-[15px] font-semibold text-[#0057FB]">
+        <button type="button" onClick={onStart} className="mt-3 min-h-[48px] w-full rounded-full bg-[#E6EEFF] text-[15px] font-semibold text-[#0057FB]">
           Share my location
         </button>
       )}
@@ -458,7 +464,7 @@ function DeliveryPanel({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [details, row.orderId]);
 
-  if (!details) return <p className="mt-4 text-[14px] text-[#5B6478]">Loading address…</p>;
+  if (!details) return <p className="mt-4 text-[14px] text-[#4F5B76]">Loading address…</p>;
 
   const isCod = details.payment.method === "COD";
   const recorded = details.cashCollected || row.cashCollected;
@@ -466,7 +472,7 @@ function DeliveryPanel({
   return (
     <div className="mt-5 space-y-5 border-t border-[#E6EBF5] pt-5">
       <section aria-label="Delivery address">
-        <p className="text-[13px] font-semibold uppercase tracking-wide text-[#5B6478]">Deliver to</p>
+        <p className="text-[13px] font-semibold uppercase tracking-wide text-[#4F5B76]">Deliver to</p>
         <p className="mt-1 text-[16px] font-semibold">{details.customerFirstName || "Customer"}</p>
         <p className="mt-1 text-[15px] leading-relaxed">
           {details.fullAddress}
@@ -475,7 +481,7 @@ function DeliveryPanel({
           {[details.area, details.city, details.pincode].filter(Boolean).join(", ")}
         </p>
         {details.customerPhone && (
-          <a href={`tel:+91${details.customerPhone}`} className="mt-3 inline-flex min-h-[44px] items-center rounded-2xl bg-[#E6EEFF] px-5 text-[15px] font-semibold text-[#0057FB]">
+          <a href={`tel:+91${details.customerPhone}`} className="mt-3 inline-flex min-h-[48px] items-center rounded-full bg-[#E6EEFF] px-5 text-[15px] font-semibold text-[#0057FB]">
             Call customer
           </a>
         )}
@@ -492,7 +498,7 @@ function DeliveryPanel({
             value={amount}
             onChange={(e) => setAmount(e.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder={`Order total ${money(details.payment.amountToCollect ?? 0)}`}
-            className="min-h-[48px] w-full rounded-2xl border border-[#D6E0FF] px-4 text-[16px] outline-none focus:border-[#0057FB]"
+            className="min-h-[48px] w-full rounded-full border border-[#D6E0FF] px-4 text-[16px] outline-none focus:border-[#0057FB]"
           />
           <button
             type="button"
@@ -504,13 +510,13 @@ function DeliveryPanel({
                 onDetails({ ...details, cashCollected: true });
               })
             }
-            className="min-h-[48px] w-full rounded-2xl border border-[#0057FB] text-[16px] font-semibold text-[#0057FB] disabled:opacity-50"
+            className="min-h-[48px] w-full rounded-full border border-[#0057FB] text-[16px] font-semibold text-[#0057FB] disabled:opacity-50"
           >
             Record cash collected
           </button>
         </section>
       )}
-      {isCod && recorded && <p className="rounded-2xl bg-[#E8F7EE] px-4 py-3 text-[14px] font-semibold text-[#0E6B3A]">Cash recorded.</p>}
+      {isCod && recorded && <p className="rounded-full bg-[#E8F7EE] px-4 py-3 text-[14px] font-semibold text-[#0E6B3A]">Cash recorded.</p>}
 
       {!askException && (
         <section aria-label="Complete with code" className="space-y-3">
@@ -524,7 +530,7 @@ function DeliveryPanel({
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 4))}
             placeholder="• • • •"
-            className="min-h-[52px] w-full rounded-2xl border border-[#D6E0FF] px-4 text-center text-[22px] tracking-[0.4em] outline-none focus:border-[#0057FB]"
+            className="min-h-[52px] w-full rounded-full border border-[#D6E0FF] px-4 text-center text-[22px] tracking-[0.4em] outline-none focus:border-[#0057FB]"
           />
           {localError && (
             <p role="alert" className="text-[14px] text-[#9B1C1C]">
@@ -548,19 +554,19 @@ function DeliveryPanel({
                 }
               })
             }
-            className="min-h-[52px] w-full rounded-2xl bg-[#0057FB] text-[16px] font-semibold text-white disabled:opacity-50"
+            className="min-h-[52px] w-full rounded-full bg-[#0057FB] text-[16px] font-semibold text-white disabled:opacity-50"
           >
             Confirm delivery
           </button>
-          {isCod && !recorded && <p className="text-[13px] text-[#5B6478]">Record the cash first, then confirm.</p>}
-          <button type="button" onClick={() => setAskException(true)} className="min-h-[44px] w-full text-[15px] font-semibold text-[#8A5300] underline-offset-4 hover:underline">
+          {isCod && !recorded && <p className="text-[13px] text-[#4F5B76]">Record the cash first, then confirm.</p>}
+          <button type="button" onClick={() => setAskException(true)} className="min-h-[48px] w-full text-[15px] font-semibold text-[#8A5300] underline-offset-4 hover:underline">
             The customer cannot give a code
           </button>
         </section>
       )}
 
       {askException && (
-        <section aria-label="Delivery exception" className="space-y-3 rounded-2xl bg-[#FFF8EC] p-4">
+        <section aria-label="Delivery exception" className="space-y-3 rounded-full bg-[#FFF8EC] p-4">
           <p className="text-[15px] font-semibold text-[#8A5300]">Mark as delivered without code</p>
           <p className="text-[13px] leading-snug text-[#6B4A10]">
             This is not a delivery yet. Staff review it before the order closes. Use it only when the customer cannot give you the code.
@@ -573,7 +579,7 @@ function DeliveryPanel({
                 ["CODE_NOT_WORKING", "Code is not working"],
               ] as const
             ).map(([value, label]) => (
-              <label key={value} className="flex min-h-[44px] items-center gap-3 text-[15px]">
+              <label key={value} className="flex min-h-[48px] items-center gap-3 text-[15px]">
                 <input type="radio" name={`reason-${row.orderId}`} checked={reason === value} onChange={() => setReason(value)} className="h-5 w-5 accent-[#0057FB]" />
                 {label}
               </label>
@@ -586,7 +592,7 @@ function DeliveryPanel({
             onChange={(e) => setNote(e.target.value)}
             placeholder="Note for staff (optional)"
             rows={2}
-            className="w-full rounded-2xl border border-[#E6D6B0] bg-white px-4 py-3 text-[15px] outline-none focus:border-[#8A5300]"
+            className="w-full rounded-full border border-[#E6D6B0] bg-white px-4 py-3 text-[15px] outline-none focus:border-[#8A5300]"
           />
           <button
             type="button"
@@ -599,11 +605,11 @@ function DeliveryPanel({
                 await onDone("Recorded. Staff will review this delivery before it is closed.");
               })
             }
-            className="min-h-[48px] w-full rounded-2xl bg-[#8A5300] text-[16px] font-semibold text-white disabled:opacity-50"
+            className="min-h-[48px] w-full rounded-full bg-[#8A5300] text-[16px] font-semibold text-white disabled:opacity-50"
           >
             Mark as delivered without code
           </button>
-          <button type="button" onClick={() => setAskException(false)} className="min-h-[44px] w-full text-[15px] font-semibold text-[#0057FB]">
+          <button type="button" onClick={() => setAskException(false)} className="min-h-[48px] w-full text-[15px] font-semibold text-[#0057FB]">
             Back to the code
           </button>
         </section>

@@ -79,11 +79,11 @@ export function NotificationsScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[24px] font-semibold text-ink">Notifications</h1>
+      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Notifications</h1>
 
       <Card title="Order alerts in this browser" description="Get an alert when a new order is offered to your store. You choose this; nothing is asked when the page opens.">
-        {support === "checking" ? <p className="text-[14px] text-ink-muted">Checking this browser…</p> : null}
-        {support === "unavailable" ? <p className="text-[15px] text-ink">Notifications are not set up yet.</p> : null}
+        {support === "checking" ? <p className="text-[14px] text-[#4F5B76]">Checking this browser…</p> : null}
+        {support === "unavailable" ? <p className="text-[15px] text-[#0B1B3F]">Notifications are not set up yet.</p> : null}
         {support === "available" ? (
           <Button loading={busy} disabled={busy} onClick={() => void turnOn()}>
             Turn on notifications

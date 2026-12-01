@@ -1,9 +1,9 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 const CONTROL =
-  "min-h-[44px] w-full rounded-xl border bg-white px-3.5 py-2.5 text-[16px] text-ink placeholder:text-ink-light focus:outline-none focus:ring-2 focus:ring-[#0057FB]/40 disabled:bg-[#F6F7F9] disabled:text-ink-muted";
+  "min-h-[48px] w-full rounded-[14px] border bg-white px-4 py-2.5 text-[16px] text-ink placeholder:text-ink-light focus:outline-none focus:border-[#0057FB] focus:ring-2 focus:ring-[#0057FB]/30 disabled:bg-[#F6F7F9] disabled:text-ink-muted";
 
-const border = (invalid?: boolean) => (invalid ? "border-[#B42318]" : "border-black/15");
+const border = (invalid?: boolean) => (invalid ? "border-[#B42318]" : "border-[#0B1B3F]/20");
 
 /** A labelled form row. The error (or hint) sits under the control and is linked to it for screen readers. */
 export function Field({
@@ -23,7 +23,7 @@ export function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[14px] font-semibold text-ink">
+      <label htmlFor={id} className="text-[14px] font-semibold text-[#0B1B3F]">
         {label}
         {optional ? <span className="ml-1 font-normal text-ink-muted">(optional)</span> : null}
       </label>
@@ -88,14 +88,14 @@ export function TextArea({ id, invalid, hint, error, className = "", ...rest }: 
 /** A checkbox row with a large touch target. */
 export function Checkbox({ id, label, checked, onChange, disabled }: { id: string; label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
   return (
-    <label htmlFor={id} className="flex min-h-[44px] cursor-pointer items-center gap-3 text-[15px] text-ink">
+    <label htmlFor={id} className="flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-ink">
       <input
         id={id}
         type="checkbox"
         checked={checked}
         disabled={disabled}
         onChange={(e) => onChange(e.target.checked)}
-        className="h-5 w-5 rounded border-black/30 accent-[#0057FB]"
+        className="h-6 w-6 rounded-md border-black/30 accent-[#0057FB]"
       />
       <span>{label}</span>
     </label>

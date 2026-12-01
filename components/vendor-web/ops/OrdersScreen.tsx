@@ -6,6 +6,8 @@ import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
 import { Notice } from "@/components/vendor-web/ui/Notice";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
 import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
+import { PageHeader } from "@/components/vendor-web/ui/Card";
+import { OrderSteps } from "@/components/vendor-web/ui/OrderSteps";
 import { useVendorMe } from "@/lib/vendor-web/session";
 import { ORDER_TABS, TAB_LABELS, ordersInTab, tabCounts, type OrderTab } from "@/lib/vendor-web/ops/merge";
 import { formatRupees, placedAgoLabel } from "@/lib/vendor-web/ops/time";
@@ -34,7 +36,7 @@ export function OrdersScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[24px] font-semibold text-ink">Orders</h1>
+      <PageHeader title="Orders" />
 
       {error && loaded ? (
         <Notice tone="warning" onRetry={refresh} retrying={loading}>
@@ -46,7 +48,7 @@ export function OrdersScreen() {
         <p className="text-[14px] text-ink-muted">You are offline, so new offers are not shown. Orders you already accepted still are.</p>
       ) : null}
 
-      <div role="tablist" aria-label="Order status and returns" className="flex gap-2 overflow-x-auto pb-1">
+      <div role="tablist" aria-label="Order status and returns" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
         {([...ORDER_TABS, "returns"] as ScreenTab[]).map((t) => (
           <button
             key={t}
@@ -56,12 +58,12 @@ export function OrdersScreen() {
             aria-selected={tab === t}
             aria-controls="orders-panel"
             onClick={() => setTab(t)}
-            className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${
-              tab === t ? "bg-[#0057FB] text-white" : "border border-black/10 bg-white text-ink"
+            className={`vw-press min-h-[48px] shrink-0 rounded-full px-5 text-[14px] font-semibold ${
+              tab === t ? "bg-[#0057FB] text-white shadow-[0_10px_22px_-12px_rgba(0,87,251,0.7)]" : "border border-[#0B1B3F]/10 bg-white text-[#0B1B3F] hover:bg-[#F1F6FF]"
             }`}
           >
             {t === "returns" ? "Returns" : TAB_LABELS[t]}
-            {loaded && t !== "returns" ? <span className="ml-1.5 opacity-80">{counts[t]}</span> : null}
+            {loaded && t !== "returns" ? <span className="ml-2 rounded-full bg-current/15 px-2 py-0.5 text-[12px]">{counts[t]}</span> : null}
           </button>
         ))}
       </div>
@@ -105,18 +107,19 @@ function OrderRow({ order, tab, now }: { order: OpsOrder; tab: ScreenTab; now: n
   return (
     <Link
       href={hrefFor(order, tab)}
-      className="flex flex-col gap-2 rounded-2xl border border-black/10 bg-white p-4 hover:bg-[#F8FAFF]"
+      className="vw-row-link vw-card flex flex-col gap-3 rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[15px] font-semibold text-ink">
+        <span className="text-[16px] font-semibold text-[#0B1B3F]">
           {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · {formatRupees(order.itemsValue)}
         </span>
         {chip}
       </div>
-      <p className="text-[13px] text-ink-muted">
+      <p className="text-[13px] text-[#4F5B76]">
         {tab === "offers" ? placedAgoLabel(order.placedAt, now) : `Order ${order.reference}`}
         {order.customerFirstName ? ` · For ${order.customerFirstName}` : ""}
       </p>
+      {tab !== "offers" && tab !== "cancelled" ? <OrderSteps order={order} /> : null}
     </Link>
   );
 }

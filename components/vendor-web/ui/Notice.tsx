@@ -30,7 +30,7 @@ export function Notice({
   retryLabel?: string;
 }) {
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-xl border px-4 py-3.5 ${TONE[tone]}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-[18px] border px-4 py-3.5 ${TONE[tone]}`}>
       {title ? <p className="text-[15px] font-semibold">{title}</p> : null}
       {children ? <div className={`text-[14px] leading-relaxed ${title ? "mt-1" : ""}`}>{children}</div> : null}
       {onRetry ? (

@@ -171,7 +171,7 @@ export function InventoryScreen() {
   if (data.status === "loading" && !data.res) {
     return (
       <div className="flex flex-col gap-5">
-        <h1 className="text-[24px] font-semibold text-ink">Inventory</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Inventory</h1>
         <Skeleton lines={4} />
       </div>
     );
@@ -179,7 +179,7 @@ export function InventoryScreen() {
   if (data.status === "error" && !data.res) {
     return (
       <div className="flex flex-col gap-5">
-        <h1 className="text-[24px] font-semibold text-ink">Inventory</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Inventory</h1>
         <Notice tone="error" onRetry={() => void load()} retrying={false}>
           {data.error}
         </Notice>
@@ -190,7 +190,7 @@ export function InventoryScreen() {
   return (
     <div className="flex flex-col gap-5 pb-28">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[24px] font-semibold text-ink">Inventory</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Inventory</h1>
         <div role="group" aria-label="Mode" className="flex gap-2">
           {(["edit", "count"] as const).map((m) => (
             <button
@@ -198,7 +198,7 @@ export function InventoryScreen() {
               type="button"
               aria-pressed={mode === m}
               onClick={() => setMode(m)}
-              className={`min-h-[44px] rounded-full px-4 text-[14px] font-semibold ${mode === m ? "bg-[#0057FB] text-white" : "border border-black/10 bg-white text-ink"}`}
+              className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${mode === m ? "bg-[#0057FB] text-white" : "border border-[#0B1B3F]/[0.09] bg-white text-[#0B1B3F]"}`}
             >
               {m === "edit" ? "Edit stock" : "Count stock"}
             </button>
@@ -212,9 +212,9 @@ export function InventoryScreen() {
         </Notice>
       ) : null}
       {mode === "count" ? (
-        <p className="text-[14px] text-ink-muted">Enter the number you counted on the shelf, then save all counts together. Availability and store prices are unchanged in this mode.</p>
+        <p className="text-[14px] text-[#4F5B76]">Enter the number you counted on the shelf, then save all counts together. Availability and store prices are unchanged in this mode.</p>
       ) : (
-        <p className="text-[14px] text-ink-muted">Low stock is 3 or fewer. Store prices must not be more than the MRP. Saves are sent in batches of up to {SAVE_BATCH_MAX} products.</p>
+        <p className="text-[14px] text-[#4F5B76]">Low stock is 3 or fewer. Store prices must not be more than the MRP. Saves are sent in batches of up to {SAVE_BATCH_MAX} products.</p>
       )}
 
       {productLines.length === 0 ? (
@@ -235,8 +235,8 @@ export function InventoryScreen() {
               <Card className="!p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <p className="text-[15px] font-semibold text-ink">Product {line.productId}</p>
-                    <p className="text-[12px] text-ink-muted">Updated {line.updatedAt ? new Date(line.updatedAt).toLocaleDateString("en-IN") : "never"}</p>
+                    <p className="text-[15px] font-semibold text-[#0B1B3F]">Product {line.productId}</p>
+                    <p className="text-[12px] text-[#4F5B76]">Updated {line.updatedAt ? new Date(line.updatedAt).toLocaleDateString("en-IN") : "never"}</p>
                   </div>
                   {isLowStock(shownStock) ? <StatusChip tone="warn">Low stock</StatusChip> : null}
                 </div>
@@ -267,22 +267,22 @@ export function InventoryScreen() {
                 </div>
 
                 {mode === "edit" ? (
-                  <label className="mt-3 flex min-h-[44px] cursor-pointer items-center gap-3 text-[15px] text-ink">
+                  <label className="mt-3 flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#0B1B3F]">
                     <input type="checkbox" className="h-5 w-5" checked={e.isAvailable} onChange={(ev) => setEdit(line, { isAvailable: ev.target.checked })} />
                     Available to customers
                   </label>
                 ) : null}
 
                 {opts.length > 0 ? (
-                  <div className="mt-4 border-t border-black/10 pt-3">
-                    <p className="text-[13px] font-semibold text-ink-muted">Options (read-only, set by the GlowVai catalogue)</p>
+                  <div className="mt-4 border-t border-[#0B1B3F]/[0.09] pt-3">
+                    <p className="text-[13px] font-semibold text-[#4F5B76]">Options (read-only, set by the GlowVai catalogue)</p>
                     <ul className="mt-2 flex flex-col gap-2">
                       {opts.map((v) => {
                         const own = lineOptions.find((o) => o.variantId === v.id);
                         return (
-                          <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-ink">
+                          <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-[#0B1B3F]">
                             <span>{v.label}</span>
-                            <span className="text-ink-muted">
+                            <span className="text-[#4F5B76]">
                               {own ? `${own.stock} in stock${own.isAvailable ? "" : ", not available"}` : "No stock line yet"}
                             </span>
                           </li>
@@ -304,9 +304,9 @@ export function InventoryScreen() {
         </Notice>
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-black/10 bg-white/95 px-4 py-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-[#0B1B3F]/[0.09] bg-white/95 px-4 py-3 backdrop-blur">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-          <span className="text-[14px] text-ink-muted">
+          <span className="text-[14px] text-[#4F5B76]">
             {dirtyIds.length === 0 ? "No changes" : `${dirtyIds.length} unsaved ${dirtyIds.length === 1 ? "change" : "changes"}`}
           </span>
           <Button

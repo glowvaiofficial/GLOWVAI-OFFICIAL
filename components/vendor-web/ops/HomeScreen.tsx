@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { Card } from "@/components/vendor-web/ui/Card";
+import { Card, PageHeader } from "@/components/vendor-web/ui/Card";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { Notice } from "@/components/vendor-web/ui/Notice";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
@@ -77,7 +77,7 @@ export function HomeScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[24px] font-semibold text-ink">Home</h1>
+      <PageHeader title="Home" />
 
       <Card title={copy.title} description={copy.body}>
         {me.reason ? <p className="mb-3 text-[14px] text-ink-muted">{me.reason}</p> : null}
@@ -113,19 +113,19 @@ export function HomeScreen() {
         ) : null}
       </Card>
 
-      <section aria-labelledby="home-orders" className="grid gap-4 sm:grid-cols-2">
+      <section aria-labelledby="home-orders" className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
         <h2 id="home-orders" className="sr-only">
           Orders
         </h2>
         {!loaded && !ordersError ? (
-          <div className="sm:col-span-2">
+          <div className="sm:col-span-3">
             <Skeleton lines={2} />
           </div>
         ) : null}
         {loaded || ordersError ? (
           <>
             {ordersError ? (
-              <div className="sm:col-span-2">
+              <div className="sm:col-span-3">
                 <Notice tone="warning" onRetry={refreshOrders} retrying={ordersLoading}>
                   Couldn&apos;t refresh · {ordersError}
                 </Notice>
@@ -136,7 +136,7 @@ export function HomeScreen() {
                 <CountCard label="Offers" value={counts.offers} href="/vendor/orders" hint={online ? "Waiting for your answer" : "Go online to see offers"} />
                 <CountCard label="Preparing" value={counts.preparing} href="/vendor/orders" hint="Accepted, not packed yet" />
                 <CountCard label="Packed" value={counts.packed} href="/vendor/orders" hint="Packed, waiting for pickup" />
-                <Card title="Today">
+                <Card title="Today" className="sm:col-span-3">
                   <p className="text-[15px] text-ink">
                     {today.length} {today.length === 1 ? "order" : "orders"} · {formatRupees(todayValue)} in items
                   </p>
@@ -172,10 +172,12 @@ export function HomeScreen() {
 
 function CountCard({ label, value, href, hint }: { label: string; value: number; href: string; hint: string }) {
   return (
-    <Link href={href} className="block rounded-2xl border border-black/10 bg-white p-5 hover:bg-[#F8FAFF]">
-      <p className="text-[14px] font-medium text-ink-muted">{label}</p>
-      <p className="mt-1 text-[32px] font-semibold text-ink">{value}</p>
-      <p className="mt-1 text-[13px] text-ink-muted">{hint}</p>
+    <Link href={href} className="vw-row-link vw-card flex items-center justify-between gap-4 rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5 sm:block">
+      <div className="min-w-0">
+        <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#4F5B76]">{label}</p>
+        <p className="mt-1 text-[13px] leading-snug text-[#4F5B76] sm:mt-3 sm:order-last">{hint}</p>
+      </div>
+      <p className="text-[40px] font-semibold leading-none tracking-[-0.02em] text-[#0057FB] sm:mt-2">{value}</p>
     </Link>
   );
 }

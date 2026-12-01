@@ -139,8 +139,8 @@ export default function OnboardingPage() {
     <VendorShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
-          <h1 className="text-[24px] font-semibold leading-tight">{isEdit ? "Edit your store application" : "Set up your store"}</h1>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-ink-muted">Four short steps. Your progress is saved on this device until you send it.</p>
+          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">{isEdit ? "Edit your store application" : "Set up your store"}</h1>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-[#4F5B76]">Four short steps. Your progress is saved on this device until you send it.</p>
         </header>
 
         {s.error ? (
@@ -161,8 +161,8 @@ export default function OnboardingPage() {
                     onClick={() => i < stepIndex && setStepIndex(i)}
                     aria-current={i === stepIndex ? "step" : undefined}
                     disabled={i > stepIndex}
-                    className={`flex min-h-[44px] w-full flex-col items-start justify-center rounded-xl border px-3 py-2 text-left text-[13px] ${
-                      i === stepIndex ? "border-[#0057FB] bg-[#EAF2FF] text-[#0B3B8F]" : "border-black/10 bg-white text-ink-muted"
+                    className={`flex min-h-[48px] w-full flex-col items-start justify-center rounded-[14px] border px-3 py-2 text-left text-[13px] ${
+                      i === stepIndex ? "border-[#0057FB] bg-[#EAF2FF] text-[#0B3B8F]" : "border-[#0B1B3F]/[0.09] bg-white text-[#4F5B76]"
                     } disabled:opacity-60`}
                   >
                     <span className="font-semibold">{x.letter}</span>
@@ -220,7 +220,7 @@ export default function OnboardingPage() {
 
                   <div>
                     <p className="text-[14px] font-semibold">Pincodes you deliver to</p>
-                    <p className="mt-1 text-[13px] text-ink-muted">
+                    <p className="mt-1 text-[13px] text-[#4F5B76]">
                       Your store pincode is always included. Add up to {MAX_SERVICE_PINCODES - 1} more. {1 + form.extraPincodes.length} of {MAX_SERVICE_PINCODES} used.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2" aria-label="Pincodes you deliver to">
@@ -234,7 +234,7 @@ export default function OnboardingPage() {
                             type="button"
                             aria-label={`Remove ${p}`}
                             onClick={() => update({ extraPincodes: form.extraPincodes.filter((x) => x !== p) })}
-                            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-ink-muted hover:text-ink"
+                            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#4F5B76] hover:text-[#0B1B3F]"
                           >
                             ×
                           </button>
@@ -271,7 +271,7 @@ export default function OnboardingPage() {
 
                   <fieldset className="space-y-3">
                     <legend className="text-[14px] font-semibold">What you sell</legend>
-                    <p className="text-[13px] text-ink-muted">Pick every category that applies (up to {STORE_CATEGORY_IDS.length}).</p>
+                    <p className="text-[13px] text-[#4F5B76]">Pick every category that applies (up to {STORE_CATEGORY_IDS.length}).</p>
                     <div className="grid gap-1 sm:grid-cols-2">
                       {STORE_CATEGORY_IDS.map((id) => (
                         <Checkbox key={id} id={`cat-${id}`} label={CATEGORY_LABELS[id]} checked={form.categories.includes(id)} onChange={(on) => toggleCategory(id, on)} />
@@ -296,10 +296,10 @@ export default function OnboardingPage() {
                     <TextInput id="pan" value={form.pan} onChange={(e) => update({ pan: e.target.value.toUpperCase() })} maxLength={12} autoCapitalize="characters" invalid={!!errors.pan} error={errors.pan ?? null} hint={PAN_HINT} />
                   </Field>
 
-                  <div className="space-y-5 border-t border-black/10 pt-5">
+                  <div className="space-y-5 border-t border-[#0B1B3F]/[0.09] pt-5">
                     <div>
                       <p className="text-[14px] font-semibold">Bank account for payouts</p>
-                      <p className="mt-1 text-[13px] leading-relaxed text-ink-muted">
+                      <p className="mt-1 text-[13px] leading-relaxed text-[#4F5B76]">
                         For your safety we store only the last 4 digits of the account number, and only the first 5 and last 2 characters of the IFSC. The full account number is never sent to us here. Our payments team uses the last 4 digits to match your account.
                       </p>
                     </div>
@@ -350,7 +350,7 @@ export default function OnboardingPage() {
                   Back
                 </Button>
               ) : (
-                <Link href="/vendor/status" className="inline-flex min-h-[44px] items-center px-2 text-[14px] font-semibold text-[#0057FB]">
+                <Link href="/vendor/status" className="inline-flex min-h-[48px] items-center px-2 text-[14px] font-semibold text-[#0057FB]">
                   Cancel
                 </Link>
               )}
@@ -362,7 +362,7 @@ export default function OnboardingPage() {
                 <Button type="submit">Next</Button>
               )}
             </div>
-            {step === "review" ? <p className="text-[13px] text-ink-muted">Once sent, the application is locked while our team reviews it.</p> : null}
+            {step === "review" ? <p className="text-[13px] text-[#4F5B76]">Once sent, the application is locked while our team reviews it.</p> : null}
           </form>
         )}
       </div>
@@ -373,9 +373,9 @@ export default function OnboardingPage() {
 function ReviewRow({ label, value, onEdit }: { label: string; value: string; onEdit: () => void }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
-      <dt className="w-28 shrink-0 text-ink-muted">{label}</dt>
+      <dt className="w-28 shrink-0 text-[#4F5B76]">{label}</dt>
       <dd className="min-w-0 flex-1 break-words font-medium">{value}</dd>
-      <button type="button" onClick={onEdit} className="min-h-[44px] shrink-0 px-2 text-[14px] font-semibold text-[#0057FB]">
+      <button type="button" onClick={onEdit} className="min-h-[48px] shrink-0 px-2 text-[14px] font-semibold text-[#0057FB]">
         Edit
       </button>
     </div>
