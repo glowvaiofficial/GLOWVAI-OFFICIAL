@@ -8,6 +8,7 @@ import { Section, ChapterMark } from "@/components/home/shared";
 import { WhatScanChecks } from "@/components/home/WhatScanChecks";
 import { ShopByConcernSection } from "@/components/home/ShopByConcernSection";
 import { FeaturedProducts } from "@/components/home/FeaturedProducts";
+import { Prism } from "@/components/home/prism/Prism";
 import { DeliverySection } from "@/components/home/DeliverySection";
 import { StorySection, PromisesSection } from "@/components/home/StoryAndPromises";
 import { FeedbackSection } from "@/components/home/FeedbackSection";
@@ -76,6 +77,7 @@ export default async function HomePage() {
       <WhatScanChecks />
       <ShopByConcernSection />
       <FeaturedProducts />
+      <Prism />
       <DeliverySection />
       <StorySection />
       <PromisesSection />
