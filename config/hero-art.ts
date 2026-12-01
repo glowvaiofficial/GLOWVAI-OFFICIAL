@@ -8,6 +8,9 @@ export interface HeroSlide {
   alt: string;
   desktop: string;
   mobile: string;
+  /** Optional picture used on phones instead of `src` (a portrait made for the tall phone band). */
+  mobileSrc?: string;
+  mobileAlt?: string;
 }
 
 export const HERO_SLIDES: HeroSlide[] = [
@@ -15,7 +18,9 @@ export const HERO_SLIDES: HeroSlide[] = [
     src: "/images/hero/hero-night-portrait.webp",
     alt: "A woman with closed eyes and glowing skin beside a glass serum bottle and white lotus flowers, in deep blue night light.",
     desktop: "62% 40%",
-    mobile: "64% 30%",
+    mobile: "50% 34%",
+    mobileSrc: "/images/hero/hero-mobile-glow.webp",
+    mobileAlt: "A smiling woman in a blue outfit touching her cheek beside a glass dropper bottle and white jasmine flowers, in soft blue light.",
   },
   {
     src: "/images/hero/hero-lotus-serum.webp",
