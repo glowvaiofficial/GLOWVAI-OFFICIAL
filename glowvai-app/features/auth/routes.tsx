@@ -1,16 +1,17 @@
 import type { ComponentType } from 'react';
+import { lazyScreen } from '../../core/perf/lazyScreen';
 import type { PortedScreenName } from '../../core/routes/names';
 import './auth.css';
 import '../../responsive/auth-ported.css';
-import { OnboardingScreen } from '../../screens/OnboardingScreen';
-import { OnboardingSuccessScreen } from './OnboardingSuccessScreen';
-import { PhoneSignInScreen } from './PhoneSignInScreen';
-import { OtpScreen } from './OtpScreen';
-import { ProfileSetupScreen } from './ProfileSetupScreen';
-import { SkinSurveyScreen } from './SkinSurveyScreen';
-import { ChangePhoneNumberScreen } from './ChangePhoneNumberScreen';
-import { StudentVerificationScreen } from './StudentVerificationScreen';
-import { PermissionsScreen } from './PermissionsScreen';
+const OnboardingScreen = lazyScreen(() => import('../../screens/OnboardingScreen'), 'OnboardingScreen');
+const OnboardingSuccessScreen = lazyScreen(() => import('./OnboardingSuccessScreen'), 'OnboardingSuccessScreen');
+const PhoneSignInScreen = lazyScreen(() => import('./PhoneSignInScreen'), 'PhoneSignInScreen');
+const OtpScreen = lazyScreen(() => import('./OtpScreen'), 'OtpScreen');
+const ProfileSetupScreen = lazyScreen(() => import('./ProfileSetupScreen'), 'ProfileSetupScreen');
+const SkinSurveyScreen = lazyScreen(() => import('./SkinSurveyScreen'), 'SkinSurveyScreen');
+const ChangePhoneNumberScreen = lazyScreen(() => import('./ChangePhoneNumberScreen'), 'ChangePhoneNumberScreen');
+const StudentVerificationScreen = lazyScreen(() => import('./StudentVerificationScreen'), 'StudentVerificationScreen');
+const PermissionsScreen = lazyScreen(() => import('./PermissionsScreen'), 'PermissionsScreen');
 
 export const routes: Partial<Record<PortedScreenName, ComponentType>> = {
   'auth-welcome': OnboardingScreen,

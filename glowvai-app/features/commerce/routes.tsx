@@ -1,4 +1,5 @@
 import type { ComponentType } from 'react';
+import { lazyScreen } from '../../core/perf/lazyScreen';
 import type { PortedScreenName } from '../../core/routes/names';
 import './commerce.css';
 import '../../responsive/commerce-ported.css';
@@ -6,13 +7,17 @@ import './checkout.css';
 import './commerce-spacing.css';
 import './premium.css';
 import '../shop/styles/v2-product.css';
-import { CartScreen } from './CartScreen';
-import { CheckoutReviewScreen } from './CheckoutReviewScreen';
-import { PaymentMethodScreen } from './PaymentMethodScreen';
-import { PaymentProcessingScreen } from './PaymentProcessingScreen';
-import { PaymentSuccessScreen, PaymentFailedScreen } from './PaymentResultScreens';
-import { AddressListScreen, AddAddressScreen } from './AddressScreens';
-import { LocationSetupScreen, LocationMapPickerScreen, ServiceabilityScreen } from './LocationScreens';
+const CartScreen = lazyScreen(() => import('./CartScreen'), 'CartScreen');
+const CheckoutReviewScreen = lazyScreen(() => import('./CheckoutReviewScreen'), 'CheckoutReviewScreen');
+const PaymentMethodScreen = lazyScreen(() => import('./PaymentMethodScreen'), 'PaymentMethodScreen');
+const PaymentProcessingScreen = lazyScreen(() => import('./PaymentProcessingScreen'), 'PaymentProcessingScreen');
+const PaymentSuccessScreen = lazyScreen(() => import('./PaymentResultScreens'), 'PaymentSuccessScreen');
+const PaymentFailedScreen = lazyScreen(() => import('./PaymentResultScreens'), 'PaymentFailedScreen');
+const AddressListScreen = lazyScreen(() => import('./AddressScreens'), 'AddressListScreen');
+const AddAddressScreen = lazyScreen(() => import('./AddressScreens'), 'AddAddressScreen');
+const LocationSetupScreen = lazyScreen(() => import('./LocationScreens'), 'LocationSetupScreen');
+const LocationMapPickerScreen = lazyScreen(() => import('./LocationScreens'), 'LocationMapPickerScreen');
+const ServiceabilityScreen = lazyScreen(() => import('./LocationScreens'), 'ServiceabilityScreen');
 
 export const routes: Partial<Record<PortedScreenName, ComponentType>> = {
   'cart-tab': CartScreen,

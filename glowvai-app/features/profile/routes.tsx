@@ -1,18 +1,19 @@
 import type { ComponentType } from 'react';
+import { lazyScreen } from '../../core/perf/lazyScreen';
 import type { PortedScreenName } from '../../core/routes/names';
 import './profile.css';
 import '../../responsive/profile-admin.css';
-import { ProfileOverviewScreen } from './ProfileOverviewScreen';
-import { EditProfileScreen } from './EditProfileScreen';
-import { SettingsHubScreen } from '../settings/SettingsHubScreen';
+const ProfileOverviewScreen = lazyScreen(() => import('./ProfileOverviewScreen'), 'ProfileOverviewScreen');
+const EditProfileScreen = lazyScreen(() => import('./EditProfileScreen'), 'EditProfileScreen');
+const SettingsHubScreen = lazyScreen(() => import('../settings/SettingsHubScreen'), 'SettingsHubScreen');
 import { routes as settingsRoutes } from '../settings/routes';
-import { HelpAndSupportScreen } from './HelpAndSupportScreen';
-import { ReferralHubScreen } from './ReferralHubScreen';
-import { StudentReferralScreen } from './StudentReferralScreen';
-import { ReferralTransactionsScreen } from './ReferralTransactionsScreen';
-import { SubscriptionsScreen } from './SubscriptionsScreen';
-import { StudentStatusScreen } from './StudentStatusScreen';
-import { AppDoctorScreen } from './AppDoctorScreen';
+const HelpAndSupportScreen = lazyScreen(() => import('./HelpAndSupportScreen'), 'HelpAndSupportScreen');
+const ReferralHubScreen = lazyScreen(() => import('./ReferralHubScreen'), 'ReferralHubScreen');
+const StudentReferralScreen = lazyScreen(() => import('./StudentReferralScreen'), 'StudentReferralScreen');
+const ReferralTransactionsScreen = lazyScreen(() => import('./ReferralTransactionsScreen'), 'ReferralTransactionsScreen');
+const SubscriptionsScreen = lazyScreen(() => import('./SubscriptionsScreen'), 'SubscriptionsScreen');
+const StudentStatusScreen = lazyScreen(() => import('./StudentStatusScreen'), 'StudentStatusScreen');
+const AppDoctorScreen = lazyScreen(() => import('./AppDoctorScreen'), 'AppDoctorScreen');
 
 export const routes: Partial<Record<PortedScreenName, ComponentType>> = {
   ...settingsRoutes,

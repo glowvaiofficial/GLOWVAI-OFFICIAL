@@ -10,7 +10,9 @@ import type { ScreenName } from '../../../context/contextDefinition';
 
 // Content and behaviour both homes (mobile and desktop) share. Only the look differs between them.
 
-export const HERO_IMAGE = '/glowvai/assets/home/glowvai-shopping-hero.png';
+export const HERO_IMAGE = '/glowvai/assets/home/glowvai-shopping-hero-1600.webp';
+// The same picture at phone width (11 KB instead of the 660 KB original), used with HERO_IMAGE as a two-size srcSet.
+export const HERO_IMAGE_PHONE = '/glowvai/assets/home/glowvai-shopping-hero-800.webp';
 
 // Concern ids match the filter ids on the browse screen.
 export const CONCERNS: { id: string; label: string; Icon: LucideIcon }[] = [

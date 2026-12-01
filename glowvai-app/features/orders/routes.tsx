@@ -1,11 +1,12 @@
 import type { ComponentType } from 'react';
+import { lazyScreen } from '../../core/perf/lazyScreen';
 import type { PortedScreenName } from '../../core/routes/names';
-import { OrdersListScreen } from './OrdersListScreen';
-import { OrderDetailsScreen } from './OrderDetailsScreen';
-import { OrderTrackingScreen } from './OrderTrackingScreen';
-import { ReturnRequestScreen } from '../returns/ReturnRequestScreen';
-import { RateOrderDeliveryScreen } from './RateOrderDeliveryScreen';
-import { SharedTrackingScreen } from './SharedTrackingScreen';
+const OrdersListScreen = lazyScreen(() => import('./OrdersListScreen'), 'OrdersListScreen');
+const OrderDetailsScreen = lazyScreen(() => import('./OrderDetailsScreen'), 'OrderDetailsScreen');
+const OrderTrackingScreen = lazyScreen(() => import('./OrderTrackingScreen'), 'OrderTrackingScreen');
+const ReturnRequestScreen = lazyScreen(() => import('../returns/ReturnRequestScreen'), 'ReturnRequestScreen');
+const RateOrderDeliveryScreen = lazyScreen(() => import('./RateOrderDeliveryScreen'), 'RateOrderDeliveryScreen');
+const SharedTrackingScreen = lazyScreen(() => import('./SharedTrackingScreen'), 'SharedTrackingScreen');
 import './orders.css';
 import '../../responsive/orders-ported.css';
 

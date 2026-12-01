@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { Suspense } from 'react';
+import './styles';
+import { lazyScreen, prefetchScreens } from './core/perf/lazyScreen';
 import { auth } from './core/config/firebase';
 import { AppProvider } from './context/AppContext';
 import { ThemeLoader } from './core/theme/ThemeLoader';
@@ -12,31 +14,44 @@ import { portedRoutes } from './routes';
 import { startProductFeed } from './core/services/productFeed';
 import { ProductFeedNotice } from './components/common/ProductFeedNotice';
 import { OfflineNotice } from './features/shop/shared/StateScreens';
-import { OrderNotifications } from './core/notifications/OrderNotifications';
-import { InboxBridge } from './core/notifications/InboxBridge';
 import { applyScroll, takeScrollRestore } from './context/scrollMemory';
 
+// Order notifications and the inbox bridge are not needed for the first paint: they load once the home screen has settled.
+const OrderNotifications = lazyScreen(() => import('./core/notifications/OrderNotifications'), 'OrderNotifications');
+const InboxBridge = lazyScreen(() => import('./core/notifications/InboxBridge'), 'InboxBridge');
+
+// Mounts its children a moment after the first paint.
+const AfterFirstPaint: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [on, setOn] = React.useState(false);
+  React.useEffect(() => {
+    const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
+    const timer = window.setTimeout(() => (idle ? idle(() => setOn(true), { timeout: 3000 }) : setOn(true)), 6000);
+    return () => window.clearTimeout(timer);
+  }, []);
+  return on ? <Suspense fallback={null}>{children}</Suspense> : null;
+};
+
 // Screens
-import { WelcomeScreen } from './screens/WelcomeScreen';
-import { OnboardingScreen } from './screens/OnboardingScreen';
-import { LoginScreen } from './screens/LoginScreen';
-import { PhoneSignInScreen } from './features/auth/PhoneSignInScreen';
-import { OtpScreen } from './features/auth/OtpScreen';
-import { ScanInAppScreen } from './features/scan/ScanInAppScreen';
-import { SkinReportScreen } from './screens/SkinReportScreen';
+const WelcomeScreen = lazyScreen(() => import('./screens/WelcomeScreen'), 'WelcomeScreen');
+const OnboardingScreen = lazyScreen(() => import('./screens/OnboardingScreen'), 'OnboardingScreen');
+const LoginScreen = lazyScreen(() => import('./screens/LoginScreen'), 'LoginScreen');
+const PhoneSignInScreen = lazyScreen(() => import('./features/auth/PhoneSignInScreen'), 'PhoneSignInScreen');
+const OtpScreen = lazyScreen(() => import('./features/auth/OtpScreen'), 'OtpScreen');
+const ScanInAppScreen = lazyScreen(() => import('./features/scan/ScanInAppScreen'), 'ScanInAppScreen');
+const SkinReportScreen = lazyScreen(() => import('./screens/SkinReportScreen'), 'SkinReportScreen');
 import { ShopHomeScreen } from './features/shop/screens/ShopHomeScreen';
-import { CategoryScreen } from './screens/CategoryScreen';
-import { SearchScreen } from './screens/SearchScreen';
-import { ProductDetailScreen } from './screens/ProductDetailScreen';
-import { CartScreen } from './screens/CartScreen';
-import { StreakTrackingScreen } from './screens/StreakTrackingScreen';
-import { SupportScreen } from './screens/SupportScreen';
-import { StudentReferralScreen } from './screens/StudentReferralScreen';
-import { OrdersListScreen } from './features/orders/OrdersListScreen';
-import { OrderDetailsScreen } from './features/orders/OrderDetailsScreen';
-import { OrderTrackingScreen } from './features/orders/OrderTrackingScreen';
-import { PaymentSuccessScreen } from './features/commerce/PaymentResultScreens';
-import { ProfileOverviewScreen } from './features/profile/ProfileOverviewScreen';
+const CategoryScreen = lazyScreen(() => import('./screens/CategoryScreen'), 'CategoryScreen');
+const SearchScreen = lazyScreen(() => import('./screens/SearchScreen'), 'SearchScreen');
+const ProductDetailScreen = lazyScreen(() => import('./screens/ProductDetailScreen'), 'ProductDetailScreen');
+const CartScreen = lazyScreen(() => import('./screens/CartScreen'), 'CartScreen');
+const StreakTrackingScreen = lazyScreen(() => import('./screens/StreakTrackingScreen'), 'StreakTrackingScreen');
+const SupportScreen = lazyScreen(() => import('./screens/SupportScreen'), 'SupportScreen');
+const StudentReferralScreen = lazyScreen(() => import('./screens/StudentReferralScreen'), 'StudentReferralScreen');
+const OrdersListScreen = lazyScreen(() => import('./features/orders/OrdersListScreen'), 'OrdersListScreen');
+const OrderDetailsScreen = lazyScreen(() => import('./features/orders/OrderDetailsScreen'), 'OrderDetailsScreen');
+const OrderTrackingScreen = lazyScreen(() => import('./features/orders/OrderTrackingScreen'), 'OrderTrackingScreen');
+const PaymentSuccessScreen = lazyScreen(() => import('./features/commerce/PaymentResultScreens'), 'PaymentSuccessScreen');
+const ProfileOverviewScreen = lazyScreen(() => import('./features/profile/ProfileOverviewScreen'), 'ProfileOverviewScreen');
 import './features/shop/styles/v4-allscreens.css';
 import './features/shop/styles/v5-home.css';
 import './features/shop/styles/v5-catalogue.css';
@@ -74,6 +89,19 @@ const AppContent: React.FC = () => {
 
   // Products come from the database. The feed stays open while the app is on screen.
   React.useEffect(() => startProductFeed(), []);
+
+  // The screens opened most often are fetched ahead of time once the home screen has settled.
+  React.useEffect(
+    () =>
+      prefetchScreens([
+        () => import('./features/shop/screens/ShopProductScreen'),
+        () => import('./features/shop/screens/ShopBrowseScreen'),
+        () => import('./features/commerce/CartScreen'),
+        () => import('./features/shop/screens/ShopSearchFiltersScreen'),
+        () => import('./features/shop/screens/ShopCategoryScreen'),
+      ]),
+    []
+  );
 
   // A shared product link (/shop?product=ID) opens that product once the app starts.
   React.useEffect(() => {
@@ -155,15 +183,17 @@ const AppContent: React.FC = () => {
       <WebHeader />
       <ProductFeedNotice />
       <OfflineNotice />
-      <div className="screen-content">{showsAccountMenu(currentScreen) && <AccountMenu />}{renderScreen()}</div>
+      <div className="screen-content">{showsAccountMenu(currentScreen) && <AccountMenu />}<Suspense fallback={<div aria-busy="true" />}>{renderScreen()}</Suspense></div>
       <BottomNavBar />
       {toastMessage && (
         <div className="gv-toast" role="status" aria-live="polite">
           {toastMessage}
         </div>
       )}
-      <OrderNotifications />
-      <InboxBridge />
+      <AfterFirstPaint>
+        <OrderNotifications />
+        <InboxBridge />
+      </AfterFirstPaint>
     </div>
   );
 };
