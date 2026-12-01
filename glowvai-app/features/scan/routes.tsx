@@ -1,9 +1,10 @@
 import type { ComponentType } from 'react';
+import { lazyScreen } from '../../core/perf/lazyScreen';
 import type { PortedScreenName } from '../../core/routes/names';
 import './scan.css';
 import '../../responsive/scan-ported.css';
-import { ScanInAppScreen } from './ScanInAppScreen';
-import { ScanReportScreen } from './ScanReportScreen';
+const ScanInAppScreen = lazyScreen(() => import('./ScanInAppScreen'), 'ScanInAppScreen');
+const ScanReportScreen = lazyScreen(() => import('./ScanReportScreen'), 'ScanReportScreen');
 
 // Scanning is app-only. Every old scan route opens the "Skin scan is in the GlowVai app" screen; the report is view only.
 export const routes: Partial<Record<PortedScreenName, ComponentType>> = {

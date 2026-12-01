@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { preload } from 'react-dom';
 import { GlowVaiShop } from '@/glowvai-app/GlowVaiShop';
 import { siteConfig } from '@/config/site';
 import { AffiliateClickCapture } from '@/components/affiliate/AffiliateClickCapture';
@@ -21,6 +22,9 @@ export function generateStaticParams() {
 }
 
 export default function ShopPage() {
+  // The home banner is the largest thing on the first screen. The app is drawn in the browser, so without this the picture is only
+  // requested once the app code has loaded; the hint starts it with the page.
+  preload('/glowvai/assets/home/glowvai-shopping-hero-800.webp', { as: 'image', fetchPriority: 'high', imageSrcSet: '/glowvai/assets/home/glowvai-shopping-hero-800.webp 800w, /glowvai/assets/home/glowvai-shopping-hero-1600.webp 1600w', imageSizes: '100vw' });
   return (
     <div style={{ display: 'contents' }}>
       <AffiliateClickCapture />

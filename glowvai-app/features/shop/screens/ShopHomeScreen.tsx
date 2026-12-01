@@ -13,7 +13,10 @@ import { DesignerStyleProvider, StyledBlock } from '../shared/DesignerStyle';
 import { useHomeData } from '../lib/useHomeData';
 import { skinMatchedPicks } from '../lib/firstVisit';
 import { CONCERNS, SCAN_PRIVACY, useHomeNavigate, useReorderProducts } from '../lib/homeCommon';
-import { ShopDesktopHome } from './ShopDesktopHome';
+import { lazyScreen } from '../../../core/perf/lazyScreen';
+
+// The desktop home is only fetched on screens 1024px wide and more.
+const ShopDesktopHome = lazyScreen(() => import('./ShopDesktopHome'), 'ShopDesktopHome');
 import { MiniBannersPlaceholder, OffersStripPlaceholder, FlashDealsPlaceholder, BrandStripPlaceholder, TrustBlockPlaceholder, HelpGiftPlaceholder } from '../shared/HomePlaceholders';
 import { catalogReady, hideEmpty } from '../lib/hideEmpty';
 import { HOME_CATEGORY_TILES, clampMaxItems, heroHoisted, homeSequence, ingredientChips, skinTodayPinned, recommendedProducts, type HomeModuleId } from '../lib/homeModel';
@@ -398,6 +401,6 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
 // Resizing across 1024px switches between them without a reload.
 export const ShopHomeScreen: React.FC<ShopHomeScreenProps> = ({ embedded = false }) => {
   const device = useHomeDevice();
-  if (device === 'desktop' && !embedded) return <ShopDesktopHome />;
+  if (device === 'desktop' && !embedded) return <React.Suspense fallback={<div aria-busy="true" />}><ShopDesktopHome /></React.Suspense>;
   return <ShopMobileHome embedded={embedded} />;
 };

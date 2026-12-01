@@ -1,10 +1,14 @@
 import type { ComponentType } from 'react';
+import { lazyScreen } from '../../core/perf/lazyScreen';
 import type { PortedScreenName } from '../../core/routes/names';
-import { LanguageSettings } from './LanguageSettings';
-import { NotificationSettings } from './NotificationSettings';
-import { ActivityScreen } from './ActivityScreen';
-import { FaqScreen, HelpIndexScreen, PrivacyPolicyScreen, TermsScreen } from './HelpScreens';
-import { SettingsWebPage } from './SettingsLinks';
+const LanguageSettings = lazyScreen(() => import('./LanguageSettings'), 'LanguageSettings');
+const NotificationSettings = lazyScreen(() => import('./NotificationSettings'), 'NotificationSettings');
+const ActivityScreen = lazyScreen(() => import('./ActivityScreen'), 'ActivityScreen');
+const FaqScreen = lazyScreen(() => import('./HelpScreens'), 'FaqScreen');
+const HelpIndexScreen = lazyScreen(() => import('./HelpScreens'), 'HelpIndexScreen');
+const PrivacyPolicyScreen = lazyScreen(() => import('./HelpScreens'), 'PrivacyPolicyScreen');
+const TermsScreen = lazyScreen(() => import('./HelpScreens'), 'TermsScreen');
+const SettingsWebPage = lazyScreen(() => import('./SettingsLinks'), 'SettingsWebPage');
 
 // Full-page routes for the Settings hub. The profile route map spreads these in.
 // Wallet, gift cards and privacy open their own team's pages from the hub. Sell and affiliate open the web pages.

@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react';
+import { lazyScreen } from '../../core/perf/lazyScreen';
 import type { PortedScreenName } from '../../core/routes/names';
-import { NotificationsScreen } from './NotificationsScreen';
+const NotificationsScreen = lazyScreen(() => import('./NotificationsScreen'), 'NotificationsScreen');
 import './notifications.css';
 
 export const routes: Partial<Record<PortedScreenName, ComponentType>> = {

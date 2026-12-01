@@ -1,10 +1,11 @@
 import type { ComponentType } from 'react';
+import { lazyScreen } from '../../core/perf/lazyScreen';
 import type { PortedScreenName } from '../../core/routes/names';
-import { RecommendationOverviewScreen } from './RecommendationOverviewScreen';
-import { RoutinePrescriberScreen } from './RoutinePrescriberScreen';
-import { IngredientAuditScreen } from './IngredientAuditScreen';
-import { PatchTestGuideScreen } from './PatchTestGuideScreen';
-import { RoutineCheckoutScreen } from './RoutineCheckoutScreen';
+const RecommendationOverviewScreen = lazyScreen(() => import('./RecommendationOverviewScreen'), 'RecommendationOverviewScreen');
+const RoutinePrescriberScreen = lazyScreen(() => import('./RoutinePrescriberScreen'), 'RoutinePrescriberScreen');
+const IngredientAuditScreen = lazyScreen(() => import('./IngredientAuditScreen'), 'IngredientAuditScreen');
+const PatchTestGuideScreen = lazyScreen(() => import('./PatchTestGuideScreen'), 'PatchTestGuideScreen');
+const RoutineCheckoutScreen = lazyScreen(() => import('./RoutineCheckoutScreen'), 'RoutineCheckoutScreen');
 import './recommendations.css';
 
 export const routes: Partial<Record<PortedScreenName, ComponentType>> = {
