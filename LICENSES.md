@@ -42,6 +42,7 @@ owner records them, treat each as UNCONFIRMED (see Part 9 D5 and D7).
 All page and component code was written for this project. No code from templates, blogs or Q&A sites was pasted.
 
 Prism (smartduke.studio) adapted code in components/home/prism, owner to confirm licence terms.
+Aether (smartduke.studio) adapted code in components/home/aether, owner to confirm licence terms.
 
 ## Open item
 `lib/recommend.ts` (used by the scan result) names third-party branded products. Using another company's product

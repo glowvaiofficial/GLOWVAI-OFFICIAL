@@ -9,6 +9,7 @@ import { WhatScanChecks } from "@/components/home/WhatScanChecks";
 import { ShopByConcernSection } from "@/components/home/ShopByConcernSection";
 import { FeaturedProducts } from "@/components/home/FeaturedProducts";
 import { Prism } from "@/components/home/prism/Prism";
+import { Aether } from "@/components/home/aether/Aether";
 import { DeliverySection } from "@/components/home/DeliverySection";
 import { StorySection, PromisesSection } from "@/components/home/StoryAndPromises";
 import { FeedbackSection } from "@/components/home/FeedbackSection";
@@ -78,6 +79,7 @@ export default async function HomePage() {
       <ShopByConcernSection />
       <FeaturedProducts />
       <Prism />
+      <Aether />
       <DeliverySection />
       <StorySection />
       <PromisesSection />
