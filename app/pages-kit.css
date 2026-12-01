@@ -1,0 +1,65 @@
+/* ------------------------------------------------------------------
+   Inner pages (components/pages/PageKit.tsx): lens header, cards, call to action band.
+   ------------------------------------------------------------------ */
+.gv-hero { position: relative; isolation: isolate; overflow: hidden; }
+/* Concentric glow rings behind the page header, like the lens of the scan. Decorative only. */
+.gv-lens {
+  position: absolute;
+  z-index: -1;
+  right: -170px;
+  top: -150px;
+  width: 520px;
+  height: 520px;
+  border-radius: 9999px;
+  background: radial-gradient(circle at 50% 50%, rgba(20, 71, 230, 0.1) 0%, rgba(20, 71, 230, 0.05) 38%, rgba(20, 71, 230, 0) 64%);
+  border: 1px solid rgba(20, 71, 230, 0.2);
+  pointer-events: none;
+}
+.gv-lens::before, .gv-lens::after {
+  content: "";
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px solid rgba(20, 71, 230, 0.12);
+}
+.gv-lens::before { inset: -44px; }
+.gv-lens::after { inset: -96px; border-color: rgba(20, 71, 230, 0.07); }
+@media (min-width: 1024px) {
+  .gv-lens { right: -120px; top: -170px; width: 680px; height: 680px; }
+}
+.gv-card {
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 0 0 1px rgba(20, 71, 230, 0.12), 0 14px 30px -22px rgba(20, 40, 110, 0.35);
+}
+.gv-card-link { transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 420ms cubic-bezier(0.22, 1, 0.36, 1); }
+.gv-card-link:hover, .gv-card-link:focus-visible {
+  transform: translateY(-3px);
+  box-shadow: 0 0 0 1px rgba(20, 71, 230, 0.4), 0 0 0 6px rgba(20, 71, 230, 0.06), 0 22px 40px -20px rgba(20, 71, 230, 0.45);
+}
+.gv-crumb {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 0 0 1px rgba(20, 71, 230, 0.14);
+}
+/* Accordion plus mark */
+.gv-acc { transition: box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.gv-acc[open] { box-shadow: 0 0 0 1px rgba(20, 71, 230, 0.38), 0 0 0 5px rgba(20, 71, 230, 0.06); }
+.gv-acc summary::-webkit-details-marker { display: none; }
+.gv-acc-icon { transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.gv-acc[open] .gv-acc-icon { transform: rotate(45deg); }
+@keyframes gv-hero-in {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.gv-hero-in { animation: gv-hero-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+.gv-hero-in-2 { animation-delay: 90ms; }
+.gv-hero-in-3 { animation-delay: 180ms; }
+@media (prefers-reduced-motion: reduce) {
+  .gv-hero-in { animation: none; }
+  .gv-card-link, .gv-acc-icon, .gv-acc { transition: none; }
+  .gv-card-link:hover, .gv-card-link:focus-visible { transform: none; }
+}

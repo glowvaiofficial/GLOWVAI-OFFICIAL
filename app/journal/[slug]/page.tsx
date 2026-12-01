@@ -6,7 +6,8 @@ import { SITE_URL } from "@/lib/site-url";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { journalArticles } from "@/config/journal";
 import { ORG_ID, WEBSITE_ID } from "@/lib/seo/entity-graph";
-import { Section, Eyebrow, focusRing } from "@/components/home/shared";
+import { Section, focusRing, RingNode, pillCta, pillGhost } from "@/components/home/shared";
+import { Crumbs, ScanBand } from "@/components/pages/PageKit";
 import { getAssetPath } from "@/lib/utils";
 import Image from "next/image";
 import { JournalCover } from "@/components/journal/JournalCover";
@@ -118,43 +119,36 @@ export default async function JournalArticlePage({ params }: Props) {
       <JsonLd data={breadcrumbSchema} />
       {faqSchema ? <JsonLd data={faqSchema} /> : null}
 
-      <Section pad="tight" labelledBy="article-title">
-        <nav aria-label="Breadcrumb" className="mb-8 text-sm text-ink-muted">
-          <ol className="flex items-center gap-2">
-            <li>
-              <Link href="/" className={link}>Home</Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li>
-              <Link href="/journal" className={link}>Journal</Link>
-            </li>
-            <li aria-hidden="true">/</li>
-            <li className="text-ink font-medium">{article.category}</li>
-          </ol>
-        </nav>
+      <div className="gv-hero">
+        <span aria-hidden="true" className="gv-lens" />
+        <Section pad="tight" labelledBy="article-title">
+        <div className="max-w-[68ch] mx-auto"><Crumbs items={[{ label: "Journal", href: "/journal" }, { label: article.category }]} /></div>
 
         <div className="max-w-[68ch] mx-auto">
-          <Eyebrow>{article.category} · {article.readTime}</Eyebrow>
-          <h1 id="article-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.8vw,4rem)] leading-[1.02] tracking-[-0.03em]">
+          <div className="gv-hero-in mb-6 flex items-center gap-3">
+            <RingNode>01</RingNode>
+            <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">{article.category} · {article.readTime}</p>
+          </div>
+          <h1 id="article-title" className="gv-hero-in gv-hero-in-2 font-display font-semibold text-[clamp(2.125rem,1.5rem+3.4vw,3.75rem)] leading-[1.04] tracking-[-0.03em]">
             {article.title}
           </h1>
-          <p className="mt-6 text-[clamp(1.0625rem,1rem+0.4vw,1.25rem)] leading-[1.5] text-ink-muted">{article.description}</p>
-          <p className="mt-6 pb-6 border-b border-ink/20 text-[15px] text-ink-muted">
+          <p className="gv-hero-in gv-hero-in-3 mt-6 text-[clamp(1.0625rem,1rem+0.4vw,1.25rem)] leading-[1.55] text-ink-muted">{article.description}</p>
+          <p className="mt-6 pb-6 border-b border-ink/15 text-[15px] text-ink-muted">
             By <span className="font-semibold text-ink">{article.author.name}</span>, {article.author.role}. Published {article.datePublished}, updated {article.dateModified}.
           </p>
 
-          <div className="mt-8 relative aspect-[16/9] w-full rounded-[20px] overflow-hidden border border-ink/15 shadow-2xs">
+          <div className="mt-8 relative aspect-[16/9] w-full rounded-[28px] overflow-hidden gv-ring">
             <JournalCover article={article} priority sizes="(max-width: 768px) 100vw, 680px" />
           </div>
         </div>
 
-        <div className="max-w-[68ch] mx-auto mt-8 border border-ink/15 bg-white rounded-[10px] p-5 text-[15px] text-ink-muted">
+        <div className="gv-card max-w-[68ch] mx-auto mt-8 p-5 sm:p-6 text-[15px] text-ink-muted">
           <p className="font-semibold text-ink">Cosmetic insights, not medical advice.</p>
           <p className="mt-1">This guide does not replace a doctor. For persistent dermatitis, severe acne or allergies, see a dermatologist.</p>
         </div>
 
         {article.summary && (
-          <div className="max-w-[68ch] mx-auto mt-8 border-l-4 border-brand pl-5 py-1">
+          <div className="max-w-[68ch] mx-auto mt-8 rounded-[24px] bg-brand/[0.06] p-6 sm:p-7">
             <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">Quick takeaway</p>
             <p className="mt-2 text-[19px] leading-snug text-ink">{article.summary}</p>
           </div>
@@ -174,7 +168,7 @@ export default async function JournalArticlePage({ params }: Props) {
               {sec.listItems && sec.listItems.length > 0 && (
                 <ul className="space-y-2 pt-1">
                   {sec.listItems.map((item, lIdx) => (
-                    <li key={lIdx} className="pl-5 relative text-[17px] leading-relaxed text-ink-muted before:content-[''] before:absolute before:left-0 before:top-[0.7em] before:w-2 before:h-px before:bg-ink">
+                    <li key={lIdx} className="pl-5 relative text-[17px] leading-relaxed text-ink-muted before:content-[''] before:absolute before:left-0 before:top-[0.7em] before:w-2 before:h-px before:bg-brand">
                       {renderInline(item, link)}
                     </li>
                   ))}
@@ -183,7 +177,7 @@ export default async function JournalArticlePage({ params }: Props) {
 
               {sec.figure && (
                 <figure className="pt-2">
-                  <div className="relative aspect-[16/10] w-full max-w-[520px] rounded-[16px] overflow-hidden border border-ink/15 bg-white">
+                  <div className="relative aspect-[16/10] w-full max-w-[520px] rounded-[24px] overflow-hidden bg-white gv-ring-soft">
                     <Image src={getAssetPath(sec.figure.src)} alt={sec.figure.alt} fill sizes="(max-width: 768px) 100vw, 520px" className="object-contain p-4" />
                   </div>
                   <figcaption className="mt-2 text-[14px] text-ink-muted">{sec.figure.caption}</figcaption>
@@ -191,20 +185,20 @@ export default async function JournalArticlePage({ params }: Props) {
               )}
 
               {sec.table && (
-                <div className="pt-2 overflow-x-auto">
-                  <table className="w-full min-w-[480px] text-left border-t border-ink/20">
+                <div className="gv-card mt-2 overflow-x-auto p-2 sm:p-3">
+                  <table className="w-full min-w-[480px] text-left">
                     <thead>
                       <tr className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">
                         {sec.table.headers.map((h, hIdx) => (
-                          <th key={hIdx} scope="col" className="py-3 pr-4 font-normal">{h}</th>
+                          <th key={hIdx} scope="col" className="py-3 pl-3 pr-4 font-normal">{h}</th>
                         ))}
                       </tr>
                     </thead>
                     <tbody>
                       {sec.table.rows.map((row, rIdx) => (
-                        <tr key={rIdx} className="border-t border-ink/20 align-top">
-                          <th scope="row" className="py-3 pr-4 font-semibold text-ink">{row[0]}</th>
-                          <td className="py-3 text-ink-muted">{row[1]}</td>
+                        <tr key={rIdx} className="border-t border-ink/10 align-top">
+                          <th scope="row" className="py-3 pl-3 pr-4 font-semibold text-ink">{row[0]}</th>
+                          <td className="py-3 pr-3 text-ink-muted">{row[1]}</td>
                         </tr>
                       ))}
                     </tbody>
@@ -218,9 +212,9 @@ export default async function JournalArticlePage({ params }: Props) {
         {article.faq && article.faq.length > 0 && (
           <section className="max-w-[68ch] mx-auto mt-14 border-t border-ink/15 pt-8" aria-labelledby="faq-title">
             <h2 id="faq-title" className="font-display font-semibold text-[clamp(1.5rem,1.2rem+1.2vw,2rem)] leading-tight">Common questions</h2>
-            <dl className="mt-6 space-y-6">
+            <dl className="mt-6 space-y-4">
               {article.faq.map((f, i) => (
-                <div key={i}>
+                <div key={i} className="gv-card p-5 sm:p-6">
                   <dt className="font-semibold text-ink text-[18px]">{f.q}</dt>
                   <dd className="mt-1.5 text-[17px] leading-relaxed text-ink-muted">{renderInline(f.a, link)}</dd>
                 </div>
@@ -249,8 +243,7 @@ export default async function JournalArticlePage({ params }: Props) {
             <ul className="mt-4 space-y-3">
               {related.map((r) => (
                 <li key={r.slug}>
-                  <Link href={`/journal/${r.slug}`} className={`font-semibold ${link}`}>{r.title}</Link>
-                  <p className="text-[15px] text-ink-muted">{r.description}</p>
+                  <Link href={`/journal/${r.slug}`} className={`gv-card gv-card-link block p-5 ${focusRing}`}><span className="font-semibold">{r.title}</span><span className="mt-1 block text-[15px] text-ink-muted">{r.description}</span></Link>
                 </li>
               ))}
             </ul>
@@ -262,23 +255,12 @@ export default async function JournalArticlePage({ params }: Props) {
           <p>GLOW VAI is an independent skincare retailer in India. We do not manufacture these products, and our recommendations are based on your scan results.</p>
         </div>
 
-        <div className="max-w-[68ch] mx-auto mt-12 bg-white border border-ink/15 rounded-[24px] p-6 sm:p-10 space-y-4">
-          <h2 className="font-display font-semibold text-2xl sm:text-3xl">Want to see what your skin needs?</h2>
-          <p className="text-ink-muted">Take the free 30-second camera scan. It estimates hydration and pore health, and suggests a routine from our shop.</p>
-          <div className="pt-2 flex flex-col sm:flex-row gap-3">
-            <Link href="/face-analysis" className={`inline-flex items-center justify-center min-h-[52px] px-6 rounded-[10px] bg-brand text-white font-semibold ${focusRing}`}>
-              Scan my face, free
-            </Link>
-            <Link href="/shop" className={`inline-flex items-center justify-center min-h-[52px] px-6 rounded-[10px] border-[1.5px] border-ink/20 bg-white font-semibold hover:border-ink ${focusRing}`}>
-              Browse the shop
-            </Link>
-          </div>
-        </div>
-
         <p className="max-w-[68ch] mx-auto mt-10">
           <Link href="/journal" className={`font-semibold ${link}`}>← Back to the journal</Link>
         </p>
-      </Section>
+        </Section>
+      </div>
+      <ScanBand id="article-scan" title="Want to see what your skin needs?" body="Take the free 30-second camera scan. It estimates hydration and pore health, and suggests a routine from our shop." />
     </article>
   );
 }

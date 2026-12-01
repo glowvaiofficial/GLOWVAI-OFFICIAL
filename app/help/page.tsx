@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_URL } from "@/lib/site-url";
-import { Section, SectionTitle, focusRing } from "@/components/home/shared";
-import { InfoHero, RuledList } from "@/components/pages/InfoPage";
+import { ArrowUpRight } from "lucide-react";
+import { Section, focusRing } from "@/components/home/shared";
+import { PageHero, ScanBand, SectionHead } from "@/components/pages/PageKit";
 import { departmentEmails } from "@/config/emails";
 
 const DESC = "Help for GLOW VAI orders, delivery, returns, privacy and complaints, with the right email for each team.";
@@ -31,26 +32,49 @@ export default function HelpPage() {
   const link = `gv-link-inline underline underline-offset-4 rounded ${focusRing}`;
   return (
     <div className="bg-paper text-ink">
-      <InfoHero id="help-title" eyebrow="Help center" title="How can we help?" intro="Pick a topic, or write to the team that handles it. We reply on working days." />
-      <Section pad="tight">
-        <RuledList items={topics} />
+      <PageHero
+        id="help-title"
+        n="01"
+        label="Help center"
+        title="How can we help?"
+        intro="Pick a topic, or write to the team that handles it. We reply on working days."
+        crumbs={[{ label: "Help center" }]}
+      />
+      <Section pad="tight" labelledBy="topics-title">
+        <h2 id="topics-title" className="sr-only">Help topics</h2>
+        <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {topics.map((t, i) => (
+            <li key={t.title}>
+              <Link href={t.href} className={`gv-card gv-card-link group flex h-full flex-col p-6 ${focusRing}`}>
+                <span className="flex items-center justify-between">
+                  <span aria-hidden="true" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white font-mono text-xs font-medium text-brand gv-ring-soft">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <ArrowUpRight className="h-5 w-5 text-ink-muted transition-colors group-hover:text-brand" aria-hidden="true" />
+                </span>
+                <h3 className="mt-5 font-display text-xl font-semibold">{t.title}</h3>
+                <p className="mt-1.5 text-ink-muted">{t.body}</p>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </Section>
       <Section tone="deep" labelledBy="mail-title" pad="tight">
-        <SectionTitle id="mail-title">Who to write to</SectionTitle>
-        <div className="mt-8 overflow-x-auto">
-          <table className="w-full min-w-[560px] text-left border-t border-ink/20">
+        <SectionHead n="02" label="Write to us" id="mail-title" title="Who to write to" />
+        <div className="gv-card overflow-x-auto p-2 sm:p-4">
+          <table className="w-full min-w-[560px] text-left">
             <caption className="sr-only">GLOW VAI department email addresses</caption>
             <thead>
               <tr className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">
-                <th scope="col" className="py-3 pr-4 font-normal">Team</th>
+                <th scope="col" className="py-3 pl-3 pr-4 font-normal">Team</th>
                 <th scope="col" className="py-3 pr-4 font-normal">Email</th>
                 <th scope="col" className="py-3 font-normal">Write about</th>
               </tr>
             </thead>
             <tbody>
               {departmentEmails.map((d) => (
-                <tr key={d.key} className="border-t border-ink/20 align-top">
-                  <th scope="row" className="py-3 pr-4 font-semibold">{d.label}</th>
+                <tr key={d.key} className="border-t border-ink/10 align-top">
+                  <th scope="row" className="py-3 pl-3 pr-4 font-semibold">{d.label}</th>
                   <td className="py-3 pr-4">
                     <a href={`mailto:${d.email}`} className={link}>{d.email}</a>
                   </td>
@@ -65,6 +89,7 @@ export default function HelpPage() {
           <Link href="/contact" className={link}>contact form</Link>.
         </p>
       </Section>
+      <ScanBand id="help-scan" />
     </div>
   );
 }
