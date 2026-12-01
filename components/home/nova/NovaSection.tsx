@@ -1,5 +1,6 @@
 "use client";
 
+import { runIdle } from "@/lib/idle";
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { NOVA_COLORS, NOVA_CTA, NOVA_HEAD, NOVA_NOTE, NOVA_STAGES } from "@/config/nova";
@@ -33,9 +34,12 @@ export function NovaSection() {
     const el = rootRef.current;
     if (!el || !tall) return;
     if (typeof IntersectionObserver === "undefined") { setNear(true); return; }
-    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "800px 0px" });
+    // near: build the scene; far: release its WebGL context (the page height does not change, so nothing jumps)
+    const io = new IntersectionObserver(([e]) => { if (e?.isIntersecting) setNear(true); }, { rootMargin: "800px 0px" });
+    const far = new IntersectionObserver(([e]) => { if (!e?.isIntersecting) setNear(false); }, { rootMargin: "1500px 0px" });
     io.observe(el);
-    return () => io.disconnect();
+    far.observe(el);
+    return () => { io.disconnect(); far.disconnect(); };
   }, [tall]);
 
   useEffect(() => {
@@ -46,6 +50,7 @@ export function NovaSection() {
     let raf = 0;
     let visible = false;
     let last = -1;
+    let cancelIdle: () => void = () => {};
 
     const measure = () => {
       raf = 0;
@@ -80,13 +85,14 @@ export function NovaSection() {
       if (ok) {
         const phone = window.innerWidth < 768;
         const weak = (navigator.hardwareConcurrency || 8) <= 4;
-        import("./engine").then(({ createNova }) => {
+        // build the scene between frames, not in the middle of a scroll
+        cancelIdle = runIdle(() => { import("./engine").then(({ createNova }) => {
           if (cancelled || !canvasRef.current) return;
           try {
             engine = createNova({
               canvas: canvasRef.current,
-              count: phone ? 25000 : weak ? 60000 : 90000,
-              maxDpr: phone ? 1.25 : 1.5,
+              count: phone ? 20000 : weak ? 40000 : 65000,
+              maxDpr: phone ? 1 : 1.25,
               phone,
               colors: { brand: NOVA_COLORS.brand, pale: NOVA_COLORS.pale },
               reduced: false,
@@ -95,12 +101,13 @@ export function NovaSection() {
             sync();
             measure();
           } catch { engine = null; }
-        }).catch(() => { /* stays on the CSS ring */ });
+        }).catch(() => { /* stays on the CSS ring */ }); });
       }
     }
 
     return () => {
       cancelled = true;
+      cancelIdle();
       if (raf) cancelAnimationFrame(raf);
       io.disconnect();
       window.removeEventListener("scroll", queue);

@@ -1,7 +1,7 @@
 /* "Your skin, in light". Blues only. The section is tall so the sticky stage has room to play; static mode is a normal block. */
 .gv-nova { --nv-bg: #020a14; --nv-brand: #0057FB; --nv-pale: #cfe0ff; position: relative; background: var(--nv-bg); color: #fff; overflow: clip; }
-.gv-nova-tall { height: 260svh; }
-@media (min-width: 768px) { .gv-nova-tall { height: 350svh; } }
+.gv-nova-tall { height: 210svh; }
+@media (min-width: 768px) { .gv-nova-tall { height: 260svh; } }
 
 .gv-nova-stage { position: relative; min-height: 100svh; }
 .gv-nova-tall .gv-nova-stage { position: sticky; top: 0; height: 100svh; min-height: 0; overflow: hidden; }

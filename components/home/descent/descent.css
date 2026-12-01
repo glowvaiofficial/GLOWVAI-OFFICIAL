@@ -29,8 +29,8 @@
 .gv-ds-static .gv-ds-copy { max-width: 36rem; }
 
 /* ---------- live version: tall track, sticky stage ---------- */
-.gv-ds-track { position: relative; height: 400vh; height: 400svh; }
-@media (max-width: 767px) { .gv-ds-track { height: 300vh; height: 300svh; } }
+.gv-ds-track { position: relative; height: 290vh; height: 290svh; }
+@media (max-width: 767px) { .gv-ds-track { height: 230vh; height: 230svh; } }
 .gv-ds-stage {
   position: sticky; top: var(--ds-top); height: calc(100vh - var(--ds-top)); height: calc(100svh - var(--ds-top)); overflow: hidden;
   background: linear-gradient(180deg, #78adff 0%, #0a2f84 55%, #020c22 100%);
