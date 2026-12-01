@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { AETHER_COLORS as C } from "@/config/aether";
 
 /**
- * Aether, adapted for GLOW VAI. One calm low-poly city at golden-blue dusk, built from code (no files to download).
+ * One calm low-poly city at golden-blue dusk, built from code (no files to download).
  * One curve, the Glow Ring light trail, runs from a small store over rooftops and a river to a doorstep. The camera
  * follows a glowing parcel along it as the page scrolls. Flat-shaded facets, GLOW VAI blues, a few warm windows.
  *

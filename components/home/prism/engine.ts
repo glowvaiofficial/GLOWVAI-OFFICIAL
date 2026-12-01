@@ -1,7 +1,7 @@
 import { Renderer, Camera, Transform, Plane, Program, Mesh, Texture } from "ogl";
 
 /**
- * PRISM cloth engine for the GLOW VAI "Your routine" section. Adapted from the Prism template (smartduke.studio).
+ * PRISM cloth engine for the GLOW VAI "Your routine" section.
  *
  * Every element marked data-prism="<image index>" inside the root becomes a WebGL plane pinned to its rect: it bows with
  * scroll speed, ripples under the pointer, carries a soft blue grade and grain, and rounds its own corners. The element

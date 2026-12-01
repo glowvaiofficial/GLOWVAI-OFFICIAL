@@ -1,7 +1,7 @@
 /**
  * The descent into the skin: a self-contained WebGL scene (three.js), all procedural, no files fetched.
  *
- * Adapted from the "Fathom" ocean-descent template (smartduke.studio); see LICENSES.md. What changed: it lives inside one
+ * Built for GLOW VAI. What it does: it lives inside one
  * section (progress comes from the section, not the page), the sea is skin depth, jellyfish became luminous cells,
  * bioluminescence became scan points with a scan plane, and the hydrothermal vent became a white-blue bloom and a serum drop.
  *

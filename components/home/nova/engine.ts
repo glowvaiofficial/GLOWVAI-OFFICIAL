@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
 /**
- * Particle engine for "Your skin, in light". Adapted from the Nova template (smartduke.studio): one cloud of particles,
+ * Particle engine for "Your skin, in light". One cloud of particles,
  * five target shapes, a vertex shader that blends the current pair and a random per-particle delay so a change sweeps
  * through the cloud like liquid. The page only calls setProgress (0..4: the stage the cloud is at, fractions in between).
  * No third-party scroll code: the caller measures the section and feeds the number in.
