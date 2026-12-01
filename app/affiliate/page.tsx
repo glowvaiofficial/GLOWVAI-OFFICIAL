@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Section, Eyebrow, focusRing } from "@/components/home/shared";
+import { Section, SectionTitle, focusRing } from "@/components/home/shared";
+import { PageHero, Panel, StepCard, pillCta, pillGhost } from "@/components/pages/kit";
 import { COMMISSION_LINE } from "@/lib/shop/affiliate/projection";
 import { AFFILIATE_CONFIG } from "@/lib/shop/affiliate/config";
 import { SITE_URL } from "@/lib/site-url";
@@ -20,49 +21,60 @@ const steps = [
 export default function AffiliatePage() {
   return (
     <div className="bg-paper text-ink">
-      <Section pad="tight" labelledBy="affiliate-title">
-        <Eyebrow>GlowVai Affiliate</Eyebrow>
-        <h1 id="affiliate-title" className="mt-4 font-display text-[clamp(2.5rem,1.6rem+4.5vw,4.5rem)] font-semibold leading-[1] tracking-[-0.03em]">
-          Share GlowVai with your audience
-        </h1>
-        <p className="mt-5 max-w-[62ch] text-[17px] text-ink-light">
-          If you already share skincare, haircare, makeup, fragrance, bath and body or wellness with your followers, you can apply for an affiliate link.
-          A customer who buys within {AFFILIATE_CONFIG.attributionWindowDays} days of clicking your link is attributed to you.
-        </p>
-        <p className="mt-3 max-w-[62ch] text-[15px] text-ink-muted">{COMMISSION_LINE}.</p>
-        <div className="mt-8 flex flex-wrap gap-3">
-          <Link href="/affiliate/apply" className={`inline-flex items-center rounded-full bg-ink px-6 py-3 font-medium text-paper ${focusRing}`}>
-            Apply to the programme
-          </Link>
-          <Link href="/affiliate/dashboard" className={`inline-flex items-center rounded-full border border-ink px-6 py-3 font-medium ${focusRing}`}>
-            Your dashboard
-          </Link>
-        </div>
-      </Section>
+      <PageHero
+        id="affiliate-title"
+        eyebrow="GlowVai Affiliate"
+        title="Share GlowVai with your audience"
+        intro={
+          <>
+            <p>
+              If you already share skincare, haircare, makeup, fragrance, bath and body or wellness with your followers, you can apply for an affiliate link.
+              A customer who buys within {AFFILIATE_CONFIG.attributionWindowDays} days of clicking your link is attributed to you.
+            </p>
+            <p className="mt-3 text-[15px] text-ink-light">{COMMISSION_LINE}.</p>
+          </>
+        }
+        actions={
+          <>
+            <Link href="/affiliate/apply" className={pillCta}>
+              Apply to the programme
+            </Link>
+            <Link href="/affiliate/dashboard" className={`${pillGhost} min-h-[52px] px-6`}>
+              Your dashboard
+            </Link>
+          </>
+        }
+      />
 
-      <Section pad="tight" labelledBy="how-title">
-        <h2 id="how-title" className="font-display text-3xl font-semibold">How it works</h2>
+      <Section tone="deep" pad="tight" labelledBy="how-title">
+        <SectionTitle id="how-title">How it works</SectionTitle>
         <ol className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
           {steps.map((s, i) => (
-            <li key={s.title} className="rounded-[14px] border border-ink/15 bg-white p-6">
-              <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">Step {i + 1}</p>
-              <h3 className="mt-2 font-display text-xl font-semibold">{s.title}</h3>
-              <p className="mt-2 text-[15px] text-ink-light">{s.body}</p>
-            </li>
+            <StepCard key={s.title} n={String(i + 1).padStart(2, "0")} title={s.title}>
+              {s.body}
+            </StepCard>
           ))}
         </ol>
       </Section>
 
       <Section pad="tight" labelledBy="rules-title">
-        <h2 id="rules-title" className="font-display text-3xl font-semibold">Before you apply</h2>
-        <ul className="mt-6 list-disc space-y-2 pl-6 text-[16px] text-ink-light">
-          <li>Use a verified email on your account, or an account that has existed for {AFFILIATE_CONFIG.minAccountAgeDays} days.</li>
-          <li>One open application at a time. Channel links must be full https:// addresses; short links are not accepted.</li>
-          <li>Disclose that you are a GlowVai affiliate, and make no medical claims or promises of results.</li>
-        </ul>
-        <p className="mt-6 text-[15px]">
-          Read the full <Link href="/affiliate/terms" className={`gv-link-inline underline underline-offset-4 rounded ${focusRing}`}>affiliate terms</Link>.
-        </p>
+        <Panel className="max-w-[820px]">
+          <SectionTitle id="rules-title" className="!text-[1.875rem]">Before you apply</SectionTitle>
+          <ul className="mt-6 space-y-3 text-[16px] text-ink-light">
+            {[
+              `Use a verified email on your account, or an account that has existed for ${AFFILIATE_CONFIG.minAccountAgeDays} days.`,
+              "One open application at a time. Channel links must be full https:// addresses; short links are not accepted.",
+              "Disclose that you are a GlowVai affiliate, and make no medical claims or promises of results.",
+            ].map((t) => (
+              <li key={t} className="relative pl-5 before:absolute before:left-0 before:top-[0.72em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-brand/60 before:content-['']">
+                {t}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-6 text-[15px]">
+            Read the full <Link href="/affiliate/terms" className={`gv-link-inline rounded underline decoration-ink/30 underline-offset-4 hover:decoration-brand ${focusRing}`}>affiliate terms</Link>.
+          </p>
+        </Panel>
       </Section>
     </div>
   );

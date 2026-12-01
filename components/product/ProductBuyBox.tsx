@@ -1,13 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { Product } from "@/config/products";
 import { useCartStore } from "@/lib/store/cart";
 import { formatPrice, getAssetPath } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 import { computeDiscountPercent } from "@/lib/catalog";
 import { Check, Minus, Plus, ShoppingBag, MessageCircle } from "lucide-react";
-import { focusRing } from "@/components/home/shared";
+import { focusRing, pillCta, chipClass } from "@/components/home/shared";
+import { concernPages } from "@/config/concerns";
+import "@/components/pages/inner-pages.css";
 
 interface ProductBuyBoxProps {
   product: Product;
@@ -42,21 +45,51 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
     `Hello GLOW VAI, I would like to buy: ${product.name} (${selectedSize}) x${quantity} - ₹${activePrice * quantity}. Page: ${siteConfig.url}/product/${product.slug}`
   );
 
-  const stepper = `w-11 h-11 rounded-[10px] border-[1.5px] border-ink/20 bg-white flex items-center justify-center hover:border-ink ${focusRing}`;
+  const stepper = `w-11 h-11 rounded-full border-[1.5px] border-ink/20 bg-white flex items-center justify-center hover:border-brand hover:text-brand transition-colors duration-200 ${focusRing}`;
+
+  // Concern tags come only from the product's own data. A concern with a landing page links to it.
+  const concernTags = (product.concerns ?? []).map((key) => {
+    const page = concernPages.find((c) => c.key === key);
+    return { key, label: page?.name ?? key.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase()), href: page ? `/concerns/${page.slug}` : undefined };
+  });
+  const skinTypes = product.skinTypes ?? [];
 
   return (
-    <div className="bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8 space-y-6">
+    <div id="buy-box" className="gv-pg-card gv-ring-soft p-6 sm:p-8 space-y-6">
       <div className="space-y-2">
         <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">{product.category}</p>
         <h1 className="font-display font-semibold text-[clamp(1.75rem,1.4rem+1.5vw,2.5rem)] leading-[1.05] tracking-[-0.02em]">{product.name}</h1>
         <p className="text-[15px] text-ink-muted">{product.tagline}</p>
+        {(concernTags.length > 0 || skinTypes.length > 0) && (
+          <div className="space-y-2 pt-2">
+            {concernTags.length > 0 && (
+              <ul className="flex flex-wrap items-center gap-2" aria-label="Skin concerns this product is for">
+                {concernTags.map((t) => (
+                  <li key={t.key}>
+                    {t.href ? (
+                      <Link href={t.href} className={`${chipClass} min-h-[32px] hover:bg-brand/15 ${focusRing}`}>{t.label}</Link>
+                    ) : (
+                      <span className={chipClass}>{t.label}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {skinTypes.length > 0 && (
+              <p className="text-[13px] text-ink-light">
+                <span className="font-medium text-ink">Skin types: </span>
+                {skinTypes.join(", ")}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="border-y border-ink/15 py-5 space-y-1">
+      <div className="border-y border-brand/15 py-5 space-y-1">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <span className="font-display font-semibold text-4xl [font-feature-settings:'tnum']">{formatPrice(activePrice)}</span>
           {activeMrp && activeMrp > activePrice && <span className="text-base text-ink-light line-through">{formatPrice(activeMrp)}</span>}
-          {discount > 0 && <span className="font-mono text-xs uppercase tracking-[0.1em] text-ink">{discount}% off</span>}
+          {discount > 0 && <span className="rounded-full bg-brand/10 px-2.5 py-1 font-mono text-xs uppercase tracking-[0.1em] text-brand">{discount}% off</span>}
         </div>
         <p className="text-[13px] text-ink-light">Inclusive of all taxes.</p>
       </div>
@@ -73,8 +106,8 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
                   type="button"
                   aria-pressed={on}
                   onClick={() => setSelectedSize(sz.size)}
-                  className={`min-h-[44px] px-4 rounded-[10px] border-[1.5px] text-[15px] font-semibold ${focusRing} ${
-                    on ? "bg-brand border-brand text-white" : "bg-white border-ink/20 text-ink hover:border-ink"
+                  className={`min-h-[44px] px-5 rounded-full border-[1.5px] text-[15px] font-semibold transition-colors duration-200 ${focusRing} ${
+                    on ? "bg-brand border-brand text-white" : "bg-white border-ink/20 text-ink hover:border-brand"
                   }`}
                 >
                   {sz.size}
@@ -100,7 +133,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
         <button
           type="button"
           onClick={handleAddToCart}
-          className={`flex-1 inline-flex items-center justify-center gap-2 min-h-[52px] rounded-[10px] bg-brand text-white font-semibold text-[15px] hover:bg-brand-dark ${focusRing}`}
+          className={`${pillCta} flex-1 !px-5 !text-[15px]`}
         >
           {isAdded ? <Check className="w-5 h-5" aria-hidden="true" /> : <ShoppingBag className="w-5 h-5" aria-hidden="true" />}
           <span aria-live="polite">{isAdded ? "Added to bag" : "Add to bag"}</span>
@@ -112,14 +145,14 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
           href={`https://wa.me/${siteConfig.phone.replace(/[^0-9]/g, "")}?text=${whatsappMessage}`}
           target="_blank"
           rel="noopener noreferrer"
-          className={`w-full inline-flex items-center justify-center gap-2 min-h-[52px] rounded-[10px] border-[1.5px] border-ink/20 bg-white font-semibold text-[15px] hover:border-ink ${focusRing}`}
+          className={`w-full inline-flex items-center justify-center gap-2 min-h-[52px] rounded-full border-[1.5px] border-ink/20 bg-white font-semibold text-[15px] transition-colors duration-200 hover:border-brand hover:text-brand ${focusRing}`}
         >
           <MessageCircle className="w-5 h-5" aria-hidden="true" />
           <span>Order on WhatsApp</span>
         </a>
       )}
 
-      <ul className="border-t border-ink/15 pt-4 space-y-2 text-[14px] text-ink-muted">
+      <ul className="border-t border-brand/15 pt-4 space-y-2 text-[14px] text-ink-muted">
         <li>Face scan photos are stored privately. Delete yours anytime at contact@glowvai.in.</li>
         <li>Made in {product.countryOfOrigin || "India"}.</li>
       </ul>

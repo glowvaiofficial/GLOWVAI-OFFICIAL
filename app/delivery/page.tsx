@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
-import { Bike, Shield, Clock, MapPin, CheckCircle2, AlertTriangle, ArrowRight, Phone, MessageCircle } from "lucide-react";
+import { ArrowRight, CheckCircle2, MessageCircle, Phone } from "lucide-react";
 import { SITE_URL } from "@/lib/site-url";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildWebPageSchema } from "@/lib/seo/schema/webpage";
 import { DeliverySection } from "@/components/home/DeliverySection";
-import { Section, Eyebrow, SectionTitle, focusRing } from "@/components/home/shared";
-import { ButtonLink } from "@/components/ui/Button";
-import { getAssetPath } from "@/lib/utils";
+import { Section, SectionTitle, focusRing } from "@/components/home/shared";
+import { Eyebrow, PageHero, Panel, StepCard, pillCta, pillGhost } from "@/components/pages/kit";
 
 const DESCRIPTION =
   "Orders are packed at licensed partner pharmacies in Vijayawada and dispatched by local riders, reaching your doorstep in about 15 minutes in covered areas.";
@@ -68,92 +66,74 @@ export default function DeliveryPage() {
     <div className="bg-paper text-ink">
       <JsonLd data={pageSchema} />
 
-      {/* Hero */}
-      <Section pad="md" labelledBy="delivery-hero">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10 items-center">
-          <div className="lg:col-span-7">
-            <Eyebrow>Hyperlocal Quick Commerce</Eyebrow>
-            <h1
-              id="delivery-hero"
-              className="mt-4 font-display font-semibold text-[clamp(2.5rem,1.6rem+4.5vw,5rem)] leading-[1] tracking-[-0.03em]"
-            >
-              Fresh skincare at your door in <span className="text-brand">about 15 minutes.</span>
-            </h1>
-            <p className="mt-6 text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted max-w-[50ch]">
-              No waiting 3 to 5 days for long-haul courier trucks. We pack from licensed partner pharmacies right in your Vijayawada neighborhood and send by local rider.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <ButtonLink href="#pincode-checker" variant="primary" size="lg">
-                  <span>Check Your Pincode</span>
-                  <ArrowRight className="w-5 h-5" aria-hidden="true" />
-                </ButtonLink>
-              <Link href="/shop" className={`inline-flex items-center gap-2 font-medium underline underline-offset-4 rounded ${focusRing}`}>
-                Browse in-stock formulas
-              </Link>
-            </div>
-          </div>
-          <div className="lg:col-span-5">
-            <div className="relative aspect-[4/3] rounded-[24px] overflow-hidden border border-ink/15 shadow-sm bg-paper-deep">
-              <Image
-                src={getAssetPath("/images/home-ai/express_delivery.png")}
-                alt="15-minute rider delivery in Vijayawada"
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 480px"
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </Section>
+      <PageHero
+        id="delivery-hero"
+        eyebrow="Hyperlocal Quick Commerce"
+        title={
+          <>
+            Fresh skincare at your door in <span className="text-brand">about 15 minutes.</span>
+          </>
+        }
+        intro="No waiting 3 to 5 days for long-haul courier trucks. We pack from licensed partner pharmacies right in your Vijayawada neighborhood and send by local rider."
+        art={{ src: "/images/home-ai/express_delivery.png", alt: "15-minute rider delivery in Vijayawada" }}
+        actions={
+          <>
+            <a href="#pincode-checker" className={pillCta}>
+              <span>Check Your Pincode</span>
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </a>
+            <Link href="/shop" className={`gv-link-inline rounded font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-brand ${focusRing}`}>
+              Browse in-stock formulas
+            </Link>
+          </>
+        }
+      />
 
       {/* Fulfillment Pipeline */}
       <Section tone="deep" pad="tight" labelledBy="pipeline-title">
-        <Eyebrow>Precision Logistics</Eyebrow>
-        <SectionTitle id="pipeline-title" className="mt-2">How we achieve 15 minutes</SectionTitle>
-        <p className="mt-3 text-ink-muted max-w-xl">
+        <Eyebrow className="mb-4">Precision Logistics</Eyebrow>
+        <SectionTitle id="pipeline-title">How we achieve 15 minutes</SectionTitle>
+        <p className="mt-3 max-w-xl text-ink-muted">
           By eliminating central warehouses and utilizing neighbourhood pharmacy dark-nodes, we cut transit times by 98%.
         </p>
 
-        <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <ol className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
           {fulfillmentSteps.map((s) => (
-            <div key={s.step} className="bg-white border border-ink/15 rounded-[20px] p-6 shadow-2xs space-y-3">
-              <span className="font-mono text-sm text-brand font-semibold">{s.step}</span>
-              <h3 className="font-display font-semibold text-xl text-ink">{s.title}</h3>
-              <p className="text-sm text-ink-muted leading-relaxed">{s.desc}</p>
-            </div>
+            <StepCard key={s.step} n={s.step} title={s.title}>
+              {s.desc}
+            </StepCard>
           ))}
-        </div>
+        </ol>
       </Section>
 
       {/* Active Hubs in Vijayawada */}
       <Section pad="md" labelledBy="hubs-title">
-        <div className="max-w-[760px] mb-8">
-          <Eyebrow>Coverage Network</Eyebrow>
-          <SectionTitle id="hubs-title" className="mt-2">Active Fulfillment Hubs in Vijayawada</SectionTitle>
+        <Eyebrow className="mb-4">Coverage Network</Eyebrow>
+        <div className="mb-8 max-w-[760px]">
+          <SectionTitle id="hubs-title">Active Fulfillment Hubs in Vijayawada</SectionTitle>
           <p className="mt-3 text-ink-muted">
             Orders placed within a 4 km radius of these hubs are serviced with our standard 15-minute speed guarantee.
           </p>
         </div>
 
-        <div className="bg-white border border-ink/15 rounded-[24px] overflow-hidden shadow-2xs">
+        <div className="gv-pg-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full border-collapse text-left">
               <thead>
-                <tr className="border-b border-ink/15 bg-paper-deep text-ink">
-                  <th scope="col" className="py-4 px-6 font-mono text-xs uppercase tracking-wider font-semibold">Hub Location</th>
-                  <th scope="col" className="py-4 px-6 font-mono text-xs uppercase tracking-wider font-semibold">Pincode</th>
-                  <th scope="col" className="py-4 px-6 font-mono text-xs uppercase tracking-wider font-semibold">Live Speed</th>
-                  <th scope="col" className="py-4 px-6 font-mono text-xs uppercase tracking-wider font-semibold">Service Zone</th>
+                <tr className="border-b border-brand/15 bg-[#EEF3FF] text-ink">
+                  <th scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Hub Location</th>
+                  <th scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Pincode</th>
+                  <th scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Live Speed</th>
+                  <th scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Service Zone</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-ink/10 text-sm">
                 {hubs.map((hub) => (
-                  <tr key={hub.pincode} className="hover:bg-paper/50 transition-colors">
-                    <td className="py-4 px-6 font-semibold text-ink">{hub.name}</td>
-                    <td className="py-4 px-6 font-mono text-ink-light">{hub.pincode}</td>
-                    <td className="py-4 px-6 font-mono text-[#0B5C3B] font-medium">{hub.status}</td>
-                    <td className="py-4 px-6 text-ink-muted">{hub.note}</td>
+                  <tr key={hub.pincode} className="transition-colors hover:bg-[#F7F9FF]">
+                    <td className="min-w-[180px] px-6 py-4 font-semibold text-ink">{hub.name}</td>
+                    <td className="px-6 py-4 font-mono text-ink-light">{hub.pincode}</td>
+                    <td className="min-w-[160px] px-6 py-4 font-mono font-medium text-[#0B5C3B]">{hub.status}</td>
+                    <td className="min-w-[240px] px-6 py-4 text-ink-muted">{hub.note}</td>
                   </tr>
                 ))}
               </tbody>
@@ -169,49 +149,41 @@ export default function DeliveryPage() {
 
       {/* Safety & Temperature Guarantee */}
       <Section tone="deep" pad="tight" labelledBy="safety-title">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+        <div className="grid grid-cols-1 items-center gap-10 md:grid-cols-2">
           <div className="space-y-4">
             <SectionTitle id="safety-title">Temperature & Freshness Guarantee</SectionTitle>
-            <p className="text-sm text-ink-muted leading-relaxed">
+            <p className="text-[15px] leading-relaxed text-ink-muted">
               Unlike traditional couriers where sensitive skincare serums bake for days inside hot transit containers, our products are stored in climate-controlled partner pharmacies and delivered directly to you in insulated rider pouches.
             </p>
-            <ul className="space-y-2.5 pt-1">
+            <ul className="space-y-3 pt-1">
               {[
                 "100% genuine batch codes verified with official brand distributors",
                 "Tamper-evident seals on every bottle and jar",
                 "Rider safety first: during severe storms, delivery timers pause transparently",
               ].map((item) => (
-                <li key={item} className="flex items-start gap-2 text-sm text-ink">
-                  <CheckCircle2 className="w-4 h-4 text-[#0B5C3B] shrink-0 mt-0.5" />
+                <li key={item} className="flex items-start gap-3 text-[15px] text-ink">
+                  <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-[#0B5C3B]" aria-hidden="true" />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
           </div>
-          <div className="bg-white border border-ink/15 rounded-[20px] p-6 sm:p-8 space-y-4 shadow-2xs">
-            <h3 className="font-display font-semibold text-xl text-ink">Questions about an active delivery?</h3>
-            <p className="text-sm text-ink-muted">
+          <Panel className="space-y-4">
+            <h3 className="font-display text-xl font-semibold text-ink">Questions about an active delivery?</h3>
+            <p className="text-[15px] text-ink-muted">
               Our dispatch coordinator at Benz Circle is available via WhatsApp or phone.
             </p>
-            <div className="pt-2 flex flex-wrap gap-3">
-              <a
-                href="https://wa.me/918977855998"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`inline-flex items-center gap-2 min-h-[46px] px-6 rounded-[10px] bg-brand text-white font-semibold text-sm hover:bg-brand-dark transition-colors ${focusRing}`}
-              >
-                <MessageCircle className="w-4 h-4" />
+            <div className="flex flex-wrap gap-3 pt-2">
+              <a href="https://wa.me/918977855998" target="_blank" rel="noopener noreferrer" className={pillCta}>
+                <MessageCircle className="h-5 w-5" aria-hidden="true" />
                 <span>WhatsApp Support</span>
               </a>
-              <a
-                href="tel:+918977855998"
-                className={`inline-flex items-center gap-2 min-h-[46px] px-6 rounded-[10px] border border-ink/20 bg-white font-semibold text-sm hover:border-ink transition-colors ${focusRing}`}
-              >
-                <Phone className="w-4 h-4" />
+              <a href="tel:+918977855998" className={`${pillGhost} min-h-[52px] px-6`}>
+                <Phone className="h-4 w-4" aria-hidden="true" />
                 <span>Call Dispatch</span>
               </a>
             </div>
-          </div>
+          </Panel>
         </div>
       </Section>
     </div>

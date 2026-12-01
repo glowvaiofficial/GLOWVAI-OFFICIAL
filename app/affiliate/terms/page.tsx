@@ -26,7 +26,7 @@ const sections = [
 export default function AffiliateTermsPage() {
   return (
     <DocPage id="affiliate-terms-title" eyebrow="Affiliate terms" title="GlowVai affiliate terms" updated="Not yet published" draft sections={sections}>
-      <p className="mb-8 rounded-[10px] border border-ink/25 bg-white p-4 font-medium">Draft — pending legal review before publication.</p>
+      <p className="gv-ring-soft mb-8 rounded-[20px] bg-white p-4 font-medium">Draft — pending legal review before publication.</p>
       <DocSection id="eligibility" title="1. Who can apply">
         <p>You need a verified email on your account, or an account that has existed for {AFFILIATE_CONFIG.minAccountAgeDays} days. You may hold one open application at a time. If an application is not approved you may apply again.</p>
       </DocSection>

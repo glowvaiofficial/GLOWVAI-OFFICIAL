@@ -7,13 +7,15 @@ import { InfoHero } from "@/components/pages/InfoPage";
 import { Button } from "@/components/ui/Button";
 import { emailFor } from "@/config/emails";
 
-const input =
-  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
+const input = "gv-field";
 
 export default function TrackOrderPage() {
   const [orderId, setOrderId] = useState("");
   const [phone, setPhone] = useState("");
   const [sent, setSent] = useState(false);
+  const [touched, setTouched] = useState({ order: false, phone: false });
+  const orderError = touched.order && orderId.trim().length < 3 ? "Enter the order number from your order message." : "";
+  const phoneError = touched.phone && !/^d{10}$/.test(phone) ? "Enter a 10-digit phone number, numbers only." : "";
   const valid = orderId.trim().length >= 3 && /^\d{10}$/.test(phone);
 
   const text = encodeURIComponent(`Hello GLOW VAI, please share the status of my order ${orderId.trim()}. Phone: ${phone}`);
@@ -31,11 +33,14 @@ export default function TrackOrderPage() {
           noValidate
           onSubmit={(e) => {
             e.preventDefault();
-            if (!valid) return;
+            if (!valid) {
+              setTouched({ order: true, phone: true });
+              return;
+            }
             window.open(`https://wa.me/918977855998?text=${text}`, "_blank", "noopener,noreferrer");
             setSent(true);
           }}
-          className="max-w-[560px] bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8"
+          className="max-w-[560px] bg-white gv-pg-card p-6 sm:p-8"
         >
           <label htmlFor="order-id" className="block text-sm font-semibold">Order number</label>
           <input
@@ -46,9 +51,13 @@ export default function TrackOrderPage() {
               setSent(false);
             }}
             placeholder="From your order message"
+            onBlur={() => setTouched((t) => ({ ...t, order: true }))}
+            aria-invalid={orderError ? "true" : undefined}
+            aria-describedby={orderError ? "order-id-error" : undefined}
             className={`${input} mt-2`}
             autoComplete="off"
           />
+          {orderError && <p id="order-id-error" role="alert" className="mt-1.5 text-sm text-[#9B1C1C]">{orderError}</p>}
           <label htmlFor="order-phone" className="mt-5 block text-sm font-semibold">Phone number (10 digits)</label>
           <input
             id="order-phone"
@@ -60,10 +69,14 @@ export default function TrackOrderPage() {
               setSent(false);
             }}
             placeholder="9876543210"
+            onBlur={() => setTouched((t) => ({ ...t, phone: true }))}
+            aria-invalid={phoneError ? "true" : undefined}
+            aria-describedby={phoneError ? "order-phone-error" : undefined}
             className={`${input} mt-2`}
             autoComplete="tel-national"
           />
-          <Button type="submit" variant="primary" size="lg" disabled={!valid} className="mt-6 w-full">
+          {phoneError && <p id="order-phone-error" role="alert" className="mt-1.5 text-sm text-[#9B1C1C]">{phoneError}</p>}
+          <Button type="submit" variant="primary" size="lg" className="mt-6 w-full rounded-full">
             <MessageCircle className="w-5 h-5" aria-hidden="true" />
             <span>Check status on WhatsApp</span>
           </Button>

@@ -6,8 +6,7 @@ import { submitPublicForm, normalizePhone } from "@/lib/forms/submit";
 import { focusRing } from "@/components/home/shared";
 import { Check } from "lucide-react";
 
-const input =
-  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
+const input = "gv-field";
 
 export function DataRequestForm() {
   const [dataReq, setDataReq] = useState({
@@ -47,7 +46,7 @@ export function DataRequestForm() {
 
   if (reqStatus === "success") {
     return (
-      <div role="status" className="flex items-start gap-3 rounded-[10px] border border-ink/20 bg-white p-5 text-[17px]">
+      <div role="status" className="flex items-start gap-3 gv-pg-card p-5 text-[17px]">
         <Check className="w-5 h-5 text-brand shrink-0 mt-0.5" aria-hidden="true" />
         <p>Request received. We will process it within the statutory timeframe of 7 days.</p>
       </div>
@@ -55,7 +54,7 @@ export function DataRequestForm() {
   }
 
   return (
-    <form onSubmit={handleDataRequestSubmit} noValidate className="space-y-5 border border-ink/15 bg-white rounded-[24px] p-6 sm:p-8">
+    <form onSubmit={handleDataRequestSubmit} noValidate className="space-y-5 gv-pg-card p-6 sm:p-8">
       {/* Honeypot: hidden from people, filled by bots */}
       <div className="hidden" aria-hidden="true">
         <input type="text" name="website" tabIndex={-1} autoComplete="off" value={dataReq.website} onChange={(e) => setDataReq({ ...dataReq, website: e.target.value })} />
@@ -94,7 +93,7 @@ export function DataRequestForm() {
       <button
         type="submit"
         disabled={reqStatus === "loading"}
-        className={`w-full min-h-[52px] rounded-[10px] bg-brand text-white font-semibold hover:bg-brand-dark disabled:opacity-50 ${focusRing}`}
+        className={`w-full min-h-[52px] rounded-full bg-brand text-white font-semibold hover:bg-brand-dark disabled:opacity-50 ${focusRing}`}
       >
         {reqStatus === "loading" ? "Sending…" : "Send request"}
       </button>

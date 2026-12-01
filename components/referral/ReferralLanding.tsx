@@ -3,8 +3,8 @@
 import React, { useState } from "react";
 import Image from "next/image";
 import { ArrowRight, Car, GraduationCap } from "lucide-react";
-import { Section, Eyebrow, SectionTitle, focusRing } from "@/components/home/shared";
-import { Button } from "@/components/ui/Button";
+import { Section, SectionTitle, focusRing, pillCta, pillGhost } from "@/components/home/shared";
+import { Eyebrow, StepNode } from "@/components/pages/kit";
 
 const PER_REFERRAL = 10;
 const MILESTONE_AT = 100;
@@ -41,13 +41,13 @@ export function ReferralLanding({
 
   return (
     <div className="bg-paper text-ink">
-      <Section pad="md" labelledBy="ref-title">
+      <Section pad="md" labelledBy="ref-title" className="gv-pg-halo">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10 items-end">
           <div className="lg:col-span-7">
             <Eyebrow>Partner referral network</Eyebrow>
             <h1
               id="ref-title"
-              className="mt-4 font-display font-semibold text-[clamp(2.75rem,1.6rem+5.2vw,5.5rem)] leading-[0.98] tracking-[-0.035em]"
+              className="mt-5 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]"
             >
               Share a free skin scan. <span className="text-brand">Get paid.</span>
             </h1>
@@ -55,14 +55,14 @@ export function ReferralLanding({
               Earn ₹{PER_REFERRAL} for every verified referral, plus a ₹{MILESTONE_BONUS.toLocaleString("en-IN")} bonus at {MILESTONE_AT} verified referrals in a month. Paid by UPI.
             </p>
             <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-4">
-              <Button variant="primary" size="lg" onClick={onDriver} className="w-full sm:w-auto">
-                <Car className="w-5 h-5" aria-hidden="true" />
+              <button type="button" onClick={onDriver} className={`${pillCta} w-full sm:w-auto`}>
+                <Car className="h-5 w-5" aria-hidden="true" />
                 <span>Join as Auto Driver</span>
-              </Button>
-              <Button variant="outline" size="lg" onClick={onStudent} className="w-full sm:w-auto">
-                <GraduationCap className="w-5 h-5" aria-hidden="true" />
+              </button>
+              <button type="button" onClick={onStudent} className={`${pillGhost} min-h-[52px] w-full px-6 sm:w-auto`}>
+                <GraduationCap className="h-5 w-5" aria-hidden="true" />
                 <span>Join as Campus Ambassador</span>
-              </Button>
+              </button>
             </div>
             <button
               type="button"
@@ -75,7 +75,7 @@ export function ReferralLanding({
           </div>
 
           {/* Interactive earnings estimate */}
-          <div className="lg:col-span-5 bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8">
+          <div className="gv-pg-card gv-ring-soft p-6 sm:p-8 lg:col-span-5">
             <Eyebrow>Estimate your month</Eyebrow>
             <p className="mt-3 font-display font-semibold text-6xl leading-none [font-feature-settings:'tnum']">
               ₹{(base + bonus).toLocaleString("en-IN")}
@@ -97,7 +97,7 @@ export function ReferralLanding({
               onChange={(e) => setN(Number(e.target.value))}
               className={`mt-2 w-full accent-[#1447E6] rounded ${focusRing}`}
             />
-            <div className="mt-4 h-2 rounded-[3px] bg-ink/10 overflow-hidden" role="progressbar" aria-label="Progress to the bonus" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
+            <div className="mt-4 h-2 rounded-full bg-ink/10 overflow-hidden" role="progressbar" aria-label="Progress to the bonus" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
               <div className="h-full bg-brand" style={{ width: `${pct}%` }} />
             </div>
             <p className="mt-2 text-[13px] text-ink-muted">
@@ -111,9 +111,9 @@ export function ReferralLanding({
         <SectionTitle id="ref-how">Three steps.</SectionTitle>
         <ol className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-8">
           {rules.map((r) => (
-            <li key={r.n} className="border-t-2 border-ink pt-4">
-              <p className="font-mono text-xs tracking-[0.12em] text-ink-muted">{r.n}</p>
-              <h3 className="mt-3 font-display font-semibold text-2xl">{r.t}</h3>
+            <li key={r.n} className="gv-pg-card gv-lift p-6 sm:p-7">
+              <StepNode>{r.n}</StepNode>
+              <h3 className="mt-4 font-display text-2xl font-semibold">{r.t}</h3>
               <p className="mt-2 text-ink-muted">{r.b}</p>
             </li>
           ))}
@@ -121,14 +121,14 @@ export function ReferralLanding({
       </Section>
 
       <Section labelledBy="ref-visuals">
-        <Eyebrow>How it looks on the ground</Eyebrow>
-        <SectionTitle id="ref-visuals" className="mt-4 max-w-[22ch]">
+        <Eyebrow className="mb-4">How it looks on the ground</Eyebrow>
+        <SectionTitle id="ref-visuals" className="max-w-[22ch]">
           Posters, badges and links.
         </SectionTitle>
         <ul className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
           {visuals.map((v, i) => (
             <li key={v.title}>
-              <div className="relative aspect-[4/3] rounded-[10px] overflow-hidden border border-ink/15 bg-paper-deep">
+              <div className="gv-ring-soft relative aspect-[4/3] overflow-hidden rounded-[28px] bg-paper-deep">
                 <Image src={v.img} alt={v.alt} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover" />
               </div>
               <p className="mt-3 font-mono text-xs tracking-[0.12em] text-ink-muted">0{i + 1}</p>
@@ -147,7 +147,7 @@ export function ReferralLanding({
           <button
             type="button"
             onClick={onDriver}
-            className="text-left border border-white/30 rounded-[10px] p-6 hover:bg-white/10 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="text-left border border-white/30 rounded-[28px] p-6 transition-colors duration-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Car className="w-6 h-6" aria-hidden="true" />
             <p className="mt-3 font-display font-semibold text-2xl">Auto Driver</p>
@@ -159,7 +159,7 @@ export function ReferralLanding({
           <button
             type="button"
             onClick={onStudent}
-            className="text-left border border-white/30 rounded-[10px] p-6 hover:bg-white/10 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
+            className="text-left border border-white/30 rounded-[28px] p-6 transition-colors duration-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <GraduationCap className="w-6 h-6" aria-hidden="true" />
             <p className="mt-3 font-display font-semibold text-2xl">Campus Ambassador</p>

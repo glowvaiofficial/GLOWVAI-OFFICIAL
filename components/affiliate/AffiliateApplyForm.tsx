@@ -14,7 +14,7 @@ type Dashboard = {
   affiliate: { state: string; statusMessage: string };
 };
 
-const inputClass = `w-full rounded-[10px] border border-ink/25 bg-white px-4 py-3 text-[16px] text-ink ${focusRing}`;
+const inputClass = "gv-field";
 
 export function AffiliateApplyForm() {
   const [loading, setLoading] = useState(true);
@@ -81,7 +81,7 @@ export function AffiliateApplyForm() {
   if (loadError) return <p role="alert" className="text-ink">{loadError}</p>;
   if (done) {
     return (
-      <div role="status" className="rounded-[14px] border border-ink/20 bg-white p-6">
+      <div role="status" className="gv-pg-card p-6">
         <h2 className="font-display text-2xl font-semibold">Application received</h2>
         <p className="mt-2 text-ink-light">Your application is waiting for review. You can follow its status on your dashboard.</p>
         <Link href="/affiliate/dashboard" className={`mt-4 inline-block underline underline-offset-4 rounded ${focusRing}`}>Go to your dashboard</Link>
@@ -90,7 +90,7 @@ export function AffiliateApplyForm() {
   }
   if (current && current.affiliate.state !== "NONE" && current.affiliate.state !== "REJECTED") {
     return (
-      <div className="rounded-[14px] border border-ink/20 bg-white p-6">
+      <div className="gv-pg-card p-6">
         <p className="text-ink">{current.affiliate.statusMessage}</p>
         <Link href="/affiliate/dashboard" className={`mt-4 inline-block underline underline-offset-4 rounded ${focusRing}`}>Go to your dashboard</Link>
       </div>
@@ -98,7 +98,7 @@ export function AffiliateApplyForm() {
   }
   if (current && !current.eligibility.eligible) {
     return (
-      <div role="note" className="rounded-[14px] border border-ink/20 bg-white p-6">
+      <div role="note" className="gv-pg-card p-6">
         <p className="text-ink">Verify your email, or use your GlowVai account for 7 days, before you apply.</p>
       </div>
     );
@@ -111,7 +111,7 @@ export function AffiliateApplyForm() {
 
   return (
     <form onSubmit={submit} noValidate className="space-y-7" aria-label="Affiliate application">
-      {formError && <p role="alert" className="rounded-[10px] border border-red-700/40 bg-white p-3 text-red-800">{formError}</p>}
+      {formError && <p role="alert" className="rounded-[16px] border border-red-700/40 bg-white p-3 text-red-800">{formError}</p>}
 
       <div>
         <label htmlFor={ids.name} className="block font-medium">Display name</label>
@@ -175,7 +175,7 @@ export function AffiliateApplyForm() {
           {AFFILIATE_CONFIG.categories.map((c) => {
             const on = categories.includes(c);
             return (
-              <label key={c} className={`cursor-pointer rounded-full border px-4 py-2 text-[15px] ${on ? "border-ink bg-ink text-paper" : "border-ink/30 bg-white text-ink"} has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-brand`}>
+              <label key={c} className={`cursor-pointer rounded-full border px-4 py-2 text-[15px] ${on ? "border-brand bg-brand text-white" : "border-ink/25 bg-white text-ink hover:border-brand"} has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-brand`}>
                 <input type="checkbox" className="sr-only" checked={on} onChange={() => toggleCategory(c)} />
                 {CATEGORY_LABELS[c]}
               </label>
@@ -185,7 +185,7 @@ export function AffiliateApplyForm() {
         {err("categories")}
       </fieldset>
 
-      <div className="rounded-[14px] border border-ink/20 bg-white p-5">
+      <div className="gv-pg-card p-5">
         <p id={`${ids.comp}-text`} className="text-[15px] text-ink-light">{AFFILIATE_COMPLIANCE_TEXT}</p>
         <label className="mt-4 flex items-start gap-3">
           <input type="checkbox" className="mt-1 h-5 w-5" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} aria-describedby={`${ids.comp}-text`} aria-invalid={Boolean(errors.compliance)} />
@@ -197,7 +197,7 @@ export function AffiliateApplyForm() {
         </p>
       </div>
 
-      <button type="submit" disabled={submitting} className={`rounded-full bg-ink px-6 py-3 font-medium text-paper disabled:opacity-60 ${focusRing}`}>
+      <button type="submit" disabled={submitting} className={`min-h-[52px] items-center justify-center rounded-full bg-brand px-7 font-semibold text-white hover:bg-brand-dark disabled:opacity-60 ${focusRing}`}>
         {submitting ? "Sending..." : "Send application"}
       </button>
     </form>

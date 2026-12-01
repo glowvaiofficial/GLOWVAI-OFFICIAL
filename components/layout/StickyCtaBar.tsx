@@ -26,7 +26,7 @@ export function StickyCtaBar() {
     };
   }, [pathname]);
 
-  if (pathname === "/face-analysis" || pathname.startsWith("/admin")) return null;
+  if (pathname === "/face-analysis" || pathname.startsWith("/admin") || pathname.startsWith("/product/")) return null;
 
   return (
     <div

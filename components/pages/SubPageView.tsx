@@ -1,7 +1,9 @@
 import React from "react";
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Section, focusRing } from "@/components/home/shared";
 import { InfoHero } from "./InfoPage";
+import { pillCta, StepNode } from "./kit";
 import { emailFor } from "@/config/emails";
 import type { SubPageData } from "@/config/subpages";
 
@@ -11,13 +13,14 @@ export function SubPageView({ page, parent }: { page: SubPageData; parent: { lab
     <div className="bg-paper text-ink">
       <InfoHero id={`${page.slug}-title`} eyebrow={page.eyebrow} title={page.title} intro={page.intro} />
       <Section pad="tight">
-        <div className="border-t border-ink/20 grid grid-cols-1 md:grid-cols-2 gap-x-12">
-          {page.sections.map((s) => (
-            <div key={s.title} className="py-6 border-b border-ink/20">
-              <h2 className="font-display font-semibold text-2xl">{s.title}</h2>
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {page.sections.map((s, i) => (
+            <div key={s.title} className="gv-pg-card gv-lift p-6 sm:p-8">
+              <StepNode>{String(i + 1).padStart(2, "0")}</StepNode>
+              <h2 className="mt-4 font-display text-2xl font-semibold">{s.title}</h2>
               <ul className="mt-3 space-y-2 text-ink-muted">
                 {s.items.map((it) => (
-                  <li key={it} className="pl-5 relative before:content-[''] before:absolute before:left-0 before:top-[0.7em] before:w-2 before:h-px before:bg-ink">
+                  <li key={it} className="relative pl-5 before:absolute before:left-0 before:top-[0.72em] before:h-1.5 before:w-1.5 before:rounded-full before:bg-brand/60 before:content-['']">
                     {it}
                   </li>
                 ))}
@@ -25,16 +28,14 @@ export function SubPageView({ page, parent }: { page: SubPageData; parent: { lab
             </div>
           ))}
         </div>
-        <div className="mt-8 flex flex-col sm:flex-row sm:items-center gap-5">
+        <div className="mt-10 flex flex-col gap-5 sm:flex-row sm:items-center">
           {page.apply && mail && (
-            <a
-              href={`mailto:${mail}?subject=${encodeURIComponent(page.apply.subject)}`}
-              className={`inline-flex items-center justify-center min-h-[52px] px-7 rounded-[10px] bg-brand text-white font-semibold ${focusRing}`}
-            >
+            <a href={`mailto:${mail}?subject=${encodeURIComponent(page.apply.subject)}`} className={pillCta}>
               {page.apply.label}
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </a>
           )}
-          <Link href={parent.href} className={`font-medium underline underline-offset-[5px] rounded ${focusRing}`}>
+          <Link href={parent.href} className={`gv-link-inline rounded font-medium underline decoration-ink/30 underline-offset-[5px] hover:decoration-brand ${focusRing}`}>
             Back to {parent.label}
           </Link>
         </div>

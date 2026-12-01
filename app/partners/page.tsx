@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight, Store, Truck, Sparkles, Users, CheckCircle2, ShieldCheck, Mail, Phone, ChevronRight } from "lucide-react";
 import { SITE_URL } from "@/lib/site-url";
-import { Section, Eyebrow, SectionTitle, focusRing } from "@/components/home/shared";
-import { ButtonLink } from "@/components/ui/Button";
+import { Section, SectionTitle, focusRing } from "@/components/home/shared";
+import { Eyebrow, PageHero, pillCta } from "@/components/pages/kit";
 import { emailFor } from "@/config/emails";
-import { getAssetPath } from "@/lib/utils";
 
 const DESC =
   "Partner with GLOW VAI as a retail pharmacy store, skincare brand, delivery rider, auto driver or campus ambassador across Andhra Pradesh.";
@@ -99,50 +97,34 @@ export default function PartnersPage() {
 
   return (
     <div className="bg-paper text-ink">
-      {/* Hero */}
-      <Section pad="md" labelledBy="partners-hero">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10 items-center">
-          <div className="lg:col-span-7">
-            <Eyebrow>Partner Ecosystem</Eyebrow>
-            <h1
-              id="partners-hero"
-              className="mt-4 font-display font-semibold text-[clamp(2.5rem,1.6rem+4.5vw,5rem)] leading-[1] tracking-[-0.03em]"
-            >
-              Grow with <span className="text-brand">GLOW VAI.</span>
-            </h1>
-            <p className="mt-6 text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted max-w-[50ch]">
-              Whether you operate a licensed pharmacy in Vijayawada, manufacture clinical skincare formulas, or drive in our delivery network, we offer transparent, profitable partnership models.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-4">
-              <ButtonLink href="#partner-tracks" variant="primary" size="lg">
-                  <span>Explore Partnership Tracks</span>
-                  <ArrowRight className="w-5 h-5" aria-hidden="true" />
-                </ButtonLink>
-              <Link href="/referral" className={`inline-flex items-center gap-2 font-medium underline underline-offset-4 rounded ${focusRing}`}>
-                Auto Driver & Campus Referral Portal
-              </Link>
-            </div>
-          </div>
-          <div className="lg:col-span-5">
-            <div className="relative aspect-[4/3] rounded-[24px] overflow-hidden border border-ink/15 shadow-sm bg-paper-deep">
-              <Image
-                src={getAssetPath("/images/home-ai/vendor_store.png")}
-                alt="GLOW VAI partner store counter"
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 480px"
-                className="object-cover"
-              />
-            </div>
-          </div>
-        </div>
-      </Section>
+      <PageHero
+        id="partners-hero"
+        eyebrow="Partner Ecosystem"
+        title={
+          <>
+            Grow with <span className="text-brand">GLOW VAI.</span>
+          </>
+        }
+        intro="Whether you operate a licensed pharmacy in Vijayawada, manufacture clinical skincare formulas, or drive in our delivery network, we offer transparent, profitable partnership models."
+        art={{ src: "/images/home-ai/vendor_store.png", alt: "GLOW VAI partner store counter" }}
+        actions={
+          <>
+            <a href="#partner-tracks" className={pillCta}>
+              <span>Explore Partnership Tracks</span>
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
+            </a>
+            <Link href="/referral" className={`gv-link-inline rounded font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-brand ${focusRing}`}>
+              Auto Driver & Campus Referral Portal
+            </Link>
+          </>
+        }
+      />
 
       {/* 4 Partnership Tracks */}
       <Section id="partner-tracks" tone="deep" pad="md" labelledBy="tracks-title">
         <div className="max-w-[720px] mb-12">
-          <Eyebrow>How to collaborate</Eyebrow>
-          <SectionTitle id="tracks-title" className="mt-2">Choose your partnership path</SectionTitle>
+          <Eyebrow className="mb-4">How to collaborate</Eyebrow>
+          <SectionTitle id="tracks-title">Choose your partnership path</SectionTitle>
           <p className="mt-4 text-ink-muted text-lg">
             Every partnership track is designed with clear incentives, fast onboarding, and prompt weekly payouts.
           </p>
@@ -154,11 +136,11 @@ export default function PartnersPage() {
             return (
               <div
                 key={track.id}
-                className="bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8 flex flex-col justify-between shadow-2xs hover:border-brand/40 transition-all"
+                className="gv-pg-card gv-lift p-6 sm:p-8 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center gap-3 mb-4">
-                    <div className="w-12 h-12 rounded-[14px] bg-brand/10 text-brand flex items-center justify-center shrink-0">
+                    <div className="gv-ring-soft flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white text-brand">
                       <Icon className="w-6 h-6" aria-hidden="true" />
                     </div>
                     <div>
@@ -181,7 +163,7 @@ export default function PartnersPage() {
                     </ul>
                   </div>
 
-                  <div className="mt-5 p-3.5 rounded-[12px] bg-paper border border-ink/10 text-xs text-ink-muted">
+                  <div className="mt-5 p-4 rounded-[18px] bg-[#EEF3FF] text-xs text-ink-muted">
                     <span className="font-semibold text-ink">Requirement: </span>
                     {track.requirements}
                   </div>
@@ -191,7 +173,7 @@ export default function PartnersPage() {
                   {track.link ? (
                     <Link
                       href={track.link}
-                      className={`w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-[10px] bg-ink text-white font-semibold text-sm hover:bg-brand transition-colors ${focusRing}`}
+                      className={`${pillCta} w-full`}
                     >
                       <span>{track.cta}</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -199,7 +181,7 @@ export default function PartnersPage() {
                   ) : (
                     <a
                       href={`mailto:${mail}?subject=${encodeURIComponent(track.subject || track.title)}`}
-                      className={`w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-6 rounded-[10px] bg-brand text-white font-semibold text-sm hover:bg-brand-dark transition-colors ${focusRing}`}
+                      className={`${pillCta} w-full`}
                     >
                       <span>{track.cta}</span>
                       <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -214,7 +196,7 @@ export default function PartnersPage() {
 
       {/* Direct Contact & Support */}
       <Section pad="md" labelledBy="partner-inquiry-title">
-        <div className="bg-white border border-ink/15 rounded-[24px] p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center shadow-sm">
+        <div className="gv-pg-card gv-ring-soft p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-3">
             <h2 id="partner-inquiry-title" className="font-display font-semibold text-3xl text-ink">
               Speak directly with our partnership leads
@@ -234,7 +216,7 @@ export default function PartnersPage() {
           <div className="lg:col-span-4 flex flex-col gap-3">
             <a
               href={`mailto:${mail}?subject=Partnership Proposal`}
-              className={`inline-flex items-center justify-center gap-2 min-h-[52px] px-8 rounded-[10px] bg-brand text-white font-semibold text-base hover:bg-brand-dark transition-colors ${focusRing}`}
+              className={pillCta}
             >
               <span>Email partners@glowvai.in</span>
               <ArrowRight className="w-5 h-5" aria-hidden="true" />

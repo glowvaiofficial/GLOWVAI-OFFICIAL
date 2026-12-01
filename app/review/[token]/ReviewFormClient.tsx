@@ -1,11 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
-import { Section, Eyebrow, focusRing } from "@/components/home/shared";
+import { Section, focusRing } from "@/components/home/shared";
+import { Eyebrow } from "@/components/pages/kit";
 import { Check, Star } from "lucide-react";
 
-const input =
-  "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
+const input = "gv-field";
 
 const err = "mt-1 text-sm text-[#9B1C1C]";
 
@@ -58,11 +58,11 @@ export function ReviewFormClient({ token }: { token: string }) {
 
   return (
     <div className="bg-paper text-ink">
-      <Section pad="md" labelledBy="review-title">
+      <Section pad="md" labelledBy="review-title" className="gv-pg-halo">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10">
           <div className="lg:col-span-5">
             <Eyebrow>Product review</Eyebrow>
-            <h1 id="review-title" className="mt-4 font-display font-semibold text-[clamp(2.5rem,1.6rem+4.5vw,4.75rem)] leading-[1] tracking-[-0.03em]">
+            <h1 id="review-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]">
               Share your honest feedback.
             </h1>
             <p className="mt-6 text-[clamp(1.0625rem,1rem+0.4vw,1.25rem)] leading-[1.5] text-ink-muted max-w-[40ch]">
@@ -72,13 +72,13 @@ export function ReviewFormClient({ token }: { token: string }) {
 
           <div className="lg:col-span-7">
             {success ? (
-              <div role="status" className="bg-white border border-ink/15 rounded-[24px] p-8 space-y-3">
-                <Check className="w-8 h-8 text-brand" aria-hidden="true" />
+              <div role="status" className="bg-white gv-pg-card p-8 space-y-3">
+                <span className="gv-ring-soft inline-flex h-12 w-12 items-center justify-center rounded-full bg-white"><Check className="h-6 w-6 text-brand" aria-hidden="true" /></span>
                 <h2 className="font-display font-semibold text-2xl">Thank you. Your review is in.</h2>
                 <p className="text-ink-muted">It will appear once it has been checked.</p>
               </div>
             ) : (
-              <form onSubmit={handleSubmit} noValidate className="bg-white border border-ink/15 rounded-[24px] p-6 sm:p-8 space-y-6">
+              <form onSubmit={handleSubmit} noValidate className="bg-white gv-pg-card p-6 sm:p-8 space-y-6">
                 {/* Honeypot: hidden from people, filled by bots */}
                 <div className="hidden" aria-hidden="true">
                   <input type="text" name="website" tabIndex={-1} autoComplete="off" value={form.website} onChange={(e) => setForm({ ...form, website: e.target.value })} />
@@ -95,8 +95,8 @@ export function ReviewFormClient({ token }: { token: string }) {
                         aria-checked={form.rating === star}
                         aria-label={`${star} ${star === 1 ? "star" : "stars"}`}
                         onClick={() => setForm({ ...form, rating: star })}
-                        className={`w-11 h-11 rounded-[10px] flex items-center justify-center border-[1.5px] ${focusRing} ${
-                          form.rating === star ? "border-brand bg-paper" : "border-ink/20 bg-white hover:border-ink"
+                        className={`w-11 h-11 rounded-full flex items-center justify-center border-[1.5px] ${focusRing} ${
+                          form.rating === star ? "border-brand bg-[#EEF3FF]" : "border-ink/20 bg-white hover:border-brand"
                         }`}
                       >
                         <Star className={`w-6 h-6 ${star <= form.rating ? "fill-brand text-brand" : "text-ink/30"}`} aria-hidden="true" />
@@ -126,7 +126,7 @@ export function ReviewFormClient({ token }: { token: string }) {
                     value={form.body}
                     onChange={(e) => setForm({ ...form, body: e.target.value })}
                     aria-invalid={!!errors.body}
-                    className="mt-2 w-full px-4 py-3 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-[10px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20"
+                    className="gv-field mt-2 min-h-[140px] resize-y"
                   />
                   {errors.body && <p className={err} role="alert">{errors.body}</p>}
                 </div>
@@ -157,13 +157,13 @@ export function ReviewFormClient({ token }: { token: string }) {
                 </div>
 
                 {errors.form && (
-                  <p role="alert" className="rounded-[10px] border border-[#9B1C1C]/40 bg-paper p-3 text-[15px] text-[#9B1C1C]">{errors.form}</p>
+                  <p role="alert" className="rounded-[16px] border border-[#9B1C1C]/40 bg-[#FFF6F6] p-3 text-[15px] text-[#9B1C1C]">{errors.form}</p>
                 )}
 
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className={`w-full min-h-[52px] rounded-[10px] bg-brand text-white font-semibold text-[16px] hover:bg-brand-dark disabled:opacity-50 ${focusRing}`}
+                  className={`w-full min-h-[52px] rounded-full bg-brand text-white font-semibold text-[16px] hover:bg-brand-dark disabled:opacity-50 ${focusRing}`}
                 >
                   {isSubmitting ? "Sending…" : "Send review"}
                 </button>
