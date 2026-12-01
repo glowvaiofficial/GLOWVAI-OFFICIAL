@@ -263,12 +263,12 @@ export function Footer() {
           <div className="lg:col-span-8">
             <h2 className="font-display font-semibold text-2xl tracking-[-0.01em] text-ink">Department Directory</h2>
             <p className="text-[15px] text-ink-muted mt-1.5">Dedicated guides, policy documents, and support channels for each area.</p>
-            <ul className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <ul className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
               {departments.map(({ key, Icon, label, href, desc, email }) => (
                 <li key={key} className="flex">
                   <Link
                     href={href}
-                    className={`gv-lift group flex w-full items-start gap-4 rounded-[24px] border border-ink/10 bg-white p-4 ${focusRing}`}
+                    className={`gv-lift group flex w-full items-start gap-3 rounded-[20px] border border-ink/10 bg-white p-3 sm:gap-4 sm:rounded-[24px] sm:p-4 ${focusRing}`}
                   >
                     <span aria-hidden="true" className="gv-ring-soft flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-white text-brand">
                       <Icon className="w-[18px] h-[18px]" />
@@ -278,7 +278,7 @@ export function Footer() {
                         <span className="font-display font-semibold text-[16px] text-ink transition-colors group-hover:text-brand">{label}</span>
                         <ArrowUpRight className="w-4 h-4 shrink-0 text-ink-light transition-colors group-hover:text-brand" aria-hidden="true" />
                       </span>
-                      <span className="mt-1 block text-[14px] leading-snug text-ink-muted">{desc}</span>
+                      <span className="mt-1 hidden text-[14px] leading-snug text-ink-muted sm:block">{desc}</span>
                       <span className="mt-2 inline-block break-all rounded-full bg-brand/[0.07] px-2.5 py-0.5 text-[13px] font-medium text-ink">{email}</span>
                     </span>
                   </Link>
