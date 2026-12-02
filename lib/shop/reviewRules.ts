@@ -209,12 +209,27 @@ export interface PublicReview {
   updatedAt: string;
 }
 
+// The stored review id is `${productId}__${uid}` (see reviewIdFor), so it must never be shown to the public: it would hand
+// every reviewer's account id to anyone who opens the product page. The public id is a short one-way hash of it, stable
+// for the same review (a list key) and not reversible to the uid. Pure, no server imports (this file also runs in the browser).
+export function publicReviewId(storedId: string): string {
+  let a = 0x811c9dc5;
+  let b = 0x01000193 ^ 0x9e3779b9;
+  for (let i = 0; i < storedId.length; i++) {
+    const c = storedId.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b + c + i, 0x85ebca6b) >>> 0;
+    b ^= b >>> 13;
+  }
+  return `rv_${a.toString(36)}${b.toString(36)}`;
+}
+
 export function publicReview(id: string, d: Doc): PublicReview | null {
   if (d.status !== "APPROVED") return null;
   const rating = parseRating(d.rating);
   if (rating === null) return null;
   return {
-    id,
+    id: publicReviewId(id),
     rating,
     title: typeof d.title === "string" ? d.title : "",
     body: typeof d.body === "string" ? d.body : "",
