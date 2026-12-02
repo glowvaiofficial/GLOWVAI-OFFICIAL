@@ -6,7 +6,7 @@ import Image from "next/image";
 import { navLinks } from "@/config/nav";
 import { BRAND_NAME } from "@/config/site";
 import { usePathname } from "next/navigation";
-import { X, ShoppingBag, ArrowRight, ScanLine } from "lucide-react";
+import { X, ShoppingBag, ArrowRight, ScanLine, UserRound } from "lucide-react";
 import { getAssetPath } from "@/lib/utils";
 
 interface MobileMenuProps {
@@ -130,6 +130,17 @@ export function MobileMenu({
         >
           <ScanLine className="w-5 h-5" aria-hidden="true" />
           <span>Scan my face</span>
+        </Link>
+
+        <Link
+          href="/shop?screen=auth-login"
+          onClick={onClose}
+          data-track="signin_click"
+          data-track-location="mobile_menu"
+          className={`w-full min-h-[52px] flex items-center justify-center gap-2 bg-white text-ink font-semibold px-4 rounded-full border border-ink/15 hover:border-brand hover:text-brand transition-colors ${ring}`}
+        >
+          <UserRound className="w-5 h-5" aria-hidden="true" />
+          <span>Sign in or create account</span>
         </Link>
 
         <button

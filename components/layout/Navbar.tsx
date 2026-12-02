@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { navLinks } from "@/config/nav";
 import { BRAND_NAME } from "@/config/site";
-import { ShoppingBag, Menu } from "lucide-react";
+import { ShoppingBag, Menu, UserRound } from "lucide-react";
 import { MobileMenu } from "./MobileMenu";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { cn, getAssetPath } from "@/lib/utils";
@@ -115,6 +115,20 @@ export function Navbar() {
                 </span>
               )}
             </button>
+
+            <Link
+              href="/shop?screen=auth-login"
+              aria-label="Sign in or open your account"
+              data-track="signin_click"
+              data-track-location="nav"
+              className={cn(
+                "w-11 h-11 inline-flex items-center justify-center rounded-full border transition-colors",
+                onHero ? "border-white/45 text-white hover:border-white hover:bg-white/10" : "border-ink/15 text-ink hover:border-brand hover:text-brand",
+                focusRing
+              )}
+            >
+              <UserRound className="w-5 h-5" aria-hidden="true" />
+            </Link>
 
             <div className="hidden sm:block">
               <Link
