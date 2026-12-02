@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { customerFrom, db, json, limitByIp, limitByUser } from "@/lib/shop/server";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
 import { numberOr0 } from "@/lib/shop/growth/ledger";
+import { reconcileReferralRewards } from "@/lib/shop/growth/referrals";
 import { GROWTH_CONFIG } from "@/lib/shop/growth-config";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ export async function GET(req: NextRequest) {
   if (userLimited) return userLimited;
 
   const repo = firestoreRepo(db());
+  await reconcileReferralRewards(repo, customer.uid, Date.now());
   const wallet = await repo.get(repo.ref(`wallets/${customer.uid}`));
   const entries = await repo.query(`wallets/${customer.uid}/ledger`, [], { limit: GROWTH_CONFIG.coins.historyLimit, orderByDesc: "createdAt" });
   return json({

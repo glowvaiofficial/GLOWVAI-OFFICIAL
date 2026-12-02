@@ -176,19 +176,29 @@ export async function run(ctx) {
     return r.json;
   });
 
-  await check(M, "7.16", "Two overlapping sales on one product: when the first is sold out the second still applies (the shop picks the first sale by document id)", async () => {
-    // The admin names sales with random ids, so which one is "first" is luck. The two sales are written with fixed ids, in the
-    // exact shape the admin writes, so the order is the same on every run.
+  await check(M, "7.16", "Two overlapping sales on one product: the lowest price wins, and when it is sold out the other sale applies (also on the public listing)", async () => {
+    // The two sales are written with fixed ids, in the exact shape the admin writes, so the order is the same on every run.
+    // "first" is 20% off with 10 units; "second" is 30% off with 1 unit. Lowest price wins: second (700), then, once its
+    // single unit is gone, first (800). The public listing shows the product under one sale only, the best live one.
     const p3 = await addProductViaAdmin(admins.super, { productName: "E2E Flash Three", category: "Suncare", brandPrice: 1000 });
     const mk = (over) => ({ ...sale(over), updatedAt: Date.now(), updatedBy: "E2E Super Admin" });
-    await fsdb().doc("flashSales/e2e-a-first").set(mk({ name: "E2E first", productIds: [p3], stockCap: 1, perCustomerLimit: 1 }));
-    await fsdb().doc("flashSales/e2e-b-second").set(mk({ name: "E2E second overlap", productIds: [p3], discountPercent: 30, stockCap: 10, perCustomerLimit: 5 }));
+    await fsdb().doc("flashSales/e2e-a-first").set(mk({ name: "E2E first", productIds: [p3], stockCap: 10, perCustomerLimit: 5 }));
+    await fsdb().doc("flashSales/e2e-b-second").set(mk({ name: "E2E second overlap", productIds: [p3], discountPercent: 30, stockCap: 1, perCustomerLimit: 1 }));
+    const listed = async () => {
+      const l = (await shop("GET", "/api/shop/flash-sales")).json.sales || [];
+      return l.filter((s) => s.items.some((i) => i.productId === p3)).map((s) => ({ name: s.name, salePrice: s.items.find((i) => i.productId === p3).salePrice }));
+    };
+    const before = await listed();
+    eq(before.length, 1, `one listing for the product, got ${JSON.stringify(before)}`);
+    eq(before[0].salePrice, 700, "the listing shows the lowest price");
     const c1 = await newCustomer();
     const first = await buy(c1, 1, p3);
-    eq(first.json.pricing.subtotal, 800, "first customer gets the first sale");
+    eq(first.json.pricing.subtotal, 700, "first customer gets the lowest price");
     const c2 = await newCustomer();
     const r = await buy(c2, 1, p3);
-    eq(r.json.pricing.subtotal, 700, `second sale price; the sold-out first sale shadows it (subtotal ${r.json.pricing.subtotal})`);
-    return { subtotal: r.json.pricing.subtotal };
+    eq(r.json.pricing.subtotal, 800, `the sold-out sale no longer applies; the other sale does (subtotal ${r.json.pricing.subtotal})`);
+    const after = await listed();
+    eq(after.length === 1 && after[0].salePrice, 800, `the listing now shows the other sale: ${JSON.stringify(after)}`);
+    return { first: first.json.pricing.subtotal, second: r.json.pricing.subtotal, listing: after };
   });
 }

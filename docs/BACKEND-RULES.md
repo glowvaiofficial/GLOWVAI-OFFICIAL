@@ -83,6 +83,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/internal/growth/referral-rewards` | POST | HMAC (INTERNAL_API_SECRET) |  IP 60/min (mem) | body cap, schema | None. |
 | `/api/shop/internal/notify` | POST | HMAC (INTERNAL_API_SECRET) |  IP 60/min (mem) | parseInternalNotify; once per (uid, type, relatedId) | None. |
 | `/api/shop/internal/refund` | POST | HMAC (INTERNAL_API_SECRET) |  IP 30/min (mem) | parseRefundRequest, body cap | None. |
+| `/api/shop/internal/privacy/erase` | POST | HMAC (INTERNAL_API_SECRET) |  IP 30/min (mem) | uid/requestId/actor schema, body cap, request must be in progress | Erases personal data after a completed deletion request; refuses while an order is in progress. |
 | `/api/shop/internal/wallet/recheck` | POST | HMAC (INTERNAL_API_SECRET) |  IP 30/min (mem) | parseRecheckBody | None. |
 | `/api/shop/internal/wallet/topups` | POST | HMAC (INTERNAL_API_SECRET) |  IP 60/min (mem) | body cap, schema | None. |
 

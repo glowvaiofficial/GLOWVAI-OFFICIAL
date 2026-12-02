@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { generateReferralCode, normaliseReferralCode } from "../../lib/shop/growth/codes";
-import { applyReferralCode, getOrCreateReferralCode, grantReferralRewards, referralStatus } from "../../lib/shop/growth/referrals";
+import { applyReferralCode, getOrCreateReferralCode, grantReferralRewards, grantOnDelivered, reconcileReferralRewards, referralStatus } from "../../lib/shop/growth/referrals";
 import { ledgerSum, walletPath } from "../../lib/shop/growth/ledger";
 import { MemoryRepo } from "./memoryRepo";
 
@@ -186,5 +186,50 @@ describe("referral rewards on delivery", () => {
   test("the actor must be named for the audit trail", async () => {
     const repo = new MemoryRepo();
     assert.deepEqual(await grantReferralRewards(repo, { orderId: "GV-261106-NNNNNN", actor: " ", now: NOW }), { ok: false, code: "BAD_ACTOR" });
+  });
+});
+
+describe("referral reward catch-up on delivery", () => {
+  test("the friend's own coins page grants both sides once the order is delivered, and only once", async () => {
+    const repo = new MemoryRepo();
+    await pair(repo, "owner", "friend");
+    seedOrder(repo, "GV-261106-FFFFFF", "friend", "PLACED");
+    assert.equal(await reconcileReferralRewards(repo, "friend", NOW), 0);
+    assert.equal(repo.data(walletPath("friend")), undefined);
+    repo.seed("orders/GV-261106-FFFFFF", { orderId: "GV-261106-FFFFFF", userId: "friend", status: "DELIVERED", createdAt: NOW });
+    assert.equal(await reconcileReferralRewards(repo, "friend", NOW), 1);
+    assert.equal(repo.data(walletPath("friend"))?.balance, 50);
+    assert.equal(repo.data(walletPath("owner"))?.balance, 50);
+    assert.equal(await reconcileReferralRewards(repo, "friend", NOW + 1), 0);
+    assert.equal(await reconcileReferralRewards(repo, "owner", NOW + 2), 0);
+    assert.equal(repo.data(walletPath("owner"))?.balance, 50);
+  });
+
+  test("the referrer's page also catches up a waiting friend; a staff-delivered overlay counts", async () => {
+    const repo = new MemoryRepo();
+    await pair(repo, "owner", "friend");
+    seedOrder(repo, "GV-261106-GGGGGG", "friend", "PACKED", "DELIVERED");
+    assert.equal(await reconcileReferralRewards(repo, "owner", NOW), 1);
+    assert.equal(repo.data(walletPath("friend"))?.balance, 50);
+  });
+
+  test("a cancelled order never rewards, and a customer with no code applied gets nothing", async () => {
+    const repo = new MemoryRepo();
+    await pair(repo, "owner", "friend");
+    seedOrder(repo, "GV-261106-HHHHHH", "friend", "CANCELLED", "DELIVERED");
+    assert.equal(await reconcileReferralRewards(repo, "friend", NOW), 0);
+    seedOrder(repo, "GV-261106-JJJJJJ", "stranger", "DELIVERED");
+    assert.equal(await reconcileReferralRewards(repo, "stranger", NOW), 0);
+  });
+
+  test("grantOnDelivered never throws and is idempotent", async () => {
+    const repo = new MemoryRepo();
+    await pair(repo, "owner", "friend");
+    seedOrder(repo, "GV-261106-KKKKKK", "friend", "DELIVERED");
+    const a = await grantOnDelivered(repo, "GV-261106-KKKKKK", "Delivery partner p1", NOW);
+    assert.deepEqual(a, { ok: true, granted: true, refereeCoins: 50, referrerCoins: 50 });
+    const b = await grantOnDelivered(repo, "GV-261106-KKKKKK", "Delivery partner p1", NOW + 1);
+    assert.equal(b?.ok && !b.granted, true);
+    assert.equal(repo.data(walletPath("friend"))?.balance, 50);
   });
 });

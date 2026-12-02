@@ -38,9 +38,36 @@ export function readFlashSale(id: string, raw: unknown): FlashSale | null {
   return { id, name, productIds: [...new Set(productIds)], discountPercent, startsAt, endsAt, stockCap, perCustomerLimit, enabled: d.enabled === true };
 }
 
-// The live sale for a product at this moment, or null.
+// Every sale that is on for a product at this moment (enabled, inside its window). Stock and limits are not looked at here.
+export function liveSalesFor(sales: FlashSale[], productId: string, now: number): FlashSale[] {
+  return sales.filter((s) => s.enabled && now >= s.startsAt && now < s.endsAt && s.productIds.includes(productId));
+}
+
+// The first live sale for a product, or null. Kept for callers that do not know the units used; pricing uses bestSaleFor.
 export function liveSaleFor(sales: FlashSale[], productId: string, now: number): FlashSale | null {
-  return sales.find((s) => s.enabled && now >= s.startsAt && now < s.endsAt && s.productIds.includes(productId)) ?? null;
+  return liveSalesFor(sales, productId, now)[0] ?? null;
+}
+
+export interface SaleUsage {
+  sold: number;
+  forCustomer: number;
+}
+
+// The best sale a customer can use for a product right now: live, with units left in the sale and left for this customer.
+// Lowest sale price wins; a tie goes to the sale that ends first, then to the lower id, so the choice never depends on the
+// order the sales were loaded. `usage` gives the units already used (missing = none). Null when no sale can be used.
+export function bestSaleFor(sales: FlashSale[], productId: string, now: number, unitPrice: number, usage: (saleId: string) => SaleUsage | undefined): FlashSale | null {
+  let best: { sale: FlashSale; price: number } | null = null;
+  for (const sale of liveSalesFor(sales, productId, now)) {
+    const u = usage(sale.id) ?? { sold: 0, forCustomer: 0 };
+    if (sale.stockCap !== null && u.sold >= sale.stockCap) continue;
+    if (u.forCustomer >= sale.perCustomerLimit) continue;
+    const price = saleUnitPrice(unitPrice, sale.discountPercent);
+    if (!best || price < best.price || (price === best.price && (sale.endsAt < best.sale.endsAt || (sale.endsAt === best.sale.endsAt && sale.id < best.sale.id)))) {
+      best = { sale, price };
+    }
+  }
+  return best?.sale ?? null;
 }
 
 // The sale price per unit, rounded down to whole rupees, never below 1.

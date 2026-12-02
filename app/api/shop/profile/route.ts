@@ -4,6 +4,7 @@ import { requirePhoneAccount, customerFrom, db, indianMobile, json, limitByIp, l
 import { recordActivity } from "@/lib/shop/activity";
 import { DEFAULT_LANGUAGE, nextConsents, validateProfileInput, type ActivityType } from "@/lib/shop/settings/rules";
 import { noteDeviceSighting } from "@/lib/shop/privacy/sightings";
+import { PROFILE_OVERLAY_COLLECTION, effectiveProfile } from "@/lib/shop/profileOverlay";
 import { consentDate, nationalPhone, phoneChangeAllowed, storedPhone as phoneForStorage } from "@/lib/shop/account/rules";
 
 export const dynamic = "force-dynamic";
@@ -18,19 +19,21 @@ export async function GET(req: NextRequest) {
   const userLimited = limitByUser(customer.uid, "profile-get", 60);
   if (userLimited) return userLimited;
   await noteDeviceSighting(req, customer.uid);
-  const snap = await db().collection("users").doc(customer.uid).get();
+  const [snap, overlaySnap] = await db().getAll(db().collection("users").doc(customer.uid), db().collection(PROFILE_OVERLAY_COLLECTION).doc(customer.uid));
   const d = snap.data() ?? {};
+  // Name, email and address as staff corrected them (overlay first), so this screen and the app agree with the admin.
+  const effective = effectiveProfile(d, overlaySnap.data());
   const consents = (d.consents ?? {}) as Record<string, unknown>;
   return json({
     ok: true,
     profile: snap.exists
       ? {
-          name: d.name ?? "",
+          name: effective.name,
           // The screens and the app show and edit the 10-digit number; the stored form is +91XXXXXXXXXX.
           phone: nationalPhone(d.phone) || (typeof d.phone === "string" ? d.phone : ""),
           phoneVerified: d.phoneVerified === true,
-          email: d.email ?? "",
-          address: d.address ?? null,
+          email: effective.email,
+          address: effective.address,
           marketingOptIn: consents.marketing === true,
           analyticsOptIn: consents.analytics === true,
           marketingAt: consentDate(consents.marketingAt, consents.marketingUpdatedAt),
@@ -57,6 +60,7 @@ export async function POST(req: NextRequest) {
   const input = checked.value;
 
   const ref = db().collection("users").doc(customer.uid);
+  const overlayRef = db().collection(PROFILE_OVERLAY_COLLECTION).doc(customer.uid);
   const now = Date.now();
   let changed: ActivityType[] = [];
   // Set when a verified number would change: nothing is written, and the route answers 400.
@@ -66,6 +70,7 @@ export async function POST(req: NextRequest) {
     changed = [];
     phoneLocked = false;
     const existing = await tx.get(ref);
+    const overlayDoc = await tx.get(overlayRef);
     const before = (existing.data() ?? {}) as Record<string, unknown>;
     const storedPhone = typeof before.phone === "string" ? before.phone : "";
     const verifiedPhone = before.phoneVerified === true;
@@ -125,6 +130,13 @@ export async function POST(req: NextRequest) {
       },
       { merge: true },
     );
+    // The customer's own save replaces the staff correction for the fields it carries (see lib/shop/profileOverlay.ts).
+    if (overlayDoc.exists) {
+      const od = overlayDoc.data() ?? {};
+      const clear: Record<string, unknown> = {};
+      for (const f of input.address ? ["name", "email", "address", "city"] : ["name", "email"]) if (f in od) clear[f] = FieldValue.delete();
+      if (Object.keys(clear).length > 0) tx.update(overlayRef, clear);
+    }
   });
   if (phoneLocked) {
     return json({ ok: false, error: "Your mobile number is verified. To change it, sign in with the new number.", field: "phone" }, 400);

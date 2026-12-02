@@ -5,6 +5,8 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import type { Transaction } from "firebase-admin/firestore";
 import { db } from "@/lib/shop/server";
+import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
+import { grantOnDelivered } from "@/lib/shop/growth/referrals";
 import { RiderError, NOT_FOUND_MESSAGE } from "./errors";
 import type { RiderPartner } from "./auth";
 import { afterWrongCode, codeLockRemaining, CODE_MAX_WRONG, CODE_LOCK_MS, type CodeState } from "./lockout";
@@ -151,7 +153,11 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     auditEntry(tx, { orderId, partnerId: partner.id, action: "STATUS_CHANGED", from, to: DELIVERED, now, extra: { method: "CODE" } });
     return { delivered: true, order: deliveryDetailsView({ ...order, ...patch }) };
   }).then(async (outcome) => {
-    if (outcome.delivered) await locations().doc(partner.id).delete().catch(() => undefined);
+    if (outcome.delivered) {
+      await locations().doc(partner.id).delete().catch(() => undefined);
+      // A friend's first delivered order earns the referral reward (once per friend; never fails the delivery).
+      await grantOnDelivered(firestoreRepo(store), orderId, `Delivery partner ${partner.id}`, Date.now());
+    }
     return outcome;
   });
 }

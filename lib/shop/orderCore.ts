@@ -21,6 +21,7 @@ import { razorpayKeyId } from "./razorpay";
 import type { OfferLine } from "./offers";
 import { resolveBag } from "./offerResolve";
 import { applyFlashSales } from "./flashPricing";
+import { effectiveProfile } from "./profileOverlay";
 import { IDEMPOTENCY_COLLECTION, bagFingerprint, idempotentOrderId } from "./pendingPayment";
 import { existingOrderReply, idempotencyRecord, settlePendingBeforeOrder } from "./pendingOrders";
 import { RESTRICTED_COLLECTION, RESTRICTED_MESSAGE, isCustomerRestricted } from "./restriction";
@@ -214,6 +215,9 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     userId: input.uid,
     customerName: address.name,
     customerPhone: address.phone,
+    // The account holder's name as the customer's profile shows it (staff corrections included). The delivery name above is
+    // the recipient as typed or saved with the address.
+    accountName: effectiveProfile(userSnap.data(), restrictionSnap.data()).name || null,
     deliveryType: "STANDARD",
     vendorId: null,
     vendorName: null,
