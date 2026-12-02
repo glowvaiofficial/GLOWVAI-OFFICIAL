@@ -43,7 +43,15 @@ const requestedQaScreen = (process.env.NODE_ENV !== 'production') ? requestedScr
 // The website's "Sign in" links open /shop?screen=auth-login. Only these public entry screens may be opened this way on the live
 // site, and only by someone with no account yet (a signed-in visitor goes to the shop, as the account gate decides).
 const PUBLIC_ENTRY_SCREENS: ScreenName[] = ['auth-login', 'auth-onboarding', 'auth-welcome'];
-const publicEntryScreen = (): ScreenName | null => (requestedScreenParam && PUBLIC_ENTRY_SCREENS.includes(requestedScreenParam) && accountNow() === 'none' ? requestedScreenParam : null);
+// A signed-in visitor can be sent straight to these from the website's "Account" link.
+const SIGNED_IN_ENTRY_SCREENS: ScreenName[] = ['profile-tab', 'orders-list'];
+const publicEntryScreen = (): ScreenName | null => {
+  if (!requestedScreenParam) return null;
+  const account = accountNow();
+  if (account === 'none' && PUBLIC_ENTRY_SCREENS.includes(requestedScreenParam)) return requestedScreenParam;
+  if (account === 'phone' && SIGNED_IN_ENTRY_SCREENS.includes(requestedScreenParam)) return requestedScreenParam;
+  return null;
+};
 // The account decides the first screen (features/auth/accountGate.ts): a visitor with no phone account starts on the
 // onboarding screens, then sign-in; a signed-in account starts on the shop. Read when the provider mounts, which happens
 // after Firebase has restored the session (see App.tsx).
@@ -173,6 +181,13 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     let lastUid: string | null = null;
     return onAuthStateChanged(auth, (signedIn) => {
       const next = accountStateOf(signedIn);
+      // The website's header reads this flag only to say "Account" instead of "Sign in" (it never loads Firebase itself).
+      try {
+        if (next === 'phone') window.localStorage.setItem('gv-signed-in', '1');
+        else window.localStorage.removeItem('gv-signed-in');
+      } catch {
+        /* private mode: the header keeps saying "Sign in" */
+      }
       setAccount(next);
       setAccountPhone(next === 'phone' ? signedIn?.phoneNumber ?? null : null);
       if (!signedIn || signedIn.uid === lastUid) return;

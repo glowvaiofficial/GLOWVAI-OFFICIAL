@@ -29,6 +29,7 @@ const focusRing =
 export function Navbar() {
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const openCart = useCartStore((s) => s.openCart);
 
@@ -39,6 +40,15 @@ export function Navbar() {
   // Every other page keeps the normal white bar.
   const overHero = pathname === "/";
   const onHero = overHero && !isScrolled;
+
+  // The shop sets this flag when a phone account is signed in (see glowvai-app AppContext); the header only changes its words.
+  useEffect(() => {
+    try {
+      setSignedIn(window.localStorage.getItem("gv-signed-in") === "1");
+    } catch {
+      setSignedIn(false);
+    }
+  }, [pathname]);
 
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 40);
@@ -117,17 +127,18 @@ export function Navbar() {
             </button>
 
             <Link
-              href="/shop?screen=auth-login"
-              aria-label="Sign in or open your account"
+              href={signedIn ? "/shop?screen=profile-tab" : "/shop?screen=auth-login"}
+              aria-label={signedIn ? "Open your account" : "Sign in or create account"}
               data-track="signin_click"
               data-track-location="nav"
               className={cn(
-                "w-11 h-11 inline-flex items-center justify-center rounded-full border transition-colors",
+                "h-11 inline-flex items-center justify-center gap-2 rounded-full border px-3 text-[15px] font-semibold transition-colors md:px-4",
                 onHero ? "border-white/45 text-white hover:border-white hover:bg-white/10" : "border-ink/15 text-ink hover:border-brand hover:text-brand",
                 focusRing
               )}
             >
               <UserRound className="w-5 h-5" aria-hidden="true" />
+              <span className="hidden md:inline">{signedIn ? "Account" : "Sign in"}</span>
             </Link>
 
             <div className="hidden sm:block">
