@@ -7,6 +7,7 @@ import { getAuth, type Auth } from "firebase-admin/auth";
 import { getMessaging, type Messaging } from "firebase-admin/messaging";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { NextResponse, type NextRequest } from "next/server";
+import { isPhoneAccountClaims, phoneSignInRequired } from "./account/rules";
 import { checkRateLimit, memoryCheck, type RateLimitInput, type RateLimitResult } from "./rateLimit";
 
 let app: App | undefined;
@@ -49,16 +50,23 @@ export function jsonPublic(body: unknown, sMaxAge = 60, staleWhileRevalidate = 3
 
 // The signed-in customer, from the Firebase ID token in the Authorization header. Anonymous sign-in counts: it gives
 // every device a stable id, so its profile, orders and requests stay together.
-export async function customerFrom(req: NextRequest): Promise<{ uid: string; anonymous: boolean } | null> {
+export async function customerFrom(req: NextRequest): Promise<{ uid: string; anonymous: boolean; phoneAccount: boolean } | null> {
   const header = req.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!token) return null;
   try {
     const decoded = await getAuth(adminApp()).verifyIdToken(token);
-    return { uid: decoded.uid, anonymous: decoded.firebase?.sign_in_provider === "anonymous" };
+    return { uid: decoded.uid, anonymous: decoded.firebase?.sign_in_provider === "anonymous", phoneAccount: isPhoneAccountClaims(decoded) };
   } catch {
     return null;
   }
+}
+
+// Server-side half of the account gate: with phone sign-in required (the same switch as the screens), a request from an
+// anonymous browsing session is refused with 403, so a guest cannot call the account routes directly. Returns null to go on.
+export function requirePhoneAccount(customer: { phoneAccount: boolean }): NextResponse | null {
+  if (!phoneSignInRequired() || customer.phoneAccount) return null;
+  return json({ ok: false, code: "PHONE_REQUIRED", error: "Sign in with your mobile number to continue." }, 403);
 }
 
 // Small per-instance limiter so one device cannot flood orders or tickets. Synchronous, so existing callers keep working.

@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { customerFrom, json, limitByIp, limitByUser, tooMany } from "@/lib/shop/server";
+import { requirePhoneAccount, customerFrom, json, limitByIp, limitByUser, tooMany } from "@/lib/shop/server";
 import { ADDRESS_ID, MAX_ADDRESSES, sortAddresses, type StoredAddress } from "@/lib/shop/addressRules";
 import { listAddresses, runAddressOp } from "@/lib/shop/addressService";
 import { addressRepo, newAddressId } from "@/lib/shop/addressRepo";
@@ -48,6 +48,8 @@ export async function POST(req: NextRequest) {
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  const phoneGate = requirePhoneAccount(customer);
+  if (phoneGate) return phoneGate;
   const userLimited = limitByUser(customer.uid, "addresses-write", 60);
   if (userLimited) return userLimited;
   if (tooMany(`addresses-write:${customer.uid}`, 60, 60 * 60 * 1000)) return json({ ok: false, error: "Too many changes. Try again later." }, 429);
@@ -66,6 +68,8 @@ export async function PATCH(req: NextRequest) {
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  const phoneGate = requirePhoneAccount(customer);
+  if (phoneGate) return phoneGate;
   const userLimited = limitByUser(customer.uid, "addresses-write", 60);
   if (userLimited) return userLimited;
   if (tooMany(`addresses-write:${customer.uid}`, 60, 60 * 60 * 1000)) return json({ ok: false, error: "Too many changes. Try again later." }, 429);
@@ -94,6 +98,8 @@ export async function DELETE(req: NextRequest) {
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  const phoneGate = requirePhoneAccount(customer);
+  if (phoneGate) return phoneGate;
   const userLimited = limitByUser(customer.uid, "addresses-write", 60);
   if (userLimited) return userLimited;
   if (tooMany(`addresses-write:${customer.uid}`, 60, 60 * 60 * 1000)) return json({ ok: false, error: "Too many changes. Try again later." }, 429);

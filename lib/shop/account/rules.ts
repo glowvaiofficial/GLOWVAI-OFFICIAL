@@ -76,12 +76,63 @@ export function accountRecord(uid: string, phoneE164: string, now: number): Acco
 
 export type AccountWritePlan =
   | { kind: "create"; record: AccountRecord }
-  | { kind: "existing"; update: { lastActiveAt: number } };
+  | { kind: "existing"; update: Record<string, unknown> };
 
-// An account that exists is never overwritten: only its last activity moves. Creating is the only full write.
+// The 10-digit national number of a stored phone ("+919876543210", "919876543210" or "9876543210"), or "".
+export function nationalPhone(stored: unknown): string {
+  return indianNationalNumber(typeof stored === "string" ? stored : "") ?? "";
+}
+
+// The phone as it is stored: +91XXXXXXXXXX for a valid Indian mobile (what sign-in writes), else the text as given.
+export function storedPhone(input: string): string {
+  return indianE164(input) ?? input;
+}
+
+// A consent date from either field name. marketingAt/analyticsAt are written by the profile route and the app;
+// marketingUpdatedAt/analyticsUpdatedAt by the privacy centre. The newer of the two counts.
+export function consentDate(a: unknown, b: unknown): number | null {
+  const ok = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v);
+  const dates = [a, b].filter(ok);
+  return dates.length ? Math.max(...dates) : null;
+}
+
+// An account that exists is never overwritten: its last activity moves, and fields the sign-up record should hold but the
+// document lacks are filled in. A document can exist before sign-up finishes (the language route, an order or a
+// notification setting writes users/{uid} with merge), and without this backfill it would stay without a verified phone,
+// a source and a joined date for good. Values already present are kept, except a phone that is not yet verified, which
+// is replaced by the verified number from the token, and a verified bare 10-digit number, which is rewritten to E.164.
 export function planAccountWrite(existing: Record<string, unknown> | undefined, uid: string, phoneE164: string, now: number): AccountWritePlan {
-  if (existing) return { kind: "existing", update: { lastActiveAt: now } };
-  return { kind: "create", record: accountRecord(uid, phoneE164, now) };
+  if (!existing) return { kind: "create", record: accountRecord(uid, phoneE164, now) };
+  const update: Record<string, unknown> = { lastActiveAt: now };
+  const fresh = accountRecord(uid, phoneE164, now);
+  const blank = (v: unknown) => v === undefined || v === null || v === "";
+  if (existing.uid !== uid) update.uid = uid;
+  if (existing.phoneVerified !== true) {
+    update.phone = phoneE164;
+    update.phoneVerified = true;
+  } else if (existing.phone !== phoneE164 && nationalPhone(existing.phone) === nationalPhone(phoneE164)) {
+    update.phone = phoneE164;
+  }
+  if (blank(existing.source)) update.source = fresh.source;
+  if (blank(existing.createdAt)) update.createdAt = now;
+  if (blank(existing.role)) update.role = fresh.role;
+  if (existing.onboardingCompleted === undefined) update.onboardingCompleted = false;
+  if (existing.consents === null || typeof existing.consents !== "object") {
+    update.consents = fresh.consents;
+    update.consentTimestamp = now;
+  }
+  return { kind: "existing", update };
+}
+
+// A token from a phone sign-in of either kind. An anonymous, email or bare custom token is not a phone account.
+export function isPhoneAccountClaims(claims: DecodedClaims): boolean {
+  return claims.firebase?.sign_in_provider === "phone" || isHttpSmsToken(claims);
+}
+
+// The switch the shop screens use (NEXT_PUBLIC_REQUIRE_PHONE_SIGN_IN, on unless exactly "false"), read on the server so
+// the routes enforce what the screens ask for.
+export function phoneSignInRequired(value: string | undefined = process.env.NEXT_PUBLIC_REQUIRE_PHONE_SIGN_IN): boolean {
+  return value !== "false";
 }
 
 // ---- ID token ------------------------------------------------------------------------------------------------------
