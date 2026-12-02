@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
-import { customerFrom, db, indianMobile, json, limitByIp, limitByUser, text, tooMany } from "@/lib/shop/server";
+import { requirePhoneAccount, customerFrom, db, indianMobile, json, limitByIp, limitByUser, text, tooMany } from "@/lib/shop/server";
 import { recordActivity } from "@/lib/shop/activity";
 import { DEFAULT_LANGUAGE, nextConsents, validateProfileInput, type ActivityType } from "@/lib/shop/settings/rules";
 import { noteDeviceSighting } from "@/lib/shop/privacy/sightings";
-import { phoneChangeAllowed } from "@/lib/shop/account/rules";
+import { consentDate, nationalPhone, phoneChangeAllowed, storedPhone as phoneForStorage } from "@/lib/shop/account/rules";
 
 export const dynamic = "force-dynamic";
 
@@ -26,14 +26,15 @@ export async function GET(req: NextRequest) {
     profile: snap.exists
       ? {
           name: d.name ?? "",
-          phone: d.phone ?? "",
+          // The screens and the app show and edit the 10-digit number; the stored form is +91XXXXXXXXXX.
+          phone: nationalPhone(d.phone) || (typeof d.phone === "string" ? d.phone : ""),
           phoneVerified: d.phoneVerified === true,
           email: d.email ?? "",
           address: d.address ?? null,
           marketingOptIn: consents.marketing === true,
           analyticsOptIn: consents.analytics === true,
-          marketingAt: typeof consents.marketingAt === "number" ? consents.marketingAt : null,
-          analyticsAt: typeof consents.analyticsAt === "number" ? consents.analyticsAt : null,
+          marketingAt: consentDate(consents.marketingAt, consents.marketingUpdatedAt),
+          analyticsAt: consentDate(consents.analyticsAt, consents.analyticsUpdatedAt),
           language: typeof d.language === "string" ? d.language : DEFAULT_LANGUAGE,
         }
       : null,
@@ -45,6 +46,8 @@ export async function POST(req: NextRequest) {
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  const phoneGate = requirePhoneAccount(customer);
+  if (phoneGate) return phoneGate;
   if (tooMany(`profile:${customer.uid}`, 20, 60 * 60 * 1000)) return json({ ok: false, error: "Too many changes. Try again later." }, 429);
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
@@ -75,15 +78,15 @@ export async function POST(req: NextRequest) {
       {
         marketing: prevConsents.marketing === true,
         analytics: prevConsents.analytics === true,
-        marketingAt: typeof prevConsents.marketingAt === "number" ? prevConsents.marketingAt : null,
-        analyticsAt: typeof prevConsents.analyticsAt === "number" ? prevConsents.analyticsAt : null,
+        marketingAt: consentDate(prevConsents.marketingAt, prevConsents.marketingUpdatedAt),
+        analyticsAt: consentDate(prevConsents.analyticsAt, prevConsents.analyticsUpdatedAt),
       },
       { marketing: input.marketing, analytics: input.analytics },
       now,
     );
     const prevEmail = typeof before.email === "string" ? before.email : "";
     // A verified number keeps its stored form (+91...); only an unverified one is replaced by what the form sends.
-    const phoneToStore = verifiedPhone && storedPhone ? storedPhone : input.phone;
+    const phoneToStore = verifiedPhone && storedPhone ? storedPhone : phoneForStorage(input.phone);
     if (indianMobile(storedPhone) !== indianMobile(phoneToStore) && existing.exists) changed.push("phone_updated");
     if (prevEmail !== input.email && existing.exists) changed.push("email_updated");
     if (
@@ -103,7 +106,15 @@ export async function POST(req: NextRequest) {
         email: input.email || FieldValue.delete(),
         // The address is only written when the request carries one. A save without it keeps the stored address.
         ...(input.address ? { address: input.address } : {}),
-        consents: { marketing: consents.marketing, analytics: consents.analytics, marketingAt: consents.marketingAt, analyticsAt: consents.analyticsAt },
+        // Both date names are written: marketingAt (this route, the app) and marketingUpdatedAt (the privacy centre).
+        consents: {
+          marketing: consents.marketing,
+          analytics: consents.analytics,
+          marketingAt: consents.marketingAt,
+          analyticsAt: consents.analyticsAt,
+          marketingUpdatedAt: consents.marketingAt,
+          analyticsUpdatedAt: consents.analyticsAt,
+        },
         consentTimestamp: now,
         onboardingCompleted: true,
         source: "web_shop",

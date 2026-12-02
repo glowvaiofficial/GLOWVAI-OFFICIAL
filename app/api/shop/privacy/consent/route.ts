@@ -37,8 +37,12 @@ export async function POST(req: NextRequest) {
       analytics: next.analytics,
       marketingUpdatedAt: next.marketingUpdatedAt,
       analyticsUpdatedAt: next.analyticsUpdatedAt,
+      // The profile route and the app read these names.
+      marketingAt: next.marketingUpdatedAt,
+      analyticsAt: next.analyticsUpdatedAt,
     };
-    const patch: Record<string, unknown> = { consents, updatedAt: now };
+    // consentTimestamp is what the admin Customers screen shows as the last consent change.
+    const patch: Record<string, unknown> = { consents, consentTimestamp: now, updatedAt: now };
     if (changed.includes("marketing") && !next.marketing) patch.notificationPrefs = { offers: false };
     tx.set(ref, patch, { merge: true });
     return { next, changed };

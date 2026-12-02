@@ -67,14 +67,16 @@ export interface ConsentState {
 }
 
 // Reads the consent fields the profile stores (users/{uid}.consents). A missing value is "no".
+const newest = (a: number | null, b: number | null): number | null => (a === null ? b : b === null ? a : Math.max(a, b));
+
 export function consentFrom(consents: unknown): ConsentState {
   const c = (consents && typeof consents === "object" ? consents : {}) as Doc;
   const at = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
   return {
     marketing: c.marketing === true,
     analytics: c.analytics === true,
-    marketingUpdatedAt: at(c.marketingUpdatedAt),
-    analyticsUpdatedAt: at(c.analyticsUpdatedAt),
+    marketingUpdatedAt: newest(at(c.marketingUpdatedAt), at(c.marketingAt)),
+    analyticsUpdatedAt: newest(at(c.analyticsUpdatedAt), at(c.analyticsAt)),
   };
 }
 

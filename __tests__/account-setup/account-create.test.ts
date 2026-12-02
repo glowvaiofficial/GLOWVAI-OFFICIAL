@@ -9,6 +9,11 @@ import {
   phoneAccountClaims,
   phoneChangeAllowed,
   planAccountWrite,
+  consentDate,
+  isPhoneAccountClaims,
+  nationalPhone,
+  phoneSignInRequired,
+  storedPhone,
 } from "../../lib/shop/account/rules";
 
 const root = join(import.meta.dirname, "..", "..");
@@ -77,7 +82,7 @@ describe("idempotent create: an existing account is never overwritten", () => {
   });
 
   test("an existing account only has its lastActiveAt moved", () => {
-    const existing = { uid: "uid-1", phone: PHONE, name: "Asha", email: "a@example.com", phoneVerified: true };
+    const existing = { ...accountRecord("uid-1", PHONE, NOW), name: "Asha", email: "a@example.com" };
     const plan = planAccountWrite(existing, "uid-1", "+919123456789", NOW + 5000);
     assert.deepEqual(plan, { kind: "existing", update: { lastActiveAt: NOW + 5000 } });
   });
@@ -206,4 +211,101 @@ test("a verified number matches its 10-digit form from the profile form", () => 
   assert.equal(phoneChangeAllowed(true, "+919876543210", "9876543210"), true);
   assert.equal(phoneChangeAllowed(true, "+919876543210", "9123456789"), false);
   assert.equal(phoneChangeAllowed(true, "9876543210", "+919876543210"), true);
+});
+
+describe("integrity audit 2026-12: a half-made document is completed, never duplicated", () => {
+  test("a document made by the language route gets its phone, verification, source and joined date", () => {
+    const ghost = { uid: "uid-1", language: "hi", updatedAt: NOW - 10 };
+    const plan = planAccountWrite(ghost, "uid-1", PHONE, NOW);
+    assert.equal(plan.kind, "existing");
+    if (plan.kind !== "existing") return;
+    assert.equal(plan.update.phone, PHONE);
+    assert.equal(plan.update.phoneVerified, true);
+    assert.equal(plan.update.source, "web_shop");
+    assert.equal(plan.update.createdAt, NOW);
+    assert.equal(plan.update.role, "customer");
+    assert.equal("language" in plan.update, false);
+  });
+
+  test("an unverified typed number is replaced by the verified token number", () => {
+    const plan = planAccountWrite({ uid: "uid-1", phone: "9123456789", phoneVerified: false, source: "web_shop", createdAt: 5, role: "customer", onboardingCompleted: true, consents: { marketing: true } }, "uid-1", PHONE, NOW);
+    assert.deepEqual(plan, { kind: "existing", update: { lastActiveAt: NOW, phone: PHONE, phoneVerified: true } });
+  });
+
+  test("a verified bare 10-digit number is rewritten to E.164, other fields are kept", () => {
+    const old = { uid: "uid-1", phone: "9876543210", phoneVerified: true, source: "customer_app", createdAt: 5, role: "customer", onboardingCompleted: false, consents: { marketing: false, analytics: false } };
+    const plan = planAccountWrite(old, "uid-1", PHONE, NOW);
+    assert.deepEqual(plan, { kind: "existing", update: { lastActiveAt: NOW, phone: PHONE } });
+  });
+
+  test("a complete account only moves lastActiveAt, and keeps its Timestamp-style createdAt", () => {
+    const done = { ...accountRecord("uid-1", PHONE, NOW), createdAt: { seconds: 1 } };
+    assert.deepEqual(planAccountWrite(done, "uid-1", PHONE, NOW + 1), { kind: "existing", update: { lastActiveAt: NOW + 1 } });
+  });
+
+  test("phone helpers", () => {
+    assert.equal(nationalPhone("+919876543210"), "9876543210");
+    assert.equal(nationalPhone("12345"), "");
+    assert.equal(storedPhone("98765 43210"), PHONE);
+    assert.equal(storedPhone("12345"), "12345");
+  });
+
+  test("consent dates read either field name, newest wins", () => {
+    assert.equal(consentDate(5, undefined), 5);
+    assert.equal(consentDate(undefined, 9), 9);
+    assert.equal(consentDate(5, 9), 9);
+    assert.equal(consentDate("x", null), null);
+  });
+});
+
+describe("integrity audit 2026-12: the server half of the account gate", () => {
+  test("only phone tokens are phone accounts", () => {
+    assert.equal(isPhoneAccountClaims({ firebase: { sign_in_provider: "phone" } }), true);
+    assert.equal(isPhoneAccountClaims({ firebase: { sign_in_provider: "anonymous" } }), false);
+    assert.equal(isPhoneAccountClaims({ firebase: { sign_in_provider: "custom" } }), false);
+    assert.equal(isPhoneAccountClaims({ firebase: { sign_in_provider: "custom" }, otpVia: "httpsms" }), true);
+  });
+
+  test("the switch is on unless exactly 'false'", () => {
+    assert.equal(phoneSignInRequired(undefined), true);
+    assert.equal(phoneSignInRequired("true"), true);
+    assert.equal(phoneSignInRequired("false"), false);
+  });
+
+  test("orders, addresses writes, profile save and wallet top-up call requirePhoneAccount right after the token check", () => {
+    for (const file of ["app/api/shop/orders/route.ts", "app/api/shop/profile/route.ts", "app/api/shop/wallet/topup/route.ts"]) {
+      const src = read(file);
+      assert.ok(src.includes("requirePhoneAccount(customer)"), file);
+    }
+    const addr = read("app/api/shop/addresses/route.ts");
+    assert.equal(addr.split("requirePhoneAccount(customer)").length - 1, 3);
+  });
+
+  test("requirePhoneAccount refuses a guest with 403 and lets a phone account through", () => {
+    const src = read("lib/shop/server.ts");
+    assert.ok(src.includes("!phoneSignInRequired() || customer.phoneAccount) return null"));
+    assert.ok(src.includes("PHONE_REQUIRED") && src.includes("403"));
+  });
+});
+
+describe("integrity audit 2026-12: one reading of the profile and consent fields", () => {
+  test("the privacy centre reads a consent date written by the profile route", async () => {
+    const { consentFrom } = await import("../../lib/shop/privacy/rules");
+    const c = consentFrom({ marketing: true, analytics: false, marketingAt: 7, analyticsAt: null });
+    assert.equal(c.marketingUpdatedAt, 7);
+    assert.equal(consentFrom({ marketingUpdatedAt: 9, marketingAt: 7 }).marketingUpdatedAt, 9);
+  });
+
+  test("the profile route returns the 10-digit number, saves E.164 and writes both consent date names", () => {
+    const src = read("app/api/shop/profile/route.ts");
+    assert.ok(src.includes("nationalPhone(d.phone)"));
+    assert.ok(src.includes("phoneForStorage(input.phone)"));
+    assert.ok(src.includes("marketingUpdatedAt: consents.marketingAt"));
+  });
+
+  test("the privacy consent route also moves consentTimestamp and the *At names", () => {
+    const src = read("app/api/shop/privacy/consent/route.ts");
+    assert.ok(src.includes("consentTimestamp: now"));
+    assert.ok(src.includes("marketingAt: next.marketingUpdatedAt"));
+  });
 });
