@@ -35,3 +35,11 @@ next-env.d.ts
 .kilocode
 
 .vercel
+scripts/e2e-b/logs/
+scripts/e2e-b/.state.json
+scripts/e2e-b/results/matrix.json
+scripts/e2e-b/results/authz.json
+firestore-debug.log
+ui-debug.log
+firebase-debug.log
+scripts/e2e-b/*.out

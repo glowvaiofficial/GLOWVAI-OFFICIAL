@@ -154,6 +154,7 @@ describe("toVendorMe", () => {
       storeName: "Glow Pharmacy",
       canOperate: false,
       approved: true,
+      suspended: false,
       isOnline: true,
       lastSeenAt: 10,
       servicePincodes: ["560038", "560008"],

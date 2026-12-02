@@ -1,0 +1,17 @@
+{
+  "timings": {
+    "approvalVisibleAfterSec": 28
+  },
+  "extra": {
+    "pickupQuantified": {
+      "shopStatusAfterAll": "PACKED",
+      "shopEventsAdded": 0
+    },
+    "matrix": {
+      "methods": 211,
+      "calls": 2321,
+      "inconclusive": 0,
+      "mismatches": 0
+    }
+  }
+}

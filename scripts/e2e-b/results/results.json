@@ -1,0 +1,2041 @@
+[
+  {
+    "mod": "M1 Vendors",
+    "id": "1.01",
+    "name": "Unverified vendor can call GET /me (state NO_APPLICATION)",
+    "status": "PASS",
+    "evidence": "status 200 state NO_APPLICATION"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.02",
+    "name": "Unverified vendor refused on other routes (EMAIL_NOT_VERIFIED)",
+    "status": "PASS",
+    "evidence": "status 403 code EMAIL_NOT_VERIFIED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.03",
+    "name": "POST /api/vendor/application creates the application",
+    "status": "PASS",
+    "evidence": "statuses 200,200,200,200,200"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.04",
+    "name": "vendorApplications/VAPP-{uid} written with PENDING_APPROVAL",
+    "status": "PASS",
+    "evidence": "doc status PENDING_APPROVAL"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.05",
+    "name": "Application keeps masked bank (IFSC masked, last 4 only), no full account",
+    "status": "PASS",
+    "evidence": "{\"holderName\":\"Owner 1\",\"bankName\":\"HDFC Bank\",\"ifsc\":\"HDFC0••••34\",\"accLast4\":\"1234\"}"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.06",
+    "name": "Admin Vendors queue lists the application (SUBMITTED)",
+    "status": "PASS",
+    "evidence": "status 200, row SUBMITTED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.07",
+    "name": "Admin row carries GST, registration, masked PAN and bank, service pincodes",
+    "status": "PASS",
+    "evidence": "{\"gst\":\"29ABCDE1234F1Z5\",\"pan\":\"••••••234F\",\"pins\":[\"560001\",\"560034\"]}"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.08",
+    "name": "Admin KYC field starts NOT_STARTED (adapter hard-codes it; the vendor app never writes KYC)",
+    "status": "PASS",
+    "evidence": "kyc NOT_STARTED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.09",
+    "name": "Document checklist derived: GST present, licence present, Bank proof MISSING",
+    "status": "PASS",
+    "evidence": "{\"GST certificate\":\"PRESENT\",\"Shop licence\":\"PRESENT\",\"Bank proof\":\"MISSING\"}"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.10",
+    "name": "Vendor /me shows SUBMITTED before any decision",
+    "status": "PASS",
+    "evidence": "SUBMITTED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.11",
+    "name": "Unapproved vendor refused on /inventory (NOT_APPROVED)",
+    "status": "PASS",
+    "evidence": "403 NOT_APPROVED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.12",
+    "name": "Unapproved vendor cannot go online",
+    "status": "PASS",
+    "evidence": "403 NOT_APPROVED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.13",
+    "name": "Approve refused while KYC not verified",
+    "status": "PASS",
+    "evidence": "KYC must be verified before approval."
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.14",
+    "name": "KYC cannot be verified while Bank proof is missing",
+    "status": "PASS",
+    "evidence": "Cannot verify KYC while documents are missing: Bank proof."
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.15",
+    "name": "startReview -> UNDER_REVIEW",
+    "status": "PASS",
+    "evidence": "UNDER_REVIEW"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.16",
+    "name": "Document review: Bank proof marked PRESENT",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.17",
+    "name": "setKyc VERIFIED works once documents are present",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.18",
+    "name": "admin_vendors overlay stores kycStatus and documents",
+    "status": "PASS",
+    "evidence": "{\"kyc\":\"VERIFIED\",\"applicationStatus\":\"UNDER_REVIEW\"}"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.19",
+    "name": "decideApplication APPROVE -> APPROVED + ACTIVE",
+    "status": "PASS",
+    "evidence": "APPROVED/ACTIVE"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.20",
+    "name": "Overlay admin_vendors/VAPP-{uid}: applicationStatus APPROVED, operationalStatus ACTIVE, overlayUpdatedAt set",
+    "status": "PASS",
+    "evidence": "{\"a\":\"APPROVED\",\"o\":\"ACTIVE\",\"at\":\"2026-12-02T12:30:02.355Z\"}"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.21",
+    "name": "Reject needs a reason and sets REJECTED",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.22",
+    "name": "Reject without a reason is refused",
+    "status": "PASS",
+    "evidence": "A reason is required for this action."
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.23",
+    "name": "requestDocuments -> DOCUMENTS_REQUESTED",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.24",
+    "name": "Vendors C and D approved through the same gates",
+    "status": "PASS",
+    "evidence": " "
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.25",
+    "name": "Vendor /me right after approval (cache up to 30 s): record of staleness",
+    "status": "INFO",
+    "evidence": "state SUBMITTED (cache hit means stale)"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.26",
+    "name": "Admin approval reaches the vendor API (/me APPROVED_ACTIVE, canOperate)",
+    "status": "PASS",
+    "evidence": "visible after 28s"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.27",
+    "name": "Rejected vendor sees REJECTED with the staff reason",
+    "status": "PASS",
+    "evidence": "REJECTED / GST number does not match"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.28",
+    "name": "Docs-requested vendor sees DOCUMENTS_REQUESTED + the missing list",
+    "status": "PASS",
+    "evidence": "{\"s\":\"DOCUMENTS_REQUESTED\",\"d\":[\"Bank proof\",\"PAN card\"]}"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.29",
+    "name": "Approved vendor: /inventory, /status online and /orders now allowed",
+    "status": "PASS",
+    "evidence": "inv 200 online 200 orders 200"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.30",
+    "name": "Approved vendor can set stock on a published product",
+    "status": "PASS",
+    "evidence": "200 "
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.31",
+    "name": "Rejected vendor refused on /orders",
+    "status": "PASS",
+    "evidence": "403 NOT_APPROVED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.32",
+    "name": "Rejected vendor may resubmit (back to SUBMITTED)",
+    "status": "PASS",
+    "evidence": "200 SUBMITTED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.33",
+    "name": "Approved vendor application is locked (APPLICATION_LOCKED)",
+    "status": "PASS",
+    "evidence": "409 APPLICATION_LOCKED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.34",
+    "name": "Admin suspend and pause accepted (reason required)",
+    "status": "PASS",
+    "evidence": " "
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.35",
+    "name": "Suspend without a reason refused",
+    "status": "PASS",
+    "evidence": "A reason is required for this action."
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.36",
+    "name": "Overlay shows operationalStatus SUSPENDED",
+    "status": "PASS",
+    "evidence": "SUSPENDED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.37",
+    "name": "Suspension reaches the vendor API (/me SUSPENDED, canOperate false)",
+    "status": "PASS",
+    "evidence": "after 31s"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.38",
+    "name": "Pause reaches the vendor API (APPROVED_PAUSED)",
+    "status": "PASS",
+    "evidence": "APPROVED_PAUSED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.39",
+    "name": "Suspended vendor cannot go online",
+    "status": "PASS",
+    "evidence": "403 NOT_APPROVED"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.40",
+    "name": "Suspended vendor can still READ /orders (approved flag stays true): documents what it sees",
+    "status": "INFO",
+    "evidence": "status 200"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.41",
+    "name": "Suspended vendor must NOT be able to change stock (PUT /inventory)",
+    "status": "PASS",
+    "evidence": "GET 403, PUT 403 NOT_APPROVED",
+    "gap": true
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.42",
+    "name": "Suspended vendor must NOT be able to file product requests",
+    "status": "PASS",
+    "evidence": "403 NOT_APPROVED",
+    "gap": true
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.43",
+    "name": "Suspended vendor can still READ its own payouts (read-only, kept by design: money owed stays visible)",
+    "status": "INFO",
+    "evidence": "200"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.44",
+    "name": "Suspended vendor can still READ its returns list (read-only)",
+    "status": "INFO",
+    "evidence": "200"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.45",
+    "name": "Paused vendor cannot go online",
+    "status": "PASS",
+    "evidence": "403"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.46",
+    "name": "Paused vendor may still edit stock (by design: approved)",
+    "status": "PASS",
+    "evidence": "200"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.47",
+    "name": "Reactivate suspended vendor accepted",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.48",
+    "name": "Reactivation reaches the vendor API",
+    "status": "PASS",
+    "evidence": "after 31s"
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.49",
+    "name": "Admin profile edit (service area / hours) reaches vendor-side fields (servicePincodes/operatingHours)",
+    "status": "FAIL",
+    "evidence": "admin overlay serviceArea=999999; vendor servicePincodes=[\"560001\",\"560034\"]",
+    "gap": true
+  },
+  {
+    "mod": "M1 Vendors",
+    "id": "1.50",
+    "name": "Audit trail holds vendor.status_change for the suspension with the actor name",
+    "status": "PASS",
+    "evidence": "entries 30"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.01",
+    "name": "Customer (phone-verified) places a COD order",
+    "status": "PASS",
+    "evidence": "status 200 GV-261202-9098B8"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.02",
+    "name": "Order doc: PLACED, no vendor yet, priced from the catalogue (500x2 + 300 = 1300 items)",
+    "status": "PASS",
+    "evidence": "{\"s\":\"PLACED\",\"v\":null,\"itemTotal\":1300,\"fee\":0}"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.03",
+    "name": "Platform stock reserved at order time (p-serum 20 -> 18)",
+    "status": "PASS",
+    "evidence": "stock 18"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.04",
+    "name": "Offered to the pincode-matched online vendors V1 and V2",
+    "status": "PASS",
+    "evidence": "V1 true V2 true (status 200/200)"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.05",
+    "name": "NOT offered to the vendor serving another pincode (V3)",
+    "status": "PASS",
+    "evidence": "V3 sees offer: false"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.06",
+    "name": "NOT offered to an offline vendor (V4)",
+    "status": "PASS",
+    "evidence": "V4 sees offer: false"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.07",
+    "name": "Offer shows no customer phone, address or userId (privacy)",
+    "status": "PASS",
+    "evidence": "{\"substitutionPreference\":null,\"timeline\":[],\"orderId\":\"GV-261202-9098B8\",\"reference\":\"GV-261202-9098B8\",\"status\":\"PLACED\",\"vendorStatus\":\"PENDING\",\"isOffer\":tr"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.08",
+    "name": "Admin Orders list shows the order, fulfilment CREATED, total 1300+fee",
+    "status": "PASS",
+    "evidence": "{\"f\":\"CREATED\",\"total\":1300,\"items\":2}"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.09",
+    "name": "Atomic accept: two vendors race, exactly one wins, the other gets ORDER_ALREADY_ASSIGNED",
+    "status": "PASS",
+    "evidence": "V1 200 ; V2 409 ORDER_ALREADY_ASSIGNED"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.10",
+    "name": "Order doc: VENDOR_ACCEPTED with vendorUid and stockReservation",
+    "status": "PASS",
+    "evidence": "{\"s\":\"VENDOR_ACCEPTED\",\"vu\":\"iYbQwN13ANK8R5MwzDmLwORUYCnG\",\"res\":true}"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.11",
+    "name": "Winner's vendor stock decremented (10 -> 8)",
+    "status": "PASS",
+    "evidence": "stock 8"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.12",
+    "name": "Loser's stock untouched (10)",
+    "status": "PASS",
+    "evidence": "stock 10"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.13",
+    "name": "Order disappears from the losing vendor's offers",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.14",
+    "name": "Admin sees ASSIGNED after vendor accepts (offeredTo carries the vendor)",
+    "status": "PASS",
+    "evidence": "fulfilment ASSIGNED, offeredTo [\"VAPP-iYbQwN13ANK8R5MwzDmLwORUYCnG\"]"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.15",
+    "name": "Pack refused until every item is ticked (ITEMS_NOT_CHECKED)",
+    "status": "PASS",
+    "evidence": "400 ITEMS_NOT_CHECKED"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.16",
+    "name": "Vendor packs the order",
+    "status": "PASS",
+    "evidence": "200 "
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.17",
+    "name": "Admin sees PREPARING (shop PACKED)",
+    "status": "PASS",
+    "evidence": "fulfilment PREPARING"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.18",
+    "name": "Customer /api/shop/orders shows the shop status PACKED",
+    "status": "PASS",
+    "evidence": "PACKED"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.19",
+    "name": "Admin markReadyForPickup accepted (issues a pickup token)",
+    "status": "PASS",
+    "evidence": "token issued"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.20",
+    "name": "Admin markReadyForPickup updates the SHOP order status (READY_FOR_PICKUP)",
+    "status": "FAIL",
+    "evidence": "shop orders.status stays PACKED; admin overlay fulfilment=READY_FOR_PICKUP",
+    "gap": true
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.21",
+    "name": "Customer sees READY_FOR_PICKUP after the admin action",
+    "status": "FAIL",
+    "evidence": "customer still sees PACKED",
+    "gap": true
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.22",
+    "name": "Vendor app sees the admin ready-for-pickup",
+    "status": "FAIL",
+    "evidence": "vendor sees status PACKED/PACKED",
+    "gap": true
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.23",
+    "name": "Admin verifyPickupToken works against the admin token",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.24",
+    "name": "verifyPickupToken moves the SHOP order (out for delivery)",
+    "status": "FAIL",
+    "evidence": "shop status PACKED",
+    "gap": true
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.25",
+    "name": "Admin markOutForDelivery changes shop order status",
+    "status": "FAIL",
+    "evidence": "ok=false Give the order to a delivery partner before it goes out.; shop status PACKED; event added=false",
+    "gap": true
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.26",
+    "name": "Vendor marks ready for pickup (the route that owns the status)",
+    "status": "PASS",
+    "evidence": "200 ; shop status READY_FOR_PICKUP"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.27",
+    "name": "Admin sees READY_FOR_PICKUP",
+    "status": "FAIL",
+    "evidence": "PICKED_UP"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.28",
+    "name": "Admin read cache: a change by another app can lag up to 60 s without an admin write",
+    "status": "INFO",
+    "evidence": "admin still shows PICKED_UP"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.29",
+    "name": "Vendor can decline an offer (it then leaves their list, stays for others)",
+    "status": "PASS",
+    "evidence": "200 "
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.30",
+    "name": "After decline: not in V1 offers, still offered to V2",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.31",
+    "name": "Admin reofferOrder to a pincode-matched vendor",
+    "status": "FAIL",
+    "evidence": "Order GV-261202-19C21E is created. Re-offers are allowed only before preparation starts."
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.32",
+    "name": "Admin retryMatching finds a vendor",
+    "status": "FAIL",
+    "evidence": "Orders are paused in ."
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.33",
+    "name": "Admin re-offer/retry has any effect on the shop order or the vendor offer pool",
+    "status": "FAIL",
+    "evidence": "shop order vendorId=null, dispatch={\"declines\":[{\"vendorUid\":\"iYbQwN13ANK8R5MwzDmLwORUYCnG\",\"reason\":\"OUT_OF_STOCK\",\"at\":1796214759106}],\"declinedBy\":[\"iYbQwN13ANK8R5MwzDmLwORUYCnG\"]}; admin overlay={\"notes\":[{\"at\":\"2026-12-02T12:32:39.388Z\",\"actor\":\"E2E super admin Tester\",\"text\":\"sync\"}],\"id\":\"GV-261202-19C21E\",\"overlayUpdatedAt\":\"2026-12-02T12:32:39.389Z",
+    "gap": true
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.34",
+    "name": "Admin cancelOrder accepted",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.35",
+    "name": "Cancel writes status CANCELLED on the shop order",
+    "status": "PASS",
+    "evidence": "CANCELLED"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.36",
+    "name": "Cancel returns platform stock (+2)",
+    "status": "PASS",
+    "evidence": "stock 6 -> 8"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.37",
+    "name": "Customer sees CANCELLED",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.38",
+    "name": "Vendor cannot accept a staff-cancelled order (ORDER_CANCELLED / not offered)",
+    "status": "PASS",
+    "evidence": "409 ORDER_CANCELLED"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.01",
+    "name": "Admin createPartner (name, phone, vehicle, 6-digit PIN)",
+    "status": "PASS",
+    "evidence": "MP-001"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.02",
+    "name": "Shop deliveryPartners/{id} holds phoneHash and pinHash (no plain phone or PIN)",
+    "status": "PASS",
+    "evidence": "name,vehicle,active,phoneHash,pinHash,pinSetAt,createdAt,createdBy"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.03",
+    "name": "Weak PIN refused",
+    "status": "PASS",
+    "evidence": "That PIN is too easy to guess. Choose another."
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.04",
+    "name": "Admin partner list masks the phone",
+    "status": "PASS",
+    "evidence": "{\"id\":\"MP-001\",\"name\":\"Ravi Kumar\",\"phoneMasked\":\"+91 •••••• 0001\",\"vehicle\":\"BIKE\",\"active\":true,\"createdAt\":\"2026-12-02T12:32:40.798Z\",\"createdBy\":\"E2E super "
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.05",
+    "name": "Wrong PIN refused (401/400, generic message)",
+    "status": "PASS",
+    "evidence": "401 The phone number or PIN is not right."
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.06",
+    "name": "Rider signs in with the admin-created phone + PIN (gv_rider cookie)",
+    "status": "PASS",
+    "evidence": "200 "
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.07",
+    "name": "GET /api/rider/me returns the partner first name",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"partner\":{\"firstName\":\"Ravi\"}}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.08",
+    "name": "Order accepted, packed and made ready by the vendor",
+    "status": "PASS",
+    "evidence": "200/200/200"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.09",
+    "name": "Rider sees no delivery before an assignment",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"deliveries\":[]}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.10",
+    "name": "Admin assignPartner to a READY_FOR_PICKUP order",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.11",
+    "name": "Shop order carries deliveryPartnerId and name",
+    "status": "PASS",
+    "evidence": "{\"id\":\"MP-001\",\"n\":\"Ravi Kumar\"}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.12",
+    "name": "Rider /api/rider/deliveries lists the assignment",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"deliveries\":[{\"orderId\":\"GV-261202-8BF85D\",\"status\":\"READY_FOR_PICKUP\",\"itemsCount\":1,\"area\":\"Indiranagar\",\"pincode\":\"560001\",\"payment\":{\"method\":\"COD\",\"amountToCollect\":329,\"paid\":false},"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.13",
+    "name": "Rider-safe row: no customer name, phone or full address",
+    "status": "PASS",
+    "evidence": "{\"orderId\":\"GV-261202-8BF85D\",\"status\":\"READY_FOR_PICKUP\",\"itemsCount\":1,\"area\":\"Indiranagar\",\"pincode\":\"560001\",\"payment\":{\"method\":\"COD\",\"amountToCollect\":329"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.14",
+    "name": "Admin Orders row shows the partner",
+    "status": "PASS",
+    "evidence": "{\"id\":\"MP-001\",\"name\":\"Ravi Kumar\",\"riderId\":\"partner:Ravi Kumar\"}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.15",
+    "name": "Unknown partner refused",
+    "status": "PASS",
+    "evidence": "That delivery partner has no rider app record yet. Save them with a PIN first."
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.16",
+    "name": "Admin markOutForDelivery (needs PICKED_UP first) moves the shop status",
+    "status": "FAIL",
+    "evidence": "ok=false The order is ready for pickup. It can go out only after the pickup is verified.; shop status READY_FOR_PICKUP",
+    "gap": true
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.17",
+    "name": "Rider start: READY_FOR_PICKUP -> OUT_FOR_DELIVERY on the shop order",
+    "status": "PASS",
+    "evidence": "200 ; shop OUT_FOR_DELIVERY"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.18",
+    "name": "Admin sees OUT_FOR_DELIVERY after the rider starts",
+    "status": "PASS",
+    "evidence": "OUT_FOR_DELIVERY"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.19",
+    "name": "Customer sees OUT_FOR_DELIVERY",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.20",
+    "name": "Vendor timeline shows HANDED_TO_RIDER",
+    "status": "PASS",
+    "evidence": "[{\"at\":1796214763634,\"label\":\"Accepted\"},{\"at\":1796214763743,\"label\":\"Packed\"},{\"at\":1796214763835,\"label\":\"Ready for pickup\"},{\"at\":1796214767657,\"label\":\"Handed to delivery partner\"}]"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.20b",
+    "name": "After the rider shares a location at the drop point the customer can see the delivery code (stage 8)",
+    "status": "FAIL",
+    "evidence": "code response {\"available\":false}; nothing in the shop writes orders.riderArrivedAt (grep), so stage 8 is unreachable",
+    "gap": true
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.21",
+    "name": "Wrong delivery code refused",
+    "status": "PASS",
+    "evidence": "400 WRONG_CODE"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.22",
+    "name": "Customer code completes the delivery (DELIVERED + deliveredAt)",
+    "status": "PASS",
+    "evidence": "200 shop DELIVERED"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.23",
+    "name": "Admin sees DELIVERED",
+    "status": "PASS",
+    "evidence": "DELIVERED"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.24",
+    "name": "Admin deactivates the partner",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.25",
+    "name": "Deactivated partner loses rider access immediately",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.26",
+    "name": "Deactivated partner cannot sign in again",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.27",
+    "name": "Assigning an inactive partner is refused",
+    "status": "PASS",
+    "evidence": "This delivery partner is not active."
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.01",
+    "name": "Admin adds a product (POST /api/admin/products)",
+    "status": "PASS",
+    "evidence": "200 Jk3ocJNhnOxtg7Rbqgbe"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.02",
+    "name": "Shop products/{id} written PUBLISHED with brandPrice 800",
+    "status": "PASS",
+    "evidence": "{\"s\":\"PUBLISHED\",\"p\":800}"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.03",
+    "name": "A product with no stock field is orderable (untracked) and priced at 800 from the catalogue",
+    "status": "PASS",
+    "evidence": "200 {\"subtotal\":800,\"itemTotal\":800,\"deliveryFee\":0,\"discountAmount\":0,\"tip\":0,\"coinsRedeemed\":0,\"beautyProtectionTotal\":0,\"grandTotal\":800}"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.04",
+    "name": "Admin edits name and price (PATCH)",
+    "status": "PASS",
+    "evidence": "200 {\"ok\":true,\"id\":\"Jk3ocJNhnOxtg7Rbqgbe\",\"productName\":\"Catalogue Serum Pro\",\"brandName\":\"E2E Brand\"}"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.05",
+    "name": "Edit keeps status and stock; sets updatedBy",
+    "status": "PASS",
+    "evidence": "{\"s\":\"PUBLISHED\",\"st\":5,\"by\":\"E2E super admin Tester\"}"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.06",
+    "name": "New order is priced at the edited price (650 x2 = 1300) with the new name",
+    "status": "PASS",
+    "evidence": "{\"t\":1300,\"n\":\"Catalogue Serum Pro\"}"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.07",
+    "name": "Order decrements platform stock (5 -> 3)",
+    "status": "PASS",
+    "evidence": "stock 3"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.08",
+    "name": "Ordering more than the stock is refused (OUT_OF_STOCK)",
+    "status": "PASS",
+    "evidence": "409 OUT_OF_STOCK"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.09",
+    "name": "Stock 0 product is refused",
+    "status": "PASS",
+    "evidence": "409 OUT_OF_STOCK"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.10",
+    "name": "Price below 1 is refused by the admin",
+    "status": "PASS",
+    "evidence": "400 Price must be between 1 and 100000."
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.11",
+    "name": "Hidden product is not orderable (409 UNAVAILABLE)",
+    "status": "PASS",
+    "evidence": "hide 200; order 409 UNAVAILABLE"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.12",
+    "name": "A product seeded HIDDEN is not orderable either",
+    "status": "PASS",
+    "evidence": "409"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.13",
+    "name": "Vendor cannot stock a hidden product (PRODUCT_NOT_PUBLISHED)",
+    "status": "PASS",
+    "evidence": "409 PRODUCT_NOT_PUBLISHED"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.14",
+    "name": "Republished product is orderable again",
+    "status": "PASS",
+    "evidence": "show 200; order 200"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.15",
+    "name": "Website product page /product/{id} reflects the admin edit (name)",
+    "status": "PASS",
+    "evidence": "status 200; has new name: true"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.16",
+    "name": "A /api/shop/products listing endpoint exists",
+    "status": "SKIP",
+    "evidence": "status 404: the shop has no products list route; the app reads Firestore products directly (not testable over HTTP here)",
+    "gap": true
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.17",
+    "name": "Support role cannot edit or hide products (403)",
+    "status": "PASS",
+    "evidence": "403"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.18",
+    "name": "Inventory Manager may add products (catalogue.create, by role design)",
+    "status": "PASS",
+    "evidence": "200"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.18b",
+    "name": "Analyst cannot add products (403)",
+    "status": "PASS",
+    "evidence": "403"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.19",
+    "name": "Admin createProduct (admin catalogue) accepts valid, refuses duplicate barcode",
+    "status": "PASS",
+    "evidence": "  | Barcode is already in use."
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.20",
+    "name": "Duplicate detection groups GV-AN-1 and GV-AN-2",
+    "status": "PASS",
+    "evidence": "[[\"GV-AN-1\",\"GV-AN-2\"]]"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.21",
+    "name": "mapVendorSku creates a listing (inactive, at MRP)",
+    "status": "PASS",
+    "evidence": "{\"id\":\"VAPP-demo|GV-AN-1\",\"vendorId\":\"VAPP-demo\",\"sku\":\"GV-AN-1\",\"vendorSku\":\"VSKU-1\",\"price\":1000,\"active\":false}"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.22",
+    "name": "Price anomaly: listing at 300 vs MRP 1000 is flagged",
+    "status": "PASS",
+    "evidence": "[{\"vendorId\":\"VAPP-demo\",\"sku\":\"GV-AN-1\",\"price\":300,\"mrp\":1000}]"
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.23",
+    "name": "Listing price above MRP refused",
+    "status": "PASS",
+    "evidence": "Price must be above zero and no higher than the MRP ₹1000."
+  },
+  {
+    "mod": "M4 Catalogue",
+    "id": "4.24",
+    "name": "Admin-catalogue products/listings do NOT reach the shop (admin-only collections; no shop reader)",
+    "status": "PASS",
+    "evidence": "shop products/GV-AN-1 exists: false; admin_catalogue has it: true",
+    "gap": true
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.01",
+    "name": "Admin listInventory shows the seeded admin record",
+    "status": "PASS",
+    "evidence": "rows 1"
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.02",
+    "name": "Admin listInventory shows the vendor's REAL stock (vendorInventory p-serum = 7) or the platform stock (20)",
+    "status": "FAIL",
+    "evidence": "admin rows: [{\"v\":\"VAPP-inv-vendor-uid\",\"sku\":\"p-serum\",\"onHand\":50}] - real vendor stock 7 and platform stock 20 are not read",
+    "gap": true
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.03",
+    "name": "Admin adjustStock +10 changes the admin record (50 -> 60)",
+    "status": "PASS",
+    "evidence": "60"
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.04",
+    "name": "Admin adjustment changes platform stock products.stock (20 -> 30)",
+    "status": "FAIL",
+    "evidence": "products.stock stays 20",
+    "gap": true
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.05",
+    "name": "Admin adjustment changes the vendor stock line (7 -> 17)",
+    "status": "FAIL",
+    "evidence": "vendorInventory.stock stays 7",
+    "gap": true
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.06",
+    "name": "Movement history records the adjustment with the actor",
+    "status": "PASS",
+    "evidence": "{\"id\":\"MOV-0001\",\"at\":\"2026-12-02T12:33:11.836Z\",\"vendorId\":\"VAPP-inv-vendor-uid\",\"sku\":\"p-serum\",\"bucket\":\"onHand\",\"delta\":10,\"before\":50,\"after\":60,\"reason\":\"Cycle count\",\"actor\":\"E2E super admin Te"
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.07",
+    "name": "Adjustment below the protected floor is refused",
+    "status": "PASS",
+    "evidence": "On-hand stock cannot fall below 0 (reserved, blocked, damaged and expired units)."
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.08",
+    "name": "Adjustment without a reason is refused",
+    "status": "PASS",
+    "evidence": "A reason is required for this action."
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.09",
+    "name": "Support role cannot adjust stock (403)",
+    "status": "PASS",
+    "evidence": "403 Not permitted: Support Executive cannot perform stock.adjust."
+  },
+  {
+    "mod": "M5 Inventory",
+    "id": "5.10",
+    "name": "Inventory Manager can adjust stock",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.01",
+    "name": "Admin createServiceArea (starts closed)",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.02",
+    "name": "Saved in admin_serviceAreas",
+    "status": "PASS",
+    "evidence": "{\"area\":\"Indiranagar E2E\",\"configured\":true,\"reason\":\"New area\",\"hours\":\"09:00 to 21:00\",\"updatedBy\":\"E2E super admin Te"
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.03",
+    "name": "Open the area",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.04",
+    "name": "Invalid pincode refused",
+    "status": "PASS",
+    "evidence": "Enter the area name."
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.05",
+    "name": "Pause the area (acceptingOrders false)",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.06",
+    "name": "Admin previewServiceability reports the paused area as not serviceable",
+    "status": "PASS",
+    "evidence": "{\"available\":false,\"reasons\":[\"Product is not sold\",\"Area is paused, on holiday, or outside its hours\",\"No eligible vendor is online and within hours\"]}"
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.07",
+    "name": "Shop refuses an order to a PAUSED admin area (560077)",
+    "status": "FAIL",
+    "evidence": "order status 200 GV-261202-FF28ED: the shop accepted it",
+    "gap": true
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.08",
+    "name": "Shop refuses an order to a pincode no admin area covers (999999)",
+    "status": "FAIL",
+    "evidence": "order status 200: the shop accepted it",
+    "gap": true
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.09",
+    "name": "Vendor matching ignores admin areas: vendor routing is by servicePincodes only",
+    "status": "INFO",
+    "evidence": "V1 service pincodes are its own list; a paused admin area has no input (see vendor orders.ts offerBlock: pincode check only). Offers visible: 3"
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.10",
+    "name": "A serviceability / area route exists on the shop (config, slots, delivery) that reads admin_serviceAreas",
+    "status": "FAIL",
+    "evidence": "no route reads admin_serviceAreas (grep); /api/shop/slots 401, /api/shop/config 200",
+    "gap": true
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.11",
+    "name": "Operations role may toggle accepting orders (service.configure)",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M6 Service areas",
+    "id": "6.12",
+    "name": "Support role may not (403)",
+    "status": "PASS",
+    "evidence": "403"
+  },
+  {
+    "mod": "M7 Skin analysis",
+    "id": "7.01",
+    "name": "Admin listSkinJobs returns the seeded scans",
+    "status": "PASS",
+    "evidence": "rows 2"
+  },
+  {
+    "mod": "M7 Skin analysis",
+    "id": "7.02",
+    "name": "Successful scan: COMPLETED, on-device origin, findings 3 confirmed / 1 possible, photo byte count only",
+    "status": "PASS",
+    "evidence": "{\"s\":\"COMPLETED\",\"o\":\"on_device\",\"c\":3,\"p\":1,\"b\":4096}"
+  },
+  {
+    "mod": "M7 Skin analysis",
+    "id": "7.03",
+    "name": "Failed scan: FAILED with the outcome as reason; no report",
+    "status": "PASS",
+    "evidence": "{\"s\":\"FAILED\",\"r\":\"no face detected\"}"
+  },
+  {
+    "mod": "M7 Skin analysis",
+    "id": "7.04",
+    "name": "No image data anywhere in the response (image_b64 never read)",
+    "status": "PASS",
+    "evidence": "response 1106 bytes"
+  },
+  {
+    "mod": "M7 Skin analysis",
+    "id": "7.05",
+    "name": "Session-only scan shows an anonymised customer id",
+    "status": "PASS",
+    "evidence": "session:sess-abcdefg"
+  },
+  {
+    "mod": "M7 Skin analysis",
+    "id": "7.06",
+    "name": "Skin / AI Operations role can read the list",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M7 Skin analysis",
+    "id": "7.07",
+    "name": "Finance role cannot read skin scans",
+    "status": "FAIL",
+    "evidence": "200 (finance opens no skin module, but reads it through its overview/analytics module)",
+    "gap": true
+  },
+  {
+    "mod": "M7 Skin analysis",
+    "id": "7.08",
+    "name": "Reprocess is not connected to any scan service (needs an AI integration)",
+    "status": "INFO",
+    "evidence": "ok=false Not connected: the skin analysis service is not connected to the panel yet, so this cannot be done from here.: no app reads the admin reprocess request"
+  },
+  {
+    "mod": "M7 Skin analysis",
+    "id": "7.09",
+    "name": "The admin never writes the scans collection (source doc unchanged)",
+    "status": "PASS",
+    "evidence": "created_at,uid,outcome,source,model_version,app_version,consent_version,confirmed_findings,possible_findings,concerns,image_bytes,image_b64"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.01",
+    "name": "Shop /api/shop/theme serves the default theme before any publish",
+    "status": "PASS",
+    "evidence": "200 {\"ok\":true,\"theme\":{\"brand\":\"#0057fb\",\"ink\":\"#071b4d\",\"muted\":\"#53617d\",\"line\":\"#dce6ff\",\"headingFont\":\"manrope\",\"bodyFont\":\"manrope\"},\"cssV"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.02",
+    "name": "saveThemeDraft accepted",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.03",
+    "name": "A saved draft does NOT change the live theme",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"theme\":{\"brand\":\"#0057fb\",\"ink\":\"#071b4d\",\"muted\":\"#53617d\",\"line\":\"#dce6ff\",\"headingFont\":\"manrope\",\"bodyFo"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.04",
+    "name": "publishThemeDraft requires a recent password confirmation (audit R5: it does not)",
+    "status": "FAIL",
+    "evidence": "published without step-up",
+    "gap": true
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.05",
+    "name": "Live theme now has the published brand colour #112233",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"theme\":{\"brand\":\"#112233\",\"ink\":\"#071b4d\",\"muted\":\"#53617d\",\"line\":\"#dce6ff\",\"headingFont\":\"manrope\",\"bodyFont\":\"manrope\"},\"cssVariables\":{\"--ds-bra"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.06",
+    "name": "Invalid colour refused",
+    "status": "PASS",
+    "evidence": "Brand colour must be a colour like #0057fb."
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.07",
+    "name": "saveLayoutDraft (hide one block on mobile) accepted",
+    "status": "PASS",
+    "evidence": "hiding skin-today"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.08",
+    "name": "Draft layout is not live yet",
+    "status": "PASS",
+    "evidence": "live blocks [\"skin-today\",\"hero\",\"concern-lenses\",\"ingredients\",\"festival-strip\",\"mini-banners\",\"offers\",\"bank-offers\",\"cashback\",\"categories\",\"promos\","
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.09",
+    "name": "publishLayoutDraft needs a password confirmation (STEP_UP_REQUIRED)",
+    "status": "PASS",
+    "evidence": "403 STEP_UP_REQUIRED"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.10",
+    "name": "getHomePreviewUrl returns a signed preview token",
+    "status": "PASS",
+    "evidence": "https://glowvai.in/shop?preview=eyJleHAiOjE3OTYyMTUzOTkwMDIsInNjb3BlIjoiaG9tZS1w"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.11",
+    "name": "Preview token shows the DRAFT (block hidden) while the live page still has it",
+    "status": "PASS",
+    "evidence": "status 200, preview=true, has block false"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.12",
+    "name": "A bad preview token is refused (403), not served the live page",
+    "status": "PASS",
+    "evidence": "403"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.13",
+    "name": "publishLayoutDraft works after step-up",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.14",
+    "name": "Live layout no longer lists the hidden block",
+    "status": "PASS",
+    "evidence": "live blocks [\"hero\",\"concern-lenses\",\"ingredients\",\"festival-strip\",\"mini-banners\",\"offers\",\"bank-offers\",\"cashback\",\"categories\",\"promos\",\"deals\",\"spon"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.15",
+    "name": "Desktop falls back to the mobile layout until a desktop layout is published (fallback true)",
+    "status": "PASS",
+    "evidence": "fallback true"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.16",
+    "name": "Unknown device refused (400)",
+    "status": "PASS",
+    "evidence": "400"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.17",
+    "name": "saveHomeDraft accepted",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.18",
+    "name": "Draft banners are not served to customers",
+    "status": "PASS",
+    "evidence": "[]"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.19",
+    "name": "publishHomeDraft requires a recent password confirmation (audit R5: it does not)",
+    "status": "FAIL",
+    "evidence": "published without step-up",
+    "gap": true
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.20",
+    "name": "Published banners: the live one is served, the scheduled (future) one is not",
+    "status": "PASS",
+    "evidence": "[\"Live banner\"]"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.21",
+    "name": "Public home response holds no staff names",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.22",
+    "name": "Invalid banner (short id) refused",
+    "status": "PASS",
+    "evidence": "Banner 1: the id must be 8 to 40 characters: lower-case letters, numbers and dashes."
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.23",
+    "name": "Version history lists the theme publish with the staff name",
+    "status": "PASS",
+    "evidence": "{\"id\":\"4dloMDTfx4dh9IwBarA2\",\"kind\":\"theme\",\"publishedAt\":1796214797737,\"publishedBy\":\"E2E super admin Tester\",\"summary\":\"brand #112233, manrope headings\"}"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.24",
+    "name": "loadHistoryIntoDraft copies the older version into the draft (not live)",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.25",
+    "name": "Loading history does not change the live theme until published",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"theme\":{\"brand\":\"#445566\",\"ink\":\"#071b4d\",\"muted\":\"#53617d\",\"line\":\"#dce6ff\",\"headingFon"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.26",
+    "name": "After publishing the loaded draft the live theme is rolled back (#112233)",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"theme\":{\"brand\":\"#112233\",\"ink\":\"#071b4d\",\"muted\":\"#53617d\",\"line\":\"#dce6ff\",\"headingFon"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.27",
+    "name": "savePreset (live season with its own colours)",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.28",
+    "name": "A live preset overrides the shop theme (brand #AA0000)",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"theme\":{\"brand\":\"#AA0000\",\"ink\":\"#071b4d\",\"muted\":\"#53617d\",\"line\":\"#dce6ff\",\"headingFont\":\"manrope\",\"bodyFont\":\"manrope\"},\"cssV"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.29",
+    "name": "Switching the preset off restores the published theme",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"theme\":{\"brand\":\"#112233\",\"ink\":\"#071b4d\",\"muted\":\"#53617d\",\"line\":\"#dce6ff\",\"headingFon"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.30",
+    "name": "Operations role cannot switch maintenance (needs content.publish)",
+    "status": "PASS",
+    "evidence": "403 Confirm your password first. Money, publishing, maintenance and access changes need it."
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.31",
+    "name": "saveMaintenance on (Super Admin, step-up active)",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.32",
+    "name": "Shop home and layout report maintenance.enabled with the message",
+    "status": "PASS",
+    "evidence": "{\"enabled\":true,\"message\":\"We are updating the shop\",\"until\":null}"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.33",
+    "name": "Orders are refused during maintenance (server-side switch-off)",
+    "status": "FAIL",
+    "evidence": "order status 200: maintenance is display-only, the shop still takes orders",
+    "gap": true
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.34",
+    "name": "Maintenance off again",
+    "status": "PASS",
+    "evidence": "{\"enabled\":false,\"message\":\"We are updating GlowVai. Please check back in a few minutes.\",\"until\":null}"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.35",
+    "name": "Support role cannot publish the theme",
+    "status": "PASS",
+    "evidence": "403"
+  },
+  {
+    "mod": "M8 Designer",
+    "id": "8.36",
+    "name": "Support role cannot edit a theme draft either (content.edit)",
+    "status": "PASS",
+    "evidence": "403 Not permitted: Support Executive cannot perform content.edit."
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.01",
+    "name": "Wrong password is refused (401) with a generic message",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.02",
+    "name": "Real sign-in sets an HttpOnly, SameSite=Strict session cookie",
+    "status": "PASS",
+    "evidence": "200 gv_staff=<token>; Path=/; Expires=Wed, 02 Dec 2026 20:33:33 GMT; Max-Age=28800; HttpOnly; SameSite=strict"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.03",
+    "name": "rpc without a session is refused (401)",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.04",
+    "name": "rpc with a forged session cookie is refused (401)",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.05",
+    "name": "Unknown method is refused (404)",
+    "status": "PASS",
+    "evidence": "404"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.06",
+    "name": "acceptOffer / authenticate / confirmPassword cannot be called from the browser (404)",
+    "status": "PASS",
+    "evidence": "404"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.07",
+    "name": "A deactivated account loses access on its very next call (401)",
+    "status": "PASS",
+    "evidence": "deactivate true; next call 401"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.08",
+    "name": "Revoke sessions ends an existing session at once (401)",
+    "status": "PASS",
+    "evidence": "revoke true ; old session 401"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.09",
+    "name": "A new sign-in after the revoke works",
+    "status": "PASS",
+    "evidence": "200"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.10",
+    "name": "Nobody can change their own role (refused)",
+    "status": "PASS",
+    "evidence": "You cannot change your own role."
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.11",
+    "name": "The last active Super Admin cannot be deactivated",
+    "status": "PASS",
+    "evidence": "At least one active Super Admin must remain."
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.12",
+    "name": "Operations Manager cannot assign roles (team.manage)",
+    "status": "PASS",
+    "evidence": "403 STEP_UP_REQUIRED"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.13",
+    "name": "A role change takes effect on the next call (auditor promoted to operations passes the order.note gate)",
+    "status": "PASS",
+    "evidence": "promote true; call 400 Record not found: GV-NOPE"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.14",
+    "name": "Demoted back to auditor: the same call is refused again",
+    "status": "PASS",
+    "evidence": "403 Not permitted: Read-only Auditor cannot perform order.note."
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.15",
+    "name": "Invite refuses a duplicate name (names bind actions)",
+    "status": "PASS",
+    "evidence": "Another staff account already has that name. Use a different name, for example with a surname or initial."
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.16",
+    "name": "Invite needs a first password of 10+ characters",
+    "status": "PASS",
+    "evidence": "Set a first password of at least 10 characters for the new account."
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.17",
+    "name": "Invited account is created inactive with a hashed password (no plain text)",
+    "status": "PASS",
+    "evidence": "ok=true active=false hash=scrypt$"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.18",
+    "name": "adjustCoins (money) needs a recent password confirmation",
+    "status": "PASS",
+    "evidence": "403 STEP_UP_REQUIRED"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.19",
+    "name": "Step-up with a wrong password is refused (401)",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.20",
+    "name": "Every money / access / publish method listed for step-up demands it",
+    "status": "PASS",
+    "evidence": "no step-up demanded for: none (setDeletionRequestStatus only for COMPLETED)"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.21",
+    "name": "Money/publish methods WITHOUT a step-up (offers, flash sales, ledger adjust, banner/theme publish, presets)",
+    "status": "FAIL",
+    "evidence": "callable without password confirmation: createOffer, updateOffer, setOfferEnabled, createFlashSale, updateFlashSale, setFlashSaleEnabled, adjustLedger, publishHomeDraft, publishThemeDraft, savePreset, loadHistoryIntoDraft",
+    "gap": true
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.30",
+    "name": "Matrix executed: 211 callable methods x 11 roles = 2321 calls",
+    "status": "PASS",
+    "evidence": "2321 calls, 0 inconclusive (throttled or step-up)"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.31",
+    "name": "Server outcome equals the tables (authz.ts + roles.ts) for every method and role",
+    "status": "PASS",
+    "evidence": "no mismatch"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.32",
+    "name": "Every step-up method returns STEP_UP_REQUIRED to every role before running (even to roles without the permission)",
+    "status": "PASS",
+    "evidence": "187 calls"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.33",
+    "name": "Super Admin is denied nothing",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-super_admin",
+    "name": "Super Admin: 211 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "0 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-operations",
+    "name": "Operations Manager: 65 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "146 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-vendor_manager",
+    "name": "Vendor Manager: 36 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "175 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-finance",
+    "name": "Finance Manager: 48 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "163 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-support",
+    "name": "Support Executive: 66 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "145 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-inventory",
+    "name": "Inventory Manager: 46 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "165 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-delivery_manager",
+    "name": "Delivery Manager: 37 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "174 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-skin_ops",
+    "name": "Skin / AI Operations: 28 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "183 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-analyst",
+    "name": "Analyst: 28 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "183 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-auditor",
+    "name": "Read-only Auditor: 35 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "176 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.4-engineer",
+    "name": "Developer / Support Engineer: 31 of 211 methods pass the permission gate",
+    "status": "INFO",
+    "evidence": "180 refused"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.5-analyst",
+    "name": "Analyst (read-only by PRD) can change nothing except log exports",
+    "status": "PASS",
+    "evidence": "only export methods"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.5-auditor",
+    "name": "Read-only Auditor (read-only by PRD) can change nothing except log exports",
+    "status": "PASS",
+    "evidence": "only export methods"
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.60",
+    "name": "Developer / Support Engineer is not meant to see customer or financial data: sensitive reads refused",
+    "status": "FAIL",
+    "evidence": "listStaff, listOrders, listCustomers, listTickets, listSettlements, listSkinJobs, listAudit, customerOpsSummary",
+    "gap": true
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.61",
+    "name": "Read methods that a role reaches ONLY through the Overview module (no module of its own): 16",
+    "status": "FAIL",
+    "evidence": "customerOpsSummary, getDailyMetrics, listAudit, listCustomers, listIntegrations, listInventory, listOpsIncidents, listOrders, listProducts, listRiders, listServiceAreas, listSettlements, listSkinJobs, listStaff, listTickets, listVendors",
+    "gap": true
+  },
+  {
+    "mod": "M9 Team and permissions",
+    "id": "9.62",
+    "name": "Read methods open to ANY active staff member (module \"*\")",
+    "status": "FAIL",
+    "evidence": "listAlerts, globalSearch",
+    "gap": true
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.01",
+    "name": "The mutations ran (note, review start, cancel, export, product add)",
+    "status": "PASS",
+    "evidence": "note true review true cancel true export true product 200; support stock 403"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.02",
+    "name": "The mutations added 7 new audit entries (the screen shows the newest 500)",
+    "status": "PASS",
+    "evidence": "7 new entries"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.03",
+    "name": "Order note: actor is the signed-in staff name (not the spoofed \"Mallory Spoof\"), role operations, SUCCESS",
+    "status": "PASS",
+    "evidence": "{\"a\":\"E2E operations Tester\",\"r\":\"operations\",\"o\":\"SUCCESS\"}"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.04",
+    "name": "Refused attempt (support adjusting stock) is kept: REJECTED, actor = support staff name",
+    "status": "PASS",
+    "evidence": "{\"a\":\"E2E support Tester\",\"o\":\"REJECTED\",\"d\":\"Refused: Support Executive does not hold stock.adjust\"}"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.05",
+    "name": "Vendor review start: audited with the vendor manager as actor",
+    "status": "PASS",
+    "evidence": "{\"a\":\"E2E vendor manager Tester\",\"act\":\"vendor.application\"}"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.06",
+    "name": "Order cancel: audited with before/after and the Super Admin as actor",
+    "status": "PASS",
+    "evidence": "{\"a\":\"E2E super admin Tester\",\"d\":\"CREATED → CANCELLED: Audit cancel\"}"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.07",
+    "name": "The auditor's export is itself logged",
+    "status": "PASS",
+    "evidence": "{\"a\":\"E2E auditor Tester\",\"act\":\"audit.export\"}"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.08",
+    "name": "Product add through /api/admin/products is audited with the staff name",
+    "status": "PASS",
+    "evidence": "{\"a\":\"E2E super admin Tester\",\"act\":\"product.create\"}"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.09",
+    "name": "Sign-ins and failed sign-ins are in the trail (failed ones carry no email)",
+    "status": "PASS",
+    "evidence": "12 sign-in entries"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.10",
+    "name": "Entries carry id, ISO time, correlation id, outcome, reason",
+    "status": "PASS",
+    "evidence": "[\"reason\",\"role\",\"before\",\"approval\",\"actor\",\"at\",\"action\",\"correlationId\",\"after\",\"detail\",\"id\",\"entity\",\"outcome\"]"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.11",
+    "name": "Entries are stored in Firestore admin_audit (durable, not in memory)",
+    "status": "PASS",
+    "evidence": "18 documents"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.12",
+    "name": "No rpc method edits or deletes audit entries",
+    "status": "PASS",
+    "evidence": "method list has no audit write/delete (214 methods)"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.13",
+    "name": "searchAudit finds entries by actor",
+    "status": "PASS",
+    "evidence": "2 rows"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.14",
+    "name": "Team: staffAccessHistory lists that person's actions",
+    "status": "PASS",
+    "evidence": "2 rows"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.15",
+    "name": "The audit trail is not readable without a session",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.16",
+    "name": "Support Executive cannot read the audit trail (audit module)",
+    "status": "FAIL",
+    "evidence": "200: reaches it via the Overview module",
+    "gap": true
+  },
+  {
+    "mod": "M10 Audit log",
+    "id": "10.17",
+    "name": "Cancel also wrote the shop order (and the audit entry names the actor)",
+    "status": "PASS",
+    "evidence": "CANCELLED"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.01",
+    "name": "getDailyMetrics: 14 days returned",
+    "status": "PASS",
+    "evidence": "14"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.02",
+    "name": "Today: 6 orders, GMV 2100 (all statuses counted, cancelled included)",
+    "status": "PASS",
+    "evidence": "{\"date\":\"2026-12-02\",\"orders\":6,\"gmv\":2100}"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.03",
+    "name": "Yesterday: 1 order, GMV 700",
+    "status": "PASS",
+    "evidence": "{\"date\":\"2026-12-01\",\"orders\":1,\"gmv\":700}"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.04",
+    "name": "GMV excludes cancelled orders (a cancelled order is not sales): expected today GMV 1500",
+    "status": "FAIL",
+    "evidence": "figure shown 2100: cancelled order value 600 is counted in GMV",
+    "gap": true
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.05",
+    "name": "Overview tile basis (listOrders): 4 CREATED, 2 DELIVERED, 1 CANCELLED",
+    "status": "PASS",
+    "evidence": "{\"created\":4,\"delivered\":2,\"cancelled\":1,\"total\":7}"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.06",
+    "name": "Customers list: the 3 seeded customers are listed with masked phones (other customers from earlier modules may also be listed)",
+    "status": "PASS",
+    "evidence": "3 of 3 listed; phones [\"+91 •••••• 0010\",\"+91 •••••• 0020\",\"+91 •••••• 0030\"]"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.07",
+    "name": "customerOpsSummary counts (no reviews/returns seeded) are zero",
+    "status": "PASS",
+    "evidence": "{\"pendingReviews\":0,\"pendingQuestions\":0,\"openReturns\":0,\"activeSubscriptions\":0,\"asOf\":\"2026-12-02T12:43:03.348Z\"}"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.08",
+    "name": "Riders and settlements tiles are zero by construction (admin-only collections that nothing writes)",
+    "status": "INFO",
+    "evidence": "riders 0, settlements 0"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.09",
+    "name": "listIntegrations works (empty: nothing seeds admin_integrations)",
+    "status": "PASS",
+    "evidence": "0 integrations"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.10",
+    "name": "setFeatureFlag has a flag to set (audit: throws \"Unknown flag\")",
+    "status": "FAIL",
+    "evidence": "Unknown flag: maintenance",
+    "gap": true
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.11",
+    "name": "GET /api/admin/health for a role with Integrations (engineer): quota, rate limits, backup card",
+    "status": "PASS",
+    "evidence": "200 {\"kind\":\"rpc\",\"used\":14,\"limit\":1000}"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.12",
+    "name": "Support role is refused system health (403)",
+    "status": "PASS",
+    "evidence": "403"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.13",
+    "name": "System health needs a session (401)",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.14",
+    "name": "App downloads: Super Admin gets the build list with link, size, sha256",
+    "status": "PASS",
+    "evidence": "200 {\"ok\":true,\"builds\":[{\"id\":\"customer-android-release-20261128\",\"name\":\"GlowVai customer app\",\"versio"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.15",
+    "name": "App download links are not served without a session (401)",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.16",
+    "name": "Analyst role (no App downloads module) is refused (403)",
+    "status": "PASS",
+    "evidence": "403"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.17",
+    "name": "Backup refused for a non-owner role (403)",
+    "status": "PASS",
+    "evidence": "403"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.18",
+    "name": "Backup needs a password confirmation first (STEP_UP_REQUIRED)",
+    "status": "PASS",
+    "evidence": "403 STEP_UP_REQUIRED"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.19",
+    "name": "Super Admin backup streams one JSON file with the business data",
+    "status": "PASS",
+    "evidence": "200, 4351 bytes"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.20",
+    "name": "Backup holds no password hashes, tokens or secrets",
+    "status": "PASS",
+    "evidence": "contains passwordHash: false"
+  },
+  {
+    "mod": "M11 Overview and ops",
+    "id": "11.21",
+    "name": "Backup file is valid JSON with a manifest of counts",
+    "status": "PASS",
+    "evidence": "schemaVersion,createdAt,collections,manifest"
+  }
+]

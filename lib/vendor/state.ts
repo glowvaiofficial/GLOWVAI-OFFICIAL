@@ -52,6 +52,8 @@ export interface OperatingVendor {
   canOperate: boolean;
   /** applicationStatus APPROVED, even when paused: may see own orders and edit stock. */
   approved: boolean;
+  /** The team suspended this store. It keeps `approved` (it may still read its own orders) but may not change stock or ask for products. */
+  suspended?: boolean;
   isOnline: boolean;
   lastSeenAt: number | null;
   servicePincodes: string[];
@@ -211,8 +213,12 @@ export function operatingVendor(uid: string, app: Doc | null, overlay: Doc | nul
     storeName: str(app?.storeName) || "Store",
     canOperate: s.canOperate,
     approved: s.approved,
+    suspended: s.state === "SUSPENDED",
     isOnline: app?.isOnline === true,
     lastSeenAt: num(app?.lastSeenAt),
     servicePincodes: arr(app?.servicePincodes).map(str).filter(Boolean),
   };
 }
+
+/** May this store change its stock or ask for new products? Approved (active or paused) and not suspended. */
+export const mayManageStore = (v: Pick<OperatingVendor, "approved" | "suspended">): boolean => v.approved && v.suspended !== true;

@@ -11,6 +11,7 @@ import {
   type ProductRequestView,
 } from "@/lib/vendor/productRequests";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
+import { mayManageStore } from "@/lib/vendor/state";
 
 export const dynamic = "force-dynamic";
 
@@ -39,9 +40,9 @@ export const POST = vendorRoute({ route: "product-requests-post", ip: perMinute(
   const id = `PR-${now.toString(36).toUpperCase()}${randomBytes(3).toString("hex").toUpperCase()}`;
   const ref = store.collection("productRequests").doc(id);
 
-  // Only an approved store may ask for products (the same rule as stock).
+  // Only an approved store that is not suspended may ask for products (the same rule as stock).
   const vendor = operatorOf(await loadVendor(me.uid));
-  if (!vendor.approved) throw new VendorError("NOT_APPROVED", 403);
+  if (!mayManageStore(vendor)) throw new VendorError("NOT_APPROVED", 403);
 
   const doc: Doc = {
     id,
