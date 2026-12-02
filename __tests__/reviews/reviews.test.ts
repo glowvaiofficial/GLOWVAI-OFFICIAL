@@ -324,6 +324,16 @@ describe("public and owner projections", () => {
     }
   });
 
+  test("the public id does not contain the reviewer's uid (the stored id is productId__uid)", () => {
+    const storedId = `prod-1__${UID}`;
+    const r = publicReview(storedId, stored);
+    assert.ok(r);
+    assert.equal(r.id.includes(UID), false);
+    assert.equal(r.id.includes("prod-1"), false);
+    assert.equal(r.id, publicReview(storedId, stored)?.id, "stable for the same review");
+    assert.notEqual(r.id, publicReview(`prod-1__${UID}x`, stored)?.id, "different reviews differ");
+  });
+
   test("pending and rejected reviews are never public", () => {
     assert.equal(publicReview("rev-1", { ...stored, status: "PENDING" }), null);
     assert.equal(publicReview("rev-1", { ...stored, status: "REJECTED" }), null);

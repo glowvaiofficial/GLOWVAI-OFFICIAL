@@ -13,6 +13,7 @@ import { deliveredAtOf, toMillis, type Doc } from "@/lib/shop/orderState";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
 import { AFFILIATE_CONFIG } from "@/lib/shop/affiliate/config";
 import { affiliateCodeForOrder } from "@/lib/shop/affiliate/store";
+import { customerPaymentStatus } from "@/lib/shop/orderPayment";
 import { idempotencyDocId, parseIdempotencyKey } from "@/lib/shop/pendingPayment";
 import { expirePendingForCustomer, idempotentReplay } from "@/lib/shop/pendingOrders";
 
@@ -111,7 +112,7 @@ function orderView(orderId: string, o: DocumentData, overlay: Record<string, unk
     })),
     pricing: o.pricing ?? null,
     deliverySlot: o.deliverySlot ?? null,
-    payment: { method: o.payment?.method ?? "COD", status: o.payment?.status ?? "PENDING" },
+    payment: { method: o.payment?.method ?? "COD", status: customerPaymentStatus(o.payment?.status, overlay) },
     shippingAddress: o.shippingAddress ?? null,
     createdAt: o.createdAt ?? null,
     updatedAt: o.updatedAt ?? null,
