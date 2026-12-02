@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { navLinks } from "@/config/nav";
@@ -23,6 +23,15 @@ export function MobileMenu({
   onOpenCart,
 }: MobileMenuProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
+  const [signedIn, setSignedIn] = useState(false);
+  useEffect(() => {
+    if (!isOpen) return;
+    try {
+      setSignedIn(window.localStorage.getItem("gv-signed-in") === "1");
+    } catch {
+      setSignedIn(false);
+    }
+  }, [isOpen]);
   const pathname = usePathname();
 
   // Lock scroll, trap focus, hide the page behind the sheet, restore focus on close
@@ -133,14 +142,14 @@ export function MobileMenu({
         </Link>
 
         <Link
-          href="/shop?screen=auth-login"
+          href={signedIn ? "/shop?screen=profile-tab" : "/shop?screen=auth-login"}
           onClick={onClose}
           data-track="signin_click"
           data-track-location="mobile_menu"
           className={`w-full min-h-[52px] flex items-center justify-center gap-2 bg-white text-ink font-semibold px-4 rounded-full border border-ink/15 hover:border-brand hover:text-brand transition-colors ${ring}`}
         >
           <UserRound className="w-5 h-5" aria-hidden="true" />
-          <span>Sign in or create account</span>
+          <span>{signedIn ? "My account and orders" : "Sign in or create account"}</span>
         </Link>
 
         <button
