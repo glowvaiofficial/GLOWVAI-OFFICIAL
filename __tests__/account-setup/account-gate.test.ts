@@ -286,9 +286,9 @@ describe("the delivery area kept for a guest", () => {
 });
 
 describe("the temporary switch REQUIRE_PHONE_SIGN_IN", () => {
-  test("is off unless the environment says 'true'", () => {
+  test("is on unless the environment says 'false'", () => {
     const source = read("glowvai-app/features/auth/accountGate.ts");
-    assert.match(source, /REQUIRE_PHONE_SIGN_IN: boolean = process.env.NEXT_PUBLIC_REQUIRE_PHONE_SIGN_IN === 'true'/);
+    assert.match(source, /REQUIRE_PHONE_SIGN_IN: boolean = process.env.NEXT_PUBLIC_REQUIRE_PHONE_SIGN_IN !== 'false'/);
   });
 
   test("off: a guest opens Orders, Account, wishlist, wallet and every other screen", () => {

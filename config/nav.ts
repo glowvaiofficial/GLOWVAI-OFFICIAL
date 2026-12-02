@@ -41,6 +41,7 @@ export const footerLinks = {
     { title: "Dark spots", href: "/concerns/dark-spots" },
     { title: "Sun protection", href: "/concerns/sun-protection" },
     { title: "Free face scan", href: "/face-analysis" },
+    { title: "Sign in or create account", href: "/shop?screen=auth-login" },
   ],
   company: [
     { title: "Our story", href: "/our-story" },

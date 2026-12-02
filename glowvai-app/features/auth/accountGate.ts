@@ -11,10 +11,12 @@
 
 export type AccountState = 'none' | 'phone';
 
-// TEMPORARY SWITCH while phone verification is not live. Default (unset, or anything but 'true') is OFF: every visitor may
-// open Orders, Account, wishlist, wallet and so on, and the first screen is the shop. Set NEXT_PUBLIC_REQUIRE_PHONE_SIGN_IN=true
-// to restore the gate described above. Each decision function takes the switch as its last argument, so both values are tested.
-export const REQUIRE_PHONE_SIGN_IN: boolean = process.env.NEXT_PUBLIC_REQUIRE_PHONE_SIGN_IN === 'true';
+// SIGN-IN SWITCH. Phone sign-in is now ON by default (phone verification is live): a visitor with no account starts on the
+// onboarding screens, then sign-in, and orders, payments, addresses and the account need a phone account. Guests can still browse
+// products, keep a cart and read the scan intro. Set NEXT_PUBLIC_REQUIRE_PHONE_SIGN_IN=false (and redeploy) to switch the gate off
+// again (every visitor may open Orders, Account and so on). Each decision function takes the switch as its last argument, so both
+// values are tested.
+export const REQUIRE_PHONE_SIGN_IN: boolean = process.env.NEXT_PUBLIC_REQUIRE_PHONE_SIGN_IN !== 'false';
 
 // With the gate off every account screen renders for a visitor too (empty orders, zero wallet, editable profile form).
 // There is deliberately no 'Sign in to see this' wall in front of them.

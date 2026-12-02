@@ -32,7 +32,18 @@ import { applyPendingReferral } from '../features/profile/pendingReferral';
 export { AppContext, type AppContextType, type ScreenName } from './contextDefinition';
 
 const QA_SCREENS: ScreenName[] = ['skin-report', 'home', 'cart', 'checkout', 'customer-details', 'payment-status', 'order-confirmation', 'order-cancelled', 'order-tracking', 'profile', 'order-history'];
-const requestedQaScreen = (process.env.NODE_ENV !== 'production') ? new URLSearchParams(window.location.search).get('screen') as ScreenName | null : null;
+const requestedScreenParam = ((): ScreenName | null => {
+  try {
+    return new URLSearchParams(window.location.search).get('screen') as ScreenName | null;
+  } catch {
+    return null;
+  }
+})();
+const requestedQaScreen = (process.env.NODE_ENV !== 'production') ? requestedScreenParam : null;
+// The website's "Sign in" links open /shop?screen=auth-login. Only these public entry screens may be opened this way on the live
+// site, and only by someone with no account yet (a signed-in visitor goes to the shop, as the account gate decides).
+const PUBLIC_ENTRY_SCREENS: ScreenName[] = ['auth-login', 'auth-onboarding', 'auth-welcome'];
+const publicEntryScreen = (): ScreenName | null => (requestedScreenParam && PUBLIC_ENTRY_SCREENS.includes(requestedScreenParam) && accountNow() === 'none' ? requestedScreenParam : null);
 // The account decides the first screen (features/auth/accountGate.ts): a visitor with no phone account starts on the
 // onboarding screens, then sign-in; a signed-in account starts on the shop. Read when the provider mounts, which happens
 // after Firebase has restored the session (see App.tsx).
@@ -48,7 +59,7 @@ const isStaffPreview = (): boolean => {
   }
 };
 
-const initialScreen = (): ScreenName => requestedQaScreen && (QA_SCREENS.includes(requestedQaScreen) || process.env.NODE_ENV !== 'production') ? requestedQaScreen : isStaffPreview() ? 'shop-home' as ScreenName : startScreenFor(accountNow()) as ScreenName;
+const initialScreen = (): ScreenName => publicEntryScreen() ?? (requestedQaScreen && (QA_SCREENS.includes(requestedQaScreen) || process.env.NODE_ENV !== 'production') ? requestedQaScreen : isStaffPreview() ? 'shop-home' as ScreenName : startScreenFor(accountNow()) as ScreenName);
 
 const bagUnitsNow = (): number => Object.values(useCartStore.getState().items).reduce((n, item) => n + item.quantity, 0);
 
