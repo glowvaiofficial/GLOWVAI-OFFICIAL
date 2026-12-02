@@ -23,6 +23,7 @@ import { resolveBag } from "./offerResolve";
 import { applyFlashSales } from "./flashPricing";
 import { IDEMPOTENCY_COLLECTION, bagFingerprint, idempotentOrderId } from "./pendingPayment";
 import { existingOrderReply, idempotencyRecord, settlePendingBeforeOrder } from "./pendingOrders";
+import { RESTRICTED_COLLECTION, RESTRICTED_MESSAGE, isCustomerRestricted } from "./restriction";
 
 // Thrown inside the order transaction to stop it with a customer message and an HTTP status.
 export class OrderBlocked extends Error {
@@ -48,6 +49,7 @@ class OrderReplay extends Error {
 
 export type OrderFailure =
   | "VALIDATION"
+  | "ACCOUNT_RESTRICTED"
   | "UNAVAILABLE"
   | "NO_PRICE"
   | "OUT_OF_STOCK"
@@ -88,6 +90,11 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   const now = input.now ?? Date.now();
   const repo = firestoreRepo(store);
   const lines: CartLine[] = input.lines;
+
+  // Staff can restrict a customer in the admin console (admin_customers overlay, or users.restricted). A restricted
+  // account cannot place orders, from the app, the website or the subscription run.
+  const [userSnap, restrictionSnap] = await store.getAll(store.collection("users").doc(input.uid), store.collection(RESTRICTED_COLLECTION).doc(input.uid));
+  if (isCustomerRestricted(userSnap.data(), restrictionSnap.data())) return fail(403, "ACCOUNT_RESTRICTED", RESTRICTED_MESSAGE);
 
   // The address: a saved one is read again from the customer's own addresses and checked with the same rules as a typed one.
   let address: DeliveryAddress;
