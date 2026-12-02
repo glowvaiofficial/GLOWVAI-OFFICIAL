@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { customerFrom, db, json, limitByIp, limitByUser } from "@/lib/shop/server";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
-import { getOrCreateReferralCode, referralStatus } from "@/lib/shop/growth/referrals";
+import { getOrCreateReferralCode, reconcileReferralRewards, referralStatus } from "@/lib/shop/growth/referrals";
 import { GROWTH_CONFIG } from "@/lib/shop/growth-config";
 
 export const dynamic = "force-dynamic";
@@ -18,6 +18,7 @@ export async function GET(req: NextRequest) {
   const repo = firestoreRepo(db());
   const code = await getOrCreateReferralCode(repo, customer.uid, Date.now());
   if (!code) return json({ ok: false, error: "Your referral code could not be created. Please try again." }, 503);
+  await reconcileReferralRewards(repo, customer.uid, Date.now());
   const status = await referralStatus(repo, customer.uid);
   return json({
     ok: true,

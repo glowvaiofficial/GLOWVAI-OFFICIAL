@@ -91,6 +91,18 @@ export async function run(ctx) {
     return { status: r.status };
   });
 
+  await check(M, "13.6b", "Read access: tickets, settlements and the staff list need their own module (Support cannot read settlements or integrations; the Auditor cannot read the staff-only support queue write paths); the Overview alone opens none", async () => {
+    const denied = [];
+    for (const [who, method] of [["support", "listSettlements"], ["support", "listIntegrations"], ["ops", "listAudit"], ["finance", "listStaff"], ["finance", "listAudit"]]) {
+      const r = await admins[who].rpc(method);
+      if (r.status !== 403) denied.push(`${who}:${method}:${r.status}`);
+    }
+    eq(denied, [], "these reads were not refused");
+    const own = await admins.support.rpc("listTickets");
+    eq(own.status, 200, "support still reads its own tickets");
+    return { ok: true };
+  });
+
   await check(M, "13.7", "Audit records cannot be changed through the console: no rpc method edits or deletes an entry", async () => {
     for (const m of ["deleteAudit", "editAudit", "clearAudit", "updateAudit"]) {
       const r = await admins.super.rpc(m, "x");

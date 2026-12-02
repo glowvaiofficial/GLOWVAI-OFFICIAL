@@ -55,3 +55,31 @@ test("stored sales are read strictly", () => {
   assert.equal(readFlashSale("sale-diwali-1", { ...ok, stockCap: 0 }), null);
   assert.equal(readFlashSale("sale-diwali-1", { ...ok, productIds: [] }), null);
 });
+
+test("overlapping sales: a sold-out first sale does not shadow a live second one", async () => {
+  const { bestSaleFor } = await import("@/lib/shop/flashSales");
+  const a = sale({ id: "sale-aaaa-0001", discountPercent: 30, stockCap: 5 });
+  const b = sale({ id: "sale-bbbb-0002", discountPercent: 10, stockCap: 5 });
+  const used = (m: Record<string, { sold: number; forCustomer: number }>) => (id: string) => m[id];
+  // Both open: the lower price (30% off) wins.
+  assert.equal(bestSaleFor([b, a], "p1", NOW, 1000, used({}))?.id, a.id);
+  // First is sold out: the second applies.
+  assert.equal(bestSaleFor([a, b], "p1", NOW, 1000, used({ [a.id]: { sold: 5, forCustomer: 0 } }))?.id, b.id);
+  // The customer reached the limit on the first: the second applies.
+  assert.equal(bestSaleFor([a, b], "p1", NOW, 1000, used({ [a.id]: { sold: 1, forCustomer: 2 } }))?.id, b.id);
+  // Both exhausted, or one expired and one sold out: none.
+  assert.equal(bestSaleFor([a, b], "p1", NOW, 1000, used({ [a.id]: { sold: 5, forCustomer: 0 }, [b.id]: { sold: 5, forCustomer: 0 } })), null);
+  assert.equal(bestSaleFor([sale({ endsAt: NOW - 1 }), b], "p1", NOW, 1000, used({ [b.id]: { sold: 5, forCustomer: 0 } })), null);
+});
+
+test("overlapping sales: equal prices go to the sale that ends first, then the lower id, in any load order", async () => {
+  const { bestSaleFor } = await import("@/lib/shop/flashSales");
+  const late = sale({ id: "sale-late-0001", endsAt: NOW + 9000 });
+  const soon = sale({ id: "sale-soon-0002", endsAt: NOW + 500 });
+  assert.equal(bestSaleFor([late, soon], "p1", NOW, 1000, () => undefined)?.id, soon.id);
+  assert.equal(bestSaleFor([soon, late], "p1", NOW, 1000, () => undefined)?.id, soon.id);
+  const x = sale({ id: "sale-xxxx-0009" });
+  const y = sale({ id: "sale-yyyy-0001" });
+  assert.equal(bestSaleFor([x, y], "p1", NOW, 1000, () => undefined)?.id, x.id);
+  assert.equal(bestSaleFor([y, x], "p1", NOW, 1000, () => undefined)?.id, x.id);
+});

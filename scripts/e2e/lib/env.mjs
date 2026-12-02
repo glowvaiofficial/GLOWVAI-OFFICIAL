@@ -5,10 +5,13 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const PROJECT = "demo-glowvai-e2e-a";
-export const FS_HOST = "127.0.0.1:8081";
-export const AUTH_HOST = "127.0.0.1:9099";
-export const SHOP_PORT = 3231;
-export const ADMIN_PORT = 3232;
+// Ports can be moved with E2E_FS_PORT, E2E_AUTH_PORT, E2E_SHOP_PORT, E2E_ADMIN_PORT (several agents may share a machine).
+export const FS_PORT = Number(process.env.E2E_FS_PORT || 8081);
+export const AUTH_PORT = Number(process.env.E2E_AUTH_PORT || 9099);
+export const FS_HOST = `127.0.0.1:${FS_PORT}`;
+export const AUTH_HOST = `127.0.0.1:${AUTH_PORT}`;
+export const SHOP_PORT = Number(process.env.E2E_SHOP_PORT || 3231);
+export const ADMIN_PORT = Number(process.env.E2E_ADMIN_PORT || 3232);
 export const SHOP_URL = `http://127.0.0.1:${SHOP_PORT}`;
 export const ADMIN_URL = `http://127.0.0.1:${ADMIN_PORT}`;
 

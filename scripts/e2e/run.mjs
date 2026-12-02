@@ -10,7 +10,7 @@ import fs from "node:fs";
 import net from "node:net";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { ADMIN_DIR, ADMIN_PORT, FS_HOST, PROJECT, SHOP_DIR, SHOP_PORT, adminEnv, assertLocalOnly, baseEnv, fakeServiceAccount, shopEnv } from "./lib/env.mjs";
+import { ADMIN_DIR, ADMIN_PORT, AUTH_HOST, AUTH_PORT, FS_HOST, FS_PORT, PROJECT, SHOP_DIR, SHOP_PORT, adminEnv, assertLocalOnly, baseEnv, fakeServiceAccount, shopEnv } from "./lib/env.mjs";
 
 assertLocalOnly();
 const args = process.argv.slice(2);
@@ -46,16 +46,18 @@ function launch(name, cwd, cmdArgs, env) {
 
 if (!noStart) {
   const sa = fakeServiceAccount();
-  if (!(await up(8081))) launch("emulators", SHOP_DIR, ["firebase", "emulators:start", "--config", "scripts/e2e/firebase.json", "--only", "firestore,auth", "--project", PROJECT], baseEnv());
+  const fbConfig = path.join(logDir, "firebase.generated.json");
+  fs.writeFileSync(fbConfig, JSON.stringify({ emulators: { firestore: { host: "127.0.0.1", port: FS_PORT }, auth: { host: "127.0.0.1", port: AUTH_PORT }, ui: { enabled: false }, singleProjectMode: true } }));
+  if (!(await up(FS_PORT))) launch("emulators", SHOP_DIR, ["firebase", "emulators:start", "--config", "scripts/e2e/.logs/firebase.generated.json", "--only", "firestore,auth", "--project", PROJECT], baseEnv());
   if (!(await up(SHOP_PORT))) launch("shop", SHOP_DIR, ["next", "dev", "--webpack", "-p", String(SHOP_PORT)], shopEnv(sa));
   if (!(await up(ADMIN_PORT))) launch("admin", ADMIN_DIR, ["next", "dev", "-p", String(ADMIN_PORT)], adminEnv(sa));
-  await waitFor(8081, "Firestore emulator");
-  await waitFor(9099, "Auth emulator");
+  await waitFor(FS_PORT, "Firestore emulator");
+  await waitFor(AUTH_PORT, "Auth emulator");
   await waitFor(SHOP_PORT, "shop");
   await waitFor(ADMIN_PORT, "admin");
 }
 process.env.FIRESTORE_EMULATOR_HOST = FS_HOST;
-process.env.FIREBASE_AUTH_EMULATOR_HOST = "127.0.0.1:9099";
+process.env.FIREBASE_AUTH_EMULATOR_HOST = AUTH_HOST;
 delete process.env.GOOGLE_APPLICATION_CREDENTIALS;
 
 const { clearEmulators, shop } = await import("./lib/clients.mjs");

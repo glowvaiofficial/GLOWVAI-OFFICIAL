@@ -1,7 +1,7 @@
 // Module 2: admin Customers (restrict, profile correction, reveal contact, privacy requests) and what the shop does with them.
 import { assert, check, eq } from "../lib/harness.mjs";
 import { shop } from "../lib/clients.mjs";
-import { doc } from "../lib/fsdb.mjs";
+import { doc, fsdb } from "../lib/fsdb.mjs";
 import { ADDRESS, newCustomer } from "../lib/seed.mjs";
 
 export async function run(ctx) {
@@ -123,17 +123,78 @@ export async function run(ctx) {
     await admins.support.stepUp((await import("../lib/seed.mjs")).STAFF_PASSWORD);
     const partial = await admins.support.rpc("setDeletionRequestStatus", row.id, "COMPLETED", { shopUserDeleted: true }, "x");
     assert(partial.status === 400, `incomplete checklist refused, got ${partial.status}`, partial.json);
-    const full = await admins.support.rpc("setDeletionRequestStatus", row.id, "COMPLETED", { shopUserDeleted: true, adminOverlayDeleted: true, authUserDeleted: true }, "x");
-    eq(full.status, 200, `complete ${JSON.stringify(full.json)}`);
-    const after = await shop("GET", "/api/shop/privacy/deletion", { token: c.idToken });
-    eq(after.json?.request?.status, "COMPLETED", "customer sees COMPLETED");
-    const user = await doc(`users/${c.uid}`);
-    return { customerSees: after.json.request.status, usersDocStillExists: Boolean(user), note: "completion marks the request only; data is not deleted (audit gap 9)" };
+    const full = { shopUserDeleted: true, adminOverlayDeleted: true, authUserDeleted: true };
+    // The customer still has an order in progress (placed in 2.5): erasure is refused with a clear reason and nothing is deleted.
+    const blocked = await admins.support.rpc("setDeletionRequestStatus", row.id, "COMPLETED", full, "x");
+    assert(blocked.status === 400 && /in progress/i.test(blocked.json?.error ?? ""), `completion must be refused while an order is in progress: ${blocked.status} ${JSON.stringify(blocked.json)}`);
+    assert((await doc(`users/${c.uid}`))?.phone, "nothing was deleted by the refused completion");
+    // Seed the other records the erasure must handle (written the way the apps write them).
+    const db = fsdb();
+    await db.doc(`scans/e2e-scan-${c.uid}`).set({ uid: c.uid, created_at: Date.now(), outcome: "success", image_b64: "AAAA" });
+    await db.doc(`users/${c.uid}/notifications/n1`).set({ title: "hello", at: Date.now() });
+    await db.doc(`users/${c.uid}/pushTokens/t1`).set({ token: "x" });
+    await db.doc(`users/${c.uid}/wishlist/p1`).set({ at: Date.now() });
+    await db.doc(`reviews/${ctx.productId}__${c.uid}`).set({ productId: ctx.productId, createdBy: c.uid, displayName: "Before", rating: 5, status: "APPROVED" });
+    const orders = (await db.collection("orders").where("userId", "==", c.uid).get()).docs;
+    ctx.erasure = { orderIds: orders.map((d) => d.id), total: orders.map((d) => d.data().pricing?.grandTotal) };
+    for (const o of orders) await o.ref.update({ status: "DELIVERED", deliveredAt: Date.now(), updatedAt: Date.now() }); // delivered by the rider app
+    const done = await admins.support.rpc("setDeletionRequestStatus", row.id, "COMPLETED", full, "x");
+    eq(done.status, 200, `complete ${JSON.stringify(done.json)}`);
+    ctx.erasure.requestId = row.id;
+    const dr = await doc(`deletionRequests/${row.id}`);
+    eq(dr?.status, "COMPLETED", "request completed");
+    ctx.erasure.tombstoneId = dr?.erasure?.tombstoneId;
+    return { refusedWhileInProgress: blocked.json.error, completed: done.status, tombstone: dr?.erasure?.tombstoneId };
   });
 
   await check(M, "2.12", "After a COMPLETED deletion request the customer's personal data is gone from users/{uid} (PRD 11)", async () => {
     const user = await doc(`users/${c.uid}`);
     assert(!user || (!user.phone && !user.name), "users/{uid} still holds phone/name after the deletion request was completed", { name: user?.name, hasPhone: Boolean(user?.phone) });
     return { removed: true };
+  });
+
+  await check(M, "2.13", "Erasure removed subcollections, scans (with the photo field), the overlay and the Auth user; reviews and tickets are anonymised", async () => {
+    const db = fsdb();
+    const gone = [];
+    for (const p of [`users/${c.uid}/notifications/n1`, `users/${c.uid}/pushTokens/t1`, `users/${c.uid}/wishlist/p1`, `scans/e2e-scan-${c.uid}`, `admin_customers/${c.uid}`]) if ((await db.doc(p).get()).exists) gone.push(p);
+    eq(gone, [], "these still exist");
+    const { getAuth } = await import("firebase-admin/auth");
+    const { getApps } = await import("firebase-admin/app");
+    let authExists = true;
+    try { await getAuth(getApps().find((a) => a.name === "e2e")).getUser(c.uid); } catch (e) { authExists = e.code !== "auth/user-not-found"; }
+    assert(!authExists, "Auth user still exists");
+    const reviews = (await db.collection("reviews").where("productId", "==", ctx.productId).get()).docs.map((d) => d.data());
+    assert(!reviews.some((r) => r.createdBy === c.uid) && reviews.some((r) => r.displayName === "Former customer"), "review anonymised", reviews);
+    const tickets = (await db.collection("admin_tickets").where("customerId", "==", c.uid).get()).size;
+    eq(tickets, 0, "no ticket is still linked to the uid");
+    return { authExists, reviews: reviews.length };
+  });
+
+  await check(M, "2.14", "Order records are kept for tax and refund law: amounts, items and status stay, name, phone and address are stripped", async () => {
+    const db = fsdb();
+    for (const id of ctx.erasure.orderIds) {
+      const o = (await db.doc(`orders/${id}`).get()).data();
+      eq(o.status, "DELIVERED", "status kept");
+      eq(o.pricing?.grandTotal, ctx.erasure.total[ctx.erasure.orderIds.indexOf(id)], "amount kept");
+      assert(Array.isArray(o.items) && o.items.length > 0, "items kept");
+      const text = JSON.stringify(o);
+      assert(!o.customerPhone && !o.shippingAddress?.phoneNumber, "phone removed", o.customerPhone);
+      assert(o.customerName === "Deleted customer" && !text.includes(c.uid), "name replaced and uid not present");
+      assert(!text.includes(ADDRESS.fullAddress), "street address removed");
+    }
+    return { orders: ctx.erasure.orderIds.length };
+  });
+
+  await check(M, "2.15", "Tombstone proves the erasure (uid hash, date, counts) and is idempotent; the admin audit records it", async () => {
+    const t = await doc(`privacyErasures/${ctx.erasure.tombstoneId}`);
+    assert(t && t.erasedAt && t.counts && t.authUserDeleted === true, "tombstone", t);
+    assert(!JSON.stringify(t).includes(c.uid), "tombstone must not hold the uid");
+    const again = await admins.support.rpc("setDeletionRequestStatus", ctx.erasure.requestId, "COMPLETED", { shopUserDeleted: true, adminOverlayDeleted: true, authUserDeleted: true }, "x");
+    assert(again.status === 400, `a second completion is refused as already completed, got ${again.status}`, again.json);
+    await admins.super.refresh();
+    const audit = await admins.super.ok("listAudit", 50);
+    const done = audit.find((a) => a.action === "privacy.complete" && a.outcome !== "REJECTED");
+    assert(done && /personal data erased/.test(done.detail ?? ""), "audit entry for the completion", audit.slice(0, 4).map((a) => ({ action: a.action, outcome: a.outcome, detail: String(a.detail).slice(0, 200) })));
+    return { tombstone: ctx.erasure.tombstoneId, counts: t.counts, auditDetail: String(done.detail).slice(0, 200) };
   });
 }

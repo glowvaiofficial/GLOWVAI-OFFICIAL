@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { db, json, limitByIp } from "@/lib/shop/server";
 import { loadFlashSales, flashUnitsUsed } from "@/lib/shop/flashPricing";
-import { saleUnitPrice } from "@/lib/shop/flashSales";
+import { bestSaleFor, saleUnitPrice } from "@/lib/shop/flashSales";
 import { fromPrice, readProductVariants, type ProductDoc } from "@/lib/shop/variants";
 
 export const dynamic = "force-dynamic";
@@ -24,24 +24,40 @@ export async function GET(req: NextRequest) {
       remaining: number | null;
       items: { productId: string; name: string; price: number; salePrice: number }[];
     }[] = [];
+    const usage = new Map<string, { sold: number; forCustomer: number }>();
+    const remainingOf = new Map<string, number | null>();
     for (const sale of live) {
       const used = await flashUnitsUsed(store, sale.id, null);
-      const remaining = sale.stockCap === null ? null : Math.max(0, sale.stockCap - used.sold);
-      if (remaining === 0) continue;
-      const snaps = await store.getAll(...sale.productIds.map((id) => store.collection("products").doc(id)));
-      const items: { productId: string; name: string; price: number; salePrice: number }[] = [];
-      for (const snap of snaps) {
-        if (!snap.exists) continue;
-        const p = snap.data() as ProductDoc & { category?: unknown };
-        if (p.status !== "PUBLISHED") continue;
-        const stored = readProductVariants(p.variants);
-        const price = stored.ok && stored.variants && stored.variants.length > 0 ? fromPrice(stored.variants).price : Math.round(Number(p.brandPrice) || 0);
-        if (price <= 0) continue;
-        items.push({ productId: snap.id, name: String(p.productName ?? ""), price, salePrice: saleUnitPrice(price, sale.discountPercent) });
-      }
-      if (items.length === 0) continue;
-      out.push({ id: sale.id, name: sale.name, endsAt: sale.endsAt, discountPercent: sale.discountPercent, remaining, items });
+      usage.set(sale.id, used);
+      remainingOf.set(sale.id, sale.stockCap === null ? null : Math.max(0, sale.stockCap - used.sold));
     }
+    const byId = new Map(live.map((s) => [s.id, s]));
+    const catalogue = new Map<string, { name: string; price: number }>();
+    const productIds = [...new Set(live.flatMap((s) => s.productIds))];
+    const snaps = productIds.length ? await store.getAll(...productIds.map((id) => store.collection("products").doc(id))) : [];
+    for (const snap of snaps) {
+      if (!snap.exists) continue;
+      const p = snap.data() as ProductDoc & { category?: unknown };
+      if (p.status !== "PUBLISHED") continue;
+      const stored = readProductVariants(p.variants);
+      const price = stored.ok && stored.variants && stored.variants.length > 0 ? fromPrice(stored.variants).price : Math.round(Number(p.brandPrice) || 0);
+      if (price <= 0) continue;
+      catalogue.set(snap.id, { name: String(p.productName ?? ""), price });
+    }
+    // One product is shown under one sale only: the best live one with units left (lowest price, tie by earliest end).
+    const perSale = new Map<string, { productId: string; name: string; price: number; salePrice: number }[]>();
+    for (const [productId, info] of catalogue) {
+      const sale = bestSaleFor(live, productId, now, info.price, (id) => usage.get(id));
+      if (!sale) continue;
+      const list = perSale.get(sale.id) ?? [];
+      list.push({ productId, name: info.name, price: info.price, salePrice: saleUnitPrice(info.price, sale.discountPercent) });
+      perSale.set(sale.id, list);
+    }
+    for (const [saleId, items] of perSale) {
+      const sale = byId.get(saleId)!;
+      out.push({ id: sale.id, name: sale.name, endsAt: sale.endsAt, discountPercent: sale.discountPercent, remaining: remainingOf.get(saleId) ?? null, items });
+    }
+    out.sort((a, b) => a.endsAt - b.endsAt || a.id.localeCompare(b.id));
     const res = json({ ok: true, sales: out });
     res.headers.set("Cache-Control", "public, max-age=0, s-maxage=30, stale-while-revalidate=60");
     return res;

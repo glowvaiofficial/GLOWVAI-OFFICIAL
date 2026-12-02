@@ -164,3 +164,49 @@ function creditFor(source: "REFERRAL_REFEREE" | "REFERRAL_REFERRER", refereeUid:
 function writeRewardFlags(tx: GrowthTx, repo: GrowthRepo, refereeUid: string, orderId: string, now: number): void {
   tx.set(repo.ref(referralPath(refereeUid)), { rewardStatus: "REWARDED", rewardOrderId: orderId, rewardedAt: now }, { merge: true });
 }
+
+const SYSTEM_ACTOR = "GlowVai system";
+
+// Grants the reward for one order if it is delivered, never throwing: a delivery must not fail because a reward could
+// not be written. The reward is idempotent per referee, so calling this from every delivery path is safe.
+export async function grantOnDelivered(repo: GrowthRepo, orderId: string, actor: string, now: number): Promise<GrantResult | null> {
+  try {
+    return await grantReferralRewards(repo, { orderId, actor, now });
+  } catch (err) {
+    console.error("referral reward on delivery failed", orderId, err instanceof Error ? err.message : "error");
+    return null;
+  }
+}
+
+// Catch-up for deliveries recorded by an app that does not call the grant itself (the vendor and rider apps write the
+// order directly). For one friend whose code is applied but not yet rewarded, finds their delivered order and grants it.
+export async function rewardIfDelivered(repo: GrowthRepo, refereeUid: string, now: number): Promise<boolean> {
+  const link = (await repo.get(repo.ref(referralPath(refereeUid)))).data() ?? {};
+  if (!link.appliedCode || !link.referrerUid || link.rewardStatus === "REWARDED") return false;
+  const orders = await repo.query("orders", [["userId", "==", refereeUid]], { limit: 20 });
+  for (const o of orders) {
+    if (o.data()?.status === "CANCELLED") continue;
+    const overlay = await repo.get(repo.ref(`admin_orders/${o.id}`));
+    const delivered = o.data()?.status === "DELIVERED" || overlay.data()?.fulfilment === "DELIVERED";
+    if (!delivered) continue;
+    const r = await grantOnDelivered(repo, o.id, SYSTEM_ACTOR, now);
+    if (r?.ok && r.granted) return true;
+    if (r?.ok) return false;
+  }
+  return false;
+}
+
+// Called when a customer opens their coins or referral page: their own pending reward, and up to a few friends of theirs
+// still waiting for one. Bounded work: at most MAX_PENDING_CHECKED friends per call.
+const MAX_PENDING_CHECKED = 5;
+export async function reconcileReferralRewards(repo: GrowthRepo, uid: string, now: number): Promise<number> {
+  let granted = 0;
+  try {
+    if (await rewardIfDelivered(repo, uid, now)) granted++;
+    const waiting = await repo.query("referrals", [["referrerUid", "==", uid], ["rewardStatus", "==", "PENDING"]], { limit: MAX_PENDING_CHECKED });
+    for (const w of waiting) if (await rewardIfDelivered(repo, w.id, now)) granted++;
+  } catch (err) {
+    console.error("referral reconcile failed", err instanceof Error ? err.message : "error");
+  }
+  return granted;
+}
