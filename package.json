@@ -34,6 +34,8 @@
     "test:growth": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/growth/*.test.ts\"",
     "test:wallet": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/wallet/*.test.ts\"",
     "test:rider": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/rider/*.test.ts\"",
+    "test:e2e-b": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/e2e-b/*.test.ts\"",
+    "e2e:b": "node scripts/e2e-b/run.mjs",
     "test:tracking": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/tracking/*.test.ts\"",
     "test:wishlist-orders": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/wishlist-orders/*.test.ts\"",
     "test:checkout": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/checkout/*.test.ts\"",

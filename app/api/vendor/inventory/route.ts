@@ -3,6 +3,7 @@ import { readProductVariants, type Variant } from "@/lib/shop/variants";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { inventoryCol, loadVendor, operatorOf } from "@/lib/vendor/store";
+import { mayManageStore } from "@/lib/vendor/state";
 import { inventoryKey, parseInventory, productMrp, variantLineProblem } from "@/lib/vendor/validation";
 
 export const dynamic = "force-dynamic";
@@ -59,7 +60,7 @@ function toItem(id: string, d: Doc): InventoryItem {
 // An approved store (active or paused) manages its stock; suspended or unapproved stores cannot.
 async function requireApproved(uid: string) {
   const vendor = operatorOf(await loadVendor(uid));
-  if (!vendor.approved) throw new VendorError("NOT_APPROVED", 403);
+  if (!mayManageStore(vendor)) throw new VendorError("NOT_APPROVED", 403);
   return vendor;
 }
 
