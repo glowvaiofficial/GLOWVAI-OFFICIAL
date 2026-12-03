@@ -13,6 +13,7 @@ import {
   planMarkRead,
   planTokenSave,
   prefsFrom,
+  inAppOffersOn,
   tokenHash,
   type NotificationPrefs,
   type NotificationView,
@@ -223,9 +224,8 @@ async function broadcastContext(uid: string, now: number): Promise<{ state: Broa
   const [stateSnap, userSnap, docs] = await Promise.all([broadcastState(uid).get(), userDoc(uid).get(), loadBroadcasts(now)]);
   const u = (userSnap.data() ?? {}) as Record<string, unknown>;
   const created = Number(u.createdAt) || now - FALLBACK_ACCOUNT_AGE_MS;
-  const prefs = prefsFrom(u.notificationPrefs);
   const state = stateFrom(stateSnap.data());
-  return { state, visible: visibleBroadcasts(docs, state, { accountCreatedAt: created, offersOn: prefs.offers }) };
+  return { state, visible: visibleBroadcasts(docs, state, { accountCreatedAt: created, offersOn: inAppOffersOn(u.notificationPrefs) }) };
 }
 
 const toItem = (v: NotificationView): InboxItem => ({
