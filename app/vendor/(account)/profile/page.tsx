@@ -12,6 +12,9 @@ import { Notice } from "@/components/vendor-web/ui/Notice";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
 import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
 import { Toast } from "@/components/vendor-web/ui/Toast";
+import { InfoRow, LinkRow, RowGroup, SectionLabel } from "@/components/vendor-web/ui/Rows";
+import { ArrowLeftRight, Bell, ChartColumn, CreditCard, FileText, LifeBuoy, Lock, ShieldCheck } from "lucide-react";
+import { LATER_ITEMS } from "@/lib/vendor-web/ops/later";
 import { vendorFetch } from "@/lib/vendor-web/api";
 import { messageForError } from "@/lib/vendor-web/errors";
 import { STATE_COPY } from "@/lib/vendor-web/copy";
@@ -46,11 +49,8 @@ export default function VendorProfilePage() {
   const app = s.me.application;
   return (
     <VendorShell>
-      <div className="mx-auto max-w-2xl space-y-6">
-        <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Profile</h1>
-          <StatusChip tone={STATE_COPY[s.me.state].tone}>{STATE_COPY[s.me.state].label}</StatusChip>
-        </header>
+      <div className="mx-auto flex max-w-2xl flex-col gap-4">
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Profile</h1>
 
         {!app ? (
           <EmptyState
@@ -64,62 +64,78 @@ export default function VendorProfilePage() {
           />
         ) : (
           <>
-            <ProfileDetails app={app} email={s.account?.email ?? app.email} />
-            <Card title="Request a change" description="Changes to your store details are made by our team. Tell us what should change and we will reply in support.">
+            <section className="vw-card flex items-center gap-4 rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5">
+              <span aria-hidden="true" className="gv-ring-soft grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#0057FB] text-[22px] font-semibold text-white">
+                {(app.storeName || app.ownerName || "G").trim().charAt(0).toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="break-words text-[18px] font-semibold leading-snug">{app.storeName || "Store name not added"}</p>
+                {app.ownerName ? <p className="text-[14px] text-[#4F5B76]">{app.ownerName}</p> : null}
+                <div className="mt-1.5">
+                  <StatusChip tone={STATE_COPY[s.me.state].tone}>{STATE_COPY[s.me.state].label}</StatusChip>
+                </div>
+              </div>
+            </section>
+            {s.me.reason && s.me.state !== "APPROVED_ACTIVE" ? <Notice tone="warning">{s.me.reason}</Notice> : null}
+
+            <ProfileDetails app={app} email={s.account?.email ?? app.email} stateLabel={STATE_COPY[s.me.state].label} />
+
+            <Card title="Request a change" description="Your store details were checked by GlowVai's team, so changes are made by our team. Send a request and we will contact you.">
               <ChangeRequest />
             </Card>
-            <p className="text-[14px] text-[#4F5B76]">
-              To change these details now, <Link href="/vendor/onboarding" className="font-semibold text-[#0057FB] underline underline-offset-2">edit your application</Link> while it is still open.
-            </p>
+
+            <SectionLabel>Payouts</SectionLabel>
+            <RowGroup>
+              <LinkRow href="/vendor/profile/bank" label="Bank account" icon={CreditCard} detail={app.bank ? `${app.bank.bankName || "Payout account"} ending ${app.bank.accLast4}` : "No account on file"} />
+              <LinkRow href="/vendor/payouts" label="Settlements" icon={ArrowLeftRight} />
+              <LinkRow href="/vendor/earnings/tax-documents" label="Tax documents" icon={FileText} />
+            </RowGroup>
           </>
         )}
+
+        <SectionLabel>Account</SectionLabel>
+        <RowGroup>
+          <LinkRow href="/vendor/security" label="Sign-in and security" icon={Lock} detail="Change your password" />
+          <LinkRow href="/vendor/support" label="Help and support" icon={LifeBuoy} />
+          <LinkRow href="/vendor/notifications" label="Notifications" icon={Bell} />
+          <LinkRow href="/vendor/analytics" label="Analytics" icon={ChartColumn} />
+        </RowGroup>
+
+        <SectionLabel>Coming later</SectionLabel>
+        <RowGroup>
+          {LATER_ITEMS.map((i) => (
+            <LinkRow key={i.slug} href={`/vendor/later/${i.slug}`} label={i.title} icon={i.icon} detail="Not connected yet" />
+          ))}
+        </RowGroup>
       </div>
     </VendorShell>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-0.5 py-3 sm:flex-row sm:gap-4">
-      <dt className="w-40 shrink-0 text-[14px] text-[#4F5B76]">{label}</dt>
-      <dd className="min-w-0 flex-1 break-words text-[15px] font-medium">{value || "Not added"}</dd>
-    </div>
-  );
-}
-
-function ProfileDetails({ app, email }: { app: VendorApplicationView; email: string }) {
+function ProfileDetails({ app, email, stateLabel }: { app: VendorApplicationView; email: string; stateLabel: string }) {
   const hours = app.operatingHours;
-  const bank = app.bank;
+  const pins = app.servicePincodes;
   return (
     <>
-      <Card title="Store">
-        <dl className="divide-y divide-black/10">
-          <Row label="Store name" value={app.storeName} />
-          <Row label="Owner" value={app.ownerName} />
-          <Row label="Contact mobile" value={app.contactNumber.replace(/^\+91/, "+91 ")} />
-          <Row label="Account email" value={email} />
-        </dl>
-      </Card>
-      <Card title="Address and hours">
-        <dl className="divide-y divide-black/10">
-          <Row label="Address" value={[app.streetAddress, app.city, app.state, app.pincode].filter(Boolean).join(", ")} />
-          <Row label="Delivers to" value={app.servicePincodes.join(", ")} />
-          <Row label="Hours" value={hours.isOpenToday ? `${hours.openTime} to ${hours.closeTime}` : "Closed today"} />
-          <Row label="Categories" value={app.categories.map((c) => (CATEGORY_LABELS as Record<string, string>)[c] ?? c).join(", ")} />
-        </dl>
-      </Card>
-      <Card title="Tax and bank" description="Sensitive numbers are shown in part only.">
-        <dl className="divide-y divide-black/10">
-          <Row label="GSTIN" value={app.gstNumber ?? ""} />
-          <Row label="Registration number" value={app.businessRegistrationNumber ?? ""} />
-          <Row label="PAN" value={app.panLast4 ? `Ending ${app.panLast4}` : ""} />
-          <Row label="Account holder" value={bank?.holderName ?? ""} />
-          <Row label="Bank" value={bank?.bankName ?? ""} />
-          <Row label="IFSC" value={bank?.ifscMasked ?? ""} />
-          <Row label="Account" value={bank?.accLast4 ? `•••• ${bank.accLast4}` : ""} />
-          <Row label="UPI" value={bank?.upiVpa ?? ""} />
-        </dl>
-      </Card>
+      <SectionLabel>Store</SectionLabel>
+      <RowGroup>
+        <InfoRow label="Contact mobile" value={app.contactNumber.replace(/^\+91/, "+91 ")} />
+        <InfoRow label="Account email" value={email} />
+        <InfoRow label="Categories" value={app.categories.map((c) => (CATEGORY_LABELS as Record<string, string>)[c] ?? c).join(", ")} />
+        <InfoRow label="Opening hours" value={hours.isOpenToday ? `${hours.openTime} to ${hours.closeTime}` : "Closed today"} />
+      </RowGroup>
+      <SectionLabel>Location and delivery area</SectionLabel>
+      <RowGroup>
+        <InfoRow label="Registered address" value={[app.streetAddress, app.city, app.state, app.pincode].filter(Boolean).join(", ")} />
+        <InfoRow label="Delivers to" value={pins.length ? `${pins.length} pincode${pins.length === 1 ? "" : "s"}: ${pins.join(", ")}` : ""} />
+      </RowGroup>
+      <SectionLabel>Business and tax</SectionLabel>
+      <RowGroup>
+        <InfoRow label="PAN" value={app.panLast4 ? `Ending in ${app.panLast4}` : ""} mono />
+        <InfoRow label="GSTIN" value={app.gstNumber || "Not GST-registered"} mono />
+        <InfoRow label="Registration number" value={app.businessRegistrationNumber ?? ""} />
+        <LinkRow href="/vendor/profile/compliance" label="Verification" icon={ShieldCheck} detail={stateLabel} />
+      </RowGroup>
     </>
   );
 }

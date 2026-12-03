@@ -1,5 +1,7 @@
 "use client";
 
+import { BackLink } from "@/components/vendor-web/ui/Rows";
+
 import { useCallback, useEffect, useState } from "react";
 import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
 import { Card } from "@/components/vendor-web/ui/Card";
@@ -47,7 +49,8 @@ export function PayoutsScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Payouts</h1>
+      <BackLink href="/vendor/earnings" label="Earnings" />
+      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Settlements</h1>
 
       {state.status === "loading" ? <Skeleton lines={3} /> : null}
       {state.status === "error" ? (
@@ -146,7 +149,7 @@ export function PayoutsScreen() {
   );
 }
 
-function EarningsBuckets({ title, rows }: { title: string; rows: { key: string; orders: number; gross: number; commission: number | null; net: number | null }[] }) {
+export function EarningsBuckets({ title, rows }: { title: string; rows: { key: string; orders: number; gross: number; commission: number | null; net: number | null }[] }) {
   if (rows.length === 0) return null;
   return (
     <div className="mt-3 overflow-x-auto first:mt-0">

@@ -2,8 +2,8 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type ComponentType, type ReactNode } from "react";
-import { Bell, Boxes, Ellipsis, ChartColumn, ClipboardList, House, LifeBuoy, Lightbulb, ShieldCheck, UserRound, Wallet, Landmark, type LucideProps } from "lucide-react";
+import { useEffect, useState, type ComponentType, type ReactNode } from "react";
+import { Boxes, ClipboardList, House, UserRound, Wallet, type LucideProps } from "lucide-react";
 import { signOutVendor, useVendorSession } from "@/lib/vendor-web/session";
 import { VENDOR_HOME_ROUTES } from "@/lib/vendor-web/routing";
 import { messageForError } from "@/lib/vendor-web/errors";
@@ -15,31 +15,28 @@ export interface VendorNavItem {
   href: string;
   label: string;
   icon: ComponentType<LucideProps>;
+  /** Pages reached from this tab, so the tab stays highlighted inside them (same grouping as the vendor app). */
+  also?: readonly string[];
 }
 
-/** The store's navigation, in order. The operations team adds its pages here; the shell renders whatever is listed. */
+/** The vendor app's five tabs, in the app's order. Every other page is reached from one of these. */
 export const VENDOR_NAV_ITEMS: readonly VendorNavItem[] = [
-  { href: "/vendor", label: "Home", icon: House },
+  { href: "/vendor", label: "Home", icon: House, also: ["/vendor/home", "/vendor/notifications"] },
   { href: "/vendor/orders", label: "Orders", icon: ClipboardList },
-  { href: "/vendor/inventory", label: "Inventory", icon: Boxes },
-  { href: "/vendor/product-requests", label: "Requests", icon: Lightbulb },
-  { href: "/vendor/analytics", label: "Analytics", icon: ChartColumn },
-  { href: "/vendor/earnings", label: "Earnings", icon: Wallet },
-  { href: "/vendor/payouts", label: "Payouts", icon: Landmark },
-  { href: "/vendor/notifications", label: "Notifications", icon: Bell },
-  { href: "/vendor/profile", label: "Profile", icon: UserRound },
-  { href: "/vendor/support", label: "Support", icon: LifeBuoy },
-  { href: "/vendor/security", label: "Security", icon: ShieldCheck },
+  { href: "/vendor/inventory", label: "Inventory", icon: Boxes, also: ["/vendor/product-requests"] },
+  { href: "/vendor/earnings", label: "Earnings", icon: Wallet, also: ["/vendor/payouts", "/vendor/analytics"] },
+  { href: "/vendor/profile", label: "Profile", icon: UserRound, also: ["/vendor/support", "/vendor/security", "/vendor/later", "/vendor/status"] },
 ];
 
-/** True when `current` is this nav item or a page inside it. "/vendor" only matches itself. */
+const underPath = (current: string, base: string) => current === base || current.startsWith(`${base}/`);
+
+/** True when `current` is this tab or a page inside it. "/vendor" only matches itself (and the pages listed in `also`). */
 export function isNavActive(href: string, current: string | null | undefined): boolean {
   if (!current) return false;
-  if (href === "/vendor") return current === "/vendor" || current === "/vendor/home";
-  return current === href || current.startsWith(`${href}/`);
+  const item = VENDOR_NAV_ITEMS.find((i) => i.href === href);
+  if (href === "/vendor") return current === "/vendor" || (item?.also ?? []).some((a) => underPath(current, a));
+  return underPath(current, href) || (item?.also ?? []).some((a) => underPath(current, a));
 }
-
-const PRIMARY_HREFS = ["/vendor", "/vendor/orders", "/vendor/inventory", "/vendor/product-requests"];
 
 function SideLink({ item, active }: { item: VendorNavItem; active: boolean }) {
   const Icon = item.icon;
@@ -63,7 +60,7 @@ function BottomLink({ item, active }: { item: VendorNavItem; active: boolean }) 
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-[#0057FB]" : "text-[#4F5B76]"}`}
+      className={`flex min-h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${active ? "text-[#0057FB]" : "text-[#4F5B76]"}`}
     >
       <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors duration-300 ${active ? "bg-[#EAF2FF]" : ""}`}>
         <Icon aria-hidden="true" width={20} height={20} />
@@ -85,9 +82,6 @@ export function VendorShell({ children, active }: { children: ReactNode; active?
   const [signingOut, setSigningOut] = useState(false);
   const [confirmingSignOut, setConfirmingSignOut] = useState(false);
   const [signOutError, setSignOutError] = useState<string | null>(null);
-  const [moreOpen, setMoreOpen] = useState(false);
-  const moreButtonRef = useRef<HTMLButtonElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   // Pages pass a short name ("orders"); the nav matches on the full path, so map it to "/vendor/<name>".
   const current = active ? `/vendor/${active}` : pathname;
   const storeName = session.me?.application?.storeName || "Your store";
@@ -97,23 +91,6 @@ export function VendorShell({ children, active }: { children: ReactNode; active?
     if (session.authPhase === "signed-out") router.replace(VENDOR_HOME_ROUTES.signIn);
     else if (session.account && !session.account.emailVerified) router.replace(VENDOR_HOME_ROUTES.verifyEmail);
   }, [session.authPhase, session.account, router]);
-
-  // The sheet closes on navigation, and on Escape (focus returns to the More button).
-  useEffect(() => {
-    setMoreOpen(false);
-  }, [pathname]);
-  useEffect(() => {
-    if (!moreOpen) return;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        setMoreOpen(false);
-        moreButtonRef.current?.focus();
-      }
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [moreOpen]);
 
   const blocked = session.authPhase !== "signed-in" || (session.account !== null && !session.account.emailVerified);
 
@@ -130,10 +107,6 @@ export function VendorShell({ children, active }: { children: ReactNode; active?
       setSigningOut(false);
     }
   }
-
-  const primary = VENDOR_NAV_ITEMS.filter((i) => PRIMARY_HREFS.includes(i.href));
-  const overflow = VENDOR_NAV_ITEMS.filter((i) => !PRIMARY_HREFS.includes(i.href));
-  const moreActive = overflow.some((i) => isNavActive(i.href, current));
 
   return (
     <div className="min-h-screen text-[#0B1B3F]">
@@ -197,64 +170,11 @@ export function VendorShell({ children, active }: { children: ReactNode; active?
 
       <nav aria-label="Store (phone)" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#0B1B3F]/[0.08] bg-white/95 backdrop-blur md:hidden">
         <div className="mx-auto flex max-w-lg px-2 pb-[env(safe-area-inset-bottom)]">
-          {primary.map((item) => (
+          {VENDOR_NAV_ITEMS.map((item) => (
             <BottomLink key={item.href} item={item} active={isNavActive(item.href, current)} />
           ))}
-          <button
-            ref={moreButtonRef}
-            type="button"
-            onClick={() => setMoreOpen(true)}
-            aria-haspopup="dialog"
-            aria-expanded={moreOpen}
-            className={`flex min-h-[60px] flex-1 flex-col items-center justify-center gap-1 text-[11px] font-semibold ${moreActive ? "text-[#0057FB]" : "text-[#4F5B76]"}`}
-          >
-            <span className={`grid h-8 w-14 place-items-center rounded-full ${moreActive ? "bg-[#EAF2FF]" : ""}`}>
-              <Ellipsis aria-hidden="true" width={20} height={20} />
-            </span>
-            <span>More</span>
-          </button>
         </div>
       </nav>
-
-      {moreOpen ? (
-        <div className="fixed inset-0 z-40 md:hidden">
-          <button type="button" tabIndex={-1} aria-label="Close menu" onClick={() => setMoreOpen(false)} className="vw-backdrop absolute inset-0 bg-[#0B1B3F]/40" />
-          <div role="dialog" aria-modal="true" aria-label="More pages" className="vw-sheet absolute inset-x-0 bottom-0 rounded-t-[28px] bg-white px-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] pt-4 shadow-[0_-24px_60px_-20px_rgba(11,27,63,0.5)]">
-            <div className="mb-2 flex items-center justify-between">
-              <p className="text-[17px] font-semibold">More</p>
-              <button
-                ref={closeRef}
-                type="button"
-                onClick={() => {
-                  setMoreOpen(false);
-                  moreButtonRef.current?.focus();
-                }}
-                className="min-h-[48px] rounded-full px-4 text-[14px] font-semibold text-[#0057FB] hover:bg-[#EAF2FF]"
-              >
-                Close
-              </button>
-            </div>
-            <ul className="grid grid-cols-2 gap-2">
-              {overflow.map((item) => {
-                const Icon = item.icon;
-                const on = isNavActive(item.href, current);
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      aria-current={on ? "page" : undefined}
-                      className={`flex min-h-[56px] items-center gap-3 rounded-[18px] border px-4 text-[15px] font-semibold ${on ? "border-[#0057FB]/30 bg-[#EAF2FF] text-[#0057FB]" : "border-[#0B1B3F]/[0.09] text-[#0B1B3F]"}`}
-                    >
-                      <Icon aria-hidden="true" width={20} height={20} />
-                      <span>{item.label}</span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

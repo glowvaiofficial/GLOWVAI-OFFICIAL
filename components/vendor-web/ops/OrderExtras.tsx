@@ -79,8 +79,8 @@ export function PickupPanel({ orderId, onVerified }: { orderId: string; onVerifi
             {state.code}
           </p>
           <div className="mt-3 border-t border-[#0B1B3F]/[0.09] pt-3">
-            <Field id="pickup-confirm" label="Partner read out a code? Confirm the handover" error={null}>
-              <TextInput id="pickup-confirm" inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} invalid={false} error={null} />
+            <Field id={`pickup-confirm-${orderId}`} label="Partner read out a code? Confirm the handover" error={null}>
+              <TextInput id={`pickup-confirm-${orderId}`} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} invalid={false} error={null} />
             </Field>
             <Button className="mt-2" fullWidth disabled={code.length !== 6 || busy} loading={busy} onClick={() => void confirm()}>
               Confirm handover

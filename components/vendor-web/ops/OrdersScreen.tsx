@@ -73,6 +73,13 @@ export function OrdersScreen() {
         ))}
       </div>
 
+      {tab === "packed" ? (
+        <Link href="/vendor/orders/ready" className="vw-row-link vw-card flex min-h-[56px] items-center justify-between gap-3 rounded-[20px] border border-[#0B1B3F]/[0.09] bg-white px-5 py-3 text-[15px] font-semibold text-[#0057FB]">
+          <span>Ready for pickup: show the pickup code and confirm the handover</span>
+          <span aria-hidden="true">&rarr;</span>
+        </Link>
+      ) : null}
+
       {tab !== "returns" ? (
         <input
           type="search"

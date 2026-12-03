@@ -60,7 +60,7 @@ export function useOrders(): OrdersContextValue {
 /** Screens that show orders. Other ops screens run no order polling. */
 export function showsOrders(pathname: string | null): boolean {
   if (!pathname) return false;
-  return /\/vendor\/(home|orders)(\/|$)/.test(pathname);
+  return /\/vendor\/(home|orders|notifications)(\/|$)/.test(pathname);
 }
 
 export function OrdersProvider({ children }: { children: ReactNode }) {

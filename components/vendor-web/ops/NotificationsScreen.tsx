@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { Notice } from "@/components/vendor-web/ui/Notice";
+import Link from "next/link";
+import { Bell, CircleCheck, CircleX, Package } from "lucide-react";
+import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
+import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
+import { orderAlerts } from "@/lib/vendor-web/ops/orderAlerts";
+import { useOrders } from "./OrdersProvider";
 import { registerPushToken } from "@/lib/vendor-web/ops/api";
 import { messageFor } from "@/lib/vendor-web/ops/copy";
 import { VENDOR_APP_NAME, vendorAuth } from "@/lib/vendor-web/firebase";
@@ -18,6 +24,8 @@ function browserHasPush(): boolean {
 }
 
 export function NotificationsScreen() {
+  const { book, loaded, error: ordersError, loading: ordersLoading, refresh } = useOrders();
+  const alerts = orderAlerts(Object.values(book));
   const vapidKey = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? "";
   const [support, setSupport] = useState<Support>("checking");
   const [busy, setBusy] = useState(false);
@@ -80,6 +88,38 @@ export function NotificationsScreen() {
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Notifications</h1>
+
+      <section aria-labelledby="alerts-h" className="flex flex-col gap-3">
+        <h2 id="alerts-h" className="text-[17px] font-semibold text-[#0B1B3F]">Recent order updates</h2>
+        {!loaded && !ordersError ? <Skeleton lines={3} /> : null}
+        {ordersError ? (
+          <Notice tone={loaded ? "warning" : "error"} onRetry={refresh} retrying={ordersLoading}>
+            {loaded ? "Couldn't refresh" : "We could not load your orders"} · {ordersError}
+          </Notice>
+        ) : null}
+        {loaded && alerts.length === 0 ? <EmptyState title="Nothing yet" body="Updates about your orders appear here: new offers, accepted, packed, delivered and cancelled." /> : null}
+        {alerts.length > 0 ? (
+          <ul className="vw-card divide-y divide-[#0B1B3F]/[0.08] overflow-hidden rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white">
+            {alerts.map((a) => {
+              const Icon = a.tone === "action" ? Bell : a.tone === "success" ? CircleCheck : a.tone === "danger" ? CircleX : Package;
+              const tint = a.tone === "action" ? "bg-[#EAF2FF] text-[#0057FB]" : a.tone === "success" ? "bg-[#E7F7EE] text-[#136C3A]" : a.tone === "danger" ? "bg-[#FDE8E6] text-[#9B2418]" : "bg-[#EEF1F6] text-[#3F4A63]";
+              return (
+                <li key={a.id}>
+                  <Link href={`/vendor/orders/${encodeURIComponent(a.orderId)}`} className="flex min-h-[60px] items-center gap-3 px-5 py-3 hover:bg-[#F4F8FF]">
+                    <span aria-hidden="true" className={`grid h-10 w-10 shrink-0 place-items-center rounded-full ${tint}`}>
+                      <Icon width={18} height={18} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[15px] font-semibold text-[#0B1B3F]">{a.title}</span>
+                      <span className="block text-[13px] text-[#4F5B76]">{new Date(a.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                    </span>
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        ) : null}
+      </section>
 
       <Card title="Order alerts in this browser" description="Get an alert when a new order is offered to your store. You choose this; nothing is asked when the page opens.">
         {support === "checking" ? <p className="text-[14px] text-[#4F5B76]">Checking this browser…</p> : null}
