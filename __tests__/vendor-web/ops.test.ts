@@ -43,14 +43,14 @@ const order = (over: Partial<OpsOrder> = {}): OpsOrder => ({
 });
 
 describe("poll interval rules", () => {
-  test("visible and online polls every 20 s", () => {
+  test("visible and online polls every 5 s", () => {
     assert.equal(ordersPollDelay({ visible: true, online: true, failures: 0 }), ORDERS_POLL_ONLINE_MS);
-    assert.equal(ORDERS_POLL_ONLINE_MS, 20_000);
+    assert.equal(ORDERS_POLL_ONLINE_MS, 5_000);
   });
 
-  test("visible and offline polls every 60 s", () => {
+  test("visible and offline polls every 30 s", () => {
     assert.equal(ordersPollDelay({ visible: true, online: false, failures: 0 }), ORDERS_POLL_OFFLINE_MS);
-    assert.equal(ORDERS_POLL_OFFLINE_MS, 60_000);
+    assert.equal(ORDERS_POLL_OFFLINE_MS, 30_000);
   });
 
   test("hidden tab never polls, online or offline", () => {

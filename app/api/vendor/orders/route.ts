@@ -33,15 +33,26 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(120), user: perM
   const offersOn = vendor.canOperate && vendor.isOnline;
 
   if (since.value > 0) {
-    const snap = await orders.where("updatedAt", ">", since.value).orderBy("updatedAt").limit(CHANGES_LIMIT).get();
+    // The open offers are read every time too: an order that was filtered out earlier (the store was stale or offline, or
+    // its stock was added later) has not "changed", so the changes query alone would never bring it back.
+    const [snap, poolSnap] = await Promise.all([
+      orders.where("updatedAt", ">", since.value).orderBy("updatedAt").limit(CHANGES_LIMIT).get(),
+      offersOn ? orders.where("status", "==", "PLACED").where("vendorId", "==", null).limit(OFFERS_LIMIT).get() : Promise.resolve(null),
+    ]);
     // More changes than one page: fall through to a full load rather than miss any.
     if (snap.size < CHANGES_LIMIT) {
       const result = { serverTime, offers: [] as VendorOrder[], orders: [] as VendorOrder[], removed: [] as string[], full: false };
+      const seen = new Set<string>();
       for (const d of snap.docs) {
         const o = d.data() as Doc;
+        seen.add(d.id);
         if (isMine(o, me.uid)) result.orders.push(toVendorOrder(o, { uid: me.uid, isOffer: false, orderId: d.id }));
         else if (offersOn && isOfferFor(o, vendor, serverTime)) result.offers.push(toVendorOrder(o, { uid: me.uid, isOffer: true, orderId: d.id }));
         else result.removed.push(d.id);
+      }
+      for (const d of poolSnap?.docs ?? []) {
+        if (seen.has(d.id) || !isOfferFor(d.data() as Doc, vendor, serverTime)) continue;
+        result.offers.push(toVendorOrder(d.data() as Doc, { uid: me.uid, isOffer: true, orderId: d.id }));
       }
       result.offers.sort(byNewest);
       result.orders.sort(byNewest);

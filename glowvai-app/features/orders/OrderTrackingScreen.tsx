@@ -184,6 +184,35 @@ export const OrderTrackingScreen: React.FC = () => {
     };
   }, [orderId, status, loadLive]);
 
+  // The order's progress (accepted, packed, picked up ...) refreshes by itself every 6 seconds while this screen is in front,
+  // without a spinner, so the customer never has to reload. It stops once the order is delivered, cancelled or rejected.
+  const finished = ['DELIVERED', 'CANCELLED', 'REJECTED', 'REFUNDED'].includes(String(status ?? '').toUpperCase());
+  useEffect(() => {
+    if (!orderId || finished) return;
+    let busy = false;
+    const tick = async () => {
+      if (busy || document.visibilityState !== 'visible') return;
+      busy = true;
+      try {
+        const [t, l] = await Promise.all([fetchOrderTracking(orderId), fetchLiveTracking(orderId)]);
+        if (t.ok && t.data?.tracking) setTracking(t.data.tracking);
+        if (l.ok && l.data?.tracking) {
+          lastRiderRefresh.current = Date.now();
+          setLive(l.data.tracking);
+        }
+      } finally {
+        busy = false;
+      }
+    };
+    const timer = window.setInterval(() => void tick(), 6000);
+    const onVisible = () => void tick();
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [orderId, finished]);
+
   // The delivery code is requested only at stage 8, and only then.
   const atDoor = live?.stage === 8;
   useEffect(() => {
