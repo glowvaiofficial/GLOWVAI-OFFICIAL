@@ -77,6 +77,8 @@ export interface PlaceOrderInput extends ParsedOrderRequest {
   startPayment?: (amountRupees: number, orderId: string) => Promise<{ id: string; amount: number; currency: string }>;
   // The customer's Idempotency-Key record id (see pendingPayment.idempotencyDocId), when the request sent a usable key.
   idempotencyDocId?: string | null;
+  // The client that placed the order (X-Glowvai-Client); the website and the subscription run leave it out.
+  source?: "web_shop" | "customer_app";
   now?: number;
 }
 
@@ -257,7 +259,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     referralCodeUsed: null,
     referralProcessed: false,
     affiliateCode: input.affiliateCode ?? null,
-    source: "web_shop",
+    source: input.source ?? "web_shop",
     ...(input.subscriptionId ? { subscriptionId: input.subscriptionId } : {}),
     events: [{ at: now, actor: "Customer", event: online ? "Payment started (online)" : "Order placed (cash on delivery)" }],
     // Unpaid-order bookkeeping (lib/shop/pendingPayment.ts): the bag fingerprint for a retry, when the payment window
@@ -300,7 +302,9 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       coins.commit();
       tx.create(ref, { ...order, stockReservation: orderReservationFor(plan) });
       if (idemRef) tx.set(idemRef, idempotencyRecord(input.uid, orderId, now));
-      tx.set(store.collection("users").doc(input.uid), { lastActiveAt: now, lastOrderAt: now }, { merge: true });
+      // Only an account that exists is touched: an order must not leave a bare users document (no phone, no name) behind for
+      // a visitor who never signed up, which the admin would list as a blank customer.
+      if (userSnap.exists) tx.set(store.collection("users").doc(input.uid), { lastActiveAt: now, lastOrderAt: now }, { merge: true });
     });
   } catch (err) {
     if (err instanceof OrderBlocked) return fail(err.status, err.code, err.message);

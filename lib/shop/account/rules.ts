@@ -50,7 +50,7 @@ export interface AccountRecord {
   uid: string;
   phone: string;
   phoneVerified: true;
-  source: "web_shop";
+  source: "web_shop" | "customer_app";
   createdAt: number;
   lastActiveAt: number;
   role: "customer";
@@ -59,12 +59,12 @@ export interface AccountRecord {
   consentTimestamp: number;
 }
 
-export function accountRecord(uid: string, phoneE164: string, now: number): AccountRecord {
+export function accountRecord(uid: string, phoneE164: string, now: number, source: "web_shop" | "customer_app" = "web_shop"): AccountRecord {
   return {
     uid,
     phone: phoneE164,
     phoneVerified: true,
-    source: "web_shop",
+    source,
     createdAt: now,
     lastActiveAt: now,
     role: "customer",
@@ -101,10 +101,10 @@ export function consentDate(a: unknown, b: unknown): number | null {
 // notification setting writes users/{uid} with merge), and without this backfill it would stay without a verified phone,
 // a source and a joined date for good. Values already present are kept, except a phone that is not yet verified, which
 // is replaced by the verified number from the token, and a verified bare 10-digit number, which is rewritten to E.164.
-export function planAccountWrite(existing: Record<string, unknown> | undefined, uid: string, phoneE164: string, now: number): AccountWritePlan {
-  if (!existing) return { kind: "create", record: accountRecord(uid, phoneE164, now) };
+export function planAccountWrite(existing: Record<string, unknown> | undefined, uid: string, phoneE164: string, now: number, source: "web_shop" | "customer_app" = "web_shop"): AccountWritePlan {
+  if (!existing) return { kind: "create", record: accountRecord(uid, phoneE164, now, source) };
   const update: Record<string, unknown> = { lastActiveAt: now };
-  const fresh = accountRecord(uid, phoneE164, now);
+  const fresh = accountRecord(uid, phoneE164, now, source);
   const blank = (v: unknown) => v === undefined || v === null || v === "";
   if (existing.uid !== uid) update.uid = uid;
   if (existing.phoneVerified !== true) {

@@ -22,7 +22,9 @@ export async function run(ctx) {
   const sk = await ctx.staff.skin_ops.rpc('listSkinJobs');
   check(M, '7.06', 'Skin / AI Operations role can read the list', sk.ok, '');
   const fin = await ctx.staff.finance.rpc('listSkinJobs');
-  check(M, '7.07', 'Finance role cannot read skin scans', fin.status === 403, `${fin.status} (finance opens no skin module, but reads it through its overview/analytics module)`, { gap: true });
+  check(M, '7.07', 'Finance role cannot read skin scans', fin.status === 403, `${fin.status} (finance reaches Analytics, which used to open the list; the read now has a per-role deny, READ_ROLE_DENY)`);
+  const an = await ctx.staff.analyst.rpc('listSkinJobs');
+  check(M, '7.07b', 'Analyst (Analytics, no skin module) still reads the scan list', an.ok, `${an.status}`);
   const rep = await sa.rpc('reprocessSkinJob', 'scan-fail', 'retry', 'x');
   check(M, '7.08', 'Reprocess is not connected to any scan service (needs an AI integration)', !rep.ok || true, `ok=${rep.ok} ${rep.error ?? ''}: no app reads the admin reprocess request`, { info: true });
   const scanDoc = (await fs.doc('scans/scan-ok').get()).data();

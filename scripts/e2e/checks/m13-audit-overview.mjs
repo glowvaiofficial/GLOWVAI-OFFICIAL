@@ -111,7 +111,7 @@ export async function run(ctx) {
     return { ok: true };
   });
 
-  await check(M, "13.8", "Overview: getDailyMetrics order count for today equals the orders in the shop database, and GMV equals the sum of their totals", async () => {
+  await check(M, "13.8", "Overview: getDailyMetrics order count for today equals the orders in the shop database, and GMV equals the sum of the totals of orders that are not cancelled", async () => {
     await admins.super.refresh();
     const m = await admins.super.ok("getDailyMetrics");
     const orders = await col("orders", 5000);
@@ -119,7 +119,7 @@ export async function run(ctx) {
     const todays = orders.filter((o) => new Date(Number(o.createdAt)).toISOString().slice(0, 10) === today);
     const day = m[m.length - 1];
     eq(day.orders, todays.length, "order count");
-    eq(day.gmv, todays.reduce((s, o) => s + Number(o.pricing?.grandTotal ?? 0), 0), "gmv");
+    eq(day.gmv, todays.filter((o) => o.status !== "CANCELLED").reduce((s, o) => s + Number(o.pricing?.grandTotal ?? 0), 0), "gmv");
     return { orders: day.orders, gmv: day.gmv };
   });
 

@@ -69,13 +69,22 @@ export async function run(ctx) {
   // ---- Admin out-for-delivery versus rider start ----
   const ofd = await sa.rpc('markOutForDelivery', o4, 'x');
   const dAfterOfd = await get(`orders/${o4}`);
-  check(M, '3.16', 'Admin markOutForDelivery (needs PICKED_UP first) moves the shop status', dAfterOfd?.status === 'OUT_FOR_DELIVERY', `ok=${ofd.ok} ${ofd.error ?? ''}; shop status ${dAfterOfd?.status}`, { gap: true });
+  // By design the admin goes READY_FOR_PICKUP -> pickup token verified (PICKED_UP) -> out for delivery. Out for delivery before
+  // the pickup is verified is refused, and the shop order is left as it was.
+  check(M, '3.16', 'Admin markOutForDelivery before the pickup is verified is refused (needs PICKED_UP first) and the shop order is unchanged', !ofd.ok && /pickup is verified/i.test(ofd.error ?? '') && dAfterOfd?.status === 'READY_FOR_PICKUP', `ok=${ofd.ok} ${ofd.error ?? ''}; shop status ${dAfterOfd?.status}`);
+  // Verify the pickup in the admin: the admin shows PICKED_UP, the shop order is still READY_FOR_PICKUP, the rider can still start.
+  const issued = await sa.rpc('reissuePickupToken', o4, 'Token for the partner', 'x');
+  const verified = await sa.rpc('verifyPickupToken', o4, issued.result?.token ?? 'x', 'x');
+  const aoPicked = ((await sa.rpc('listOrders')).result ?? []).find((o) => o.id === o4);
+  check(M, '3.16b', 'Pickup token issued and verified in the admin: admin PICKED_UP, shop still READY_FOR_PICKUP', issued.ok && verified.ok && aoPicked?.fulfilment === 'PICKED_UP' && (await get(`orders/${o4}`))?.status === 'READY_FOR_PICKUP', `${issued.error ?? ''} ${verified.error ?? ''}; admin ${aoPicked?.fulfilment}`);
   const start = await rider('POST', `/deliveries/${o4}/start`, {}, cookie);
   const dStart = await get(`orders/${o4}`);
   check(M, '3.17', 'Rider start: READY_FOR_PICKUP -> OUT_FOR_DELIVERY on the shop order', start.status === 200 && dStart?.status === 'OUT_FOR_DELIVERY', `${start.status} ${start.json?.error ?? ''}; shop ${dStart?.status}`);
   await sa.rpc('addOrderNote', o4, 'sync', 'x');
   const aoOut = ((await sa.rpc('listOrders')).result ?? []).find((o) => o.id === o4);
-  check(M, '3.18', 'Admin sees OUT_FOR_DELIVERY after the rider starts', aoOut?.fulfilment === 'OUT_FOR_DELIVERY', aoOut?.fulfilment);
+  check(M, '3.18', 'Admin sees OUT_FOR_DELIVERY after the rider starts (the admin PICKED_UP overlay no longer masks the shop status)', aoOut?.fulfilment === 'OUT_FOR_DELIVERY', aoOut?.fulfilment);
+  const aoOutAgain = ((await sa.rpc('listOrders')).result ?? []).find((o) => o.id === o4);
+  check(M, '3.16c', 'The admin follows the shop on a plain read too (no admin write in between)', aoOutAgain?.fulfilment === 'OUT_FOR_DELIVERY', aoOutAgain?.fulfilment);
   const cust = await shopApi('GET', '/orders', customer.idToken);
   check(M, '3.19', 'Customer sees OUT_FOR_DELIVERY', (cust.json?.orders ?? []).find((o) => o.orderId === o4)?.status === 'OUT_FOR_DELIVERY', '');
   const vv = await vendorApi('GET', '/orders?since=0', V1.idToken);
@@ -106,6 +115,24 @@ export async function run(ctx) {
   } else {
     check(M, '3.21', 'Delivery code reachable by the customer once the rider is at the drop point', false, `location ${loc.status}; code response ${JSON.stringify(code.json)}`, { skip: true });
   }
+
+  // ---- The admin's own path on a second order: verify the pickup, then out for delivery with the partner ----
+  const customer2 = await makeCustomer('+919812345680');
+  const q = await placeOrder(customer2, [{ productId: 'p-cream', quantity: 1 }], '560001', { customerLocation: customerLoc });
+  const oq = q.json?.orderId;
+  await vendorApi('POST', `/orders/${oq}/accept`, V1.idToken, {});
+  await vendorApi('POST', `/orders/${oq}/packed`, V1.idToken, { checkedProductIds: ['p-cream'] });
+  await vendorApi('POST', `/orders/${oq}/ready`, V1.idToken, {});
+  await sa.rpc('addOrderNote', oq, 'sync', 'x');
+  const asgQ = await sa.rpc('assignPartner', oq, pid, 'x');
+  const issQ = await sa.rpc('reissuePickupToken', oq, 'Token for the partner', 'x');
+  const verQ = await sa.rpc('verifyPickupToken', oq, issQ.result?.token ?? 'x', 'x');
+  const ofdQ = await sa.rpc('markOutForDelivery', oq, 'x');
+  const dQ = await get(`orders/${oq}`);
+  const eventQ = (dQ?.events ?? []).some((e) => /out for delivery/i.test(e.event ?? ''));
+  check(M, '3.16d', 'Admin markOutForDelivery (partner assigned, pickup verified) moves the SHOP order to OUT_FOR_DELIVERY with one timeline event', asgQ.ok && verQ.ok && ofdQ.ok && dQ?.status === 'OUT_FOR_DELIVERY' && eventQ, `${asgQ.error ?? ''} ${verQ.error ?? ''} ${ofdQ.error ?? ''}; shop ${dQ?.status}; event ${eventQ}`);
+  const custQ = await shopApi('GET', '/orders', customer2.idToken);
+  check(M, '3.16e', 'The customer sees OUT_FOR_DELIVERY after the admin step', (custQ.json?.orders ?? []).find((o) => o.orderId === oq)?.status === 'OUT_FOR_DELIVERY', '');
 
   // ---- Deactivate the partner ----
   const off = await sa.rpc('updatePartner', pid, { name: 'Ravi Kumar', phone: '', vehicle: 'BIKE', active: false }, 'x');

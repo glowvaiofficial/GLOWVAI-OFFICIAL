@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { adminAuth, db, json, limitByIpShared, limitByUserShared } from "@/lib/shop/server";
+import { clientSourceOf } from "@/lib/shop/clientSource";
 import { bodyPhoneMatches, phoneAccountClaims, planAccountWrite } from "@/lib/shop/account/rules";
 
 export const dynamic = "force-dynamic";
@@ -42,7 +43,7 @@ export async function POST(req: NextRequest) {
   await db().runTransaction(async (tx) => {
     // Reset on every attempt: Firestore may run this callback again after a conflict.
     const snap = await tx.get(ref);
-    const plan = planAccountWrite(snap.exists ? (snap.data() as Record<string, unknown>) : undefined, checked.uid, checked.phone, now);
+    const plan = planAccountWrite(snap.exists ? (snap.data() as Record<string, unknown>) : undefined, checked.uid, checked.phone, now, clientSourceOf(req.headers));
     if (plan.kind === "create") tx.set(ref, plan.record);
     else tx.update(ref, plan.update);
   });

@@ -97,11 +97,15 @@ export async function run(ctx) {
   const ver = await sa.rpc('verifyPickupToken', orderId, ready.result?.token ?? 'x', 'x');
   check(M, '2.23', 'Admin verifyPickupToken works against the admin token', ver.ok, ver.error ?? '');
   const orderAfterVerify = await get(`orders/${orderId}`);
-  check(M, '2.24', 'verifyPickupToken moves the SHOP order (out for delivery)', orderAfterVerify?.status === 'OUT_FOR_DELIVERY', `shop status ${orderAfterVerify?.status}`, { gap: true });
+  // By design the pickup check is a staff checkpoint: it does not send the order out. The shop order goes OUT_FOR_DELIVERY when
+  // the partner takes it (the rider's start, or the admin's markOutForDelivery with a partner, tested in m03: 3.16b to 3.16e).
+  // Moving the shop to OUT_FOR_DELIVERY here would send an order out with nobody assigned to deliver it.
+  const aoVerified = await find();
+  check(M, '2.24', 'verifyPickupToken records the pickup in the admin (PICKED_UP) and leaves the SHOP order READY_FOR_PICKUP (out for delivery needs a partner)', orderAfterVerify?.status === 'READY_FOR_PICKUP' && aoVerified?.fulfilment === 'PICKED_UP', `shop status ${orderAfterVerify?.status}; admin ${aoVerified?.fulfilment}`);
   const ofd = await sa.rpc('markOutForDelivery', orderId, 'x');
   const orderAfterOfd = await get(`orders/${orderId}`);
   const ofdEvent = (orderAfterOfd?.events ?? []).some((e) => /out for delivery/i.test(e.event ?? ''));
-  check(M, '2.25', 'Admin markOutForDelivery changes shop order status', orderAfterOfd?.status === 'OUT_FOR_DELIVERY', `ok=${ofd.ok} ${ofd.error ?? ''}; shop status ${orderAfterOfd?.status}; event added=${ofdEvent}`, { gap: true });
+  check(M, '2.25', 'Admin markOutForDelivery with NO delivery partner is refused and the shop order is unchanged (by design); with a partner it moves the shop order (m03 3.16d)', !ofd.ok && /delivery partner/i.test(ofd.error ?? '') && orderAfterOfd?.status === 'READY_FOR_PICKUP' && !ofdEvent, `ok=${ofd.ok} ${ofd.error ?? ''}; shop status ${orderAfterOfd?.status}; event added=${ofdEvent}`);
   ctx.extra = { ...(ctx.extra ?? {}), pickupQuantified: { adminActions: ['markReadyForPickup', 'verifyPickupToken', 'markOutForDelivery'], shopStatusAfterAll: orderAfterOfd?.status, shopEventsAdded: (orderAfterOfd?.events?.length ?? 0) - (orderBefore?.events?.length ?? 0) } };
 
   // ---- Vendor ready route (the real source of truth) ----
@@ -109,7 +113,10 @@ export async function run(ctx) {
   const readyDoc = await get(`orders/${orderId}`);
   check(M, '2.26', 'Vendor marks ready for pickup (the route that owns the status)', vReady.status === 200 && readyDoc?.status === 'READY_FOR_PICKUP', `${vReady.status} ${vReady.json?.code ?? ''}; shop status ${readyDoc?.status}`);
   ao = await sync();
-  check(M, '2.27', 'Admin sees READY_FOR_PICKUP', ao?.fulfilment === 'READY_FOR_PICKUP', ao?.fulfilment);
+  // The vendor's ready call is a repeat (the shop was already READY_FOR_PICKUP), so nothing moved. The admin keeps its own
+  // verified-pickup checkpoint (PICKED_UP) while the shop still says READY_FOR_PICKUP; once the shop moves on the admin follows
+  // (m03 3.16c).
+  check(M, '2.27', 'Admin shows the verified pickup (PICKED_UP) while the shop is READY_FOR_PICKUP; the vendor ready call is a harmless repeat', ao?.fulfilment === 'PICKED_UP' && readyDoc?.status === 'READY_FOR_PICKUP', `admin ${ao?.fulfilment}; shop ${readyDoc?.status}`);
   ctx.readyOrderId = orderId;
 
   // ---- Admin read cache staleness (record) ----

@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { requirePhoneAccount, customerFrom, db, indianMobile, json, limitByIp, limitByUser, text, tooMany } from "@/lib/shop/server";
 import { recordActivity } from "@/lib/shop/activity";
+import { clientSourceOf } from "@/lib/shop/clientSource";
 import { DEFAULT_LANGUAGE, nextConsents, validateProfileInput, type ActivityType } from "@/lib/shop/settings/rules";
 import { noteDeviceSighting } from "@/lib/shop/privacy/sightings";
 import { PROFILE_OVERLAY_COLLECTION, effectiveProfile } from "@/lib/shop/profileOverlay";
@@ -122,7 +123,8 @@ export async function POST(req: NextRequest) {
         },
         consentTimestamp: now,
         onboardingCompleted: true,
-        source: "web_shop",
+        // The source is set once, by whichever client created the account. A later save keeps it.
+        ...(typeof before.source === "string" && before.source ? {} : { source: clientSourceOf(req.headers) }),
         role: "customer",
         lastActiveAt: now,
         updatedAt: now,

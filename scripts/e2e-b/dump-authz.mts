@@ -31,6 +31,7 @@ const data = {
   policyActorIndex: Object.fromEntries(Object.entries(authz.POLICY as Record<string, [number, unknown]>).map(([m, r]) => [m, r[0]])),
   open: authz.OPEN_METHODS,
   readModules: authz.READ_MODULES,
+  readRoleDeny: authz.READ_ROLE_DENY ?? {},
   notFromBrowser: authz.NOT_FROM_BROWSER,
   vendorApp: authz.VENDOR_APP_METHODS,
   stepUpActions: listOf('STEP_UP_ACTIONS'),

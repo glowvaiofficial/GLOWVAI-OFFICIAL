@@ -20,7 +20,12 @@ export async function POST(req: NextRequest) {
   if (!isLanguageCode(body.language)) return json({ ok: false, error: "Choose English, Hindi or Telugu.", field: "language" }, 400);
 
   const now = Date.now();
-  await db().collection("users").doc(customer.uid).set({ uid: customer.uid, language: body.language, updatedAt: now }, { merge: true });
+  // Saved only on an account that exists. An update on a missing document creates nothing (set + merge would leave a bare
+  // users document, with no phone and no name, that the admin lists as a blank customer). A visitor who has not signed
+  // up keeps the language on the device; the sign-in writes the account record.
+  await db().collection("users").doc(customer.uid).update({ language: body.language, updatedAt: now }).catch((err: { code?: unknown }) => {
+    if (err?.code !== 5 && err?.code !== "not-found") throw err;
+  });
   await recordActivity(customer.uid, "language_changed", now);
   return json({ ok: true, language: body.language });
 }
