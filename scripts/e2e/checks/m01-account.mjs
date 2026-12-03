@@ -114,4 +114,34 @@ export async function run(ctx) {
     eq(codes[10], 429, "11th call");
     return codes;
   });
+  await check(M, "1.10", "An app account (X-Glowvai-Client: app) is stored with source customer_app and shows as App in the admin; a profile save does not change it", async () => {
+    const appPhone = newPhone();
+    const appUser = await phoneSignIn(appPhone);
+    const r = await shop("POST", "/api/shop/account/create", { token: appUser.idToken, body: {}, headers: { "X-Glowvai-Client": "app" } });
+    eq(r.status, 200, "create status");
+    eq((await doc(`users/${appUser.uid}`)).source, "customer_app", "source after create");
+    const save = await shop("POST", "/api/shop/profile", { token: appUser.idToken, body: { name: "App User", phone: appPhone.slice(3) }, headers: { "X-Glowvai-Client": "app" } });
+    eq(save.status, 200, "profile save");
+    eq((await doc(`users/${appUser.uid}`)).source, "customer_app", "source after profile save");
+    await admins.super.refresh();
+    const c = (await admins.super.ok("listCustomers")).find((x) => x.id === appUser.uid);
+    assert(c, "customer not in admin list");
+    eq(c.source, "customer_app", "admin source");
+    // The website (no header) and an unknown header value stay web_shop.
+    const other = await phoneSignIn(newPhone());
+    await shop("POST", "/api/shop/account/create", { token: other.idToken, body: {}, headers: { "X-Glowvai-Client": "something" } });
+    eq((await doc(`users/${other.uid}`)).source, "web_shop", "unknown header value is the website");
+    return { app: c.source, other: "web_shop" };
+  });
+
+  await check(M, "1.11", "A language change by a visitor with no account creates no bare users document; a signed-up customer's language is saved", async () => {
+    const guest = await anonymousSignIn();
+    const r = await shop("POST", "/api/shop/profile/language", { token: guest.idToken, body: { language: "hi" } });
+    eq(r.status, 200, "guest language call");
+    assert(!(await doc(`users/${guest.uid}`)), "no users document for the guest");
+    const ok = await shop("POST", "/api/shop/profile/language", { token: who.idToken, body: { language: "te" } });
+    eq(ok.status, 200, "customer language call");
+    eq((await doc(`users/${who.uid}`)).language, "te", "language saved on the account");
+    return { guestDoc: false, saved: "te" };
+  });
 }

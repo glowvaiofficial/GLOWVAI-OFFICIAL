@@ -106,6 +106,7 @@ export async function run(ctx) {
   const stepNeeded = (m) => !isRead(m) && A.policy[m] && (A.stepUpActions.includes(A.policy[m]) || A.stepUpMethods.includes(m));
   const expectAllowed = (role, m) => {
     if (isRead(m)) {
+      if ((A.readRoleDeny?.[m] ?? []).includes(role)) return false;
       const mods = A.readModules[m] ?? [];
       return mods.includes('*') || mods.some((x) => A.roles[role].modules.includes(x));
     }
@@ -175,9 +176,14 @@ export async function run(ctx) {
     const bad2 = main.filter((r) => r.role === roleId && writes(r.method) && r.outcome === 'ALLOWED' && !/^export\./.test(A.policy[r.method] ?? ''));
     check(M, `9.5-${roleId}`, `${A.roles[roleId].label} (read-only by PRD) can change nothing except log exports`, bad2.length === 0, bad2.map((r) => r.method).join(', ') || 'only export methods');
   }
-  const sensitive = ['listCustomers', 'searchCustomers', 'getCustomerProfile', 'customerOpsSummary', 'listSettlements', 'listLedger', 'listPayoutBatches', 'listWalletTopups', 'getWallet', 'listReferrals', 'listTickets', 'listOrders', 'listReturns', 'listSubscriptions', 'listDeletionRequests', 'listSkinJobs', 'listAudit', 'listStaff'];
+  // Customer and financial data. listStaff (the staff roster) and listAudit are NOT in this list: the Engineer role is given the
+  // audit module on purpose (incident forensics), and that module opens the audit trail and, with it, the roster. They are
+  // recorded as an INFO line below so the decision stays visible.
+  const sensitive = ['listCustomers', 'searchCustomers', 'getCustomerProfile', 'customerOpsSummary', 'listSettlements', 'listLedger', 'listPayoutBatches', 'listWalletTopups', 'getWallet', 'listReferrals', 'listTickets', 'listOrders', 'listReturns', 'listSubscriptions', 'listDeletionRequests', 'listSkinJobs'];
   const engLeak = main.filter((r) => r.role === 'engineer' && sensitive.includes(r.method) && r.outcome === 'ALLOWED');
-  check(M, '9.60', 'Developer / Support Engineer is not meant to see customer or financial data: sensitive reads refused', engLeak.length === 0, engLeak.map((r) => r.method).join(', '), { gap: true });
+  check(M, '9.60', 'Developer / Support Engineer is not meant to see customer or financial data: sensitive reads refused', engLeak.length === 0, engLeak.map((r) => r.method).join(', '));
+  const engAudit = main.filter((r) => r.role === 'engineer' && ['listAudit', 'listStaff', 'searchAudit'].includes(r.method) && r.outcome === 'ALLOWED').map((r) => r.method);
+  check(M, '9.60b', 'Engineer reads the audit trail and staff roster through the audit module it was given (design, owner may revisit)', true, engAudit.join(', ') || 'none', { info: true });
   // Reads opened only because the role has the Overview module (the 16 methods the audit calls "open to every role").
   const viaOverview = new Set();
   for (const roleId of ROLE_IDS.filter((r) => r !== 'super_admin')) {

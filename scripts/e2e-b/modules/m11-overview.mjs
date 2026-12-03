@@ -17,16 +17,18 @@ export async function run(ctx) {
     mk('GV-OV-7', 'PLACED', 700, todayAt - day),
   ]);
   for (const n of [1, 2, 3]) await fs.doc(`users/ov-user-${n}`).set({ uid: `ov-user-${n}`, phone: `+9198000000${n}0`, phoneVerified: true, source: 'web_shop', createdAt: base, role: 'customer' });
+  // What an anonymous visitor's language setting used to leave behind: no phone, no name.
+  await fs.doc('users/bare-anon-1').set({ uid: 'bare-anon-1', language: 'hi', updatedAt: base });
   await refresh(sa);
 
   const dm = await sa.rpc('getDailyMetrics');
   const today = (dm.result ?? []).find((d) => d.date === new Date(todayAt).toISOString().slice(0, 10));
   const yest = (dm.result ?? []).find((d) => d.date === new Date(todayAt - day).toISOString().slice(0, 10));
   check(M, '11.01', 'getDailyMetrics: 14 days returned', (dm.result ?? []).length === 14, `${(dm.result ?? []).length}`);
-  check(M, '11.02', 'Today: 6 orders, GMV 2100 (all statuses counted, cancelled included)', today?.orders === 6 && today?.gmv === 2100, JSON.stringify(today));
+  check(M, '11.02', 'Today: 6 orders (all statuses), GMV 1500 (the cancelled 600 is not sales)', today?.orders === 6 && today?.gmv === 1500, JSON.stringify(today));
   check(M, '11.03', 'Yesterday: 1 order, GMV 700', yest?.orders === 1 && yest?.gmv === 700, JSON.stringify(yest));
   const gmvExcl = 2100 - 600;
-  check(M, '11.04', 'GMV excludes cancelled orders (a cancelled order is not sales): expected today GMV 1500', today?.gmv === gmvExcl, `figure shown ${today?.gmv}: cancelled order value 600 is counted in GMV`, { gap: true });
+  check(M, '11.04', 'GMV excludes cancelled orders (a cancelled order is not sales): expected today GMV 1500', today?.gmv === gmvExcl, `figure shown ${today?.gmv} (2100 would mean the cancelled order value 600 is counted)`);
   const lo = await sa.rpc('listOrders');
   const rows = lo.result ?? [];
   const by = (f) => rows.filter((o) => o.fulfilment === f).length;
@@ -34,6 +36,8 @@ export async function run(ctx) {
   const lc = await sa.rpc('listCustomers');
   const seeded = (lc.result ?? []).filter((c) => /^ov-user-/.test(c.id));
   check(M, '11.06', 'Customers list: the 3 seeded customers are listed with masked phones (other customers from earlier modules may also be listed)', seeded.length === 3 && !JSON.stringify(seeded).includes('98000000'), `${seeded.length} of ${(lc.result ?? []).length} listed; phones ${JSON.stringify(seeded.map((c) => c.phone)).slice(0, 90)}`);
+  const blank = (lc.result ?? []).filter((c) => /^bare-anon/.test(c.id) || (!c.phone && !c.name));
+  check(M, '11.06b', 'A bare users document (no phone, no name) is not listed as a customer', blank.length === 0, `${blank.length} blank rows`);
   const sum = await sa.rpc('customerOpsSummary');
   check(M, '11.07', 'customerOpsSummary counts (no reviews/returns seeded) are zero', sum.ok && sum.result?.pendingReviews === 0 && sum.result?.openReturns === 0, JSON.stringify(sum.result));
   const riders = await sa.rpc('listRiders');
@@ -43,8 +47,17 @@ export async function run(ctx) {
   // ---- Integrations and system health ----
   const ints = await sa.rpc('listIntegrations');
   check(M, '11.09', 'listIntegrations works (empty: nothing seeds admin_integrations)', ints.ok, `${(ints.result ?? []).length} integrations`);
-  const flag = await sa.rpc('setFeatureFlag', 'maintenance', true, 'test', 'x');
-  check(M, '11.10', 'setFeatureFlag has a flag to set (audit: throws "Unknown flag")', flag.ok, flag.error ?? '', { gap: true });
+  // Flags are a registry the console keeps (admin_featureFlags); nothing seeds it and the shop does not read it yet. The setter
+  // itself is checked against a flag created the way the store keeps one.
+  const unknown = await sa.rpc('setFeatureFlag', 'no_such_flag', true, 'test', 'x');
+  check(M, '11.10', 'setFeatureFlag refuses a flag that does not exist (Unknown flag)', !unknown.ok && /Unknown flag/.test(unknown.error ?? ''), unknown.error ?? '');
+  await fs.doc('admin_featureFlags/e2e_flag').set({ key: 'e2e_flag', description: 'E2E flag', enabled: false, environment: 'TEST', changedBy: 'seed', changedAt: new Date().toISOString() });
+  await refresh(sa);
+  const noReason = await sa.rpc('setFeatureFlag', 'e2e_flag', true, '', 'x');
+  const flag = await sa.rpc('setFeatureFlag', 'e2e_flag', true, 'test', 'x');
+  const flagDoc = (await fs.doc('admin_featureFlags/e2e_flag').get()).data();
+  check(M, '11.10b', 'setFeatureFlag on an existing flag needs a reason, saves enabled=true with the actor and is audited', !noReason.ok && flag.ok && flagDoc?.enabled === true && !!flagDoc?.changedBy, `${noReason.error ?? 'no reason accepted'} / ${flag.error ?? 'ok'}; stored enabled=${flagDoc?.enabled} by ${flagDoc?.changedBy}`);
+  check(M, '11.10c', 'No consumer: the shop does not read feature flags, so a flag changes nothing for customers yet (maintenance mode has its own switch in the homepage designer)', true, 'known limit', { info: true });
   const health = await ctx.staff.engineer.get('/api/admin/health');
   check(M, '11.11', 'GET /api/admin/health for a role with Integrations (engineer): quota, rate limits, backup card', health.status === 200 && Array.isArray(health.json?.quota?.kinds) && 'backup' in health.json, `${health.status} ${JSON.stringify(health.json?.quota?.kinds?.[0] ?? health.json)}`);
   const hSup = await ctx.staff.support.get('/api/admin/health');

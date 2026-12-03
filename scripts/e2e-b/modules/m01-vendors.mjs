@@ -33,7 +33,7 @@ export async function run(ctx) {
   const ra = row(A.appId);
   check(M, '1.06', 'Admin Vendors queue lists the application (SUBMITTED)', !!ra && ra.applicationStatus === 'SUBMITTED', `status ${list.status}, row ${ra?.applicationStatus}`);
   check(M, '1.07', 'Admin row carries GST, registration, masked PAN and bank, service pincodes', !!ra && ra.gstNumber && ra.panMasked && ra.bank?.ifscMasked && ra.servicePincodes?.length === 2, JSON.stringify({ gst: ra?.gstNumber, pan: ra?.panMasked, pins: ra?.servicePincodes }));
-  check(M, '1.08', 'Admin KYC field starts NOT_STARTED (adapter hard-codes it; the vendor app never writes KYC)', ra?.kycStatus === 'NOT_STARTED', `kyc ${ra?.kycStatus}`);
+  check(M, '1.08', 'Admin KYC field is read from the application: PENDING once the PAN and the bank account are submitted (never VERIFIED until staff verify it)', ra?.kycStatus === 'PENDING', `kyc ${ra?.kycStatus}`);
   const docs0 = Object.fromEntries((ra?.documents ?? []).map((d) => [d.name, d.status]));
   check(M, '1.09', 'Document checklist derived: GST present, licence present, Bank proof MISSING', docs0['GST certificate'] === 'PRESENT' && docs0['Shop licence'] === 'PRESENT' && docs0['Bank proof'] === 'MISSING', JSON.stringify(docs0));
 
@@ -161,4 +161,13 @@ export async function run(ctx) {
   check(M, '1.49', 'Admin profile edit (service area / hours) reaches the vendor API (/me servicePincodes, operatingHours)', prof.ok && (meApp?.servicePincodes ?? []).join() === '999999' && meApp?.operatingHours?.openTime === '10:00' && meApp?.operatingHours?.closeTime === '20:00', `after ${Math.round((Date.now() - t3) / 1000)}s: overlay serviceArea=${ovProf?.serviceArea}; vendor /me pincodes=${JSON.stringify(meApp?.servicePincodes)} hours=${JSON.stringify(meApp?.operatingHours)}; own application doc unchanged=${JSON.stringify(appAfter?.servicePincodes)}`);
   const audit = (await sa.rpc('listAudit', 200)).result ?? [];
   check(M, '1.50', 'Audit trail holds vendor.status_change for the suspension with the actor name', audit.some((e) => e.action === 'vendor.status_change' && e.entity === C.appId && e.actor === sa.name), `entries ${audit.length}`);
+
+  // Admin Vendors list freshness: its read window for this list is 10 s. Prime the cache, a new vendor applies, and the list shows
+  // the new application within one window (before: up to 60 s).
+  await sa.rpc('listVendors');
+  const F = await makeVendor(9);
+  const tF = Date.now();
+  let seenF = false;
+  while (!seenF && Date.now() - tF < 25000) { const r = await sa.rpc('listVendors'); seenF = (r.result ?? []).some((v) => v.id === F.appId); if (!seenF) await sleep(2000); }
+  check(M, '1.51', 'A vendor who has just applied shows in the admin Vendors list within the 10 s read window', seenF, `visible after ${Math.round((Date.now() - tF) / 1000)}s`);
 }
