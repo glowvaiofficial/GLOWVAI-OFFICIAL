@@ -7,6 +7,7 @@ const M = 'M5 Inventory';
 const SKU = 'p-inv-x';
 
 export async function run(ctx) {
+  for (const s of Object.values(ctx.staff)) s.autoStepUp = true; // stock writes now need the password re-entry
   const sa = ctx.staff.super_admin;
   const inv = ctx.staff.inventory;
   const sup = ctx.staff.support;
