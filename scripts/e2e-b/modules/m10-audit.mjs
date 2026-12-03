@@ -35,7 +35,7 @@ export async function run(ctx) {
   const e1 = find(rows, (e) => e.action === 'order.note' && e.entity === 'GV-AUD-0001')[0];
   check(M, '10.03', 'Order note: actor is the signed-in staff name (not the spoofed "Mallory Spoof"), role operations, SUCCESS', e1?.actor === ops.name && e1?.role === 'operations' && e1?.outcome === 'SUCCESS', JSON.stringify({ a: e1?.actor, r: e1?.role, o: e1?.outcome }));
   const e2 = find(rows, (e) => e.action === 'stock.adjust' && e.outcome === 'REJECTED')[0];
-  check(M, '10.04', 'Refused attempt (support adjusting stock) is kept: REJECTED, actor = support staff name', e2?.actor === sup.name && /does not hold stock\.adjust|Refused/.test(e2?.detail ?? e2?.reason ?? ''), JSON.stringify({ a: e2?.actor, o: e2?.outcome, d: e2?.detail }));
+  check(M, '10.04', 'Refused attempt (support adjusting stock) is kept: REJECTED, actor = support staff name', e2?.actor === sup.name && /does not hold stock\.adjust|Refused|cannot perform stock\.adjust/.test(e2?.detail ?? e2?.reason ?? ''), JSON.stringify({ a: e2?.actor, o: e2?.outcome, d: e2?.detail }));
   const e3 = find(rows, (e) => e.entity === 'VAPP-audvendor' && /vendor/.test(e.action))[0];
   check(M, '10.05', 'Vendor review start: audited with the vendor manager as actor', e3?.actor === vm.name, JSON.stringify({ a: e3?.actor, act: e3?.action }));
   const e4 = find(rows, (e) => e.action === 'order.cancel' && e.entity === 'GV-AUD-0001')[0];

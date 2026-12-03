@@ -56,6 +56,8 @@ export function childEnv(extra = {}) {
     // Short caches so a changed area or maintenance flag shows at once in the checks (production: 30 s and 10 s).
     SERVICE_AREA_CACHE_MS: '300',
     MAINTENANCE_CACHE_MS: '300',
+    // The admin Inventory snapshot (production: 60 s) is short here so vendor-side stock changes show at once.
+    STOCK_SNAPSHOT_TTL_MS: '300',
     ...SECRETS,
     ...extra,
   };
