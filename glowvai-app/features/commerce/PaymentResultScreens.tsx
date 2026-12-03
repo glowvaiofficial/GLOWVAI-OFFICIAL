@@ -259,7 +259,7 @@ export const PaymentSuccessScreen: React.FC = () => {
             </p>
           </dl>
           <div className="gvp-confirm-links">
-            <button type="button" className="gvp-btn is-ghost" onClick={() => navigate('orders-detail', { orderId })}>
+            <button type="button" className="gvp-btn is-ghost" onClick={() => navigate('orders-success', { orderId })}>
               View order
             </button>
             <button type="button" className="gvp-btn is-ghost" onClick={() => navigate('home')}>

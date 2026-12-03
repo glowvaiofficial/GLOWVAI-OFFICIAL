@@ -63,6 +63,22 @@ export const orderTone = (order: ShopOrder): OrderTone => {
   return 'active';
 };
 
+// The outcome screen an ended order opens (null for an order that is still going).
+export const outcomeScreenFor = (order: ShopOrder): 'orders-cancelled' | 'orders-rejected' | null => {
+  const status = String(order.status).toUpperCase();
+  if (status === 'VENDOR_REJECTED') return 'orders-rejected';
+  if (status === 'CANCELLED') return 'orders-cancelled';
+  return null;
+};
+
+// A refund exists to show when an online payment was taken and the order ended, or the payment is already marked refunded.
+export const hasRefund = (order: ShopOrder): boolean => {
+  const method = String(order.payment?.method || 'COD').toUpperCase();
+  const paid = String(order.payment?.status || '').toUpperCase();
+  if (paid === 'REFUNDED' || paid === 'PARTIALLY_REFUNDED') return true;
+  return outcomeScreenFor(order) !== null && method !== 'COD' && paid === 'PAID';
+};
+
 export const isActiveOrder = (order: ShopOrder) => orderTone(order) === 'active';
 
 // An order can be cancelled from the shop until it is packed, and an online order while its payment is still pending

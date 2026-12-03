@@ -315,3 +315,12 @@ describe("the temporary switch REQUIRE_PHONE_SIGN_IN", () => {
     assert.equal(startScreenForWith(NONE, true), "auth-onboarding");
   });
 });
+
+describe("order outcome screens", () => {
+  test("need a phone account (default deny)", () => {
+    for (const screen of ["orders-success", "orders-cancelled", "orders-rejected", "orders-refund"]) {
+      assert.notEqual(gateNavigation(NONE, { screen, params: { orderId: "GV-1" } }).screen, screen);
+      assert.equal(gateNavigation(PHONE, { screen, params: { orderId: "GV-1" } }).screen, screen);
+    }
+  });
+});
