@@ -8,6 +8,7 @@ import { clientIp, overLimit } from "@/lib/shop/server";
 import { SITE_URL } from "@/lib/site-url";
 import { RiderError } from "./errors";
 import { riderFrom, type RiderPartner } from "./auth";
+import { bearerOf, riderIdentity, type RiderIdentity } from "./identity";
 import { RIDER_COOKIE, RIDER_COOKIE_OPTIONS, riderSecret } from "./session";
 
 export interface Limit {
@@ -18,6 +19,8 @@ export interface Limit {
 export interface RiderCtx<P> {
   req: NextRequest;
   partner: RiderPartner | null;
+  /** The Firebase account, for routes with `identity` (application and documents). */
+  me: RiderIdentity | null;
   params: P;
   body: Record<string, unknown>;
 }
@@ -77,8 +80,12 @@ export interface RouteOptions {
   route: string;
   /** POST routes that change something: same-origin and JSON are required. */
   write: boolean;
-  /** Requires a rider session. Sign-in and logout do not. */
+  /** Requires an approved rider (Firebase token of an approved partner, or the legacy PIN session). Sign-in and logout do not. */
   auth: boolean;
+  /** Requires a signed-in rider account (Firebase ID token), approved or not: the application and document routes. */
+  identity?: boolean;
+  /** With `identity`: the account may have an unverified email (GET account only). */
+  allowUnverified?: boolean;
   /** Per IP, for every caller of this route. */
   ip?: Limit;
   /** Per signed-in partner. */
@@ -95,7 +102,8 @@ export function riderRoute<P extends Record<string, string> = Record<string, nev
 ) {
   return async (req: NextRequest, context: { params: Promise<P> }): Promise<NextResponse> => {
     try {
-      riderSecret();
+      // The PIN-session secret is only needed for the legacy sign-in path; Firebase-token routes work without it.
+      if (!opts.identity && !bearerOf(req.headers.get("authorization"))) riderSecret();
       if (opts.write) {
         if (!sameOrigin(req)) throw new RiderError("ORIGIN_BLOCKED", 403, "This request was blocked. Reload the page and try again.");
         if (!isJsonRequest(req)) throw new RiderError("CONTENT_TYPE", 415, "Send the request as JSON.");
@@ -103,14 +111,16 @@ export function riderRoute<P extends Record<string, string> = Record<string, nev
       if (opts.ip && (await overLimit(`ip:rider-${opts.route}:${clientIp(req)}`, opts.ip.max, opts.ip.windowMs, opts.shared === true))) {
         throw new RiderError("RATE_LIMITED", 429, "Too many requests. Please wait a moment and try again.", Math.ceil(opts.ip.windowMs / 1000));
       }
+      const me = opts.identity ? await riderIdentity(req.headers.get("authorization"), { allowUnverified: opts.allowUnverified }) : null;
       const partner = opts.auth ? await riderFrom(req) : null;
       if (opts.auth && !partner) throw new RiderError("UNAUTHENTICATED", 401, "Sign in to continue.");
-      if (partner && opts.partner && (await overLimit(`partner:rider-${opts.route}:${partner.id}`, opts.partner.max, opts.partner.windowMs, opts.shared === true))) {
+      const who = partner?.id ?? me?.uid;
+      if (who && opts.partner && (await overLimit(`partner:rider-${opts.route}:${who}`, opts.partner.max, opts.partner.windowMs, opts.shared === true))) {
         throw new RiderError("RATE_LIMITED", 429, "Too many requests. Please wait a moment and try again.", Math.ceil(opts.partner.windowMs / 1000));
       }
       const body = opts.write ? await readBody(req, opts.maxBody) : {};
       const params = ((await context?.params) ?? {}) as P;
-      const out = await work({ req, partner, params, body });
+      const out = await work({ req, partner, me, params, body });
       const res = NextResponse.json({ ok: true, ...out.body }, { status: out.status ?? 200, headers: NO_STORE });
       applyCookie(res, out.cookie);
       return res;

@@ -1,3 +1,4 @@
+import { riderAuth } from "@/lib/rider-web/firebase";
 // Browser helper for /api/rider/*. The session is an HttpOnly cookie; nothing secret is in the bundle.
 export class ApiError extends Error {
   status: number;
@@ -13,10 +14,18 @@ export class ApiError extends Error {
 
 export async function api<T>(path: string, body?: Record<string, unknown>): Promise<T> {
   let res: Response;
+  const headers: Record<string, string> = body ? { "Content-Type": "application/json" } : {};
+  try {
+    // A signed-in rider account sends its Firebase ID token; a partner with a PIN uses the session cookie.
+    const user = riderAuth().currentUser;
+    if (user) headers.Authorization = `Bearer ${await user.getIdToken()}`;
+  } catch {
+    // No token: the cookie path answers.
+  }
   try {
     res = await fetch(path, {
       method: body ? "POST" : "GET",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
+      headers,
       body: body ? JSON.stringify(body) : undefined,
       cache: "no-store",
       credentials: "same-origin",

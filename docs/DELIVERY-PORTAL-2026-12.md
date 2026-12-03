@@ -7,7 +7,7 @@ Super Admin console (PR in `Sathveek123/GLOWVAI-ADMIN-CONSOLE`, Delivery screen,
 
 ## Flow, assignment to settlement
 
-1. Staff creates the partner in the admin (name, phone, vehicle, 6-digit PIN). Only a phone hash and a scrypt PIN hash are stored in
+1. **Changed 4 Dec 2026:** riders sign up themselves and are approved by staff (see "Rider self sign-up" at the end). The PIN flow below is the legacy path and stays only for partners created before then. Legacy: staff creates the partner in the admin (name, phone, vehicle, 6-digit PIN). Only a phone hash and a scrypt PIN hash are stored in
    `deliveryPartners/{id}`; the last 4 digits of the phone are saved at first sign-in for the masked profile.
 2. The vendor accepts, packs and marks the order ready. That issues the **6-digit pickup code** (vendor portal, `lib/vendor/pickup.ts`;
    the order keeps `pickup.codeHash` only).
@@ -196,3 +196,15 @@ The admin `createPartner` must be disabled; legacy partners (PIN, `MP-...` ids) 
 `GET /api/rider/account` (account, state, masked application, documents), `POST /api/rider/application` (create or resubmit; 16 KB cap; 10 a minute per IP, 10 an hour per user),
 `GET|POST /api/rider/documents` (list; upload one document, 420 KB cap, 20 a minute per IP, 20 an hour per user). The duty routes (`/api/rider/me`, `deliveries`, ...)
 now accept the Firebase token as well as the legacy PIN cookie.
+
+### Screens and states
+
+Routes: `/rider/sign-in`, `/rider/create-account`, `/rider/verify-email`, `/rider/onboarding` (7 steps with a progress bar: Account, Personal, Vehicle, Documents, Payout, Agreements, Review), `/rider/status`, then `/rider` (the duty screens). `/rider` sends a signed-out visitor to sign-in and a signed-in rider who is not approved to the status page. The look and UI kit are the vendor portal's (`components/vendor-web/ui`, `vendor.css`).
+States (`lib/rider/state.ts`): NO_APPLICATION, SUBMITTED, UNDER_REVIEW, DOCUMENTS_REQUESTED, REJECTED (reason, edit and resubmit), APPROVED, SUSPENDED. Only APPROVED riders get duty access and deliveries.
+
+### Decisions and limits
+
+* Legacy PIN sign-in is kept (`/rider?pin=1`, cookie session, `RIDER_SESSION_SECRET`) so existing partners keep working until the owner migrates or retires them. Rider-account routes do not need that secret.
+* Email must be verified before an application or document can be sent (same as vendors). Phone OTP is not required; the mobile number is stored normalised, unverified.
+* Licence and vehicle numbers are stored whole so staff can check them against the documents; Aadhaar, PAN and the bank account are stored as last digits only.
+* Documents live as data URLs (Spark plan, no Storage) and are never returned to the rider after upload.
