@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { VendorShell } from "@/components/vendor-web/Shell";
@@ -153,24 +154,33 @@ export default function OnboardingPage() {
           <Skeleton lines={5} />
         ) : (
           <form onSubmit={onSubmit} noValidate className="space-y-6">
-            <ol className="grid grid-cols-4 gap-2" aria-label="Steps">
-              {STEPS.map((x, i) => (
-                <li key={x.id}>
-                  <button
-                    type="button"
-                    onClick={() => i < stepIndex && setStepIndex(i)}
-                    aria-current={i === stepIndex ? "step" : undefined}
-                    disabled={i > stepIndex}
-                    className={`flex min-h-[48px] w-full flex-col items-start justify-center rounded-[14px] border px-3 py-2 text-left text-[13px] ${
-                      i === stepIndex ? "border-[#0057FB] bg-[#EAF2FF] text-[#0B3B8F]" : "border-[#0B1B3F]/[0.09] bg-white text-[#4F5B76]"
-                    } disabled:opacity-60`}
-                  >
-                    <span className="font-semibold">{x.letter}</span>
-                    <span className="hidden sm:inline">{x.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ol>
+            <div className="vw-card rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white px-3 py-4 sm:px-6">
+              <p className="mb-3 px-1 text-[13px] font-semibold text-[#4F5B76]">Step {stepIndex + 1} of {STEPS.length}</p>
+              <ol className="grid grid-cols-4" aria-label="Steps">
+                {STEPS.map((x, i) => {
+                  const done = i < stepIndex;
+                  const now = i === stepIndex;
+                  return (
+                    <li key={x.id} className="relative">
+                      {i > 0 ? <span aria-hidden="true" className={`absolute right-1/2 top-[19px] h-[3px] w-full rounded-full ${i <= stepIndex ? "bg-[#0057FB]" : "bg-[#E3EAF8]"}`} /> : null}
+                      <button
+                        type="button"
+                        onClick={() => i < stepIndex && setStepIndex(i)}
+                        aria-current={now ? "step" : undefined}
+                        disabled={i > stepIndex}
+                        className="relative flex min-h-[48px] w-full flex-col items-center gap-1.5 text-center text-[12px] font-semibold text-[#4F5B76] disabled:cursor-default"
+                      >
+                        <span className={`vw-tick relative z-10 grid h-10 w-10 place-items-center rounded-full border-2 text-[15px] ${now ? "gv-ring-soft border-[#0057FB] bg-white text-[#0057FB]" : done ? "border-[#0057FB] bg-[#0057FB] text-white" : "border-[#D5DEF0] bg-white text-[#8A94AB]"}`}>
+                          {done ? <Check aria-hidden="true" width={18} height={18} strokeWidth={3} /> : x.letter}
+                        </span>
+                        <span className={now ? "text-[#0057FB]" : ""}>{x.label}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+
 
             {serverError ? <Notice>{serverError}</Notice> : null}
 

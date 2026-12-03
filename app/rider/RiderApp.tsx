@@ -68,10 +68,21 @@ function SignIn({ onDone }: { onDone: (p: Profile) => void }) {
     }
   }
   return (
+    <div className="rd-authwrap">
+    <aside className="rd-brand">
+      <span aria-hidden="true" className="rd-ring r1" /><span aria-hidden="true" className="rd-ring r2" /><span aria-hidden="true" className="rd-ring r3" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="rd-wm" src="/brand/glowvai-wordmark-white.png" alt="GlowVai" width={132} height={35} />
+      <span className="rd-tag">Delivery partner</span>
+      <ul className="rd-points">
+        <li><b>New deliveries, with a sound</b><span>They appear in your list the moment they are given to you.</span></li>
+        <li><b>Made for one hand</b><span>Large buttons you can press on the move.</span></li>
+        <li><b>Your earnings, job by job</b><span>Each delivered job adds your rate.</span></li>
+      </ul>
+    </aside>
     <main className="rd-auth">
-      <div className="rd-logo"><Logo2 /></div>
-      <h1>GlowVai Delivery</h1>
-      <p className="lead">Sign in with your mobile number and PIN.</p>
+      <h1>Sign in</h1>
+      <p className="lead">Use your mobile number and PIN.</p>
       <form onSubmit={submit} noValidate>
         <label className="rd-field"><span>Mobile number</span>
           <input className="rd-input" inputMode="tel" autoComplete="username" maxLength={14} placeholder="10-digit number" value={phone} onChange={(e) => setPhone(e.target.value)} />
@@ -84,6 +95,7 @@ function SignIn({ onDone }: { onDone: (p: Profile) => void }) {
       </form>
       <p className="rd-sub" style={{ textAlign: "center", marginTop: 18 }}>Forgot your PIN? Ask the GlowVai team to reset it. After 5 wrong tries sign-in locks for 15 minutes.</p>
     </main>
+    </div>
   );
 }
 function Logo2() {

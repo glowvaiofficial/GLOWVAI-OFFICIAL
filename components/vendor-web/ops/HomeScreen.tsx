@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { BellRing, ChefHat, PackageCheck, type LucideProps } from "lucide-react";
 import { Card, PageHeader } from "@/components/vendor-web/ui/Card";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { Notice } from "@/components/vendor-web/ui/Notice";
@@ -81,7 +82,7 @@ export function HomeScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title="Home" />
+      <PageHeader title="Home" subtitle={me.application?.storeName ? `${me.application.storeName} at a glance` : undefined} />
 
       <Card title={copy.title} description={copy.body}>
         {me.reason ? <p className="mb-3 text-[14px] text-ink-muted">{me.reason}</p> : null}
@@ -151,9 +152,9 @@ export function HomeScreen() {
             ) : null}
             {loaded ? (
               <>
-                <CountCard label="Offers" value={counts.offers} href="/vendor/orders" hint={online ? "Waiting for your answer" : "Go online to see offers"} />
-                <CountCard label="Preparing" value={counts.preparing} href="/vendor/orders" hint="Accepted, not packed yet" />
-                <CountCard label="Packed" value={counts.packed} href="/vendor/orders" hint="Packed, waiting for pickup" />
+                <CountCard icon={BellRing} label="Offers" value={counts.offers} href="/vendor/orders" hint={online ? "Waiting for your answer" : "Go online to see offers"} />
+                <CountCard icon={ChefHat} label="Preparing" value={counts.preparing} href="/vendor/orders" hint="Accepted, not packed yet" />
+                <CountCard icon={PackageCheck} label="Packed" value={counts.packed} href="/vendor/orders" hint="Packed, waiting for pickup" />
                 <Card title="Today" className="sm:col-span-3">
                   <p className="text-[15px] text-ink">
                     {today.length} {today.length === 1 ? "order" : "orders"} · {formatRupees(todayValue)} in items
@@ -188,14 +189,17 @@ export function HomeScreen() {
   );
 }
 
-function CountCard({ label, value, href, hint }: { label: string; value: number; href: string; hint: string }) {
+function CountCard({ label, value, href, hint, icon: Icon }: { label: string; value: number; href: string; hint: string; icon: React.ComponentType<LucideProps> }) {
   return (
-    <Link href={href} className="vw-row-link vw-card flex items-center justify-between gap-4 rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5 sm:block">
-      <div className="min-w-0">
+    <Link href={href} className="vw-row-link vw-card flex items-center gap-4 rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5 sm:flex-col sm:items-start sm:gap-3">
+      <span aria-hidden="true" className="gv-ring-soft grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F1F6FF] text-[#0057FB]">
+        <Icon width={20} height={20} />
+      </span>
+      <div className="min-w-0 flex-1">
         <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#4F5B76]">{label}</p>
-        <p className="mt-1 text-[13px] leading-snug text-[#4F5B76] sm:mt-3 sm:order-last">{hint}</p>
+        <p className="mt-0.5 text-[13px] leading-snug text-[#4F5B76]">{hint}</p>
       </div>
-      <p className="text-[40px] font-semibold leading-none tracking-[-0.02em] text-[#0057FB] sm:mt-2">{value}</p>
+      <p className="text-[40px] font-semibold leading-none tracking-[-0.02em] text-[#0057FB]">{value}</p>
     </Link>
   );
 }
