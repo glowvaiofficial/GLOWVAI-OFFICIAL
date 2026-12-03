@@ -50,6 +50,8 @@ export interface OpsOrder {
   cancellationReason?: string;
   substitutionPreference: SubstitutionPreference | null;
   timeline: OpsTimelineStep[];
+  offerExpiresAt?: number;
+  pickup?: { issued: boolean; verifiedAt: number | null };
 }
 
 /** GET /api/vendor/orders response (ok flag stripped by the client). */
@@ -67,6 +69,8 @@ export interface InventoryLine {
   stock: number;
   isAvailable: boolean;
   unitPriceOverride?: number;
+  batchNo?: string;
+  expiryDate?: string;
   updatedAt: number;
   lastRestockedAt: number;
 }

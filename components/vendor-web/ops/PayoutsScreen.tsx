@@ -72,6 +72,13 @@ export function PayoutsScreen() {
           {d.summary.pending > 0 ? <p className="text-[14px] text-[#4F5B76]">{formatRupees(d.summary.pending)} is in settlements not yet paid.</p> : null}
           {d.bounds.truncated ? <p className="text-[13px] text-[#4F5B76]">Based on the latest {d.bounds.orderLimit} delivered orders.</p> : null}
 
+          {d.daily && d.daily.length > 0 ? (
+            <Card title="Earnings by day and week" description="From delivered orders, after GlowVai's commission.">
+              <EarningsBuckets title="Last days" rows={d.daily} />
+              <EarningsBuckets title="Weeks starting Monday" rows={d.weekly ?? []} />
+            </Card>
+          ) : null}
+
           <Card title="Settlements">
             {d.settlements.length === 0 ? (
               <EmptyState title="No settlements yet" body="Settlements appear here once GlowVai prepares your payout." />
@@ -135,6 +142,27 @@ export function PayoutsScreen() {
           </Card>
         </>
       ) : null}
+    </div>
+  );
+}
+
+function EarningsBuckets({ title, rows }: { title: string; rows: { key: string; orders: number; gross: number; commission: number | null; net: number | null }[] }) {
+  if (rows.length === 0) return null;
+  return (
+    <div className="mt-3 overflow-x-auto first:mt-0">
+      <p className="text-[13px] font-semibold text-[#4F5B76]">{title}</p>
+      <table className="mt-1 w-full text-left text-[14px]">
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key} className="border-t border-[#0B1B3F]/[0.09]">
+              <td className="py-2 pr-3 text-[#0B1B3F]">{r.key}</td>
+              <td className="py-2 pr-3 text-[#4F5B76]">{r.orders} {r.orders === 1 ? "order" : "orders"}</td>
+              <td className="py-2 pr-3 text-right text-[#4F5B76]">{formatRupees(r.gross)}</td>
+              <td className="py-2 text-right font-semibold text-[#0B1B3F]">{r.net === null ? "-" : formatRupees(r.net)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

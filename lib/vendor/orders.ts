@@ -46,7 +46,14 @@ export interface VendorOrder {
   substitutionPreference: SubstitutionPreference | null;
   /** Stages reached so far (my orders only). */
   timeline: TimelineEntry[];
+  /** Offers: when the offer window ends (placedAt + 10 minutes). The order stays open to accept after that, until another store takes it. */
+  offerExpiresAt?: number;
+  /** Pickup code state for my order (the code itself comes only from GET /orders/{id}/pickup). */
+  pickup?: { issued: boolean; verifiedAt: number | null };
 }
+
+/** How long a new order is shown as a fresh offer before the countdown reads "overdue". */
+export const OFFER_WINDOW_MS = 10 * 60_000;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => {
@@ -202,6 +209,11 @@ export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean;
       const first = firstName(order);
       if (first) out.customerFirstName = first;
     }
+  }
+  if (out.isOffer) out.offerExpiresAt = out.placedAt + OFFER_WINDOW_MS;
+  if (mine) {
+    const p = (order.pickup ?? {}) as Doc;
+    out.pickup = { issued: typeof p.codeHash === "string", verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };
   }
   if (cancelled) {
     const reason = str(opts.overlay?.cancellationReason) || str(order.cancellationReason);

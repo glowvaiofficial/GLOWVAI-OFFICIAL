@@ -3,6 +3,7 @@ import { VendorError } from "@/lib/vendor/errors";
 import { decideReady } from "@/lib/vendor/fulfilment";
 import { perMinute, preflight, vendorRoute } from "@/lib/vendor/http";
 import { isMine, isStaffCancelled, toVendorOrder } from "@/lib/vendor/orders";
+import { hashPickupCode, newPickupCode } from "@/lib/vendor/pickup";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { ORDER_ID_RE } from "@/lib/vendor/validation";
 
@@ -35,14 +36,21 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "ready", ip: perMi
     if (decision.kind === "noop") return { order, overlay };
 
     const now = Date.now();
+    const pickupCode = newPickupCode();
     const patch: Doc = {
       status: "READY_FOR_PICKUP",
       vendorStatus: "READY_FOR_PICKUP",
       vendorReadyAt: now,
       updatedAt: now,
+      // Pickup code: the order keeps only a hash; the store keeps its own copy to show the delivery partner.
+      "pickup.codeHash": hashPickupCode(orderId, pickupCode),
+      "pickup.issuedAt": now,
+      "pickup.attempts": 0,
+      "pickup.verifiedAt": null,
       events: [...(Array.isArray(order.events) ? order.events : []), { at: now, actor: `Vendor ${vendor.storeName}`, event: "Order ready for pickup" }],
     };
     tx.update(ref, patch);
+    tx.set(store.collection("vendors").doc(me.uid).collection("pickupCodes").doc(orderId), { code: pickupCode, issuedAt: now });
     return { order: { ...order, ...patch }, overlay };
   });
 

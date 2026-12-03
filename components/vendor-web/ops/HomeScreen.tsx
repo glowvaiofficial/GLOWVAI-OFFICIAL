@@ -56,12 +56,16 @@ export function HomeScreen() {
   const canGoOnline = me.canOperate === true;
   const copy = storeStateCopy(me.state);
 
+  const [pauseOpen, setPauseOpen] = useState(false);
+  const [pauseReason, setPauseReason] = useState("Short break");
+
   async function toggleOnline() {
     if (!me) return;
     setSwitchBusy(true);
     setSwitchError(null);
     try {
-      const res = await setOnline(!online);
+      const res = await setOnline(!online, online ? (pauseReason === "Other" ? "Closed by the store" : pauseReason) : undefined);
+      setPauseOpen(false);
       setVendorMe({ ...me, isOnline: res.isOnline, lastSeenAt: res.lastSeenAt });
     } catch (err) {
       setSwitchError(messageFor(err));
@@ -87,7 +91,7 @@ export function HomeScreen() {
             variant={online ? "secondary" : "primary"}
             loading={switchBusy}
             disabled={!me || (!online && !canGoOnline)}
-            onClick={() => void toggleOnline()}
+            onClick={() => (online && !pauseOpen ? setPauseOpen(true) : void toggleOnline())}
             role="switch"
             aria-checked={online}
             aria-label={online ? "Store is online. Go offline" : "Store is offline. Go online"}
@@ -95,6 +99,20 @@ export function HomeScreen() {
             {online ? "Go offline" : "Go online"}
           </Button>
         </div>
+        {online && pauseOpen ? (
+          <div className="mt-3 flex flex-col gap-2">
+            <label htmlFor="pause-reason" className="text-[14px] font-semibold text-ink">Why are you closing the store?</label>
+            <select id="pause-reason" value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} className="min-h-[48px] rounded-xl border border-[#0B1B3F]/[0.09] bg-white px-3 text-[15px]">
+              {["Short break", "Out of stock", "Closing for the day", "Holiday", "Other"].map((r) => (
+                <option key={r} value={r}>{r}</option>
+              ))}
+            </select>
+            <div className="flex gap-3">
+              <Button variant="secondary" onClick={() => setPauseOpen(false)}>Stay online</Button>
+              <Button loading={switchBusy} onClick={() => void toggleOnline()}>Confirm, go offline</Button>
+            </div>
+          </div>
+        ) : null}
         {!online && !canGoOnline ? (
           <p className="mt-3 text-[14px] text-ink-muted">You can go online once GlowVai has approved and activated your store.</p>
         ) : null}

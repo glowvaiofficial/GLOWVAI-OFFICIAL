@@ -1,5 +1,15 @@
 // Shape of GET /api/vendor/payouts as the portal receives it.
+export interface LedgerBucket {
+  key: string;
+  orders: number;
+  gross: number;
+  commission: number | null;
+  net: number | null;
+}
+
 export interface LedgerResult {
+  daily?: LedgerBucket[];
+  weekly?: LedgerBucket[];
   summary: {
     deliveredOrders: number;
     gross: number;

@@ -25,6 +25,9 @@ Order of checks on every route: CORS origin, IP limit, Firebase ID token, per-us
 | `GET /api/vendor/product-requests` | 60/min / 30/min | My product requests (50, newest first) with status. |
 | `POST /api/vendor/product-requests` | 10/min / 10/min | Request a product that is not in the catalogue. 5 per IST day per vendor (`DAILY_LIMIT`). |
 | `GET /api/vendor/analytics?days=7\|30` | 30/min / 20/min | Store activity from my own orders; bounded reads (500 each); cached 5 min per instance. |
+| `GET`/`POST /api/vendor/documents` | 60/min / 30/min; 20/min / 20/hour | KYC documents (pan, gst, licence, bank), data URL up to 300 KB. See VENDOR-PORTAL-2026-12.md |
+| `GET`/`POST /api/vendor/orders/{id}/pickup` | 60/30 and 20/10 per min | Pickup code for a ready order; POST `{code}` confirms the handover |
+| `POST /api/vendor/orders/{id}/cancel` | 20/min / 10/min | Give an accepted or packed order back (`{reason, note?}`), stock returned, re-offered to other stores |
 | `POST /api/vendor/push-token` | 10/min / 5/min | Registers an FCM device token (hashed id, max 3 devices per vendor). |
 
 Error codes: `UNAUTHENTICATED` 401, `NOT_A_VENDOR_ACCOUNT` 403, `EMAIL_NOT_VERIFIED` 403, `NOT_APPROVED` 403,

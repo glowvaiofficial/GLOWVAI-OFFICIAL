@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { VendorShell } from "@/components/vendor-web/Shell";
 import { Button } from "@/components/vendor-web/ui/Button";
+import { DocumentsCard } from "@/components/vendor-web/DocumentsCard";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { Notice } from "@/components/vendor-web/ui/Notice";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
@@ -93,13 +94,15 @@ export default function VendorStatusPage() {
               ) : (
                 <p className="mt-1 text-[14px] text-[#4F5B76]">Our team will contact you with the details.</p>
               )}
-              <p className="mt-3 text-[14px] text-[#4F5B76]">Our team will contact you to verify documents. You do not need to upload anything here.</p>
+              <p className="mt-3 text-[14px] text-[#4F5B76]">Upload the documents below. When everything we asked for is in, your application goes back to review.</p>
             </div>
           ) : null}
 
           {underReview ? <p className="mt-4 text-[14px] text-[#4F5B76]">You cannot edit the application while it is being reviewed.</p> : null}
           {updatedAt ? <p className="mt-4 text-[13px] text-[#4F5B76]">Last updated {updatedAt}</p> : null}
         </Card>
+
+        {me.application && !suspended ? <DocumentsCard requested={me.requestedDocuments ?? []} onChanged={() => void s.refresh()} /> : null}
 
         <div className="flex flex-wrap gap-3">
           {me.state === "NO_APPLICATION" ? (

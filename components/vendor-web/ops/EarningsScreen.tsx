@@ -4,13 +4,13 @@ import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { Notice } from "@/components/vendor-web/ui/Notice";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
-import { fetchAnalytics } from "@/lib/vendor-web/ops/api";
+import { fetchAnalytics, fetchPayouts } from "@/lib/vendor-web/ops/api";
 import { messageFor } from "@/lib/vendor-web/ops/copy";
 import { formatRupees } from "@/lib/vendor-web/ops/time";
+import type { LedgerResult } from "@/lib/vendor-web/ops/ledgerTypes";
 import type { AnalyticsResult } from "@/lib/vendor-web/ops/types";
 
-// Earnings are not shown yet: GlowVai has not set up payouts. The only figure here is the gross order value from
-// analytics, labelled as such. No percentages, fees or payouts.
+// Net earnings come from the payout ledger (delivered orders after the admin's commission rate); order value is shown separately.
 export function EarningsScreen() {
   const [state, setState] = useState<{ status: "loading" | "ok" | "error"; data: AnalyticsResult | null; error: string | null }>({
     status: "loading",
@@ -28,16 +28,32 @@ export function EarningsScreen() {
     }
   }, []);
 
+  const [ledger, setLedger] = useState<LedgerResult | null>(null);
   useEffect(() => {
     void load();
+    fetchPayouts().then(setLedger).catch(() => setLedger(null));
   }, [load]);
 
   return (
     <div className="flex flex-col gap-5">
       <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Earnings</h1>
 
-      <Card title="Settlements">
-        <p className="text-[15px] text-[#0B1B3F]">Settlements will appear here once GlowVai sets up payouts.</p>
+      <Card title="Your earnings and payouts">
+        {ledger ? (
+          <>
+            <p className="text-[24px] font-semibold text-[#0B1B3F]" data-testid="earnings-net">
+              {ledger.summary.netEarnings === null ? "Not set up yet" : formatRupees(ledger.summary.netEarnings)}
+            </p>
+            <p className="mt-1 text-[14px] text-[#4F5B76]">
+              {ledger.summary.netEarnings === null
+                ? "GlowVai has not set a commission rate yet."
+                : `Net of ${ledger.summary.commissionPercent}% commission on ${ledger.summary.deliveredOrders} delivered orders. Balance due ${formatRupees(ledger.summary.balanceDue ?? 0)}.`}
+            </p>
+          </>
+        ) : (
+          <p className="text-[15px] text-[#0B1B3F]">Loading your earnings...</p>
+        )}
+        <a href="/vendor/payouts" className="mt-3 inline-flex min-h-[48px] items-center font-semibold text-[#0057FB]">See payouts and settlements</a>
       </Card>
 
       <Card title="Order value, last 30 days">

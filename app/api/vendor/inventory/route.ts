@@ -19,6 +19,8 @@ interface InventoryItem {
   stock: number;
   isAvailable: boolean;
   unitPriceOverride?: number;
+  batchNo?: string;
+  expiryDate?: string;
   updatedAt: number;
   lastRestockedAt: number;
 }
@@ -54,6 +56,8 @@ function toItem(id: string, d: Doc): InventoryItem {
     lastRestockedAt: Number(d.lastRestockedAt) || 0,
   };
   if (typeof d.unitPriceOverride === "number" && d.unitPriceOverride > 0) item.unitPriceOverride = d.unitPriceOverride;
+  if (typeof d.batchNo === "string" && d.batchNo) item.batchNo = d.batchNo;
+  if (typeof d.expiryDate === "string" && d.expiryDate) item.expiryDate = d.expiryDate;
   return item;
 }
 
@@ -137,6 +141,11 @@ export const PUT = vendorRoute({ route: "inventory-put", ip: perMinute(30), user
       lastRestockedAt: !prev || it.stock > prevStock || !prevRestock ? now : prevRestock,
     };
     if (it.unitPriceOverride !== undefined) doc.unitPriceOverride = it.unitPriceOverride;
+    // Batch and expiry: keep what is stored unless this save sends them (an empty value clears).
+    const batchNo = it.batchNo !== undefined ? it.batchNo : typeof prev?.batchNo === "string" ? prev.batchNo : "";
+    const expiryDate = it.expiryDate !== undefined ? it.expiryDate : typeof prev?.expiryDate === "string" ? prev.expiryDate : "";
+    if (batchNo) doc.batchNo = batchNo;
+    if (expiryDate) doc.expiryDate = expiryDate;
     batch.set(lineRefs[i], doc);
     return doc;
   });
