@@ -26,10 +26,17 @@ import {
   planDeliveryAction,
   planException,
   planStart,
+  cashPending,
+  cleanRates,
+  earningFor,
+  weekKey,
+  coordsOf,
+  haversineKm,
   type Doc,
   type Rejection,
 } from "./rules";
 import { ORDER_ID_RE } from "./assignments";
+import { PICKUP_MAX_ATTEMPTS, checkPickupCode, codeMatches } from "@/lib/vendor/pickup";
 
 const orders = () => db().collection("orders");
 const overlays = () => db().collection("admin_orders");
@@ -75,15 +82,37 @@ function auditEntry(tx: Transaction, entry: { orderId: string; partnerId: string
  * creates the customer's delivery code. Starting an order that is already out returns its details without a change.
  * The details (full address, first name, phone when present) are returned here and nowhere earlier.
  */
-export async function startDelivery(partner: RiderPartner, orderId: string, now = Date.now()) {
+export type StartOutcome = { order: ReturnType<typeof deliveryDetailsView>; wrong?: undefined } | { wrong: true; attemptsLeft: number; lockedMs: number; order?: undefined };
+
+export async function startDelivery(partner: RiderPartner, orderId: string, now = Date.now(), pickupCode?: string): Promise<StartOutcome> {
   const store = db();
-  const result = await store.runTransaction(async (tx) => {
+  const result = await store.runTransaction(async (tx): Promise<StartOutcome> => {
     const { ref, order, overlay } = await readOrder(tx, orderId);
     if (!order) notFound();
     const verdict = planStart(order, overlay, partner.id);
     if (!verdict.ok) reject(verdict);
     const needsCode = !(order.deliveryCode && typeof (order.deliveryCode as Doc).hash === "string");
     if (!verdict.transition && !needsCode) return { order: deliveryDetailsView(order) };
+
+    // Leaving the store needs the 6-digit PICKUP CODE the store shows (issued by the vendor portal when the order is marked
+    // ready; checked with the vendor helper). Eight wrong codes lock it; staff or the store can reissue.
+    if (verdict.transition && pickupCode !== undefined) {
+      const pk = (order.pickup ?? {}) as Doc;
+      if (typeof pk.codeHash !== "string") throw new RiderError("PICKUP_CODE_PENDING", 409, "The store has not shown a pickup code yet. Ask the store to open this order and read you the code.");
+      const check = checkPickupCode(order, orderId, pickupCode);
+      if (check.kind === "refuse") {
+        if (check.code === "ORDER_CANCELLED") throw new RiderError("ORDER_CANCELLED", 409, "This order was cancelled.");
+        throw new RiderError("NOT_READY", 409, "The store has not marked this order ready for pickup yet.");
+      }
+      if (check.kind === "locked") throw new RiderError("CODE_LOCKED", 423, "Too many wrong pickup codes. Ask the store or the GlowVai team to issue a new code.");
+      const ok = check.kind === "ok" || (check.kind === "already" && codeMatches(order, orderId, pickupCode));
+      if (!ok) {
+        const attempts = (Number(pk.attempts) || 0) + 1;
+        tx.update(ref, { "pickup.attempts": attempts });
+        auditEntry(tx, { orderId, partnerId: partner.id, action: "PICKUP_CODE_WRONG", from: str(order.status), to: str(order.status), now, extra: { locked: attempts >= PICKUP_MAX_ATTEMPTS } });
+        return { wrong: true, attemptsLeft: Math.max(0, PICKUP_MAX_ATTEMPTS - attempts), lockedMs: attempts >= PICKUP_MAX_ATTEMPTS ? 1 : 0 };
+      }
+    }
 
     const from = str(order.status);
     const patch: Doc = { updatedAt: now, events: [...eventsOf(order)] };
@@ -97,7 +126,14 @@ export async function startDelivery(partner: RiderPartner, orderId: string, now 
     if (verdict.transition) {
       patch.status = OUT;
       patch.outForDeliveryAt = now;
-      (patch.events as unknown[]).push(event(now, "Out for delivery"));
+      if (pickupCode !== undefined) {
+        patch.pickedUpAt = now;
+        if (!(order.pickup as Doc | undefined)?.verifiedAt) patch["pickup.verifiedAt"] = now;
+        patch["pickup.verifiedBy"] = "rider";
+        patch["pickup.attempts"] = 0;
+      }
+      if (!order.riderAcceptedAt) patch.riderAcceptedAt = now;
+      (patch.events as unknown[]).push(event(now, "Picked up by the delivery partner, out for delivery"));
       auditEntry(tx, { orderId, partnerId: partner.id, action: "STATUS_CHANGED", from, to: OUT, now });
     }
     tx.update(ref, patch);
@@ -138,6 +174,10 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     if (!order) notFound();
     const verdict = planDeliveryAction(order, overlay, partner.id);
     if (!verdict.ok) reject(verdict);
+    const rateSnap = await tx.get(db().collection("deliverySettings").doc("rates"));
+    const rates = cleanRates(rateSnap.exists ? (rateSnap.data() as Doc) : null);
+    const vendorUid = str(order.vendorUid);
+    const vendorSnap = rates.perKm > 0 && vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
     const lock = codeOpen(order, now);
     if (lock.locked) {
       throw new RiderError("CODE_LOCKED", 423, "Too many wrong codes. Wait 30 minutes, or record a delivery exception.", Math.ceil(lock.retryAfterMs / 1000));
@@ -145,6 +185,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     const dc = (order.deliveryCode ?? {}) as Doc;
     if (typeof dc.hash !== "string") throw new RiderError("NO_CODE", 409, "This delivery has no code yet. Ask staff or use the exception path.");
 
+    if (cashPending(order)) throw new RiderError("CASH_NOT_RECORDED", 409, "Collect the cash and record it before you complete this delivery.");
     const correct = await verifySecret(code, dc.hash);
     if (!correct) {
       const prev: CodeState = { wrong: Number(dc.wrong) || 0, lockedUntil: Number(dc.lockedUntil) || 0 };
@@ -169,6 +210,11 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     }
     tx.update(ref, patch);
     tx.delete(codes().doc(orderId));
+    const pickupAt = coordsOf(vendorSnap?.exists ? (vendorSnap.data() as Doc) : null);
+    const dropAt = coordsOf((order.shippingAddress ?? null) as Doc | null);
+    const km = pickupAt && dropAt ? Math.round(haversineKm(pickupAt, dropAt) * 10) / 10 : null;
+    const earn = earningFor(rates, km);
+    tx.set(db().collection("riderEarnings").doc(orderId), { orderId, partnerId: partner.id, ...earn, km, deliveredAt: now, week: weekKey(now), settled: false });
     auditEntry(tx, { orderId, partnerId: partner.id, action: "STATUS_CHANGED", from, to: DELIVERED, now, extra: { method: "CODE" } });
     return { delivered: true, order: deliveryDetailsView({ ...order, ...patch }) };
   }).then(async (outcome) => {

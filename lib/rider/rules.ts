@@ -204,3 +204,111 @@ export function locationDoc(partnerId: string, lat: number, lng: number, accurac
 export function cleanNote(v: unknown): string {
   return (typeof v === "string" ? v : "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 200);
 }
+
+// ---- Delivery partner portal rules (pure) ----
+
+export const FAILURE_REASONS = ["CUSTOMER_UNREACHABLE", "ADDRESS_WRONG", "REFUSED", "OTHER"] as const;
+export type FailureReason = (typeof FAILURE_REASONS)[number];
+export const DECLINE_REASONS = ["TOO_FAR", "VEHICLE_PROBLEM", "OFF_DUTY", "OTHER"] as const;
+export type DeclineReason = (typeof DECLINE_REASONS)[number];
+export const ISSUE_TYPES = ["ORDER", "PAYMENT", "SAFETY", "APP", "OTHER"] as const;
+export type IssueType = (typeof ISSUE_TYPES)[number];
+export const PICKUP_STATUSES = ASSIGNABLE_STATUSES;
+export const MAX_PROOF_CHARS = 140_000;
+const IST_OFFSET_MS = 330 * 60_000;
+
+export interface Rates {
+  base: number;
+  perKm: number;
+  incentive: number;
+}
+export const NO_RATES: Rates = { base: 0, perKm: 0, incentive: 0 };
+
+const rupee = (v: unknown, max: number) => {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) && n >= 0 ? Math.min(Math.round(n * 100) / 100, max) : 0;
+};
+
+/** The admin's saved rates, cleaned. Anything missing or invalid is 0. */
+export function cleanRates(doc: Doc | null | undefined): Rates {
+  return { base: rupee(doc?.base, 5000), perKm: rupee(doc?.perKm, 500), incentive: rupee(doc?.incentive, 5000) };
+}
+
+/** What one delivered job earns: base + per-km x distance + incentive, rounded to whole paise. */
+export function earningFor(rates: Rates, km: number | null): { amount: number; base: number; distance: number; incentive: number } {
+  const distance = km !== null && km > 0 ? Math.round(rates.perKm * Math.min(km, 100) * 100) / 100 : 0;
+  const amount = Math.round((rates.base + distance + rates.incentive) * 100) / 100;
+  return { amount, base: rates.base, distance, incentive: rates.incentive };
+}
+
+/** Indian calendar day (YYYY-MM-DD) of a timestamp. */
+export function istDay(ts: number): string {
+  return new Date(ts + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+/** The Monday (YYYY-MM-DD, IST) that starts the settlement week of a timestamp. */
+export function weekKey(ts: number): string {
+  const d = new Date(ts + IST_OFFSET_MS);
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(d.getTime() - back * 86_400_000).toISOString().slice(0, 10);
+}
+
+export function maskPhoneLast4(last4: unknown): string {
+  return typeof last4 === "string" && /^\d{4}$/.test(last4) ? `+91 ******${last4}` : "On file";
+}
+
+export function maskPhone(phone: unknown): string {
+  const d = typeof phone === "string" ? phone.replace(/\D/g, "").slice(-10) : "";
+  return d.length === 10 ? `${d.slice(0, 2)}••••••${d.slice(8)}` : "";
+}
+
+export function haversineKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  const rad = (x: number) => (x * Math.PI) / 180;
+  const dLat = rad(b.lat - a.lat);
+  const dLng = rad(b.lng - a.lng);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+/** Straight-line distance x 1.3 for roads, at 20 km/h in the city. A hint only. */
+export function etaMinutes(km: number): number {
+  return Math.max(3, Math.round(((km * 1.3) / 20) * 60));
+}
+
+export function coordsOf(doc: Doc | null | undefined): { lat: number; lng: number } | null {
+  if (!doc) return null;
+  const c = (doc.coordinates ?? doc.coords ?? doc) as Doc;
+  const lat = Number(c.latitude ?? c.lat);
+  const lng = Number(c.longitude ?? c.lng);
+  return validCoords(lat, lng) ? { lat, lng } : null;
+}
+
+export function mapLinks(query: string, c: { lat: number; lng: number } | null) {
+  const q = encodeURIComponent(query.slice(0, 200));
+  return {
+    google: c ? `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}` : `https://www.google.com/maps/search/?api=1&query=${q}`,
+    osm: c ? `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=17/${c.lat}/${c.lng}` : `https://www.openstreetmap.org/search?query=${q}`,
+    geo: c ? `geo:${c.lat},${c.lng}?q=${c.lat},${c.lng}` : `geo:0,0?q=${q}`,
+  };
+}
+
+/** Partner: accept the job. Only an order assigned to them that has not left the store. */
+export function planAccept(order: Doc, overlay: Doc | null | undefined, partnerId: string): Verdict {
+  if (!isAssignedTo(order, partnerId)) return reject("NOT_FOUND", 404, "We could not find that delivery.");
+  if (isCancelled(order, overlay)) return reject("ORDER_CANCELLED", 409, "This order was cancelled.");
+  if (!(ASSIGNABLE_STATUSES as readonly string[]).includes(str(order.status))) return reject("INVALID_STATE", 409, "This delivery has already started.");
+  return { ok: true, transition: !order.riderAcceptedAt };
+}
+
+/** Partner: decline the job. Same window as accept; refused once the order is out. */
+export const planDecline = planAccept;
+
+/** A proof photo must be a small JPEG data URL. */
+export function validProof(v: unknown): v is string {
+  return typeof v === "string" && v.length <= MAX_PROOF_CHARS && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(v);
+}
+
+/** Cash must be recorded before a COD order is completed. */
+export function cashPending(order: Doc): boolean {
+  return paymentView(order).method === "COD" && !order.cashCollectedAt;
+}

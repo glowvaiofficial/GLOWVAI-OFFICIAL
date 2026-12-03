@@ -52,11 +52,11 @@ export function isJsonRequest(req: NextRequest): boolean {
   return (req.headers.get("content-type") ?? "").toLowerCase().startsWith("application/json");
 }
 
-async function readBody(req: NextRequest): Promise<Record<string, unknown>> {
+async function readBody(req: NextRequest, maxBytes = MAX_BODY_BYTES): Promise<Record<string, unknown>> {
   const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > MAX_BODY_BYTES) throw new RiderError("PAYLOAD_TOO_LARGE", 413, "That request is too large.");
+  if (declared > maxBytes) throw new RiderError("PAYLOAD_TOO_LARGE", 413, "That request is too large.");
   const raw = await req.text().catch(() => "");
-  if (raw.length > MAX_BODY_BYTES) throw new RiderError("PAYLOAD_TOO_LARGE", 413, "That request is too large.");
+  if (raw.length > maxBytes) throw new RiderError("PAYLOAD_TOO_LARGE", 413, "That request is too large.");
   let parsed: unknown = null;
   try {
     parsed = raw ? JSON.parse(raw) : null;
@@ -85,6 +85,8 @@ export interface RouteOptions {
   partner?: Limit;
   /** Count ip and partner limits in the shared limiter (Firestore counter). Off unless a route asks for it. */
   shared?: boolean;
+  /** Larger JSON body (bytes), for the proof photo only. Default 4096. */
+  maxBody?: number;
 }
 
 export function riderRoute<P extends Record<string, string> = Record<string, never>>(
@@ -106,7 +108,7 @@ export function riderRoute<P extends Record<string, string> = Record<string, nev
       if (partner && opts.partner && (await overLimit(`partner:rider-${opts.route}:${partner.id}`, opts.partner.max, opts.partner.windowMs, opts.shared === true))) {
         throw new RiderError("RATE_LIMITED", 429, "Too many requests. Please wait a moment and try again.", Math.ceil(opts.partner.windowMs / 1000));
       }
-      const body = opts.write ? await readBody(req) : {};
+      const body = opts.write ? await readBody(req, opts.maxBody) : {};
       const params = ((await context?.params) ?? {}) as P;
       const out = await work({ req, partner, params, body });
       const res = NextResponse.json({ ok: true, ...out.body }, { status: out.status ?? 200, headers: NO_STORE });
