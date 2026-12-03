@@ -111,3 +111,88 @@ Deposited); the admin order detail shows the cash status. The rider Earnings tab
 Limits: not in Finance; if cash was collected before a failure and the order is then returned or cancelled, the partner still holds
 it and it stays in their balance (the response flags `codCashHeld`; the customer refund by hand is a staff task).
 e2e: m03 checks 3.46, 3.52 to 3.59 (ports used: 8094 / 9594 / 3299 / 3300). Unit: `__tests__/rider/failed.test.ts`; admin `src/server/failedDelivery.test.ts`.
+
+## Rider self sign-up (4 Dec 2026): the Admin contract
+
+The admin no longer creates riders. A rider creates a Firebase email + password account at `/rider`, fills the onboarding, uploads
+documents and sends the application. Customers need no review; only vendors and riders do. Everything below is vendor-shaped
+(compare `vendorApplications/VAPP-{uid}` and `admin_vendors/VAPP-{uid}`). The shop never writes the overlay, the admin never
+writes the application.
+
+### Collections
+
+| Collection | Written by | Notes |
+| --- | --- | --- |
+| `riderApplications/RAPP-{uid}` | shop API | The application. `uid` is the Firebase uid. A record with `draft: true` holds only uploaded documents (the rider uploads before sending the form) and is NOT an application yet: treat it as "not submitted". |
+| `riderApplications/RAPP-{uid}/documents/{key}` | shop API | `{ key, name, mime, size, uploadedAt, dataUrl }`. `dataUrl` is a data URL of at most 300 KB (JPG, PNG, WebP or PDF). Private: staff open it through an audited admin call, never public. |
+| `admin_riders/RAPP-{uid}` | admin | The review overlay (below). The doc id is the application id. Note: `admin_riders` is also where the admin's old in-memory `riders` rows persist; skip ids starting `RAPP-` when loading those. |
+| `deliveryPartners/{uid}` | admin on approval | What the existing dispatch, assignment and duty code reads (below). |
+
+### Application fields (`riderApplications/RAPP-{uid}`)
+
+`applicationId` ("RAPP-{uid}"), `applicantUid`, `email` (lower case, from the Firebase token), `status` ("PENDING_APPROVAL"),
+`submittedAt`, `updatedAt`, `resubmittedAt` (ms, set on a resubmit and when requested documents arrive), `documentsSummary`
+(`[{ key, name, mime, size, uploadedAt }]`, no file content).
+
+1. Account: `contactNumber` ("+91" + 10 digits), `city`, `pincode` (home), `servicePincodes` (up to 20, home pincode included), `referralCode` (optional, 4 to 12 A-Z0-9).
+2. Personal: `fullName`, `dateOfBirth` ("YYYY-MM-DD", 18+), `gender` (optional: FEMALE, MALE, OTHER, PREFER_NOT_TO_SAY), `streetAddress`, `state`, `emergencyContact { name, contactNumber }`.
+3. Vehicle: `vehicleType` (MOTORBIKE "Bike", SCOOTER, BICYCLE, EV), `vehicleMake`, `vehicleModel`, `fuelType` (PETROL, CNG, ELECTRIC, NONE), `vehicleNumber` (upper case, no spaces; empty for a bicycle or a no-licence EV), `evNeedsLicence`, `licenceRequired` (false for BICYCLE and for an EV that needs no licence: then licence, RC and insurance are not collected).
+4. Documents data: `aadhaarLast4`, `panLast4`, `licenceNumber`, `licenceExpiry` ("YYYY-MM-DD"), `insuranceExpiry` ("YYYY-MM-DD"), `backgroundCheckConsent` (true). The licence and insurance fields exist only when `licenceRequired`. Warn staff when an expiry is within 30 days.
+5. Payout: `payout { bank?: { holderName, bankName, ifsc, accLast4 }, upiVpa? }`, at least one of bank or UPI.
+6. Agreements: `agreements { terms, earnings, dataProcessing: true, version: "2026-12", acceptedAt (ms) }`.
+
+**Masked or partial by design (show as is, never ask for the full value):** Aadhaar = last 4 digits only; PAN = last 4 characters only;
+bank account = last 4 digits only; `payout.bank.ifsc` is already stored masked (first 5 and last 2 characters, for example `HDFC0••••34`).
+The full numbers are never received by the shop. UPI id, licence number and vehicle number are stored whole (staff need them to check
+the documents); show the UPI masked in lists (`na•••@okhdfc`) like the vendor UPI.
+
+### Document keys (`documents/{key}`, `documentsSummary[].key`, overlay `documents[].key`)
+
+`aadhaar_front` "Aadhaar (front)", `aadhaar_back` "Aadhaar (back)", `pan` "PAN card", `licence_front` "Driving licence (front)",
+`licence_back` "Driving licence (back)", `rc_front` "Vehicle RC (front)", `rc_back` "Vehicle RC (back)", `insurance` "Vehicle insurance",
+`selfie` "Profile selfie", `vehicle_photo` "Vehicle photo", `id_selfie` "Selfie holding your ID" (optional).
+Required: `aadhaar_front, aadhaar_back, pan, selfie, vehicle_photo`; plus `licence_front, licence_back, rc_front, rc_back, insurance` when `licenceRequired`.
+The shop refuses the application until the required documents are uploaded. Approval should be refused while a required document is missing or REJECTED.
+
+### Overlay (`admin_riders/RAPP-{uid}`), same fields as `admin_vendors`
+
+`id` ("RAPP-{uid}"), `uid`, `applicationStatus` (APPROVED | REJECTED | UNDER_REVIEW | DOCUMENTS_REQUESTED; absent or SUBMITTED = waiting),
+`operationalStatus` (ACTIVE | SUSPENDED), `kycStatus` (for the admin: PENDING | VERIFIED | FAILED), `overlayUpdatedAt` (ISO string, set on EVERY staff
+change: the shop compares it with `resubmittedAt`), `history[]` (`{ at (ISO), actor, action, reason? }`, append only; the newest entry with a `reason`
+is the message shown to the rider), `documents[]` (`{ key, name, status, reason? }` with status PRESENT | APPROVED | REJECTED | MISSING).
+
+How the shop reads it (`lib/rider/state.ts`, mirrors `lib/vendor/state.ts`):
+
+* `operationalStatus` SUSPENDED: state SUSPENDED (reason from history).
+* `applicationStatus` APPROVED: APPROVED (rider may go on duty).
+* REJECTED or DOCUMENTS_REQUESTED: shown as is, unless `app.resubmittedAt` is newer than `overlayUpdatedAt`, which puts it back to SUBMITTED (the queue).
+* DOCUMENTS_REQUESTED lists, as the documents the rider must send, every `documents[]` entry whose status is MISSING or REJECTED (by `name`). When every one of them is re-uploaded after `overlayUpdatedAt`, the application returns to the queue.
+* Per-document verdicts on the rider's screen: `documents[]` entries with status APPROVED, REJECTED (+ `reason`) or MISSING.
+* UNDER_REVIEW: locked for the rider. Otherwise SUBMITTED.
+
+### What approval must write to `deliveryPartners/{uid}` (the doc id is the Firebase uid)
+
+Use one transaction together with the overlay write, so the two never disagree:
+
+```
+name: application.fullName
+vehicle: label of vehicleType ("Bike", "Scooter", "Bicycle", "Electric vehicle (EV)")
+vehicleType, vehicleNumber
+phoneLast4: last 4 digits of application.contactNumber   // the duty screen shows the masked number only
+active: true            // suspension sets false and also online: false
+online: false           // "on duty" is chosen by the rider in the portal
+status: "ACTIVE"        // "SUSPENDED" on suspend
+source: "rider-signup"  // REQUIRED: the shop only trusts Firebase-token riders whose doc has this and active === true
+applicationId: "RAPP-{uid}", uid, approvedAt (ms), approvedBy (staff name), createdAt (first approval only)
+```
+
+Do NOT write `phoneHash` or `pinHash` (no PIN sign-in for these riders). Suspend: overlay `operationalStatus: "SUSPENDED"` and partner `active: false, online: false, status: "SUSPENDED"`.
+Reactivate: `operationalStatus: "ACTIVE"` and `active: true`. Reject, request documents and review never write `deliveryPartners`.
+Assignment: the shop `assignPartner` also refuses a `source: "rider-signup"` partner that is not `online` (error code `PARTNER_OFF_DUTY`); mirror that in the admin assign method so the list offers only approved, active, on-duty riders.
+The admin `createPartner` must be disabled; legacy partners (PIN, `MP-...` ids) keep working until migrated.
+
+### Endpoints (shop, `Cache-Control: no-store`, same origin, Bearer Firebase ID token)
+
+`GET /api/rider/account` (account, state, masked application, documents), `POST /api/rider/application` (create or resubmit; 16 KB cap; 10 a minute per IP, 10 an hour per user),
+`GET|POST /api/rider/documents` (list; upload one document, 420 KB cap, 20 a minute per IP, 20 an hour per user). The duty routes (`/api/rider/me`, `deliveries`, ...)
+now accept the Firebase token as well as the legacy PIN cookie.
