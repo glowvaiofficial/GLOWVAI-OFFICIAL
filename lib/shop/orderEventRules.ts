@@ -15,7 +15,8 @@ export type OrderEvent =
   | "rejected"
   | "cancelled"
   | "refund_initiated"
-  | "refund_completed";
+  | "refund_completed"
+  | "delivery_failed";
 
 export const EVENT_TYPE: Readonly<Record<OrderEvent, NotificationType>> = {
   placed: "order_placed",
@@ -28,6 +29,7 @@ export const EVENT_TYPE: Readonly<Record<OrderEvent, NotificationType>> = {
   cancelled: "order_cancelled",
   refund_initiated: "refund_initiated",
   refund_completed: "refund_completed",
+  delivery_failed: "delivery_failed",
 };
 
 // Catch-up only for orders that changed recently, so opening an old order never produces a stale notification.
@@ -43,6 +45,8 @@ const STATUS_EVENT: Readonly<Record<string, OrderEvent>> = {
   DELIVERED: "delivered",
   VENDOR_REJECTED: "rejected",
   CANCELLED: "cancelled",
+  DELIVERY_FAILED: "delivery_failed",
+  RETURNED_TO_STORE: "cancelled",
 };
 
 // The events an order's current state calls for. Sent once each (the claim makes a repeat a no-op).

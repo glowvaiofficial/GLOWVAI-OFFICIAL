@@ -1,6 +1,6 @@
 // Module 3: delivery partners. Admin creates a partner, assigns an order, the rider API/page sees it. Needs m02 first
 // (uses its approved vendors and customer): run with --only m02,m03.
-import { check, fs as db, get, http, SHOP_URL, vendorApi, shopApi, sleep } from '../lib.mjs';
+import { check, col, fs as db, get, http, refresh, SHOP_URL, vendorApi, shopApi, sleep } from '../lib.mjs';
 import { placeOrder, makeCustomer } from '../seed.mjs';
 
 const M = 'M3 Delivery';
@@ -147,6 +147,19 @@ export async function run(ctx) {
     const ops = await sa.rpc('listRiderOps');
     const due = (ops.result?.settlements?.due ?? []).find((x) => x.partnerId === pid);
     check(M, '3.42', 'Admin listRiderOps: weekly settlement row (1 delivery, 40) and COD cash recorded', ops.ok && due?.deliveries === 1 && due?.amount === 40 && (ops.result?.cod ?? []).some((c) => c.partnerId === pid && c.amount === total), JSON.stringify(due));
+    // COD cash reconciliation: balance, deposit rules, delivered order status, rider's own balance
+    const cashBefore = await rider('GET', '/earnings', undefined, cookie);
+    const inHand = await sa.rpc('listRiderOps');
+    const codRow = (inHand.result?.cod ?? []).find((c) => c.partnerId === pid);
+    check(M, '3.58', 'COD cash in hand: admin sees collected, deposited and balance per partner; the rider sees the same balance to deposit', codRow?.amount === total && codRow?.deposited === 0 && codRow?.balance === total && cashBefore.json?.earnings?.cash?.balance === total, JSON.stringify(codRow));
+    const tooMuch = await sa.rpc('recordCashDeposit', pid, total + 1, 'DEP-1', 'handed in', 'x');
+    const noRef = await sa.rpc('recordCashDeposit', pid, total, '', 'handed in', 'x');
+    const dep = await sa.rpc('recordCashDeposit', pid, total, 'DEP-REF-2001', 'Handed in at the office', 'x');
+    const cashAfter = await rider('GET', '/earnings', undefined, cookie);
+    const depView = await sa.rpc('getCashInHand');
+    await sa.rpc('addOrderNote', o4, 'sync', 'x');
+    const adminO4 = ((await sa.rpc('listOrders')).result ?? []).find((o) => o.id === o4);
+    check(M, '3.59', 'Deposit: more than the balance and a missing reference are refused; a valid one (amount, reference, reason, audit) clears the balance, marks the order deposited, rider balance 0', !tooMuch.ok && !noRef.ok && dep.ok && cashAfter.json?.earnings?.cash?.balance === 0 && (depView.result?.orders ?? []).some((c) => c.orderId === o4 && c.status === 'DEPOSITED') && !!adminO4?.cod?.depositedAt && (await col('admin_audit')).some((a) => /riderCash\.deposit/.test(a.action ?? '')) && !JSON.stringify(await col('riderCashDeposits')).match(/ifsc|account/i), `${tooMuch.error ?? ''} | ${noRef.error ?? ''} | ${dep.error ?? ''}`);
     const badRef = await sa.rpc('settleRiderWeek', pid, due?.week ?? '', 'x', 'x');
     const paid = await sa.rpc('settleRiderWeek', pid, due?.week ?? '', 'UPI-REF-1001', 'x');
     const paid2 = await sa.rpc('settleRiderWeek', pid, due?.week ?? '', 'UPI-REF-1002', 'x');
@@ -199,9 +212,34 @@ export async function run(ctx) {
   const failed = await rider('POST', `/deliveries/${o6}/fail`, { reason: 'CUSTOMER_UNREACHABLE', note: 'two calls, no answer' }, cookie);
   const f6 = await get(`orders/${o6}`);
   const ops7 = await sa.rpc('listRiderOps');
-  check(M, '3.46', 'Failed delivery with a reason and note: order stays OUT_FOR_DELIVERY with an OPEN exception, admin sees it', badFail.status === 400 && failed.status === 200 && f6?.status === 'OUT_FOR_DELIVERY' && f6?.deliveryException?.kind === 'FAILED_DELIVERY' && (ops7.result?.failed ?? []).some((x) => x.orderId === o6), `${badFail.status}/${failed.status} ${f6?.status}`);
+  check(M, '3.46', 'Failed delivery with a reason and note: order becomes DELIVERY_FAILED with an OPEN exception, admin sees it awaiting staff', badFail.status === 400 && failed.status === 200 && f6?.status === 'DELIVERY_FAILED' && f6?.deliveryException?.kind === 'FAILED_DELIVERY' && (ops7.result?.failed ?? []).some((x) => x.orderId === o6 && x.awaitingStaff === true), `${badFail.status}/${failed.status} ${f6?.status}`);
   const again = await rider('POST', `/deliveries/${o6}/fail`, { reason: 'REFUSED' }, cookie);
   check(M, '3.47', 'A second failure report while one is open is refused', again.status === 409, `${again.status}`);
+  // ---- Failed delivery: customer view, staff resolution (re-attempt, return to store, cancel) ----
+  const custFail = await shopApi('GET', '/orders', customer3.idToken);
+  check(M, '3.52', 'The customer sees DELIVERY_FAILED and a timeline event with the reason; they got a delivery_failed notification', (custFail.json?.orders ?? []).find((o) => o.orderId === o6)?.status === 'DELIVERY_FAILED' && (f6?.events ?? []).some((e) => /could not be reached/i.test(e.event ?? '')) && (await col(`users/${customer3.uid}/notifications`)).some((n) => n.type === 'delivery_failed'), JSON.stringify((f6?.events ?? []).slice(-1)));
+  const jobsAfterFail = await rider('GET', '/deliveries', undefined, cookie);
+  check(M, '3.53', 'A failed job leaves the rider job list and cannot be failed again or completed', !(jobsAfterFail.json?.deliveries ?? []).some((x) => x.orderId === o6), '');
+  const noReason = await sa.rpc('resolveFailedDelivery', o6, 'REATTEMPT', ' ', null, 'x');
+  const notFailedYet = await sa.rpc('resolveFailedDelivery', oq, 'CANCEL', 'not a failed order', null, 'x');
+  check(M, '3.54', 'Admin resolve needs a reason and refuses an order that is not DELIVERY_FAILED', !noReason.ok && !notFailedYet.ok, `${noReason.error ?? ''} | ${notFailedYet.error ?? ''}`);
+  const re = await sa.rpc('resolveFailedDelivery', o6, 'REATTEMPT', 'Customer says he is home now', null, 'x');
+  const afterRe = await get(`orders/${o6}`);
+  check(M, '3.55', 'RE-ATTEMPT: order back to OUT_FOR_DELIVERY with the same partner, exception RESOLVED, customer-visible event, audited', re.ok && afterRe?.status === 'OUT_FOR_DELIVERY' && afterRe?.deliveryPartnerId === pid && afterRe?.deliveryException?.status === 'RESOLVED' && (afterRe?.events ?? []).some((e) => /attempted again/i.test(e.event ?? '')) && (await col('admin_audit')).some((a) => /delivery\.resolve_failed/.test(a.action ?? '') && a.entity === o6), `${re.error ?? ''} ${afterRe?.status}`);
+  await rider('POST', `/deliveries/${o6}/arrived`, {}, cookie);
+  const failed2 = await rider('POST', `/deliveries/${o6}/fail`, { reason: 'REFUSED' }, cookie);
+  const invBefore = await get(`vendors/${V1.uid}/vendorInventory/p-cream`);
+  const resBefore = (await get(`orders/${o6}`))?.stockReservation;
+  const ret = await sa.rpc('resolveFailedDelivery', o6, 'RETURN_TO_STORE', 'Customer refused the parcel twice', null, 'x');
+  const afterRet = await get(`orders/${o6}`);
+  const invAfter = await get(`vendors/${V1.uid}/vendorInventory/p-cream`);
+  check(M, '3.56', 'RETURN TO STORE: order RETURNED_TO_STORE (closed), stock goes back to the store, reservation released, COD so no refund', failed2.status === 200 && ret.ok && afterRet?.status === 'RETURNED_TO_STORE' && !!afterRet?.stockReservation?.releasedAt && (!resBefore || invAfter?.stock === (invBefore?.stock ?? 0) + (resBefore.items ?? []).reduce((t, i) => t + (i.quantity ?? 0), 0)) && ret.result?.refundRequested === false, `${ret.error ?? ''} ${afterRet?.status} stock ${invBefore?.stock}->${invAfter?.stock}`);
+  const again2 = await sa.rpc('resolveFailedDelivery', o6, 'CANCEL', 'second resolve', null, 'x');
+  const custRet = await shopApi('GET', '/orders', customer3.idToken);
+  await refresh(sa);
+  const adminRet = ((await sa.rpc('listOrders')).result ?? []).find((o) => o.id === o6);
+  check(M, '3.57', 'A resolved order cannot be resolved twice; customer and admin both show it as returned', !again2.ok && (custRet.json?.orders ?? []).find((o) => o.orderId === o6)?.status === 'RETURNED_TO_STORE' && adminRet?.fulfilment === 'RETURNED', `${again2.error ?? ''} admin ${adminRet?.fulfilment}`);
+
   const issue = await rider('POST', '/issues', { type: 'ORDER', orderId: o6, note: 'Customer phone is switched off' }, cookie);
   const ops8 = await sa.rpc('listRiderOps');
   const iss = (ops8.result?.issues ?? []).find((x) => x.orderId === o6);

@@ -12,6 +12,27 @@ import { applyOrdersPage, dropOrder, nextSince, upsertOrder, type OrderBook } fr
 import { HEARTBEAT_MS, heartbeatActive, ordersPollDelay } from "../../../lib/vendor-web/ops/poll";
 import { useTabVisible } from "../../../lib/vendor-web/ops/visibility";
 import type { OpsOrder } from "../../../lib/vendor-web/ops/types";
+import { connectionState, newOffers, SOUND_KEY } from "../../../lib/vendor-web/ops/alerts";
+import { ConnectionBanner, NewOfferBanner } from "./PortalBanners";
+
+// A short, gentle beep and vibration (same approach as the delivery partner portal). Never throws.
+function chime() {
+  try {
+    navigator.vibrate?.([120, 80, 120]);
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return;
+    const ctx = new Ctx();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 660;
+    gain.gain.value = 0.08;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + 0.3);
+  } catch {
+    // A phone that blocks audio still shows the banner.
+  }
+}
 
 export interface OrdersContextValue {
   book: OrderBook;
@@ -57,6 +78,24 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   // Bumped after every completed fetch so the poll timer restarts from that moment.
   const [cycle, setCycle] = useState(0);
   const [lastOkAt, setLastOkAt] = useState(0);
+
+  const [browserOnline, setBrowserOnline] = useState(true);
+  const [alertCount, setAlertCount] = useState(0);
+  const [muted, setMuted] = useState(false);
+  const seenRef = useRef<Set<string> | null>(null);
+
+  useEffect(() => {
+    setBrowserOnline(navigator.onLine);
+    setMuted(window.localStorage.getItem(SOUND_KEY) === "off");
+    const up = () => setBrowserOnline(true);
+    const down = () => setBrowserOnline(false);
+    window.addEventListener("online", up);
+    window.addEventListener("offline", down);
+    return () => {
+      window.removeEventListener("online", up);
+      window.removeEventListener("offline", down);
+    };
+  }, []);
 
   const sinceRef = useRef<number | undefined>(undefined);
   const inflightRef = useRef(false);
@@ -110,6 +149,17 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     return () => clearInterval(timer);
   }, [visible, online, refreshMe]);
 
+  // New offers: the first load only records what is waiting; later ones raise one alert each.
+  useEffect(() => {
+    if (!loaded) return;
+    const { fresh, seen } = newOffers(seenRef.current, book);
+    seenRef.current = seen;
+    if (fresh.length > 0) {
+      setAlertCount((n) => n + fresh.length);
+      if (!muted) chime();
+    }
+  }, [book, loaded, muted]);
+
   const refresh = useCallback(() => {
     void runFetch();
   }, [runFetch]);
@@ -122,5 +172,23 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     [book, loaded, error, loading, refresh, putOrder, dropOrderLocal],
   );
 
-  return <OrdersContext.Provider value={value}>{children}</OrdersContext.Provider>;
+  const conn = enabled ? connectionState({ browserOnline, failures }) : "ok";
+  return (
+    <OrdersContext.Provider value={value}>
+      {conn !== "ok" ? <ConnectionBanner state={conn} onRetry={refresh} retrying={loading} /> : null}
+      {enabled && alertCount > 0 ? (
+        <NewOfferBanner
+          count={alertCount}
+          muted={muted}
+          onMute={() => {
+            const next = !muted;
+            setMuted(next);
+            window.localStorage.setItem(SOUND_KEY, next ? "off" : "on");
+          }}
+          onDismiss={() => setAlertCount(0)}
+        />
+      ) : null}
+      {children}
+    </OrdersContext.Provider>
+  );
 }

@@ -38,6 +38,7 @@ export function cancelActorOf(order: Doc, overlay?: Doc | null): CancelActor {
   if (closed === "EXPIRED" || closed === "SUPERSEDED") return "payment";
   const by = String(order.cancelledBy ?? "").toLowerCase();
   if (closed === "CUSTOMER" || by === "customer") return "customer";
+  if (up(order.status) === "RETURNED_TO_STORE") return "glowvai";
   if (up(order.status) === "VENDOR_REJECTED" || by === "vendor" || by === "store") return "store";
   if (up(overlay?.fulfilment) === "CANCELLED" || by === "admin" || by === "glowvai" || by === "system") return "glowvai";
   return "unknown";
@@ -50,6 +51,7 @@ export function outcomeKindOf(order: Doc, overlay?: Doc | null): OutcomeKind {
   const status = up(overlay?.fulfilment) === "CANCELLED" ? "CANCELLED" : up(order.status);
   if (status === "PAYMENT_PENDING") return "unpaid";
   if (status === "VENDOR_REJECTED") return "rejected";
+  if (status === "RETURNED_TO_STORE") return "cancelled";
   if (status === "CANCELLED") {
     const actor = cancelActorOf(order, overlay);
     if (actor === "store") return "rejected";

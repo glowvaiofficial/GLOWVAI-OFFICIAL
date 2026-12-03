@@ -24,6 +24,8 @@ const KNOWN_STATUS: Record<string, string> = {
   DELIVERED: 'Delivered',
   CANCELLED: 'Cancelled',
   VENDOR_REJECTED: 'Cancelled by the store',
+  DELIVERY_FAILED: 'Delivery attempt failed',
+  RETURNED_TO_STORE: 'Returned to the store',
   PAYMENT_PENDING: 'Payment not completed',
 };
 
@@ -47,6 +49,10 @@ export const statusNote = (order: ShopOrder): string => {
       return 'This order was delivered.';
     case 'PAYMENT_PENDING':
       return 'This order was not placed because the online payment was not completed. Nothing was charged. Add the items to your bag again to order.';
+    case 'DELIVERY_FAILED':
+      return 'We could not deliver your order this time. The GlowVai team will arrange another attempt, or cancel it and refund any online payment. This page shows each update.';
+    case 'RETURNED_TO_STORE':
+      return 'This order could not be delivered and went back to the store. Any online payment is refunded.';
     case 'CANCELLED':
     case 'VENDOR_REJECTED':
       return order.cancellationReason ? `Cancelled: ${order.cancellationReason}` : 'This order was cancelled and will not be delivered.';
@@ -57,7 +63,7 @@ export const statusNote = (order: ShopOrder): string => {
 
 export const orderTone = (order: ShopOrder): OrderTone => {
   const status = String(order.status).toUpperCase();
-  if (status === 'CANCELLED' || status === 'VENDOR_REJECTED') return 'cancelled';
+  if (status === 'CANCELLED' || status === 'VENDOR_REJECTED' || status === 'RETURNED_TO_STORE') return 'cancelled';
   if (status === 'DELIVERED') return 'delivered';
   if (status === 'PAYMENT_PENDING') return 'unpaid';
   return 'active';
@@ -67,7 +73,7 @@ export const orderTone = (order: ShopOrder): OrderTone => {
 export const outcomeScreenFor = (order: ShopOrder): 'orders-cancelled' | 'orders-rejected' | null => {
   const status = String(order.status).toUpperCase();
   if (status === 'VENDOR_REJECTED') return 'orders-rejected';
-  if (status === 'CANCELLED') return 'orders-cancelled';
+  if (status === 'CANCELLED' || status === 'RETURNED_TO_STORE') return 'orders-cancelled';
   return null;
 };
 

@@ -54,6 +54,7 @@ export type Earnings = {
   week: { jobs: number; amount: number };
   unsettled: number;
   settled: number;
+  cash: { collected: number; deposited: number; balance: number; orders: number; pendingOrders: number };
   days: { day: string; jobs: number; amount: number }[];
   recent: { orderId: string; amount: number; at: number; settled: boolean }[];
 };

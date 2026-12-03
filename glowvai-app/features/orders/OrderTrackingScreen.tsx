@@ -225,7 +225,7 @@ export const OrderTrackingScreen: React.FC = () => {
 
   const shownStatus = tracking?.status ?? order.status;
   const delivered = !!tracking?.deliveredAt || String(shownStatus).toUpperCase() === 'DELIVERED' || live?.stage === 9;
-  const cancelled = live?.cancelled === true || ['CANCELLED', 'VENDOR_REJECTED'].includes(String(shownStatus).toUpperCase());
+  const cancelled = live?.cancelled === true || ['CANCELLED', 'VENDOR_REJECTED', 'RETURNED_TO_STORE'].includes(String(shownStatus).toUpperCase());
   const returnOpen = !!tracking && !cancelled && tracking.returnWindowEndsAt !== null && Date.now() <= tracking.returnWindowEndsAt;
   const preferenceDirty = !!tracking && choice !== tracking.substitutionPreference.value;
   const stage = live?.stage ?? null;

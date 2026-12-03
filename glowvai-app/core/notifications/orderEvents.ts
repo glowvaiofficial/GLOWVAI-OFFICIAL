@@ -108,7 +108,7 @@ const STATUS_EVENTS: Record<string, OrderEventKind> = {
   PAYMENT_PENDING: 'payment_pending',
 };
 
-const ACTIVE_STATUSES = new Set(['PLACED', 'PAYMENT_PENDING', 'VENDOR_ACCEPTED', 'PACKED', 'OUT_FOR_DELIVERY', 'DISPATCHED']);
+const ACTIVE_STATUSES = new Set(['PLACED', 'PAYMENT_PENDING', 'VENDOR_ACCEPTED', 'PACKED', 'OUT_FOR_DELIVERY', 'DISPATCHED', 'DELIVERY_FAILED']);
 
 // Works out the messages for one order. `prev` is null when the order has not been seen on this device before;
 // `isNew` says it was created after the device started watching, so its current state is news. Older orders seen for

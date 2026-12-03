@@ -1,310 +1,754 @@
 [
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.01",
-    "name": "Application stores PAN last 4, masked bank, address, hours, service pincodes",
+    "mod": "M2 Orders",
+    "id": "2.01",
+    "name": "Customer (phone-verified) places a COD order",
     "status": "PASS",
-    "evidence": "{\"pan\":\"234F\",\"ifsc\":\"HDFC0••••34\"}"
+    "evidence": "status 200 GV-261203-BCE505"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.02",
-    "name": "Application document holds no full PAN, no full account number, no full IFSC",
+    "mod": "M2 Orders",
+    "id": "2.02",
+    "name": "Order doc: PLACED, no vendor yet, priced from the catalogue (500x2 + 300 = 1300 items)",
     "status": "PASS",
-    "evidence": "{\"holderName\":\"Owner 31\",\"bankName\":\"HDFC Bank\",\"ifsc\":\"HDFC0••••34\",\"accLast4\":\"1234\"}"
+    "evidence": "{\"s\":\"PLACED\",\"v\":null,\"itemTotal\":1300,\"fee\":0}"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.03",
-    "name": "Admin Vendors screen derives KYC PENDING from the stored PAN and bank",
+    "mod": "M2 Orders",
+    "id": "2.03",
+    "name": "Platform stock reserved at order time (p-serum 20 -> 18)",
     "status": "PASS",
-    "evidence": "kyc PENDING"
+    "evidence": "stock 18"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.04",
-    "name": "Upload refuses a non-image type, an oversize file and a fake image",
+    "mod": "M2 Orders",
+    "id": "2.04",
+    "name": "Offered to the pincode-matched online vendors V1 and V2",
     "status": "PASS",
-    "evidence": "400/413/400"
+    "evidence": "V1 true V2 true (status 200/200)"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.05",
-    "name": "Vendor uploads Bank proof and PAN card",
+    "mod": "M2 Orders",
+    "id": "2.05",
+    "name": "NOT offered to the vendor serving another pincode (V3)",
     "status": "PASS",
-    "evidence": "200 200"
+    "evidence": "V3 sees offer: false"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.06",
-    "name": "File content lives in the documents subcollection, never in the application document",
+    "mod": "M2 Orders",
+    "id": "2.06",
+    "name": "NOT offered to an offline vendor (V4)",
     "status": "PASS",
-    "evidence": "summary 2"
+    "evidence": "V4 sees offer: false"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.07",
-    "name": "Admin Vendors shows Bank proof and PAN card as PRESENT from the upload",
+    "mod": "M2 Orders",
+    "id": "2.07",
+    "name": "Offer shows no customer phone, address or userId (privacy)",
     "status": "PASS",
-    "evidence": "{\"PAN card\":\"PRESENT\",\"GST certificate\":\"PRESENT\",\"Shop licence\":\"PRESENT\",\"Bank proof\":\"PRESENT\"}"
+    "evidence": "{\"substitutionPreference\":null,\"timeline\":[],\"orderId\":\"GV-261203-BCE505\",\"reference\":\"GV-261203-BCE505\",\"status\":\"PLACED\",\"vendorStatus\":\"PENDING\",\"isOffer\":tr"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.08",
-    "name": "Admin can open a vendor document (audited, staff only)",
+    "mod": "M2 Orders",
+    "id": "2.08",
+    "name": "Admin Orders list shows the order, fulfilment CREATED, total 1300+fee",
     "status": "PASS",
-    "evidence": ""
+    "evidence": "{\"f\":\"CREATED\",\"total\":1300,\"items\":2}"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.09",
-    "name": "An analyst cannot open vendor documents",
+    "mod": "M2 Orders",
+    "id": "2.09",
+    "name": "Atomic accept: two vendors race, exactly one wins, the other gets ORDER_ALREADY_ASSIGNED",
     "status": "PASS",
-    "evidence": "Not permitted: Analyst cannot perform vendor.review."
+    "evidence": "V1 200 ; V2 409 ORDER_ALREADY_ASSIGNED"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.10",
-    "name": "Admin requests a document",
+    "mod": "M2 Orders",
+    "id": "2.10",
+    "name": "Order doc: VENDOR_ACCEPTED with vendorUid and stockReservation",
     "status": "PASS",
-    "evidence": ""
+    "evidence": "{\"s\":\"VENDOR_ACCEPTED\",\"vu\":\"0ZJtDdCZCDI2z02CYVqpqOay7mG1\",\"res\":true}"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.11",
-    "name": "Vendor status screen data shows DOCUMENTS_REQUESTED with the missing list",
+    "mod": "M2 Orders",
+    "id": "2.11",
+    "name": "Winner's vendor stock decremented (10 -> 8)",
     "status": "PASS",
-    "evidence": "[\"GST certificate\"]"
+    "evidence": "stock 8"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.12",
-    "name": "Vendor re-uploads the requested document and goes back to review",
-    "status": "PASS",
-    "evidence": "200 resubmitted true"
-  },
-  {
-    "mod": "M12 Vendor portal",
-    "id": "12.13",
-    "name": "Application returns to SUBMITTED after the re-upload",
-    "status": "PASS",
-    "evidence": "SUBMITTED"
-  },
-  {
-    "mod": "M12 Vendor portal",
-    "id": "12.14",
-    "name": "Stock line keeps batch and expiry, and a save without them keeps them",
-    "status": "PASS",
-    "evidence": "{\"productId\":\"p-serum\",\"variantId\":null,\"stock\":10,\"isAvailable\":true,\"updatedAt\":1796297445262,\"lastRestockedAt\":1796297445262,\"batchNo\":\"B-42\",\"expiryDate\":\"2027-06-30\"}"
-  },
-  {
-    "mod": "M12 Vendor portal",
-    "id": "12.15",
-    "name": "A bad expiry date is refused",
-    "status": "PASS",
-    "evidence": "400"
-  },
-  {
-    "mod": "M12 Vendor portal",
-    "id": "12.16",
-    "name": "Batch and expiry survive a plain stock edit",
-    "status": "PASS",
-    "evidence": "{\"b\":\"B-42\",\"e\":\"2027-06-30\"}"
-  },
-  {
-    "mod": "M12 Vendor portal",
-    "id": "12.17",
-    "name": "Offer carries an expiry time (placed + 10 minutes) for the countdown",
-    "status": "PASS",
-    "evidence": "{\"e\":1796298046237,\"p\":1796297446237}"
-  },
-  {
-    "mod": "M12 Vendor portal",
-    "id": "12.18",
-    "name": "Vendor accepts the order (stock 10 -> 8)",
-    "status": "PASS",
-    "evidence": "200"
-  },
-  {
-    "mod": "M12 Vendor portal",
-    "id": "12.19",
-    "name": "Give-back needs a valid reason",
-    "status": "PASS",
-    "evidence": "400"
-  },
-  {
-    "mod": "M12 Vendor portal",
-    "id": "12.20",
-    "name": "Give-back returns the order to PLACED, unassigned, with the reason recorded",
-    "status": "PASS",
-    "evidence": "200 PLACED"
-  },
-  {
-    "mod": "M12 Vendor portal",
-    "id": "12.21",
-    "name": "Give-back returns the vendor stock (back to 10)",
+    "mod": "M2 Orders",
+    "id": "2.12",
+    "name": "Loser's stock untouched (10)",
     "status": "PASS",
     "evidence": "stock 10"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.22",
-    "name": "The order is offered again to the other store but not to the one that gave it back",
+    "mod": "M2 Orders",
+    "id": "2.13",
+    "name": "Order disappears from the losing vendor's offers",
     "status": "PASS",
     "evidence": ""
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.23",
-    "name": "Pickup code cannot be confirmed before the order is ready",
+    "mod": "M2 Orders",
+    "id": "2.14",
+    "name": "Admin sees ASSIGNED after vendor accepts (offeredTo carries the vendor)",
     "status": "PASS",
-    "evidence": "409 INVALID_STATE"
+    "evidence": "fulfilment ASSIGNED, offeredTo [\"VAPP-0ZJtDdCZCDI2z02CYVqpqOay7mG1\"]"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.24",
-    "name": "Ready for pickup issues a 6-digit code; the order stores only a hash",
+    "mod": "M2 Orders",
+    "id": "2.15",
+    "name": "Pack refused until every item is ticked (ITEMS_NOT_CHECKED)",
     "status": "PASS",
-    "evidence": "code issued"
+    "evidence": "400 ITEMS_NOT_CHECKED"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.25",
-    "name": "Another store cannot read the pickup code (404)",
+    "mod": "M2 Orders",
+    "id": "2.16",
+    "name": "Vendor packs the order",
     "status": "PASS",
-    "evidence": "404"
+    "evidence": "200 "
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.26",
-    "name": "A wrong code is refused and counted",
+    "mod": "M2 Orders",
+    "id": "2.17",
+    "name": "Admin sees PREPARING (shop PACKED)",
     "status": "PASS",
-    "evidence": "400 That code does not match. 7 tries left."
+    "evidence": "fulfilment PREPARING"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.27",
-    "name": "Admin overlay shows the order as ready for pickup while the shop says READY_FOR_PICKUP",
+    "mod": "M2 Orders",
+    "id": "2.18",
+    "name": "Customer /api/shop/orders shows the shop status PACKED",
     "status": "PASS",
-    "evidence": "shop READY_FOR_PICKUP, admin READY_FOR_PICKUP"
+    "evidence": "PACKED"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.28",
-    "name": "Right code confirms the handover (verifiedAt set, status unchanged, timeline event)",
+    "mod": "M2 Orders",
+    "id": "2.19",
+    "name": "Admin markReadyForPickup accepted (issues a pickup token)",
+    "status": "PASS",
+    "evidence": "token issued"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.20",
+    "name": "Admin markReadyForPickup updates the SHOP order status (READY_FOR_PICKUP)",
+    "status": "PASS",
+    "evidence": "shop orders.status stays READY_FOR_PICKUP; admin overlay fulfilment=READY_FOR_PICKUP",
+    "gap": true
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.21",
+    "name": "Customer sees READY_FOR_PICKUP after the admin action",
+    "status": "PASS",
+    "evidence": "customer still sees READY_FOR_PICKUP",
+    "gap": true
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.22",
+    "name": "Vendor app sees the admin ready-for-pickup",
+    "status": "PASS",
+    "evidence": "vendor sees status READY_FOR_PICKUP/PACKED",
+    "gap": true
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.23",
+    "name": "Admin verifyPickupToken works against the admin token",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.24",
+    "name": "verifyPickupToken records the pickup in the admin (PICKED_UP) and leaves the SHOP order READY_FOR_PICKUP (out for delivery needs a partner)",
+    "status": "PASS",
+    "evidence": "shop status READY_FOR_PICKUP; admin PICKED_UP"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.25",
+    "name": "Admin markOutForDelivery with NO delivery partner is refused and the shop order is unchanged (by design); with a partner it moves the shop order (m03 3.16d)",
+    "status": "PASS",
+    "evidence": "ok=false Give the order to a delivery partner before it goes out.; shop status READY_FOR_PICKUP; event added=false"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.26",
+    "name": "Vendor marks ready for pickup (the route that owns the status)",
+    "status": "PASS",
+    "evidence": "200 ; shop status READY_FOR_PICKUP"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.27",
+    "name": "Admin shows the verified pickup (PICKED_UP) while the shop is READY_FOR_PICKUP; the vendor ready call is a harmless repeat",
+    "status": "PASS",
+    "evidence": "admin PICKED_UP; shop READY_FOR_PICKUP"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.28",
+    "name": "Admin read cache: a change by another app can lag up to 60 s without an admin write",
+    "status": "INFO",
+    "evidence": "admin still shows PICKED_UP"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.29",
+    "name": "Vendor can decline an offer (it then leaves their list, stays for others)",
+    "status": "PASS",
+    "evidence": "200 "
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.30",
+    "name": "After decline: not in V1 offers, still offered to V2",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.31",
+    "name": "Admin reofferOrder to a pincode-matched vendor",
+    "status": "PASS",
+    "evidence": "ok"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.32",
+    "name": "Admin retryMatching finds a vendor",
+    "status": "PASS",
+    "evidence": "ok"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.33",
+    "name": "Admin re-offer/retry has any effect on the shop order or the vendor offer pool",
+    "status": "PASS",
+    "evidence": "shop order vendorId=null, dispatch={\"declines\":[{\"vendorUid\":\"0ZJtDdCZCDI2z02CYVqpqOay7mG1\",\"reason\":\"OUT_OF_STOCK\",\"at\":1796321914345}],\"declinedBy\":[],\"reoffered\":true,\"reofferedAt\":1796321914736,\"reofferedBy\":\"E2E super admin Tester\"}"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.32b",
+    "name": "After retryMatching the store that declined sees the order again (declinedBy cleared, no target)",
+    "status": "PASS",
+    "evidence": "{\"declines\":[{\"vendorUid\":\"0ZJtDdCZCDI2z02CYVqpqOay7mG1\",\"reason\":\"OUT_OF_STOCK\",\"at\":1796321914345}],\"declinedBy\":[],\"reoffered\":true,\"reofferedAt\":1796321914736,\"reofferedBy\":\"E2E super admin Tester\"}"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.33b",
+    "name": "Targeted re-offer: only the chosen store (V2) sees the order, others do not",
+    "status": "PASS",
+    "evidence": " target=Sborr2bxFO1NGHleg533CyzDVUS3"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.33c",
+    "name": "Re-offer to a store that does not serve the pincode is refused",
+    "status": "PASS",
+    "evidence": "E2E Store 13 does not serve pincode 560001."
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.34",
+    "name": "Admin cancelOrder accepted",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.35",
+    "name": "Cancel writes status CANCELLED on the shop order",
+    "status": "PASS",
+    "evidence": "CANCELLED"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.36",
+    "name": "Cancel returns platform stock (+2)",
+    "status": "PASS",
+    "evidence": "stock 6 -> 8"
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.37",
+    "name": "Customer sees CANCELLED",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M2 Orders",
+    "id": "2.38",
+    "name": "Vendor cannot accept a staff-cancelled order (ORDER_CANCELLED / not offered)",
+    "status": "PASS",
+    "evidence": "409 ORDER_CANCELLED"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.40",
+    "name": "Admin saves the per-delivery rate (base 30, incentive 10), step-up confirmed",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.01",
+    "name": "Admin createPartner (name, phone, vehicle, 6-digit PIN)",
+    "status": "PASS",
+    "evidence": "MP-001"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.02",
+    "name": "Shop deliveryPartners/{id} holds phoneHash and pinHash (no plain phone or PIN)",
+    "status": "PASS",
+    "evidence": "name,vehicle,active,phoneHash,pinHash,pinSetAt,createdAt,createdBy"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.03",
+    "name": "Weak PIN refused",
+    "status": "PASS",
+    "evidence": "That PIN is too easy to guess. Choose another."
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.04",
+    "name": "Admin partner list masks the phone",
+    "status": "PASS",
+    "evidence": "{\"id\":\"MP-001\",\"name\":\"Ravi Kumar\",\"phoneMasked\":\"+91 •••••• 0001\",\"vehicle\":\"BIKE\",\"active\":true,\"createdAt\":\"2026-12-03T18:18:36.722Z\",\"createdBy\":\"E2E super "
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.05",
+    "name": "Wrong PIN refused (401/400, generic message)",
+    "status": "PASS",
+    "evidence": "401 The phone number or PIN is not right."
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.06",
+    "name": "Rider signs in with the admin-created phone + PIN (gv_rider cookie)",
+    "status": "PASS",
+    "evidence": "200 "
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.07",
+    "name": "GET /api/rider/me returns the partner first name",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"partner\":{\"firstName\":\"Ravi\",\"name\":\"Ravi Kumar\",\"vehicle\":\"BIKE\",\"phoneMasked\":\"+91 ******0001\",\"online\":false}}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.08",
+    "name": "Order accepted, packed and made ready by the vendor",
+    "status": "PASS",
+    "evidence": "200/200/200"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.09",
+    "name": "Rider sees no delivery before an assignment",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"deliveries\":[]}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.10",
+    "name": "Admin assignPartner to a READY_FOR_PICKUP order",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.11",
+    "name": "Shop order carries deliveryPartnerId and name",
+    "status": "PASS",
+    "evidence": "{\"id\":\"MP-001\",\"n\":\"Ravi Kumar\"}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.12",
+    "name": "Rider /api/rider/deliveries lists the assignment",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"deliveries\":[{\"orderId\":\"GV-261203-B83D9F\",\"status\":\"READY_FOR_PICKUP\",\"itemsCount\":1,\"payment\":{\"method\":\"COD\",\"amountToCollect\":329,\"paid\":false},\"accepted\":false,\"pickedUp\":false,\"arriv"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.13",
+    "name": "Rider-safe row: no customer name, phone or full address",
+    "status": "PASS",
+    "evidence": "{\"orderId\":\"GV-261203-B83D9F\",\"status\":\"READY_FOR_PICKUP\",\"itemsCount\":1,\"payment\":{\"method\":\"COD\",\"amountToCollect\":329,\"paid\":false},\"accepted\":false,\"pickedU"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.14",
+    "name": "Admin Orders row shows the partner",
+    "status": "PASS",
+    "evidence": "{\"id\":\"MP-001\",\"name\":\"Ravi Kumar\",\"riderId\":\"partner:Ravi Kumar\"}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.15",
+    "name": "Unknown partner refused",
+    "status": "PASS",
+    "evidence": "That delivery partner has no rider app record yet. Save them with a PIN first."
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.16",
+    "name": "Admin markOutForDelivery before the pickup is verified is refused (needs PICKED_UP first) and the shop order is unchanged",
+    "status": "PASS",
+    "evidence": "ok=false The order is ready for pickup. It can go out only after the pickup is verified.; shop status READY_FOR_PICKUP"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.16b",
+    "name": "Pickup token issued and verified in the admin: admin PICKED_UP, shop still READY_FOR_PICKUP",
+    "status": "PASS",
+    "evidence": " ; admin PICKED_UP"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.30",
+    "name": "Rider accepts the job (riderAcceptedAt, timeline event)",
     "status": "PASS",
     "evidence": "200"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.29",
-    "name": "Once handed over the code is no longer shown",
+    "mod": "M3 Delivery",
+    "id": "3.31",
+    "name": "A 4-digit pickup code is refused (the vendor code has 6 digits) and the order does not move",
     "status": "PASS",
-    "evidence": "{\"orderId\":\"GV-261203-B49709\",\"status\":\"READY_FOR_PICKUP\",\"code\":null,\"verifiedAt\":1796297458045,\"ok\":true}"
+    "evidence": "400 INVALID_INPUT"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.30",
-    "name": "Going offline with a reason stores pauseReason and pausedAt",
+    "mod": "M3 Delivery",
+    "id": "3.31b",
+    "name": "A bad token cannot read the pickup code",
+    "status": "PASS",
+    "evidence": "401"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.32",
+    "name": "The owning store reads the 6-digit pickup code issued when it marked the order ready; the order keeps only a hash",
+    "status": "PASS",
+    "evidence": "{\"orderId\":\"GV-261203-B83D9F\",\"status\":\"READY_FOR_PICKUP\",\"code\":\"****\",\"verifiedAt\":null,\"ok\":true}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.33",
+    "name": "Wrong pickup code refused (400 WRONG_CODE) and the order stays READY_FOR_PICKUP",
+    "status": "PASS",
+    "evidence": "400 WRONG_CODE"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.34",
+    "name": "Right pickup code: pickedUpAt and pickup.verifiedAt set, drop address and customer first name returned only now",
+    "status": "PASS",
+    "evidence": "200 "
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.17",
+    "name": "Rider start: READY_FOR_PICKUP -> OUT_FOR_DELIVERY on the shop order",
+    "status": "PASS",
+    "evidence": "200 ; shop OUT_FOR_DELIVERY"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.18",
+    "name": "Admin sees OUT_FOR_DELIVERY after the rider starts (the admin PICKED_UP overlay no longer masks the shop status)",
+    "status": "PASS",
+    "evidence": "OUT_FOR_DELIVERY"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.16c",
+    "name": "The admin follows the shop on a plain read too (no admin write in between)",
+    "status": "PASS",
+    "evidence": "OUT_FOR_DELIVERY"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.19",
+    "name": "Customer sees OUT_FOR_DELIVERY",
+    "status": "PASS",
+    "evidence": ""
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.20",
+    "name": "Vendor timeline shows HANDED_TO_RIDER",
+    "status": "PASS",
+    "evidence": "[{\"at\":1796321918303,\"label\":\"Accepted\"},{\"at\":1796321918443,\"label\":\"Packed\"},{\"at\":1796321918566,\"label\":\"Ready for pickup\"},{\"at\":1796321926456,\"label\":\"Handed to delivery partner\"}]"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.20a",
+    "name": "Before the rider marks arrival the customer cannot see the delivery code",
+    "status": "PASS",
+    "evidence": "{\"available\":false}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.20c",
+    "name": "Rider \"I have arrived\" sets orders.riderArrivedAt",
+    "status": "PASS",
+    "evidence": "200 1796321931762"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.20d",
+    "name": "A repeat is harmless (arrival time unchanged)",
     "status": "PASS",
     "evidence": "200"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.31",
-    "name": "Admin Vendors shows the store closed with the reason",
+    "mod": "M3 Delivery",
+    "id": "3.20b",
+    "name": "After the rider marks arrival the customer can see the delivery code (stage 8)",
     "status": "PASS",
-    "evidence": "\"Closing for the day\""
+    "evidence": "code response true"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.32",
-    "name": "Going online clears the pause reason",
+    "mod": "M3 Delivery",
+    "id": "3.35",
+    "name": "COD: completing before the cash is recorded is refused (CASH_NOT_RECORDED)",
+    "status": "PASS",
+    "evidence": "409 CASH_NOT_RECORDED"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.36",
+    "name": "COD cash must equal the order total; the right amount is recorded once (riderCollections)",
+    "status": "PASS",
+    "evidence": "400/200"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.37",
+    "name": "Optional proof photo (small JPEG data URL) is stored under the order",
+    "status": "PASS",
+    "evidence": "200"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.21",
+    "name": "Wrong delivery code refused",
+    "status": "PASS",
+    "evidence": "400 WRONG_CODE"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.22",
+    "name": "Customer code completes the delivery (DELIVERED + deliveredAt)",
+    "status": "PASS",
+    "evidence": "200 shop DELIVERED"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.23",
+    "name": "Admin sees DELIVERED",
+    "status": "PASS",
+    "evidence": "DELIVERED"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.38",
+    "name": "Delivered job writes an earning (base 30 + incentive 10 = 40, unsettled, week key)",
+    "status": "PASS",
+    "evidence": "{\"orderId\":\"GV-261203-B83D9F\",\"partnerId\":\"MP-001\",\"amount\":40,\"base\":30,\"distance\":0,\"incentive\":10,\"km\":null,\"deliveredAt\":1796321939541,\"week\":\"2026-11-30\",\"settled\":false}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.39",
+    "name": "Rider earnings screen: today 40 and unsettled 40",
+    "status": "PASS",
+    "evidence": "{\"jobs\":1,\"amount\":40}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.41",
+    "name": "Rider history lists the delivered order",
+    "status": "PASS",
+    "evidence": "{\"ok\":true,\"history\":[{\"orderId\":\"GV-261203-B83D9F\",\"deliveredAt\":1796321939541,\"itemsCount\":1,\"area"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.42",
+    "name": "Admin listRiderOps: weekly settlement row (1 delivery, 40) and COD cash recorded",
+    "status": "PASS",
+    "evidence": "{\"partnerId\":\"MP-001\",\"week\":\"2026-11-30\",\"deliveries\":1,\"amount\":40,\"km\":0,\"partner\":\"Ravi Kumar\"}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.58",
+    "name": "COD cash in hand: admin sees collected, deposited and balance per partner; the rider sees the same balance to deposit",
+    "status": "PASS",
+    "evidence": "{\"partnerId\":\"MP-001\",\"orders\":1,\"amount\":329,\"deposited\":0,\"balance\":329,\"partner\":\"Ravi Kumar\"}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.59",
+    "name": "Deposit: more than the balance and a missing reference are refused; a valid one (amount, reference, reason, audit) clears the balance, marks the order deposited, rider balance 0",
+    "status": "PASS",
+    "evidence": "That is more than the cash this partner holds (Rs 329). | Enter a reference (3 to 60 characters) and a reason (at least 3). | "
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.43",
+    "name": "Mark paid needs a reference; pays the week once; the rider then sees it as paid (no bank details stored)",
+    "status": "PASS",
+    "evidence": "Enter the payment reference (3 to 60 characters, for example the UPI or bank reference). |  | This week is already marked paid for that partner."
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.16d",
+    "name": "Admin markOutForDelivery (partner assigned, pickup verified) moves the SHOP order to OUT_FOR_DELIVERY with one timeline event",
+    "status": "PASS",
+    "evidence": "  ; shop OUT_FOR_DELIVERY; event true"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.16e",
+    "name": "The customer sees OUT_FOR_DELIVERY after the admin step",
     "status": "PASS",
     "evidence": ""
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.33",
-    "name": "Before a commission rate is set the vendor sees no net earnings (honest null)",
+    "mod": "M3 Delivery",
+    "id": "3.44",
+    "name": "Rider goes online; admin Delivery shows the partner ONLINE",
     "status": "PASS",
-    "evidence": "{\"deliveredOrders\":0,\"gross\":0,\"commissionPercent\":null,\"commission\":null,\"netEarnings\":null,\"settled\":0,\"pending\":0,\"balanceDue\":null}"
+    "evidence": "200"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.34",
-    "name": "Admin sets the commission rate",
+    "mod": "M3 Delivery",
+    "id": "3.45",
+    "name": "Decline needs a listed reason; a declined job returns to unassigned and the admin sees who declined and why",
+    "status": "PASS",
+    "evidence": "400/200"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.46",
+    "name": "Failed delivery with a reason and note: order becomes DELIVERY_FAILED with an OPEN exception, admin sees it awaiting staff",
+    "status": "PASS",
+    "evidence": "400/200 DELIVERY_FAILED"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.47",
+    "name": "A second failure report while one is open is refused",
+    "status": "PASS",
+    "evidence": "409"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.52",
+    "name": "The customer sees DELIVERY_FAILED and a timeline event with the reason; they got a delivery_failed notification",
+    "status": "PASS",
+    "evidence": "[{\"at\":1796321949676,\"actor\":\"Delivery partner\",\"event\":\"Delivery attempt failed (customer could not be reached), waiting for the GlowVai team\",\"status\":\"DELIVERY_FAILED\"}]"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.53",
+    "name": "A failed job leaves the rider job list and cannot be failed again or completed",
     "status": "PASS",
     "evidence": ""
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.35",
-    "name": "Rate is stored where the vendor ledger reads it",
+    "mod": "M3 Delivery",
+    "id": "3.54",
+    "name": "Admin resolve needs a reason and refuses an order that is not DELIVERY_FAILED",
     "status": "PASS",
-    "evidence": "{\"id\":\"financeSettings\",\"value\":{\"updatedBy\":\"E2E super admin Tester\",\"commissionPercent\":10,\"updatedAt\":\"2026-12-03T11:30:59.366Z\"}}"
+    "evidence": "Write the reason (at least 3 characters). | Only an order with a failed delivery can be resolved this way."
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.36",
-    "name": "A support agent cannot change the commission rate",
+    "mod": "M3 Delivery",
+    "id": "3.55",
+    "name": "RE-ATTEMPT: order back to OUT_FOR_DELIVERY with the same partner, exception RESOLVED, customer-visible event, audited",
     "status": "PASS",
-    "evidence": "Not permitted: Support Executive cannot perform payout.batch."
+    "evidence": " OUT_FOR_DELIVERY"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.37",
-    "name": "Admin generates settlements from delivered orders (1 vendor, gross 1300, commission 130)",
+    "mod": "M3 Delivery",
+    "id": "3.56",
+    "name": "RETURN TO STORE: order RETURNED_TO_STORE (closed), stock goes back to the store, reservation released, COD so no refund",
     "status": "PASS",
-    "evidence": "{\"id\":\"SET-0001\",\"vendorId\":\"VAPP-7LD8SKcNkNI3PlRzHF0u1MRP8VpS\",\"period\":\"2026-12-01 to 2026-12-31\",\"gross\":1300,\"commission\":130,\"netPayout\":1170,\"status\":\"PENDING\",\"batchId\":null,\"approvedBy\":null,\"orderIds\":[\"GV-261203-B49709\"],\"commissionPercent\":10,\"createdAt\":\"2026-12-03T11:30:59.704Z\",\"createdBy\":\"E2E super admin Tester\"}"
+    "evidence": " RETURNED_TO_STORE stock 6->7"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.38",
-    "name": "Running it again never double-settles",
+    "mod": "M3 Delivery",
+    "id": "3.57",
+    "name": "A resolved order cannot be resolved twice; customer and admin both show it as returned",
     "status": "PASS",
-    "evidence": "\"Every delivered order in this period is already in a settlement.\""
+    "evidence": "Only an order with a failed delivery can be resolved this way. admin RETURNED"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.39",
-    "name": "Vendor sees the settlement as not yet paid while the batch is in progress",
+    "mod": "M3 Delivery",
+    "id": "3.48",
+    "name": "Partner issue report reaches the admin and can be resolved with a note",
     "status": "PASS",
-    "evidence": "PENDING "
+    "evidence": "200"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.40",
-    "name": "Admin confirms the batch",
+    "mod": "M3 Delivery",
+    "id": "3.49",
+    "name": "Job list: store details present; full address and phone only on picked-up jobs",
+    "status": "PASS",
+    "evidence": "{\"storeName\":\"E2E Store 11\",\"address\":\"11 Test Street, Indiranagar, Bengaluru, 560001\",\"phone\":\"+919876543221\",\"maps\":{\"google\":\"https://www.google.com/maps/search/?api=1&query=E2E%20Store%2011%2011%20Test%20Street%2C%20Indiranagar%2C%20Bengaluru%2C%20560001\",\"osm\":\"https://www.openstreetmap.org/search?query=E2E%20Store%2011%2011%20Test%20Street%2C%20Indiranagar%2C%20Bengaluru%2C%20560001\",\"geo\":\"geo:0,0?q=E2E%20Store%2011%2011%20Test%20Street%2C%20Indiranagar%2C%20Bengaluru%2C%20560001\"}}"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.50",
+    "name": "Rider goes offline",
+    "status": "PASS",
+    "evidence": "200"
+  },
+  {
+    "mod": "M3 Delivery",
+    "id": "3.24",
+    "name": "Admin deactivates the partner",
     "status": "PASS",
     "evidence": ""
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.41",
-    "name": "Vendor ledger: net 1170, commission 10%, paid 1170, balance 0, settlement RELEASED",
+    "mod": "M3 Delivery",
+    "id": "3.25",
+    "name": "Deactivated partner loses rider access immediately",
     "status": "PASS",
-    "evidence": "{\"deliveredOrders\":1,\"gross\":1300,\"commissionPercent\":10,\"commission\":130,\"netEarnings\":1170,\"settled\":1170,\"pending\":0,\"balanceDue\":0}"
+    "evidence": "401"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.42",
-    "name": "Vendor earnings by day and week",
+    "mod": "M3 Delivery",
+    "id": "3.51",
+    "name": "A suspended partner cannot go online",
     "status": "PASS",
-    "evidence": "{\"d\":{\"key\":\"2026-12-03\",\"orders\":1,\"gross\":1300,\"commission\":130,\"net\":1170},\"w\":{\"key\":\"2026-11-30\",\"orders\":1,\"gross\":1300,\"commission\":130,\"net\":1170}}"
+    "evidence": "401"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.43",
-    "name": "No full bank or PAN data in the ledger response",
+    "mod": "M3 Delivery",
+    "id": "3.26",
+    "name": "Deactivated partner cannot sign in again",
     "status": "PASS",
-    "evidence": ""
+    "evidence": "401"
   },
   {
-    "mod": "M12 Vendor portal",
-    "id": "12.44",
-    "name": "A suspended vendor cannot upload documents or confirm pickups (read-only)",
+    "mod": "M3 Delivery",
+    "id": "3.27",
+    "name": "Assigning an inactive partner is refused",
     "status": "PASS",
-    "evidence": "409/403"
+    "evidence": "This delivery partner is not active."
   }
 ]

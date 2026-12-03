@@ -271,6 +271,15 @@ function EarningsView({ e }: { e: Earnings | null }) {
         <div><small>Paid so far</small><b>{money(e.settled)}</b></div>
       </div>
       <div className="rd-card" style={{ marginTop: 14 }}>
+        <b>Cash to deposit</b>
+        <p className="rd-sub" style={{ margin: "6px 0" }}>
+          {e.cash.balance > 0
+            ? `You are holding ${money(e.cash.balance)} of cash on delivery orders (${e.cash.pendingOrders} order${e.cash.pendingOrders === 1 ? "" : "s"}). Hand it to the GlowVai team; they record the deposit here.`
+            : "No cash to deposit. Cash you collect shows here until the GlowVai team records your deposit."}
+        </p>
+        <small style={{ color: "#5b6784" }}>Collected {money(e.cash.collected)} · Deposited {money(e.cash.deposited)}</small>
+      </div>
+      <div className="rd-card" style={{ marginTop: 14 }}>
         <b>Last 7 days</b>
         <div className="rd-bars" role="img" aria-label="Earnings for the last 7 days">
           {e.days.map((d) => <div key={d.day} className="rd-bar"><i style={{ height: `${Math.max(3, (d.amount / max) * 100)}%` }} />{d.day.slice(8)}</div>)}

@@ -74,10 +74,10 @@ only when both ends have coordinates.
 * The admin "Delivery partners" list and Delivery screen still use the admin's in-memory rider model for the older rider-status
   controls (`setRiderStatus`); the portal uses the partner record: `active = false` is the suspension that blocks sign-in, online
   and jobs. Admin rider statuses were not linked to partner records.
-* Failed delivery does not move the order to a new status (the shop has no failed status); it stays out for delivery with an open
-  exception until staff act. Staff resolution of an exception is not built in this change.
+* DONE (gap close): failed delivery now moves the order to `DELIVERY_FAILED` and staff resolve it (see below). A code exception
+  (`recordException`, customer cannot give the code) still stays OUT_FOR_DELIVERY with an open exception.
 * Distance and per-km earnings need store and drop coordinates; orders without them earn base plus incentive only.
-* COD cash reconciliation is shown in the Delivery module, not in Finance (Finance belongs to the vendor work).
+* COD cash reconciliation is in the admin Delivery module (Partner portal), not in Finance. Done, see below.
 * The portal is at `/rider` (no separate `/delivery-partner` path).
 
 ## Verification
@@ -86,3 +86,28 @@ e2e (local emulators, ports 8092 / 9592 / 3293 / 3294): `node scripts/e2e-b/run.
 3.51: accept, pickup code gate, vendor code, wrong code, cash gate and amount, proof photo, earning, rider earnings, history, admin
 settlement list, mark paid once, availability, decline to unassigned, failed delivery, second failure refused, issue report and
 resolve, suspended partner cannot go online). Unit tests `__tests__/rider/portal.test.ts`. Admin: `npm test`.
+
+## Gap close: failed delivery and COD cash (December 2026)
+
+**Failed delivery flow.** Rider records failure (reason, note) -> order `DELIVERY_FAILED` (`deliveryFailedAt`, `deliveryAttempts`, OPEN
+exception, timeline event with the reason, customer notification `delivery_failed`, order leaves the rider job list). In admin
+Delivery > "Failed deliveries and exceptions" staff pick, with a required reason (audited, `resolveFailedDelivery`, signed call to
+the shop route `POST /api/shop/internal/delivery-resolve`):
+* RE-ATTEMPT: back to `OUT_FOR_DELIVERY`, same or another active partner (another partner refused if the first already collected cash).
+* RETURN TO STORE: `RETURNED_TO_STORE` (closed): reserved vendor and platform stock and coins go back; COD has nothing to collect; a
+  paid online order gets `refundRequested`, which the admin shows as refund REQUESTED so the normal approve then send-to-Razorpay
+  flow in Finance runs (no refund is sent automatically).
+* CANCEL: `CANCELLED`, same stock and refund rules.
+Each writes a timeline event (customer and vendor), a `riderAudit` row and an admin audit row. Customer labels: "Delivery attempt
+failed" and "Returned to the store" (web `glowvai-app/features/orders/orderUtils.tsx`, tracking text in `lib/shop/tracking.ts`);
+the native app should use the same wording. The notification copy is fixed (no placeholders), so the reason is on the order timeline,
+not in the push text. The notification is sent once per order (a second failure after a re-attempt does not notify again).
+Admin maps DELIVERY_FAILED to its FAILED fulfilment and RETURNED_TO_STORE to RETURNED.
+
+**COD cash.** `riderCollections/{orderId}` gains `deposited`/`depositedAt`; `riderCashDeposits` holds deposits (amount, reference, reason,
+staff, time; no bank data). Admin Delivery: per partner collected, deposited, balance; "Record deposit" (whole rupees, reference,
+reason, not above balance, covers oldest orders first, password re-entry, audit); per-order status (Collected, Part deposited,
+Deposited); the admin order detail shows the cash status. The rider Earnings tab shows cash to deposit.
+Limits: not in Finance; if cash was collected before a failure and the order is then returned or cancelled, the partner still holds
+it and it stays in their balance (the response flags `codCashHeld`; the customer refund by hand is a staff task).
+e2e: m03 checks 3.46, 3.52 to 3.59 (ports used: 8094 / 9594 / 3299 / 3300). Unit: `__tests__/rider/failed.test.ts`; admin `src/server/failedDelivery.test.ts`.
