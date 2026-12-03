@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
-import { requirePhoneAccount, customerFrom, json, limitByIp, limitByIpShared, limitByUser, limitByUserShared } from "@/lib/shop/server";
+import { maintenanceRefusal } from "@/lib/shop/maintenance";
+import { requirePhoneAccount, customerFrom, db, json, limitByIp, limitByIpShared, limitByUser, limitByUserShared } from "@/lib/shop/server";
 import { createTopupLive, topupStatusLive } from "@/lib/shop/wallet/live";
 import { TOPUP_LIMITS } from "@/lib/shop/wallet-config";
 import { TOPUP_MESSAGES } from "@/lib/shop/wallet/rules";
@@ -17,6 +18,8 @@ export async function POST(req: NextRequest) {
   if (process.env.WALLET_TOPUP_ENABLED !== "true") {
     return json({ ok: false, code: "NOT_AVAILABLE", error: "GlowVai Coins top-up is not available yet." }, 503);
   }
+  const paused = await maintenanceRefusal(db());
+  if (paused) return json(paused.body, paused.status);
   const ipLimited = await limitByIpShared(req, "wallet-topup-create", TOPUP_LIMITS.createPerIpPerHour, HOUR);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);

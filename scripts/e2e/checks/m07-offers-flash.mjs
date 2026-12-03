@@ -2,12 +2,14 @@
 import { assert, check, eq } from "../lib/harness.mjs";
 import { shop } from "../lib/clients.mjs";
 import { doc, fsdb } from "../lib/fsdb.mjs";
-import { ADDRESS, addProductViaAdmin, newCustomer } from "../lib/seed.mjs";
+import { ADDRESS, STAFF_PASSWORD, addProductViaAdmin, newCustomer } from "../lib/seed.mjs";
 
 export async function run(ctx) {
   const M = "7 Offers and Flash sales";
   const { admins } = ctx;
   const pid = await addProductViaAdmin(admins.super, { productName: "E2E Offer Product", category: "Treatments", brandPrice: 1000 });
+  // Offers and flash sales need a recent password confirmation (money actions, round 2 of the gap fixes).
+  await admins.super.stepUp(STAFF_PASSWORD);
   const lines = (q = 1) => [{ productId: pid, quantity: q }];
   const order = (c, extra = {}, q = 1) => shop("POST", "/api/shop/orders", { token: c.idToken, body: { paymentMethod: "COD", items: lines(q), address: ADDRESS, ...extra } });
   const offer = (over = {}) => ({ code: "E2E10", automatic: false, name: "E2E ten percent", type: "percent", value: 10, maxDiscount: null, minSubtotal: 0, category: null, startsAt: null, endsAt: null, enabled: true, perCustomerLimit: 1, totalLimit: 2, ...over });
@@ -201,4 +203,5 @@ export async function run(ctx) {
     eq(after.length === 1 && after[0].salePrice, 800, `the listing now shows the other sale: ${JSON.stringify(after)}`);
     return { first: first.json.pricing.subtotal, second: r.json.pricing.subtotal, listing: after };
   });
+  await admins.super.lock();
 }

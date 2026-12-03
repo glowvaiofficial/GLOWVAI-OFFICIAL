@@ -116,6 +116,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/products/[id]/reviews` | GET | none |  IP 60/min (mem) | parseSort | CDN cache `s-maxage=60`, swr 120 (a new review shows within about a minute). |
 | `/api/shop/products/[id]/questions` | GET, POST | GET none; POST customer (guest ok) |  GET IP 60/min (mem). POST IP 20/min (S), user 60/min (mem), 3 questions/hour (S) | validateQuestionText | GET CDN cache `s-maxage=60`, swr 120. Guests can ask (held for moderation). |
 | `/api/shop/offers/quote` | POST | none (customer token optional, adds per-customer caps) |  IP 60/min (mem) | parseCartLines (max 20 lines), code max 40 characters | Public by design. Reads products on every call. |
+| `/api/shop/serviceability` | GET | none (public) |  IP 60/min (mem) | pincode is 6 digits | Reads admin_serviceAreas (30 s cache). Nothing personal. |
 | `/api/shop/slots` | GET | customer (guest ok) |  IP 60/min, user 60/min (mem) | none | None. |
 | `/api/shop/affiliate/click` | POST | none (visitor id) |  IP 60/min (mem) | isVisitorId | Public write. In-memory limit only. |
 | `/api/shop/shared-tracking` | GET | signed share token (k) in the query |  IP 30/min, token 60/min (mem) | ORDER_ID_RE, token check, generic 404 | None. |
@@ -201,6 +202,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/rider/me` | GET | rider session |  IP 60/min, partner 60/min (mem) | none | None. |
 | `/api/rider/deliveries` | GET | rider session |  IP 120/min, partner 60/min (mem) | none | None. |
 | `/api/rider/deliveries/[orderId]/start` | POST | rider session, assigned order |  IP 60/min, partner 30/min (mem) | checkOrderId | None. |
+| `/api/rider/deliveries/[orderId]/arrived` | POST | rider session, assigned order out for delivery |  IP 60/min, partner 30/min (mem) | checkOrderId | None. |
 | `/api/rider/deliveries/[orderId]/code` | POST | rider session, assigned order |  IP 40/min, partner 20/min (mem). 5 wrong codes lock for 30 minutes | code format | None. |
 | `/api/rider/deliveries/[orderId]/cash` | POST | rider session, assigned order |  IP 40/min, partner 20/min (mem) | whole rupees, must equal the order total | Cash confirmation with an in-memory limit only. |
 | `/api/rider/deliveries/[orderId]/exception` | POST | rider session, assigned order |  IP 40/min, partner 20/min (mem) | reason and note checked in recordException | None. |

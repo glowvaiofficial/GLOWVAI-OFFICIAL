@@ -24,6 +24,7 @@ import { applyFlashSales } from "./flashPricing";
 import { effectiveProfile } from "./profileOverlay";
 import { IDEMPOTENCY_COLLECTION, bagFingerprint, idempotentOrderId } from "./pendingPayment";
 import { existingOrderReply, idempotencyRecord, settlePendingBeforeOrder } from "./pendingOrders";
+import { serviceVerdict } from "./serviceAreas";
 import { RESTRICTED_COLLECTION, RESTRICTED_MESSAGE, isCustomerRestricted } from "./restriction";
 
 // Thrown inside the order transaction to stop it with a customer message and an HTTP status.
@@ -58,6 +59,7 @@ export type OrderFailure =
   | "COUPON_INVALID"
   | "TIP_INVALID"
   | "ADDRESS_NOT_SAVED"
+  | "NOT_SERVICEABLE"
   | "SLOT_NOT_OFFERED"
   | "COINS_OVER_CAP"
   | "COINS_NOT_ENOUGH"
@@ -112,6 +114,11 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   } else {
     return fail(400, "VALIDATION", "Enter the full delivery address.");
   }
+
+  // The pincode must be served: the admin Service Areas decide (none configured means no limit). Covers the website,
+  // the app and the subscription run, because they all place orders here.
+  const served = await serviceVerdict(store, address.pincode, now);
+  if (!served.serviceable) return fail(409, "NOT_SERVICEABLE", served.message);
 
   // The delivery time, when one is sent, must be a slot offered right now.
   let deliverySlot: ReturnType<typeof findOfferedSlot> = null;

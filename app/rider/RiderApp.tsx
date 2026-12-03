@@ -449,6 +449,7 @@ function DeliveryPanel({
   const [reason, setReason] = useState<"CUSTOMER_NO_CODE" | "CODE_NOT_WORKING">("CUSTOMER_NO_CODE");
   const [note, setNote] = useState("");
   const [askException, setAskException] = useState(false);
+  const [arrived, setArrived] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
 
   // A reload loses the address from memory: start again returns it without changing the order.
@@ -517,6 +518,24 @@ function DeliveryPanel({
         </section>
       )}
       {isCod && recorded && <p className="rounded-full bg-[#E8F7EE] px-4 py-3 text-[14px] font-semibold text-[#0E6B3A]">Cash recorded.</p>}
+
+      {!askException && (
+        <section aria-label="Arrived at the drop point" className="space-y-3">
+          <button
+            type="button"
+            disabled={busy || arrived}
+            onClick={() =>
+              onRun(async () => {
+                await api(`/api/rider/deliveries/${encodeURIComponent(row.orderId)}/arrived`, {});
+                setArrived(true);
+              })
+            }
+            className="min-h-[48px] w-full rounded-full border border-[#0057FB] text-[16px] font-semibold text-[#0057FB] disabled:opacity-50"
+          >
+            {arrived ? "Arrival shared with the customer" : "I have arrived"}
+          </button>
+        </section>
+      )}
 
       {!askException && (
         <section aria-label="Complete with code" className="space-y-3">

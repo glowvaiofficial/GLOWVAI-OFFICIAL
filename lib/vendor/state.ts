@@ -1,6 +1,8 @@
 // A vendor's effective state: the application they submitted (vendorApplications/VAPP-{uid}, written by this server),
 // with the GlowVai team's decisions on top (admin_vendors/VAPP-{uid}, written by the admin panel). Pure functions only.
 
+import { isAreaOpen, type AreaRow } from "../shop/serviceAreas";
+
 type Doc = Record<string, unknown>;
 
 export type VendorStateName =
@@ -57,6 +59,11 @@ export interface OperatingVendor {
   isOnline: boolean;
   lastSeenAt: number | null;
   servicePincodes: string[];
+  /**
+   * The pincodes of the OPEN admin service areas this store was assigned to (admin vendor profile, "service area").
+   * null: the store is not assigned to a configured area, so only servicePincodes decide (as before).
+   */
+  areaPincodes?: string[] | null;
 }
 
 export const applicationIdFor = (uid: string) => `VAPP-${uid}`;
@@ -147,11 +154,46 @@ export function vendorStateOf(app: Doc | null, overlay: Doc | null): StateResult
   return { state: "SUBMITTED", canOperate: false, approved: false };
 }
 
+
+// ---- The admin's edit of a vendor's profile (admin_vendors/{id}: serviceArea, hours) reaches the vendor API. ----
+const PINCODE = /^\d{6}$/;
+const HOURS = /^(\d{2}:\d{2}) to (\d{2}:\d{2})$/;
+
+const tokens = (v: unknown): string[] =>
+  str(v)
+    .split(/[,;\n]+/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+/**
+ * The staff-edited "service area" of a vendor: a list of 6-digit pincodes (they replace the store's own list), or the
+ * names of admin service areas (they restrict offers to those areas, see areaPincodesOf). Anything else is ignored.
+ */
+export function overlayPincodes(overlay: Doc | null | undefined): string[] | null {
+  const t = tokens(overlay?.serviceArea).flatMap((x) => x.split(/\s+/)).filter(Boolean);
+  return t.length > 0 && t.every((x) => PINCODE.test(x)) ? [...new Set(t)] : null;
+}
+
+/** null when the overlay names no configured area; otherwise the pincodes of those areas that are open right now. */
+export function areaPincodesOf(overlay: Doc | null | undefined, areas: AreaRow[], now: number): string[] | null {
+  if (areas.length === 0 || overlayPincodes(overlay)) return null;
+  const names = tokens(overlay?.serviceArea).map((n) => n.toLowerCase());
+  const matched = areas.filter((a) => names.includes(a.area.toLowerCase()));
+  if (matched.length === 0) return null;
+  return [...new Set(matched.filter((a) => isAreaOpen(a, now)).flatMap((a) => a.pincodes))];
+}
+
+/** The staff-edited hours ("HH:MM to HH:MM"), or null. */
+export function overlayHours(overlay: Doc | null | undefined): { openTime: string; closeTime: string } | null {
+  const m = HOURS.exec(str(overlay?.hours).trim());
+  return m ? { openTime: m[1], closeTime: m[2] } : null;
+}
+
 /** Application states in which the vendor may (re)submit the application. */
 export const EDITABLE_STATES: readonly VendorStateName[] = ["NO_APPLICATION", "SUBMITTED", "DOCUMENTS_REQUESTED", "REJECTED"];
 
-function applicationView(app: Doc): VendorApplicationView {
-  const hours = (app.operatingHours ?? {}) as Doc;
+function applicationView(app: Doc, overlay: Doc | null = null): VendorApplicationView {
+  const hours: Doc = { ...((app.operatingHours ?? {}) as Doc), ...(overlayHours(overlay) ?? {}) };
   const view: VendorApplicationView = {
     storeName: str(app.storeName),
     ownerName: str(app.ownerName),
@@ -161,7 +203,7 @@ function applicationView(app: Doc): VendorApplicationView {
     city: str(app.city),
     state: str(app.state),
     pincode: str(app.pincode),
-    servicePincodes: arr(app.servicePincodes).map(str).filter(Boolean),
+    servicePincodes: overlayPincodes(overlay) ?? arr(app.servicePincodes).map(str).filter(Boolean),
     operatingHours: { openTime: str(hours.openTime), closeTime: str(hours.closeTime), isOpenToday: hours.isOpenToday !== false },
     categories: arr(app.categories).map(str).filter(Boolean),
     submittedAt: num(app.submittedAt) ?? 0,
@@ -198,14 +240,14 @@ export function toVendorMe(uid: string, app: Doc | null, overlay: Doc | null): V
     canOperate: s.canOperate,
     isOnline: app?.isOnline === true,
     lastSeenAt: num(app?.lastSeenAt),
-    application: app ? applicationView(app) : null,
+    application: app ? applicationView(app, overlay) : null,
   };
   if (s.reason) me.reason = s.reason;
   if (s.requestedDocuments) me.requestedDocuments = s.requestedDocuments;
   return me;
 }
 
-export function operatingVendor(uid: string, app: Doc | null, overlay: Doc | null): OperatingVendor {
+export function operatingVendor(uid: string, app: Doc | null, overlay: Doc | null, areas: AreaRow[] = [], now: number = Date.now()): OperatingVendor {
   const s = vendorStateOf(app, overlay);
   return {
     uid,
@@ -216,7 +258,8 @@ export function operatingVendor(uid: string, app: Doc | null, overlay: Doc | nul
     suspended: s.state === "SUSPENDED",
     isOnline: app?.isOnline === true,
     lastSeenAt: num(app?.lastSeenAt),
-    servicePincodes: arr(app?.servicePincodes).map(str).filter(Boolean),
+    servicePincodes: overlayPincodes(overlay) ?? arr(app?.servicePincodes).map(str).filter(Boolean),
+    areaPincodes: areaPincodesOf(overlay, areas, now),
   };
 }
 

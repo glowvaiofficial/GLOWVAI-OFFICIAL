@@ -22,7 +22,7 @@ export async function run(ctx) {
   check(M, '8.03', 'A saved draft does NOT change the live theme', JSON.stringify(mid.json) === JSON.stringify(before.json), JSON.stringify(mid.json).slice(0, 120));
   const tp = await sa.rpc('publishThemeDraft', 'x');
   check(M, '8.04', 'publishThemeDraft requires a recent password confirmation (audit R5: it does not)', !tp.ok && tp.code === 'STEP_UP_REQUIRED', tp.ok ? 'published without step-up' : `${tp.code} ${tp.error}`, { gap: true });
-  if (!tp.ok) { await sa.stepUp(); await sa.rpc('publishThemeDraft', 'x'); }
+  if (!tp.ok) { await sa.stepUp(); await sa.rpc('publishThemeDraft', 'x'); delete sa.cookies.gv_stepup; }
   const after = await pub('/api/shop/theme');
   check(M, '8.05', 'Live theme now has the published brand colour #112233', JSON.stringify(after.json).includes('#112233'), JSON.stringify(after.json).slice(0, 160));
   const badTheme = await sa.rpc('saveThemeDraft', { ...draftTheme, brand: 'red' }, 'x');
@@ -114,11 +114,15 @@ export async function run(ctx) {
   check(M, '8.31', 'saveMaintenance on (Super Admin, step-up active)', mOn.ok, mOn.error ?? '');
   const hm = await pub('/api/shop/home');
   const lm = await pub('/api/shop/layout?device=mobile');
+  await sleep(600);
   check(M, '8.32', 'Shop home and layout report maintenance.enabled with the message', hm.json?.maintenance?.enabled === true && lm.json?.maintenance?.enabled === true && /updating/.test(JSON.stringify(lm.json?.maintenance)), JSON.stringify(lm.json?.maintenance));
   const cust = await makeCustomer('+919812340099');
   const orderDuring = await placeOrder(cust, [{ productId: 'p-cream', quantity: 1 }]);
-  check(M, '8.33', 'Orders are refused during maintenance (server-side switch-off)', orderDuring.status !== 200, `order status ${orderDuring.status}: maintenance is display-only, the shop still takes orders`, { gap: true });
+  check(M, '8.33', 'Orders are refused during maintenance (server-side switch-off)', orderDuring.status === 503 && /updating the shop/.test(orderDuring.json?.error ?? ''), `order status ${orderDuring.status} ${orderDuring.json?.code ?? ''} ${orderDuring.json?.error ?? ''}`);
   const mOff = await sa.rpc('saveMaintenance', { enabled: false }, 'x');
+  await sleep(600);
+  const orderAfter = await placeOrder(cust, [{ productId: 'p-cream', quantity: 1 }]);
+  check(M, '8.33b', 'Orders are accepted again once maintenance is off', orderAfter.status === 200, `order status ${orderAfter.status}`);
   const lm2 = await pub('/api/shop/layout?device=mobile');
   check(M, '8.34', 'Maintenance off again', mOff.ok && lm2.json?.maintenance?.enabled === false, JSON.stringify(lm2.json?.maintenance));
 

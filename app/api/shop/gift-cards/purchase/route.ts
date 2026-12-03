@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
 import { db, json } from "@/lib/shop/server";
+import { maintenanceRefusal } from "@/lib/shop/maintenance";
 import { gate } from "@/lib/shop/privacy/http";
 import { takeAttempt } from "@/lib/shop/privacy/store";
 import { createRazorpayOrder, razorpayConfigured, razorpayKeyId } from "@/lib/shop/razorpay";
@@ -13,6 +14,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Starts a gift card purchase: validates the amount and the recipient, then creates a Razorpay order for the amount.
 // The card is issued only after the payment is verified on the server (see purchase/verify). Ten purchases a day per account.
 export async function POST(req: NextRequest) {
+  const paused = await maintenanceRefusal(db());
+  if (paused) return json(paused.body, paused.status);
   const g = await gate(req, "gift-card-purchase", 10);
   if (g.response) return g.response;
   const uid = g.uid as string;

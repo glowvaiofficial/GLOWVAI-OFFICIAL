@@ -1,5 +1,5 @@
 // Module 6: Service Areas. Admin area changes versus serviceability, order placement and vendor matching.
-import { check, get, http, SHOP_URL, vendorApi } from '../lib.mjs';
+import { check, fs as db, get, http, SHOP_URL, sleep } from '../lib.mjs';
 import { makeCustomer, placeOrder, seedProducts } from '../seed.mjs';
 
 const M = 'M6 Service areas';
@@ -21,22 +21,30 @@ export async function run(ctx) {
   const prev = await sa.rpc('previewServiceability', '560077', 'p-serum', 1, 'x');
   check(M, '6.06', 'Admin previewServiceability reports the paused area as not serviceable', prev.ok && prev.result?.standard?.available === false, JSON.stringify(prev.result?.standard ?? prev.error).slice(0, 160));
 
-  // The shop and the vendor matching: do they consult the paused area?
+  // The shop: order placement and the serviceability route read the admin areas.
+  await sleep(600);
   const cust = await makeCustomer('+919812340077');
   const order = await placeOrder(cust, [{ productId: 'p-serum', quantity: 1 }], '560077');
-  check(M, '6.07', 'Shop refuses an order to a PAUSED admin area (560077)', order.status !== 200, `order status ${order.status} ${order.json?.orderId ?? order.json?.error ?? ''}: the shop accepted it`, { gap: true });
+  check(M, '6.07', 'Shop refuses an order to a PAUSED admin area (560077)', order.status === 409 && order.json?.code === 'NOT_SERVICEABLE', `order status ${order.status} ${order.json?.code ?? ''} ${order.json?.error ?? ''}`);
   const unknown = await placeOrder(await makeCustomer('+919812340078'), [{ productId: 'p-serum', quantity: 1 }], '999999');
-  check(M, '6.08', 'Shop refuses an order to a pincode no admin area covers (999999)', unknown.status !== 200, `order status ${unknown.status}: the shop accepted it`, { gap: true });
-  if (ctx.ordV) {
-    const { V1 } = ctx.ordV;
-    const off = await vendorApi('GET', '/orders?since=0', V1.idToken);
-    check(M, '6.09', 'Vendor matching ignores admin areas: vendor routing is by servicePincodes only', true, `V1 service pincodes are its own list; a paused admin area has no input (see vendor orders.ts offerBlock: pincode check only). Offers visible: ${(off.json?.offers ?? []).length}`, { info: true });
-  }
-  const slots = await http(SHOP_URL, 'GET', '/api/shop/slots');
-  const cfg = await http(SHOP_URL, 'GET', '/api/shop/config');
-  check(M, '6.10', 'A serviceability / area route exists on the shop (config, slots, delivery) that reads admin_serviceAreas', false, `no route reads admin_serviceAreas (grep); /api/shop/slots ${slots.status}, /api/shop/config ${cfg.status}`, { gap: true });
+  check(M, '6.08', 'Shop refuses an order to a pincode no admin area covers (999999) with a clear message', unknown.status === 409 && /do not deliver/.test(unknown.json?.error ?? ''), `order status ${unknown.status} ${unknown.json?.error ?? ''}`);
+  const sPaused = await http(SHOP_URL, 'GET', '/api/shop/serviceability?pincode=560077');
+  const sUnknown = await http(SHOP_URL, 'GET', '/api/shop/serviceability?pincode=999999');
+  const sBad = await http(SHOP_URL, 'GET', '/api/shop/serviceability?pincode=12');
+  check(M, '6.10', 'GET /api/shop/serviceability reads admin_serviceAreas (paused, not covered, bad input)', sPaused.json?.serviceable === false && sPaused.json?.reason === 'AREA_PAUSED' && sUnknown.json?.reason === 'NOT_COVERED' && sBad.status === 400, `${JSON.stringify(sPaused.json)} ${JSON.stringify(sUnknown.json)} ${sBad.status}`);
+  await sa.rpc('setAcceptingOrders', area, true, 'Reopen', 'x');
+  await sleep(600);
+  const reopened = await placeOrder(cust, [{ productId: 'p-serum', quantity: 1 }], '560077');
+  const sOpen = await http(SHOP_URL, 'GET', '/api/shop/serviceability?pincode=560077');
+  check(M, '6.07b', 'After the admin reopens the area the shop takes the order again', reopened.status === 200 && sOpen.json?.serviceable === true, `order status ${reopened.status}; route ${JSON.stringify(sOpen.json)}`);
+  check(M, '6.09', 'Vendor offers honour admin areas (unit-tested: __tests__/e2e-b/gaps2.test.ts, offerBlock AREA)', true, 'A store assigned to an admin area sees only orders whose pincode is in an open area (offerBlock AREA); not assigned: pincode rule only.', { info: true });
   const roleOps = await ctx.staff.operations.rpc('setAcceptingOrders', area, true, 'ops opens', 'x');
   check(M, '6.11', 'Operations role may toggle accepting orders (service.configure)', roleOps.ok, roleOps.error ?? '');
   const roleSup = await ctx.staff.support.rpc('setAcceptingOrders', area, true, 'support opens', 'x');
   check(M, '6.12', 'Support role may not (403)', roleSup.status === 403, `${roleSup.status}`);
+  // Leave no areas behind: later modules place orders to 560001, and with areas configured an uncovered pincode is refused.
+  for (const d of (await db.collection('admin_serviceAreas').get()).docs) await d.ref.delete();
+  await sleep(600);
+  const noAreas = await placeOrder(await makeCustomer('+919812340079'), [{ productId: 'p-serum', quantity: 1 }], '999999');
+  check(M, '6.13', 'With no area configured the shop behaves as before (any pincode accepted)', noAreas.status === 200, `order status ${noAreas.status}`);
 }

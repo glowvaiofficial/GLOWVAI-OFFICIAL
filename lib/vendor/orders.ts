@@ -65,7 +65,7 @@ export const isStaffCancelled = (overlay: Doc | null | undefined) => str(overlay
 
 export const isUnassigned = (order: Doc) => (order.vendorId === null || order.vendorId === undefined || order.vendorId === "") && !order.vendorUid;
 
-export type OfferBlock = "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "STALE" | "PINCODE" | "DECLINED";
+export type OfferBlock = "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "STALE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
 
 /**
  * Why `order` is not in `vendor`'s offer pool, or null when it is. `ignoreFreshness` is used for accept/decline:
@@ -79,6 +79,11 @@ export function offerBlock(order: Doc, vendor: OperatingVendor, now: number, opt
   if (!opts.ignoreFreshness && (vendor.lastSeenAt === null || now - vendor.lastSeenAt > OFFER_FRESHNESS_MS)) return "STALE";
   const pin = orderPincode(order);
   if (!pin || !vendor.servicePincodes.includes(pin)) return "PINCODE";
+  // The admin service areas this store was assigned to: the order's pincode must be in an OPEN one (none assigned: no check).
+  if (vendor.areaPincodes && !vendor.areaPincodes.includes(pin)) return "AREA";
+  // A staff re-offer to one store keeps the order with that store until it runs out (dispatch.targetUntil).
+  const d = (order.dispatch ?? {}) as Doc;
+  if (str(d.targetVendorUid) && str(d.targetVendorUid) !== vendor.uid && num(d.targetUntil) > now) return "TARGETED";
   if (declinedBy(order).includes(vendor.uid)) return "DECLINED";
   return null;
 }

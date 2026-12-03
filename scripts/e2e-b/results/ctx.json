@@ -4,14 +4,21 @@
   },
   "extra": {
     "pickupQuantified": {
-      "shopStatusAfterAll": "PACKED",
-      "shopEventsAdded": 0
+      "adminActions": [
+        "markReadyForPickup",
+        "verifyPickupToken",
+        "markOutForDelivery"
+      ],
+      "shopStatusAfterAll": "READY_FOR_PICKUP",
+      "shopEventsAdded": 1
     },
     "matrix": {
       "methods": 211,
       "calls": 2321,
       "inconclusive": 0,
-      "mismatches": 0
+      "mismatches": 0,
+      "viaOverview": [],
+      "anyStaff": []
     }
   }
 }
