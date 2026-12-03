@@ -4,6 +4,7 @@ import "server-only";
 import { adminAuth } from "@/lib/shop/server";
 import { VendorError } from "./errors";
 import { applicationIdFor } from "./state";
+import { isTokenProblem } from "./tokenCodes";
 
 export interface VendorIdentity {
   uid: string;
@@ -24,9 +25,16 @@ export async function vendorIdentity(authorization: string | null, opts: { allow
     decoded = await auth.verifyIdToken(token, true);
   } catch (err) {
     const code = (err as { code?: string })?.code ?? "";
-    // Expired, revoked, malformed or disabled: all mean "sign in again". Anything else is our problem; log it.
-    if (!code.startsWith("auth/")) console.error("[vendor-api] token check failed", err);
-    throw new VendorError("UNAUTHENTICATED", 401);
+    if (isTokenProblem(code)) throw new VendorError("UNAUTHENTICATED", 401);
+    // The revocation check reads the account from Firebase Auth, which needs the server's service account to be allowed to read
+    // users. If it is not (or Auth is briefly unavailable) the check itself fails; that is not the vendor's fault, so fall back to
+    // verifying the token's signature and expiry only (the same check the shop customer API uses) and log it for us.
+    console.error("[vendor-api] revocation check unavailable, verifying the token without it", code);
+    try {
+      decoded = await auth.verifyIdToken(token);
+    } catch {
+      throw new VendorError("UNAUTHENTICATED", 401);
+    }
   }
   if (decoded.firebase?.sign_in_provider !== "password" || !decoded.email) throw new VendorError("NOT_A_VENDOR_ACCOUNT", 403);
   const emailVerified = decoded.email_verified === true;
