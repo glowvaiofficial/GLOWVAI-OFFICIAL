@@ -14,7 +14,9 @@ import {
   canCancel,
   formatOrderDate,
   formatRupee,
+  hasRefund,
   itemCountLabel,
+  outcomeScreenFor,
   orderTone,
   orderTotal,
   paymentSummary,
@@ -104,6 +106,16 @@ export const OrderDetailsScreen: React.FC = () => {
               <strong>#{order.orderId}</strong>
             </div>
             <p className="orders-note">{statusNote(order)}</p>
+            {outcomeScreenFor(order) && (
+              <button type="button" className="orders-secondary-button is-block" onClick={() => navigate(outcomeScreenFor(order)!, { orderId: order.orderId })}>
+                What happened to this order
+              </button>
+            )}
+            {hasRefund(order) && (
+              <button type="button" className="orders-secondary-button is-block" onClick={() => navigate('orders-refund', { orderId: order.orderId })}>
+                View refund
+              </button>
+            )}
             {placed && (
               <div className="orders-meta-row">
                 <span>Placed</span>

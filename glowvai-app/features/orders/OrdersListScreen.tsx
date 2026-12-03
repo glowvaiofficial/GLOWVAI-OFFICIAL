@@ -17,6 +17,8 @@ import {
   itemCountLabel,
   orderTone,
   orderTotal,
+  hasRefund,
+  outcomeScreenFor,
   paymentSummary,
   statusLabel,
   useBuyAgain,
@@ -105,9 +107,10 @@ interface OrderCardProps {
   onBuyAgain: (order: ShopOrder) => void;
   onInvoice: (order: ShopOrder) => void;
   onReturn: (order: ShopOrder) => void;
+  onRefund: (order: ShopOrder) => void;
 }
 
-const OrderCard: React.FC<OrderCardProps> = ({ order, onOpen, onTrack, onBuyAgain, onInvoice, onReturn }) => {
+const OrderCard: React.FC<OrderCardProps> = ({ order, onOpen, onTrack, onBuyAgain, onInvoice, onReturn, onRefund }) => {
   const tone = orderTone(order);
   const placed = formatOrderDate(order.createdAt);
   const canReturn = tone === 'delivered' && !order.hasReturn && typeof order.deliveredAt === 'number' && Date.now() - order.deliveredAt <= RETURN_WINDOW_MS;
@@ -162,6 +165,11 @@ const OrderCard: React.FC<OrderCardProps> = ({ order, onOpen, onTrack, onBuyAgai
             <button type="button" className="orders-secondary-button" onClick={() => onOpen(order)}>
               View details
             </button>
+            {hasRefund(order) && (
+              <button type="button" className="orders-secondary-button" onClick={() => onRefund(order)}>
+                View refund
+              </button>
+            )}
             <button type="button" className="orders-primary-button" onClick={() => onBuyAgain(order)}>
               <RotateCcw size={16} /> Buy again
             </button>
@@ -219,7 +227,8 @@ export const OrdersListScreen: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filter]);
 
-  const handleOpen = (order: ShopOrder) => navigate('orders-detail', { orderId: order.orderId });
+  const handleOpen = (order: ShopOrder) => navigate(outcomeScreenFor(order) ?? 'orders-detail', { orderId: order.orderId });
+  const handleRefund = (order: ShopOrder) => navigate('orders-refund', { orderId: order.orderId });
   const handleTrack = (order: ShopOrder) => navigate('orders-tracking', { orderId: order.orderId });
   const handleReturn = (order: ShopOrder) => navigate('returns-request', { orderId: order.orderId });
   const handleInvoice = (order: ShopOrder) => void openInvoice(order.orderId).then((problem) => problem && showToast(problem));
@@ -272,6 +281,7 @@ export const OrdersListScreen: React.FC = () => {
                   onBuyAgain={buyAgain}
                   onInvoice={handleInvoice}
                   onReturn={handleReturn}
+                  onRefund={handleRefund}
                 />
               ))}
             </div>

@@ -104,7 +104,7 @@ export const NotificationsScreen: React.FC = () => {
 
   const open = (item: InAppNotification) => {
     if (item.readAt === null) void markRead([item.id]);
-    if (item.relatedType === 'order' && item.relatedId) navigate('orders-detail', { orderId: item.relatedId });
+    if (item.relatedType === 'order' && item.relatedId) navigate(item.type === 'order_cancelled' ? 'orders-cancelled' : 'orders-detail', { orderId: item.relatedId });
   };
 
   return (

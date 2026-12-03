@@ -1,0 +1,69 @@
+/* Order outcome screens (success, cancelled, rejected, refund). v8: one blue, calm, mobile first. */
+.glowvai-root .oo-screen { background: #f6f8fc; }
+.glowvai-root .oo-body { max-width: 640px; margin: 0 auto; width: 100%; box-sizing: border-box; }
+.glowvai-root .oo-hero { display: grid; justify-items: center; gap: 6px; padding: 8px 8px 4px; text-align: center; }
+.glowvai-root .oo-hero h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.02em; line-height: 1.2; color: #0f1a33; overflow-wrap: anywhere; }
+.glowvai-root .oo-hero p { margin: 0; max-width: 34ch; font-size: 14px; line-height: 1.5; color: #5d6882; }
+.glowvai-root .oo-card { display: grid; gap: 10px; padding: 16px; border-radius: 16px; }
+.glowvai-root .oo-card h2 { margin: 0; font-size: 16px; }
+.glowvai-root .oo-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.glowvai-root .oo-lead { margin: 0; font-size: 14px; line-height: 1.5; color: #25314d; }
+.glowvai-root .oo-row { display: flex; align-items: center; gap: 10px; min-height: 28px; font-size: 14px; }
+.glowvai-root .oo-row > span:first-child { flex: 0 0 104px; color: #5d6882; }
+.glowvai-root .oo-row > b { flex: 1; min-width: 0; font-weight: 600; color: #0f1a33; overflow-wrap: anywhere; }
+.glowvai-root .oo-mono { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.glowvai-root .oo-inline { display: inline-flex; align-items: flex-start; gap: 6px; }
+.glowvai-root .oo-inline svg { flex: none; margin-top: 2px; color: #0057fb; }
+.glowvai-root .oo-copy { display: inline-grid; flex: none; width: 44px; height: 44px; margin: -8px -8px -8px 0; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #0057fb; cursor: pointer; }
+.glowvai-root .oo-copy:hover { background: #eef3ff; }
+.glowvai-root .oo-list { display: grid; gap: 8px; margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: #25314d; }
+.glowvai-root .oo-actions { display: grid; gap: 10px; padding-bottom: 24px; }
+.glowvai-root .oo-actions > button { width: 100%; min-height: 48px; justify-content: center; }
+.glowvai-root .oo-state { display: grid; justify-items: center; gap: 10px; padding: 28px 18px; text-align: center; color: #5d6882; }
+.glowvai-root .oo-state h2 { margin: 0; color: #0f1a33; }
+.glowvai-root .oo-state p { margin: 0; font-size: 14px; }
+.glowvai-root .oo-skel { display: block; width: 70%; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #eef1f7, #f8fafe, #eef1f7); background-size: 200% 100%; animation: oo-shimmer 1.4s linear infinite; }
+.glowvai-root .oo-skel.is-short { width: 40%; }
+.glowvai-root .oo-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Glow ring */
+.glowvai-root .oo-ring { position: relative; display: grid; width: 124px; height: 124px; margin: 8px auto 14px; place-items: center; color: #0057fb; border-radius: 50%; background: radial-gradient(circle, #fff 55%, #eef3ff 100%); box-shadow: 0 0 0 8px rgba(141, 184, 255, .14), 0 24px 46px -22px rgba(0, 87, 251, .5); }
+.glowvai-root .oo-ring.is-bad { color: #c33a48; box-shadow: 0 0 0 8px rgba(233, 160, 168, .16), 0 24px 46px -22px rgba(195, 58, 72, .4); }
+.glowvai-root .oo-ring.is-warn { color: #9a6410; box-shadow: 0 0 0 8px rgba(240, 200, 120, .18), 0 24px 46px -22px rgba(154, 100, 16, .35); }
+.glowvai-root .oo-ring-svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.glowvai-root .oo-ring-track { fill: none; stroke: #dbe6ff; stroke-width: 4; }
+.glowvai-root .oo-ring.is-bad .oo-ring-track { stroke: #f6d4d8; }
+.glowvai-root .oo-ring.is-warn .oo-ring-track { stroke: #f7e6c4; }
+.glowvai-root .oo-ring-arc { fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: calc(100 - 100 * var(--oo-progress, 1)); animation: oo-draw 1.2s cubic-bezier(.22, 1, .36, 1) both; }
+.glowvai-root .oo-ring-icon { animation: oo-pop .6s cubic-bezier(.22, 1, .36, 1) .4s both; }
+.glowvai-root .oo-ring.is-still .oo-ring-arc, .glowvai-root .oo-ring.is-still .oo-ring-icon { animation: none; }
+@keyframes oo-draw { from { stroke-dashoffset: 100; } }
+@keyframes oo-pop { from { opacity: 0; transform: scale(.5); } to { opacity: 1; transform: none; } }
+@keyframes oo-shimmer { to { background-position: -200% 0; } }
+
+/* Step line */
+.glowvai-root .oo-steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.glowvai-root .oo-steps li { position: relative; display: grid; justify-items: center; gap: 8px; text-align: center; font-size: 12px; line-height: 1.3; color: #5d6882; }
+.glowvai-root .oo-steps li::before { content: ''; position: absolute; top: 11px; right: 50%; width: 100%; height: 2px; background: #dbe6ff; }
+.glowvai-root .oo-steps li:first-child::before { display: none; }
+.glowvai-root .oo-steps li.is-done::before, .glowvai-root .oo-steps li.is-current::before { background: #0057fb; }
+.glowvai-root .oo-dot { position: relative; z-index: 1; display: grid; width: 24px; height: 24px; place-items: center; border-radius: 50%; background: #fff; color: #fff; box-shadow: inset 0 0 0 2px #dbe6ff; }
+.glowvai-root .oo-steps li.is-done .oo-dot { background: #0057fb; box-shadow: none; }
+.glowvai-root .oo-steps li.is-current .oo-dot { box-shadow: inset 0 0 0 2.5px #0057fb, 0 0 0 5px rgba(141, 184, 255, .3); }
+.glowvai-root .oo-steps li.is-failed .oo-dot { background: #c33a48; box-shadow: none; }
+.glowvai-root .oo-steps li.is-failed { color: #c33a48; }
+.glowvai-root .oo-steps li.is-done, .glowvai-root .oo-steps li.is-current { color: #0f1a33; font-weight: 600; }
+
+/* Timeline */
+.glowvai-root .oo-timeline { display: grid; gap: 12px; margin: 0; padding: 0 0 0 16px; list-style: none; border-left: 2px solid #dbe6ff; }
+.glowvai-root .oo-timeline li { position: relative; display: grid; gap: 2px; font-size: 14px; }
+.glowvai-root .oo-timeline li::before { content: ''; position: absolute; top: 5px; left: -22px; width: 10px; height: 10px; border-radius: 50%; background: #0057fb; }
+.glowvai-root .oo-timeline small { color: #5d6882; font-size: 12px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .glowvai-root .oo-ring-arc, .glowvai-root .oo-ring-icon, .glowvai-root .oo-skel { animation: none !important; }
+}
+@media (max-width: 380px) {
+  .glowvai-root .oo-row > span:first-child { flex-basis: 84px; }
+  .glowvai-root .oo-hero h1 { font-size: 22px; }
+}

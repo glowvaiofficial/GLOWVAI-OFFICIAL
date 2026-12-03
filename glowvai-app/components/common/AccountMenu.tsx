@@ -19,7 +19,7 @@ const ICON = 18;
 
 const ITEMS: MenuItem[] = [
   { label: 'Profile', target: 'profile-tab', icon: <UserRound size={ICON} />, screens: ['profile', 'profile-tab', 'profile-overview', 'profile-edit', 'profile-student-status', 'settings-language', 'settings-activity'] },
-  { label: 'Orders', target: 'orders-list', icon: <Package size={ICON} />, screens: ['order-history', 'orders-list', 'orders-detail', 'orders-rate', 'returns-request'] },
+  { label: 'Orders', target: 'orders-list', icon: <Package size={ICON} />, screens: ['order-history', 'orders-list', 'orders-detail', 'orders-rate', 'orders-success', 'orders-cancelled', 'orders-rejected', 'orders-refund', 'returns-request'] },
   { label: 'Addresses', target: 'address-list', icon: <MapPin size={ICON} />, screens: ['address-list', 'address-saved', 'address-add'] },
   { label: 'Wallet and coins', target: 'wallet-home', icon: <Wallet size={ICON} />, screens: ['wallet-home'] },
   { label: 'Gift cards', target: 'gift-cards', icon: <Gift size={ICON} />, screens: ['gift-cards'] },

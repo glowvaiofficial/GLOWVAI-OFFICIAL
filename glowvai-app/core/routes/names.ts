@@ -45,6 +45,11 @@ export type PortedScreenName =
   | 'orders-detail'
   | 'orders-tracking'
   | 'orders-rate'
+  // Order outcome screens (features/orders/OrderOutcomeScreens): placed, cancelled, rejected, refund. Open by params.orderId.
+  | 'orders-success'
+  | 'orders-cancelled'
+  | 'orders-rejected'
+  | 'orders-refund'
   | 'returns-request'
   // Skin scan (features/scan, features/recommendations)
   | 'scan-tab'
