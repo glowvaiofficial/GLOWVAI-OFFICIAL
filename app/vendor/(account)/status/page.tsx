@@ -6,6 +6,7 @@ import { useEffect } from "react";
 import { VendorShell } from "@/components/vendor-web/Shell";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { DocumentsCard } from "@/components/vendor-web/DocumentsCard";
+import { ApplicationProgress } from "@/components/vendor-web/ui/ApplicationProgress";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { Notice } from "@/components/vendor-web/ui/Notice";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
@@ -60,6 +61,8 @@ export default function VendorStatusPage() {
             {s.error}
           </Notice>
         ) : null}
+
+        <ApplicationProgress state={me.state} />
 
         <Card>
           <p className="text-[16px] leading-relaxed">{copy.summary}</p>

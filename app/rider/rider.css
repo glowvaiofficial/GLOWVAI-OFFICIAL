@@ -112,3 +112,40 @@
 @keyframes rd-sh { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .rd-sk { animation: none; } .rd-btn { transition: none; } }
 @media (min-width: 900px) { .rd-wrap, .rd-top-in, .rd-nav-in { max-width: 640px; } }
+
+/* Sign-in: ring header over a lifted sheet on phones; brand panel beside the form on a computer. */
+.rd-authwrap { min-height: 100dvh; }
+.rd-brand { position: relative; overflow: hidden; padding: 34px 24px 64px; color: #fff; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+  background: radial-gradient(120% 90% at 85% 0%, #2f78ff 0%, #0057fb 42%, #0a3fc2 100%); }
+.rd-brand .rd-ring { position: absolute; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.22); pointer-events: none; animation: rd-breathe 6s var(--rd-ease) infinite; }
+.rd-brand .r1 { width: 340px; height: 340px; right: -96px; top: -110px; }
+.rd-brand .r2 { width: 210px; height: 210px; right: -36px; top: -60px; border-color: rgba(255, 255, 255, 0.28); animation-delay: 1.2s; }
+.rd-brand .r3 { width: 104px; height: 104px; right: 10px; top: 56px; border-width: 2px; border-color: rgba(255, 255, 255, 0.34); animation: none; }
+.rd-wm { position: relative; height: 32px; width: auto; }
+.rd-tag { position: relative; padding: 5px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); font-size: 12px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
+.rd-points { display: none; list-style: none; margin: 0; padding: 0; position: relative; }
+.rd-points li { display: block; margin-bottom: 20px; }
+.rd-points b { display: block; font-size: 17px; }
+.rd-points span { display: block; color: rgba(255, 255, 255, 0.8); font-size: 15px; margin-top: 2px; }
+.rd-authwrap .rd-auth { position: relative; margin: -36px 16px 0; max-width: none; padding: 26px 22px 28px; background: #fff; border-radius: 28px; border: 1px solid rgba(11, 27, 63, 0.07);
+  box-shadow: 0 24px 60px -28px rgba(20, 71, 230, 0.45); animation: rd-up 380ms var(--rd-ease); }
+.rd-authwrap .rd-auth h1, .rd-authwrap .rd-auth p.lead { text-align: left; }
+.rd-authwrap .rd-auth h1 { margin-bottom: 6px; }
+.rd-authwrap .rd-auth p.lead { margin-bottom: 18px; }
+@keyframes rd-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.035); } }
+@keyframes rd-up { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (min-width: 560px) { .rd-authwrap .rd-auth { max-width: 440px; margin-left: auto; margin-right: auto; } }
+@media (min-width: 1024px) {
+  .rd-authwrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .rd-brand { min-height: 100dvh; flex-direction: column; align-items: flex-start; justify-content: center; gap: 22px; padding: 56px; }
+  .rd-brand .r1 { width: 620px; height: 620px; right: -190px; top: -100px; }
+  .rd-brand .r2 { width: 420px; height: 420px; right: -90px; top: 30px; }
+  .rd-brand .r3 { width: 220px; height: 220px; right: 60px; top: 130px; }
+  .rd-wm { height: 40px; }
+  .rd-points { display: block; margin-top: 28px; max-width: 420px; }
+  .rd-authwrap .rd-auth { margin: auto; width: 100%; max-width: 440px; padding: 34px 32px; }
+}
+@media (prefers-reduced-motion: reduce) { .rd-brand .rd-ring, .rd-authwrap .rd-auth { animation: none; } }
+.rd-authwrap .rd-btn { border-radius: 999px; }
+.rd-authwrap .rd-input { border-radius: 16px; }
+@media (max-width: 1023px) { .rd-brand { min-height: 168px; align-items: flex-start; } }

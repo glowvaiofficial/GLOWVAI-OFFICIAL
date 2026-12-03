@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 // Same Roboto stack as the shop (--gv-font in glowvai-app/glowvai.css, face loaded in app/layout.tsx).
-const VENDOR_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+const VENDOR_FONT = "var(--font-roboto), Roboto, system-ui, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
 
 export default function VendorLayout({ children }: { children: ReactNode }) {
   return (
