@@ -1,4 +1,14 @@
 {
   "timings": {},
-  "extra": {}
+  "extra": {
+    "pickupQuantified": {
+      "adminActions": [
+        "markReadyForPickup",
+        "verifyPickupToken",
+        "markOutForDelivery"
+      ],
+      "shopStatusAfterAll": "READY_FOR_PICKUP",
+      "shopEventsAdded": 1
+    }
+  }
 }

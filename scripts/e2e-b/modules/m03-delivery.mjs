@@ -14,7 +14,11 @@ const cookieOf = (r) => (r.headers.getSetCookie?.() ?? []).map((c) => c.split(';
 export async function run(ctx) {
   if (!ctx.ordV) { check(M, '3.00', 'needs m02 (run --only m02,m03)', false, 'no vendors in context'); return; }
   const sa = ctx.staff.super_admin;
+  sa.autoStepUp = true; // rates and settlement are money: the console asks for the password once
   const { V1 } = ctx.ordV;
+  const pickupCodeOf = async (orderId) => (await http(SHOP_URL, 'GET', `/api/handover/pickup-code/${orderId}`, { token: V1.idToken })).json;
+  const rates = await sa.rpc('saveRiderRates', { base: 30, perKm: 0, incentive: 10 }, 'x');
+  check(M, '3.40', 'Admin saves the per-delivery rate (base 30, incentive 10), step-up confirmed', rates.ok, rates.error ?? '');
   // A fresh customer: the shop allows 3 orders per customer in 10 minutes (orders-post-burst).
   const customer = await makeCustomer('+919812345679');
 
@@ -77,7 +81,20 @@ export async function run(ctx) {
   const verified = await sa.rpc('verifyPickupToken', o4, issued.result?.token ?? 'x', 'x');
   const aoPicked = ((await sa.rpc('listOrders')).result ?? []).find((o) => o.id === o4);
   check(M, '3.16b', 'Pickup token issued and verified in the admin: admin PICKED_UP, shop still READY_FOR_PICKUP', issued.ok && verified.ok && aoPicked?.fulfilment === 'PICKED_UP' && (await get(`orders/${o4}`))?.status === 'READY_FOR_PICKUP', `${issued.error ?? ''} ${verified.error ?? ''}; admin ${aoPicked?.fulfilment}`);
-  const start = await rider('POST', `/deliveries/${o4}/start`, {}, cookie);
+  // Portal: accept, then the PICKUP CODE gate. The code is shown by the store (vendor-authenticated handover route).
+  const acc4 = await rider('POST', `/deliveries/${o4}/accept`, {}, cookie);
+  check(M, '3.30', 'Rider accepts the job (riderAcceptedAt, timeline event)', acc4.status === 200 && !!(await get(`orders/${o4}`))?.riderAcceptedAt, `${acc4.status}`);
+  const noCode = await rider('POST', `/deliveries/${o4}/start`, { code: '4821' }, cookie);
+  check(M, '3.31', 'Pickup before the store has shown a code is refused (PICKUP_CODE_PENDING) and the order does not move', noCode.status === 409 && (await get(`orders/${o4}`))?.status === 'READY_FOR_PICKUP', `${noCode.status} ${noCode.json?.code ?? ''}`);
+  const other = await http(SHOP_URL, 'GET', `/api/handover/pickup-code/${o4}`, { token: 'not-a-real-token' });
+  check(M, '3.31b', 'A bad token cannot read the pickup code', other.status >= 400, `${other.status}`);
+  const pc = await pickupCodeOf(o4);
+  const pcDoc = await get(`orders/${o4}`);
+  check(M, '3.32', 'The owning store reads a 4-digit pickup code; the order keeps only a hash', /^\d{4}$/.test(pc?.code ?? '') && !!pcDoc?.pickupCode?.hash && !JSON.stringify(pcDoc.pickupCode).includes(pc.code), JSON.stringify({ ...pc, code: pc?.code ? '****' : null }));
+  const wrongPick = await rider('POST', `/deliveries/${o4}/start`, { code: pc.code === '0000' ? '1111' : '0000' }, cookie);
+  check(M, '3.33', 'Wrong pickup code refused (400 WRONG_CODE) and the order stays READY_FOR_PICKUP', wrongPick.status === 400 && wrongPick.json?.code === 'WRONG_CODE' && (await get(`orders/${o4}`))?.status === 'READY_FOR_PICKUP', `${wrongPick.status} ${wrongPick.json?.code ?? ''}`);
+  const start = await rider('POST', `/deliveries/${o4}/start`, { code: pc.code }, cookie);
+  check(M, '3.34', 'Right pickup code: pickedUpAt set, drop address and customer first name returned only now', start.status === 200 && !!(await get(`orders/${o4}`))?.pickedUpAt && !!start.json?.delivery?.fullAddress, `${start.status} ${start.json?.code ?? ''}`);
   const dStart = await get(`orders/${o4}`);
   check(M, '3.17', 'Rider start: READY_FOR_PICKUP -> OUT_FOR_DELIVERY on the shop order', start.status === 200 && dStart?.status === 'OUT_FOR_DELIVERY', `${start.status} ${start.json?.error ?? ''}; shop ${dStart?.status}`);
   await sa.rpc('addOrderNote', o4, 'sync', 'x');
@@ -104,6 +121,15 @@ export async function run(ctx) {
   check(M, '3.20b', 'After the rider marks arrival the customer can see the delivery code (stage 8)', code.json?.deliveryCode?.available === true, `code response ${code.json?.deliveryCode?.available}`);
   const digits = code.json?.deliveryCode?.code;
   if (/^\d{4}$/.test(digits ?? '')) {
+    const noCash = await rider('POST', `/deliveries/${o4}/code`, { code: digits }, cookie);
+    check(M, '3.35', 'COD: completing before the cash is recorded is refused (CASH_NOT_RECORDED)', noCash.status === 409 && noCash.json?.code === 'CASH_NOT_RECORDED', `${noCash.status} ${noCash.json?.code ?? ''}`);
+    const total = (await get(`orders/${o4}`))?.pricing?.grandTotal;
+    const badCash = await rider('POST', `/deliveries/${o4}/cash`, { amount: total + 1 }, cookie);
+    const okCash = await rider('POST', `/deliveries/${o4}/cash`, { amount: total }, cookie);
+    check(M, '3.36', 'COD cash must equal the order total; the right amount is recorded once (riderCollections)', badCash.status === 400 && okCash.status === 200 && (await get(`riderCollections/${o4}`))?.amount === total, `${badCash.status}/${okCash.status}`);
+    const photo = await rider('POST', `/deliveries/${o4}/proof`, { photo: 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ' }, cookie);
+    const proofDoc = await get(`orders/${o4}/riderProof/latest`);
+    check(M, '3.37', 'Optional proof photo (small JPEG data URL) is stored under the order', photo.status === 200 && !!proofDoc?.dataUrl, `${photo.status}`);
     const wrong = await rider('POST', `/deliveries/${o4}/code`, { code: digits === '0000' ? '1111' : '0000' }, cookie);
     check(M, '3.21', 'Wrong delivery code refused', wrong.status === 400, `${wrong.status} ${wrong.json?.code ?? ''}`);
     const done = await rider('POST', `/deliveries/${o4}/code`, { code: digits }, cookie);
@@ -112,6 +138,20 @@ export async function run(ctx) {
     await sa.rpc('addOrderNote', o4, 'sync', 'x');
     const aoDone = ((await sa.rpc('listOrders')).result ?? []).find((o) => o.id === o4);
     check(M, '3.23', 'Admin sees DELIVERED', aoDone?.fulfilment === 'DELIVERED', aoDone?.fulfilment);
+    const earn = await get(`riderEarnings/${o4}`);
+    check(M, '3.38', 'Delivered job writes an earning (base 30 + incentive 10 = 40, unsettled, week key)', earn?.amount === 40 && earn?.settled === false && /^\d{4}-\d{2}-\d{2}$/.test(earn?.week ?? ''), JSON.stringify(earn));
+    const myEarn = await rider('GET', '/earnings', undefined, cookie);
+    check(M, '3.39', 'Rider earnings screen: today 40 and unsettled 40', myEarn.json?.earnings?.today?.amount === 40 && myEarn.json?.earnings?.unsettled === 40, JSON.stringify(myEarn.json?.earnings?.today));
+    const hist = await rider('GET', '/history', undefined, cookie);
+    check(M, '3.41', 'Rider history lists the delivered order', (hist.json?.history ?? []).some((h) => h.orderId === o4), JSON.stringify(hist.json).slice(0, 100));
+    const ops = await sa.rpc('listRiderOps');
+    const due = (ops.result?.settlements?.due ?? []).find((x) => x.partnerId === pid);
+    check(M, '3.42', 'Admin listRiderOps: weekly settlement row (1 delivery, 40) and COD cash recorded', ops.ok && due?.deliveries === 1 && due?.amount === 40 && (ops.result?.cod ?? []).some((c) => c.partnerId === pid && c.amount === total), JSON.stringify(due));
+    const badRef = await sa.rpc('settleRiderWeek', pid, due?.week ?? '', 'x', 'x');
+    const paid = await sa.rpc('settleRiderWeek', pid, due?.week ?? '', 'UPI-REF-1001', 'x');
+    const paid2 = await sa.rpc('settleRiderWeek', pid, due?.week ?? '', 'UPI-REF-1002', 'x');
+    const afterPay = await rider('GET', '/earnings', undefined, cookie);
+    check(M, '3.43', 'Mark paid needs a reference; pays the week once; the rider then sees it as paid (no bank details stored)', !badRef.ok && paid.ok && !paid2.ok && afterPay.json?.earnings?.settled === 40 && !JSON.stringify(await get(`riderSettlements/${pid}_${due?.week}`)).match(/ifsc|account/i), `${badRef.error ?? ''} | ${paid.error ?? ''} | ${paid2.error ?? ''}`);
   } else {
     check(M, '3.21', 'Delivery code reachable by the customer once the rider is at the drop point', false, `location ${loc.status}; code response ${JSON.stringify(code.json)}`, { skip: true });
   }
@@ -134,11 +174,50 @@ export async function run(ctx) {
   const custQ = await shopApi('GET', '/orders', customer2.idToken);
   check(M, '3.16e', 'The customer sees OUT_FOR_DELIVERY after the admin step', (custQ.json?.orders ?? []).find((o) => o.orderId === oq)?.status === 'OUT_FOR_DELIVERY', '');
 
+  // ---- Availability, decline, failed delivery, issue report ----
+  const goOnline = await rider('POST', '/availability', { online: true }, cookie);
+  const duty = await sa.rpc('listRiderOps');
+  check(M, '3.44', 'Rider goes online; admin Delivery shows the partner ONLINE', goOnline.status === 200 && (duty.result?.partners ?? []).some((x) => x.id === pid && x.online === true), `${goOnline.status}`);
+  const customer3 = await makeCustomer('+919812345681');
+  const r3 = await placeOrder(customer3, [{ productId: 'p-cream', quantity: 1 }], '560001', { customerLocation: customerLoc });
+  const o6 = r3.json?.orderId;
+  await vendorApi('POST', `/orders/${o6}/accept`, V1.idToken, {});
+  await vendorApi('POST', `/orders/${o6}/packed`, V1.idToken, { checkedProductIds: ['p-cream'] });
+  await vendorApi('POST', `/orders/${o6}/ready`, V1.idToken, {});
+  await sa.rpc('addOrderNote', o6, 'sync', 'x');
+  await sa.rpc('assignPartner', o6, pid, 'x');
+  const badDecl = await rider('POST', `/deliveries/${o6}/decline`, { reason: 'because' }, cookie);
+  const decl = await rider('POST', `/deliveries/${o6}/decline`, { reason: 'TOO_FAR', note: 'across the city' }, cookie);
+  const d6 = await get(`orders/${o6}`);
+  const ops6 = await sa.rpc('listRiderOps');
+  check(M, '3.45', 'Decline needs a listed reason; a declined job returns to unassigned and the admin sees who declined and why', badDecl.status === 400 && decl.status === 200 && !d6?.deliveryPartnerId && (ops6.result?.declined ?? []).some((x) => x.orderId === o6 && x.reason === 'TOO_FAR'), `${badDecl.status}/${decl.status}`);
+  await sa.rpc('assignPartner', o6, pid, 'x');
+  const pc6 = await pickupCodeOf(o6);
+  await rider('POST', `/deliveries/${o6}/start`, { code: pc6.code }, cookie);
+  await rider('POST', `/deliveries/${o6}/arrived`, {}, cookie);
+  const badFail = await rider('POST', `/deliveries/${o6}/fail`, { reason: 'LAZY' }, cookie);
+  const failed = await rider('POST', `/deliveries/${o6}/fail`, { reason: 'CUSTOMER_UNREACHABLE', note: 'two calls, no answer' }, cookie);
+  const f6 = await get(`orders/${o6}`);
+  const ops7 = await sa.rpc('listRiderOps');
+  check(M, '3.46', 'Failed delivery with a reason and note: order stays OUT_FOR_DELIVERY with an OPEN exception, admin sees it', badFail.status === 400 && failed.status === 200 && f6?.status === 'OUT_FOR_DELIVERY' && f6?.deliveryException?.kind === 'FAILED_DELIVERY' && (ops7.result?.failed ?? []).some((x) => x.orderId === o6), `${badFail.status}/${failed.status} ${f6?.status}`);
+  const again = await rider('POST', `/deliveries/${o6}/fail`, { reason: 'REFUSED' }, cookie);
+  check(M, '3.47', 'A second failure report while one is open is refused', again.status === 409, `${again.status}`);
+  const issue = await rider('POST', '/issues', { type: 'ORDER', orderId: o6, note: 'Customer phone is switched off' }, cookie);
+  const ops8 = await sa.rpc('listRiderOps');
+  const iss = (ops8.result?.issues ?? []).find((x) => x.orderId === o6);
+  const res = iss ? await sa.rpc('resolveRiderIssue', iss.id, 'Called the customer', 'x') : { ok: false };
+  check(M, '3.48', 'Partner issue report reaches the admin and can be resolved with a note', issue.status === 200 && !!iss && res.ok, `${issue.status}`);
+  const jobs = await rider('GET', '/deliveries', undefined, cookie);
+  check(M, '3.49', 'Job list: store details present; full address and phone only on picked-up jobs', (jobs.json?.deliveries ?? []).length > 0 && (jobs.json?.deliveries ?? []).every((x) => x.pickup?.storeName && (x.pickedUp || (!x.drop?.phone && !x.drop?.address))), JSON.stringify((jobs.json?.deliveries ?? [])[0]?.pickup));
+  const offline = await rider('POST', '/availability', { online: false }, cookie);
+  check(M, '3.50', 'Rider goes offline', offline.status === 200 && (await get(`deliveryPartners/${pid}`))?.online === false, `${offline.status}`);
+
   // ---- Deactivate the partner ----
   const off = await sa.rpc('updatePartner', pid, { name: 'Ravi Kumar', phone: '', vehicle: 'BIKE', active: false }, 'x');
   check(M, '3.24', 'Admin deactivates the partner', off.ok, off.error ?? '');
   const meOff = await rider('GET', '/me', undefined, cookie);
   check(M, '3.25', 'Deactivated partner loses rider access immediately', meOff.status === 401 || meOff.status === 403, `${meOff.status}`);
+  await rider('POST', '/availability', { online: true }, cookie).then((r) => check(M, '3.51', 'A suspended partner cannot go online', r.status === 401 || r.status === 403, `${r.status}`));
   const signOff = await rider('POST', '/signin', { phone: '9876500001', pin: '482913' });
   check(M, '3.26', 'Deactivated partner cannot sign in again', signOff.status >= 400, `${signOff.status}`);
   const p5 = await placeOrder(customer, [{ productId: 'p-cream', quantity: 1 }]);

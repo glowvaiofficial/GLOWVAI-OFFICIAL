@@ -94,6 +94,8 @@ export async function signInWithPin(input: SignInInput): Promise<{ partner: Ride
   }
   // A correct sign-in clears this phone's counter. The IP counter stays.
   await attemptsCol().doc(`p_${phoneKey}`).delete();
+  // Keep only the last 4 digits for the masked profile, and a "last seen" time. Never the full number.
+  if (data.phoneLast4 !== digits.slice(-4)) await doc!.ref.update({ phoneLast4: digits.slice(-4), lastSignInAt: input.now }).catch(() => undefined);
   const partner = { id: doc.id, name: String(data.name ?? "") };
   return { partner, token: signRiderSession(doc.id, input.now, secret) };
 }
