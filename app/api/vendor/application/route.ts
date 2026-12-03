@@ -36,7 +36,13 @@ export const POST = vendorRoute({ route: "application", ip: perMinute(10), user:
       isOnline: existing?.isOnline === true,
       lastSeenAt: typeof existing?.lastSeenAt === "number" ? existing.lastSeenAt : null,
     };
-    if (existing) doc.resubmittedAt = now;
+    // Uploaded documents and the store's pause note belong to the store, not to the form: keep them on a resubmit.
+    if (existing) {
+      doc.resubmittedAt = now;
+      if (Array.isArray(existing.documentsSummary)) doc.documentsSummary = existing.documentsSummary;
+      if (typeof existing.pauseReason === "string") doc.pauseReason = existing.pauseReason;
+      if (typeof existing.pausedAt === "number") doc.pausedAt = existing.pausedAt;
+    }
     // A full set (not merge): optional fields the vendor removed are removed from the record too.
     tx.set(appRef, doc);
     return { doc, overlay };

@@ -1,6 +1,7 @@
 // A vendor's effective state: the application they submitted (vendorApplications/VAPP-{uid}, written by this server),
 // with the GlowVai team's decisions on top (admin_vendors/VAPP-{uid}, written by the admin panel). Pure functions only.
 
+import { summaryOf } from "./documents";
 import { isAreaOpen, type AreaRow } from "../shop/serviceAreas";
 
 type Doc = Record<string, unknown>;
@@ -33,6 +34,10 @@ export interface VendorApplicationView {
   bank?: { holderName: string; bankName: string; ifscMasked: string; accLast4: string; upiVpa?: string };
   submittedAt: number;
   updatedAt: number;
+  /** Uploaded KYC documents (no file content). */
+  documents: { key: string; name: string; mime: string; size: number; uploadedAt: number }[];
+  /** Set while the store is closed with a reason. */
+  pauseReason?: string;
 }
 
 export interface VendorMe {
@@ -208,7 +213,9 @@ function applicationView(app: Doc, overlay: Doc | null = null): VendorApplicatio
     categories: arr(app.categories).map(str).filter(Boolean),
     submittedAt: num(app.submittedAt) ?? 0,
     updatedAt: num(app.updatedAt) ?? 0,
+    documents: summaryOf(app),
   };
+  if (app.isOnline !== true && str(app.pauseReason)) view.pauseReason = str(app.pauseReason);
   if (str(app.gstNumber)) view.gstNumber = str(app.gstNumber);
   if (str(app.businessRegistrationNumber)) view.businessRegistrationNumber = str(app.businessRegistrationNumber);
   if (str(app.panLast4)) view.panLast4 = str(app.panLast4);

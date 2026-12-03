@@ -20,6 +20,7 @@ import { offerView } from "@/lib/vendor-web/ops/offerView";
 import type { InventoryLine } from "@/lib/vendor-web/ops/types";
 import { formatRupees, placedAgoLabel } from "@/lib/vendor-web/ops/time";
 import { useOrders } from "./OrdersProvider";
+import { OfferCountdown } from "./OrderExtras";
 
 // Refusals after which the list is stale, so it is refreshed to show what is still available.
 const LIST_STALE_CODES = new Set(["ORDER_ALREADY_ASSIGNED", "ORDER_CANCELLED", "NOT_ELIGIBLE", "NOT_FOUND"]);
@@ -155,6 +156,7 @@ export function OfferScreen({ orderId }: { orderId: string }) {
         {isOffer ? <StatusChip tone="info">New offer</StatusChip> : <StatusChip tone="warn">Accepted</StatusChip>}
       </div>
 
+      {isOffer && order.offerExpiresAt ? <OfferCountdown expiresAt={order.offerExpiresAt} /> : null}
       {!isOffer ? <OrderSteps order={order} /> : null}
 
       <Card title="Items">

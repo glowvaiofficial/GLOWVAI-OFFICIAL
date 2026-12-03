@@ -44,6 +44,8 @@ export interface SaveItem {
   isAvailable: boolean;
   /** Omitted when there is no store price (the server then clears any override). */
   unitPriceOverride?: number;
+  batchNo?: string;
+  expiryDate?: string;
 }
 
 export type EditCheck = { ok: true; item: SaveItem } | { ok: false; errors: { stock?: string; price?: string } };
@@ -75,4 +77,32 @@ export function chunkForSave<T>(items: T[], size: number = SAVE_BATCH_MAX): T[][
 /** The product lines (no option lines) of an inventory response. */
 export function productLines(lines: InventoryLine[]): InventoryLine[] {
   return lines.filter((l) => l.variantId === null);
+}
+
+export interface BulkRow {
+  productId: string;
+  stock: string;
+  price?: string;
+}
+
+/**
+ * Reads pasted lines like "PRODUCT-ID, 12" or "PRODUCT-ID<TAB>12<TAB>499" (comma, tab, semicolon or spaces; a header row
+ * "product, stock" is skipped). Returns the rows and the line numbers that could not be read. Nothing is saved here.
+ */
+export function parseBulkPaste(text: string): { rows: BulkRow[]; bad: number[] } {
+  const rows: BulkRow[] = [];
+  const bad: number[] = [];
+  text.split(/\r?\n/).forEach((raw, i) => {
+    const line = raw.trim();
+    if (!line) return;
+    const parts = line.split(/[,;\t]+/).map((x) => x.trim()).filter(Boolean);
+    const cols = parts.length >= 2 ? parts : line.split(/\s+/);
+    if (i === 0 && /^(product|sku|id)/i.test(cols[0] ?? "") && !/^\d+$/.test(cols[1] ?? "")) return;
+    if (cols.length < 2 || cols.length > 3 || !/^[A-Za-z0-9_-]{1,140}$/.test(cols[0]) || !/^\d+$/.test(cols[1])) {
+      bad.push(i + 1);
+      return;
+    }
+    rows.push({ productId: cols[0], stock: cols[1], ...(cols[2] ? { price: cols[2] } : {}) });
+  });
+  return { rows, bad };
 }

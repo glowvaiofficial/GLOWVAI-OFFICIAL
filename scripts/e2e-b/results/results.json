@@ -1,374 +1,310 @@
 [
   {
-    "mod": "M5 Inventory",
-    "id": "5.01",
-    "name": "Admin listInventory shows the store's REAL line (set through the vendor API: 7), not an admin-only record",
+    "mod": "M12 Vendor portal",
+    "id": "12.01",
+    "name": "Application stores PAN last 4, masked bank, address, hours, service pincodes",
     "status": "PASS",
-    "evidence": "{\"vendorId\":\"VAPP-YfYO97ZCDaUsoN8KqhtPnWS9CD4V\",\"sku\":\"p-inv-x\",\"onHand\":7,\"reserved\":0,\"blocked\":0,\"damaged\":0,\"expired\":0,\"safetyStock\":5,\"updatedAt\":\"2026-12-03T09:37:44.946Z\",\"nextExpiry\":null,\"source\":\"vendor\",\"storeSwitchedOff\":false,\"discrepancy\":null}"
+    "evidence": "{\"pan\":\"234F\",\"ifsc\":\"HDFC0••••34\"}"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.02",
-    "name": "Admin listInventory shows the platform total the shop uses (products.stock = 8) beside the vendor stock 7",
+    "mod": "M12 Vendor portal",
+    "id": "12.02",
+    "name": "Application document holds no full PAN, no full account number, no full IFSC",
     "status": "PASS",
-    "evidence": "{\"platform\":{\"onHand\":8,\"reserved\":0},\"vendor\":7}"
+    "evidence": "{\"holderName\":\"Owner 31\",\"bankName\":\"HDFC Bank\",\"ifsc\":\"HDFC0••••34\",\"accLast4\":\"1234\"}"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.02b",
-    "name": "Low-stock threshold and expiry columns are present (threshold defaults to 5, no expiry)",
+    "mod": "M12 Vendor portal",
+    "id": "12.03",
+    "name": "Admin Vendors screen derives KYC PENDING from the stored PAN and bank",
     "status": "PASS",
-    "evidence": "{\"safety\":5,\"expiry\":null}"
+    "evidence": "kyc PENDING"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.02c",
-    "name": "Discrepancy shown: the shop lets customers order 8 but the store holds only 7",
+    "mod": "M12 Vendor portal",
+    "id": "12.04",
+    "name": "Upload refuses a non-image type, an oversize file and a fake image",
     "status": "PASS",
-    "evidence": "The shop lets customers order 8 but the stores hold only 7 to accept. Orders above 7 cannot be accepted."
+    "evidence": "400/413/400"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.02d",
-    "name": "Vendors who never touched the product add no row for it (one vendor row, one platform row)",
+    "mod": "M12 Vendor portal",
+    "id": "12.05",
+    "name": "Vendor uploads Bank proof and PAN card",
     "status": "PASS",
-    "evidence": "2 rows for p-inv-x"
+    "evidence": "200 200"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.05e",
-    "name": "Before the adjustment the shop refuses 9 units (platform stock 8)",
+    "mod": "M12 Vendor portal",
+    "id": "12.06",
+    "name": "File content lives in the documents subcollection, never in the application document",
     "status": "PASS",
-    "evidence": "409 Only 8 of Inventory Test Serum left. Lower the quantity in your bag and try again."
+    "evidence": "summary 2"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.03",
-    "name": "Admin adjustStock +10 works and returns the new on-hand (7 -> 17)",
+    "mod": "M12 Vendor portal",
+    "id": "12.07",
+    "name": "Admin Vendors shows Bank proof and PAN card as PRESENT from the upload",
     "status": "PASS",
-    "evidence": "17"
+    "evidence": "{\"PAN card\":\"PRESENT\",\"GST certificate\":\"PRESENT\",\"Shop licence\":\"PRESENT\",\"Bank proof\":\"PRESENT\"}"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.04",
-    "name": "Admin adjustment changes platform stock products.stock (8 -> 18)",
+    "mod": "M12 Vendor portal",
+    "id": "12.08",
+    "name": "Admin can open a vendor document (audited, staff only)",
     "status": "PASS",
-    "evidence": "products.stock 18"
+    "evidence": ""
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.05",
-    "name": "Admin adjustment changes the vendor stock line vendorInventory.stock (7 -> 17)",
+    "mod": "M12 Vendor portal",
+    "id": "12.09",
+    "name": "An analyst cannot open vendor documents",
     "status": "PASS",
-    "evidence": "vendorInventory.stock 17"
+    "evidence": "Not permitted: Analyst cannot perform vendor.review."
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.05b",
-    "name": "The vendor API (GET /api/vendor/inventory) returns the new quantity 17 at once",
+    "mod": "M12 Vendor portal",
+    "id": "12.10",
+    "name": "Admin requests a document",
     "status": "PASS",
-    "evidence": "{\"productId\":\"p-inv-x\",\"variantId\":null,\"stock\":17,\"isAvailable\":true,\"updatedAt\":1796290668304,\"lastRestockedAt\":1796290668304}"
+    "evidence": ""
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.05c",
-    "name": "The shop now takes the order for 9 units (platform stock 18 -> 9)",
+    "mod": "M12 Vendor portal",
+    "id": "12.11",
+    "name": "Vendor status screen data shows DOCUMENTS_REQUESTED with the missing list",
     "status": "PASS",
-    "evidence": "200 stock 9"
+    "evidence": "[\"GST certificate\"]"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.11",
-    "name": "After the vendor accepts: store stock 8, Inventory shows reserved 9, available 8, on hand 17",
+    "mod": "M12 Vendor portal",
+    "id": "12.12",
+    "name": "Vendor re-uploads the requested document and goes back to review",
     "status": "PASS",
-    "evidence": "{\"acc\":200,\"stock\":8,\"reserved\":9,\"onHand\":17}"
+    "evidence": "200 resubmitted true"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.11b",
-    "name": "Platform row shows the same order as reserved (9) with 9 still orderable; the discrepancy now names 8",
+    "mod": "M12 Vendor portal",
+    "id": "12.13",
+    "name": "Application returns to SUBMITTED after the re-upload",
     "status": "PASS",
-    "evidence": "{\"reserved\":9,\"free\":9,\"d\":\"The shop lets customers order 9 but the stores hold only 8 to accept. Orders above 8 cannot be accepted.\"}"
+    "evidence": "SUBMITTED"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.11c",
-    "name": "listReservations names the order holding the stock",
+    "mod": "M12 Vendor portal",
+    "id": "12.14",
+    "name": "Stock line keeps batch and expiry, and a save without them keeps them",
     "status": "PASS",
-    "evidence": "[\"GV-261203-1E7AA9\"]"
+    "evidence": "{\"productId\":\"p-serum\",\"variantId\":null,\"stock\":10,\"isAvailable\":true,\"updatedAt\":1796297445262,\"lastRestockedAt\":1796297445262,\"batchNo\":\"B-42\",\"expiryDate\":\"2027-06-30\"}"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.12",
-    "name": "Removing 9 when only 8 are free (9 are reserved) is refused and nothing changes",
+    "mod": "M12 Vendor portal",
+    "id": "12.15",
+    "name": "A bad expiry date is refused",
     "status": "PASS",
-    "evidence": "On-hand stock cannot fall below the units reserved for open orders or set aside. Only 8 unit(s) are free to remove here. stock 8 platform 9"
+    "evidence": "400"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.07",
-    "name": "Adjustment below the protected floor is refused",
+    "mod": "M12 Vendor portal",
+    "id": "12.16",
+    "name": "Batch and expiry survive a plain stock edit",
     "status": "PASS",
-    "evidence": "On-hand stock cannot fall below the units reserved for open orders or set aside. Only 8 unit(s) are free to remove here."
+    "evidence": "{\"b\":\"B-42\",\"e\":\"2027-06-30\"}"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.08",
-    "name": "Adjustment without a reason is refused",
+    "mod": "M12 Vendor portal",
+    "id": "12.17",
+    "name": "Offer carries an expiry time (placed + 10 minutes) for the countdown",
     "status": "PASS",
-    "evidence": "A reason is required for this action."
+    "evidence": "{\"e\":1796298046237,\"p\":1796297446237}"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.12b",
-    "name": "A fractional or zero quantity is refused",
+    "mod": "M12 Vendor portal",
+    "id": "12.18",
+    "name": "Vendor accepts the order (stock 10 -> 8)",
     "status": "PASS",
-    "evidence": "The change must be a whole number of units."
+    "evidence": "200"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.12c",
-    "name": "A store with no stock line for the product refuses (the line is created only by the store)",
+    "mod": "M12 Vendor portal",
+    "id": "12.19",
+    "name": "Give-back needs a valid reason",
     "status": "PASS",
-    "evidence": "No stock line exists for this product at this store. The store creates it from the vendor app."
+    "evidence": "400"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.09",
-    "name": "Support, Finance, Auditor, Analyst, Delivery Manager and Engineer cannot adjust stock (403), nothing changes",
+    "mod": "M12 Vendor portal",
+    "id": "12.20",
+    "name": "Give-back returns the order to PLACED, unassigned, with the reason recorded",
     "status": "PASS",
-    "evidence": "all 403 stock 8"
+    "evidence": "200 PLACED"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.09b",
-    "name": "The refusal names the missing permission",
+    "mod": "M12 Vendor portal",
+    "id": "12.21",
+    "name": "Give-back returns the vendor stock (back to 10)",
     "status": "PASS",
-    "evidence": "403 Not permitted: Support Executive cannot perform stock.adjust."
+    "evidence": "stock 10"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.09c",
-    "name": "Support is also refused set-aside, stock count and threshold changes",
+    "mod": "M12 Vendor portal",
+    "id": "12.22",
+    "name": "The order is offered again to the other store but not to the one that gave it back",
     "status": "PASS",
-    "evidence": "403/403/403"
+    "evidence": ""
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.10",
-    "name": "Inventory Manager can adjust stock (-2: store 8 -> 6, platform 9 -> 7)",
+    "mod": "M12 Vendor portal",
+    "id": "12.23",
+    "name": "Pickup code cannot be confirmed before the order is ready",
     "status": "PASS",
-    "evidence": "stock 6 platform 7"
+    "evidence": "409 INVALID_STATE"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.06",
-    "name": "Movement history records the adjustment with the actor, reason, before and after",
+    "mod": "M12 Vendor portal",
+    "id": "12.24",
+    "name": "Ready for pickup issues a 6-digit code; the order stores only a hash",
     "status": "PASS",
-    "evidence": "{\"id\":\"MOV-1796290668304-0-mt8ha\",\"at\":\"2026-12-03T09:37:48.304Z\",\"vendorId\":\"VAPP-YfYO97ZCDaUsoN8KqhtPnWS9CD4V\",\"sku\":\"p-inv-x\",\"bucket\":\"onHand\",\"delta\":10,\"before\":7,\"after\":17,\"reason\":\"Cycle count\",\"actor\":\"E2E supe"
+    "evidence": "code issued"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.06b",
-    "name": "An adjustment ledger document exists in admin_stockMovements (with the shop total before/after)",
+    "mod": "M12 Vendor portal",
+    "id": "12.25",
+    "name": "Another store cannot read the pickup code (404)",
     "status": "PASS",
-    "evidence": "{\"id\":\"MOV-1796290668304-0-mt8ha\",\"at\":\"2026-12-03T09:37:48.304Z\",\"vendorId\":\"VAPP-YfYO97ZCDaUsoN8KqhtPnWS9CD4V\",\"sku\":\"p-inv-x\",\"bucket\":\"onHand\",\"delta\":10,\"before\":7,\"after\":17,\"reason\":\"Cycle count\",\"actor\":\"E2E supe"
+    "evidence": "404"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.13",
-    "name": "The adjustment is audited: signed-in actor (not the spoofed \"x\"), role, before 7 and after 17",
+    "mod": "M12 Vendor portal",
+    "id": "12.26",
+    "name": "A wrong code is refused and counted",
     "status": "PASS",
-    "evidence": "{\"id\":\"AUD-mx7d3298-5wbjzb\",\"at\":\"2026-12-03T09:37:48.332Z\",\"actor\":\"E2E super admin Tester\",\"action\":\"stock.adjust\",\"entity\":\"VAPP-YfYO97ZCDaUsoN8KqhtPnWS9CD4V/p-inv-x\",\"detail\":\"+10: Cycle count; shop total 8 → 18\",\"role\":\"super_admin\",\"c"
+    "evidence": "400 That code does not match. 7 tries left."
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.14",
-    "name": "Refused attempts are audited too (Support refused by permission, Super Admin refused for no reason)",
+    "mod": "M12 Vendor portal",
+    "id": "12.27",
+    "name": "Admin overlay shows the order as ready for pickup while the shop says READY_FOR_PICKUP",
     "status": "PASS",
-    "evidence": "{\"sup\":\"Not permitted: Support Executive cannot perform stock.adjust.\",\"sa\":\"On-hand stock cannot fall below the units reserved for open orders or set aside. Only 8 unit(s) are free to remove here.\"}"
+    "evidence": "shop READY_FOR_PICKUP, admin READY_FOR_PICKUP"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.15",
-    "name": "Low-stock threshold saved (6); available 6 is at or below it, so the row is low",
+    "mod": "M12 Vendor portal",
+    "id": "12.28",
+    "name": "Right code confirms the handover (verifiedAt set, status unchanged, timeline event)",
     "status": "PASS",
-    "evidence": "{\"ok\":true,\"safety\":6,\"free\":6}"
+    "evidence": "200"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.16",
-    "name": "Set aside 1 (blocked): store stock 6 -> 5 and shop total 7 -> 6, so nobody can sell it; blocked 1, on hand unchanged",
+    "mod": "M12 Vendor portal",
+    "id": "12.29",
+    "name": "Once handed over the code is no longer shown",
     "status": "PASS",
-    "evidence": "{\"stock\":5,\"platform\":6,\"blocked\":1,\"onHand\":15}"
+    "evidence": "{\"orderId\":\"GV-261203-B49709\",\"status\":\"READY_FOR_PICKUP\",\"code\":null,\"verifiedAt\":1796297458045,\"ok\":true}"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.16b",
-    "name": "Setting aside more than the free units (reserved units cannot be set aside) is refused",
+    "mod": "M12 Vendor portal",
+    "id": "12.30",
+    "name": "Going offline with a reason stores pauseReason and pausedAt",
     "status": "PASS",
-    "evidence": "Only 5 unit(s) are free. Units reserved for open orders cannot be set aside."
+    "evidence": "200"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.16c",
-    "name": "Releasing the blocked unit puts it back (store 6, shop 7)",
+    "mod": "M12 Vendor portal",
+    "id": "12.31",
+    "name": "Admin Vendors shows the store closed with the reason",
     "status": "PASS",
-    "evidence": "stock 6 platform 7"
+    "evidence": "\"Closing for the day\""
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.17",
-    "name": "A stock count of 18 against system 15 adds 3 to the real stock (store 9, shop 10) and is kept as a discrepancy",
+    "mod": "M12 Vendor portal",
+    "id": "12.32",
+    "name": "Going online clears the pause reason",
     "status": "PASS",
-    "evidence": "stock 9 platform 10"
+    "evidence": ""
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.18",
-    "name": "A shop-total adjustment (vendor PLATFORM) changes only products.stock (10 -> 9); the store line stays 9",
+    "mod": "M12 Vendor portal",
+    "id": "12.33",
+    "name": "Before a commission rate is set the vendor sees no net earnings (honest null)",
     "status": "PASS",
-    "evidence": "platform 9 store 9"
+    "evidence": "{\"deliveredOrders\":0,\"gross\":0,\"commissionPercent\":null,\"commission\":null,\"netEarnings\":null,\"settled\":0,\"pending\":0,\"balanceDue\":null}"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.19",
-    "name": "Expiry date saved on the row (2027-03-31)",
+    "mod": "M12 Vendor portal",
+    "id": "12.34",
+    "name": "Admin sets the commission rate",
     "status": "PASS",
-    "evidence": "2027-03-31"
+    "evidence": ""
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.20",
-    "name": "Staff cancellation releases the reservation: store stock 9 -> 18, reserved 0 in Inventory",
+    "mod": "M12 Vendor portal",
+    "id": "12.35",
+    "name": "Rate is stored where the vendor ledger reads it",
     "status": "PASS",
-    "evidence": "{\"stock\":18,\"reserved\":0}"
+    "evidence": "{\"id\":\"financeSettings\",\"value\":{\"updatedBy\":\"E2E super admin Tester\",\"commissionPercent\":10,\"updatedAt\":\"2026-12-03T11:30:59.366Z\"}}"
   },
   {
-    "mod": "M5 Inventory",
-    "id": "5.21",
-    "name": "Movement list without a filter returns the newest entries first",
+    "mod": "M12 Vendor portal",
+    "id": "12.36",
+    "name": "A support agent cannot change the commission rate",
     "status": "PASS",
-    "evidence": "8 entries"
+    "evidence": "Not permitted: Support Executive cannot perform payout.batch."
   },
   {
-    "mod": "M10 Audit log",
-    "id": "10.01",
-    "name": "The mutations ran (note, review start, cancel, export, product add)",
+    "mod": "M12 Vendor portal",
+    "id": "12.37",
+    "name": "Admin generates settlements from delivered orders (1 vendor, gross 1300, commission 130)",
     "status": "PASS",
-    "evidence": "note true review true cancel true export true product 200; support stock 403"
+    "evidence": "{\"id\":\"SET-0001\",\"vendorId\":\"VAPP-7LD8SKcNkNI3PlRzHF0u1MRP8VpS\",\"period\":\"2026-12-01 to 2026-12-31\",\"gross\":1300,\"commission\":130,\"netPayout\":1170,\"status\":\"PENDING\",\"batchId\":null,\"approvedBy\":null,\"orderIds\":[\"GV-261203-B49709\"],\"commissionPercent\":10,\"createdAt\":\"2026-12-03T11:30:59.704Z\",\"createdBy\":\"E2E super admin Tester\"}"
   },
   {
-    "mod": "M10 Audit log",
-    "id": "10.02",
-    "name": "The mutations added 7 new audit entries (the screen shows the newest 500)",
+    "mod": "M12 Vendor portal",
+    "id": "12.38",
+    "name": "Running it again never double-settles",
     "status": "PASS",
-    "evidence": "7 new entries"
+    "evidence": "\"Every delivered order in this period is already in a settlement.\""
   },
   {
-    "mod": "M10 Audit log",
-    "id": "10.03",
-    "name": "Order note: actor is the signed-in staff name (not the spoofed \"Mallory Spoof\"), role operations, SUCCESS",
+    "mod": "M12 Vendor portal",
+    "id": "12.39",
+    "name": "Vendor sees the settlement as not yet paid while the batch is in progress",
     "status": "PASS",
-    "evidence": "{\"a\":\"E2E operations Tester\",\"r\":\"operations\",\"o\":\"SUCCESS\"}"
+    "evidence": "PENDING "
   },
   {
-    "mod": "M10 Audit log",
-    "id": "10.04",
-    "name": "Refused attempt (support adjusting stock) is kept: REJECTED, actor = support staff name",
+    "mod": "M12 Vendor portal",
+    "id": "12.40",
+    "name": "Admin confirms the batch",
     "status": "PASS",
-    "evidence": "{\"a\":\"E2E support Tester\",\"o\":\"REJECTED\",\"d\":\"Not permitted: Support Executive cannot perform stock.adjust.\"}"
+    "evidence": ""
   },
   {
-    "mod": "M10 Audit log",
-    "id": "10.05",
-    "name": "Vendor review start: audited with the vendor manager as actor",
+    "mod": "M12 Vendor portal",
+    "id": "12.41",
+    "name": "Vendor ledger: net 1170, commission 10%, paid 1170, balance 0, settlement RELEASED",
     "status": "PASS",
-    "evidence": "{\"a\":\"E2E vendor manager Tester\",\"act\":\"vendor.application\"}"
+    "evidence": "{\"deliveredOrders\":1,\"gross\":1300,\"commissionPercent\":10,\"commission\":130,\"netEarnings\":1170,\"settled\":1170,\"pending\":0,\"balanceDue\":0}"
   },
   {
-    "mod": "M10 Audit log",
-    "id": "10.06",
-    "name": "Order cancel: audited with before/after and the Super Admin as actor",
+    "mod": "M12 Vendor portal",
+    "id": "12.42",
+    "name": "Vendor earnings by day and week",
     "status": "PASS",
-    "evidence": "{\"a\":\"E2E super admin Tester\",\"d\":\"CREATED → CANCELLED: Audit cancel\"}"
+    "evidence": "{\"d\":{\"key\":\"2026-12-03\",\"orders\":1,\"gross\":1300,\"commission\":130,\"net\":1170},\"w\":{\"key\":\"2026-11-30\",\"orders\":1,\"gross\":1300,\"commission\":130,\"net\":1170}}"
   },
   {
-    "mod": "M10 Audit log",
-    "id": "10.07",
-    "name": "The auditor's export is itself logged",
+    "mod": "M12 Vendor portal",
+    "id": "12.43",
+    "name": "No full bank or PAN data in the ledger response",
     "status": "PASS",
-    "evidence": "{\"a\":\"E2E auditor Tester\",\"act\":\"audit.export\"}"
+    "evidence": ""
   },
   {
-    "mod": "M10 Audit log",
-    "id": "10.08",
-    "name": "Product add through /api/admin/products is audited with the staff name",
+    "mod": "M12 Vendor portal",
+    "id": "12.44",
+    "name": "A suspended vendor cannot upload documents or confirm pickups (read-only)",
     "status": "PASS",
-    "evidence": "{\"a\":\"E2E super admin Tester\",\"act\":\"product.create\"}"
-  },
-  {
-    "mod": "M10 Audit log",
-    "id": "10.09",
-    "name": "Sign-ins and failed sign-ins are in the trail (failed ones carry no email)",
-    "status": "PASS",
-    "evidence": "12 sign-in entries"
-  },
-  {
-    "mod": "M10 Audit log",
-    "id": "10.10",
-    "name": "Entries carry id, ISO time, correlation id, outcome, reason",
-    "status": "PASS",
-    "evidence": "[\"reason\",\"role\",\"before\",\"approval\",\"actor\",\"at\",\"action\",\"correlationId\",\"after\",\"detail\",\"id\",\"entity\",\"outcome\"]"
-  },
-  {
-    "mod": "M10 Audit log",
-    "id": "10.11",
-    "name": "Entries are stored in Firestore admin_audit (durable, not in memory)",
-    "status": "PASS",
-    "evidence": "56 documents"
-  },
-  {
-    "mod": "M10 Audit log",
-    "id": "10.12",
-    "name": "No rpc method edits or deletes audit entries",
-    "status": "PASS",
-    "evidence": "method list has no audit write/delete (214 methods)"
-  },
-  {
-    "mod": "M10 Audit log",
-    "id": "10.13",
-    "name": "searchAudit finds entries by actor",
-    "status": "PASS",
-    "evidence": "2 rows"
-  },
-  {
-    "mod": "M10 Audit log",
-    "id": "10.14",
-    "name": "Team: staffAccessHistory lists that person's actions",
-    "status": "PASS",
-    "evidence": "2 rows"
-  },
-  {
-    "mod": "M10 Audit log",
-    "id": "10.15",
-    "name": "The audit trail is not readable without a session",
-    "status": "PASS",
-    "evidence": "401"
-  },
-  {
-    "mod": "M10 Audit log",
-    "id": "10.16",
-    "name": "Support Executive cannot read the audit trail (audit module)",
-    "status": "PASS",
-    "evidence": "403: reaches it via the Overview module",
-    "gap": true
-  },
-  {
-    "mod": "M10 Audit log",
-    "id": "10.17",
-    "name": "Cancel also wrote the shop order (and the audit entry names the actor)",
-    "status": "PASS",
-    "evidence": "CANCELLED"
+    "evidence": "409/403"
   }
 ]

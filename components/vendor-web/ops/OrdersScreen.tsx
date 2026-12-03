@@ -30,7 +30,12 @@ export function OrdersScreen() {
   const { book, loaded, error, loading, refresh } = useOrders();
   const [tab, setTab] = useState<ScreenTab>("offers");
   const counts = tabCounts(book);
-  const rows = tab === "returns" ? [] : ordersInTab(book, tab);
+  const [search, setSearch] = useState("");
+  const q = search.trim().toLowerCase();
+  const all = tab === "returns" ? [] : ordersInTab(book, tab);
+  const rows = q
+    ? all.filter((o) => o.reference.toLowerCase().includes(q) || (o.customerFirstName ?? "").toLowerCase().includes(q) || o.items.some((i) => i.title.toLowerCase().includes(q) || i.brand.toLowerCase().includes(q)))
+    : all;
   const now = Date.now();
   const online = me?.isOnline === true;
 
@@ -68,6 +73,17 @@ export function OrdersScreen() {
         ))}
       </div>
 
+      {tab !== "returns" ? (
+        <input
+          type="search"
+          aria-label="Search orders"
+          placeholder="Search by order number, customer name or product"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="min-h-[48px] w-full rounded-xl border border-[#0B1B3F]/[0.09] bg-white px-4 text-[15px]"
+        />
+      ) : null}
+
       <div id="orders-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-3">
         {tab === "returns" ? <ReturnsPanel /> : null}
         {tab !== "returns" && !loaded && !error ? <Skeleton lines={3} /> : null}
@@ -76,7 +92,7 @@ export function OrdersScreen() {
             {error}
           </Notice>
         ) : null}
-        {tab !== "returns" && loaded && rows.length === 0 ? <EmptyState title={EMPTY_COPY[tab].title} body={EMPTY_COPY[tab].body} /> : null}
+        {tab !== "returns" && loaded && rows.length === 0 ? <EmptyState title={q ? "No orders match" : EMPTY_COPY[tab].title} body={q ? "Try the order number or a product name." : EMPTY_COPY[tab].body} /> : null}
         {tab !== "returns" && loaded
           ? rows.map((o) => <OrderRow key={o.orderId} order={o} tab={tab} now={now} />)
           : null}

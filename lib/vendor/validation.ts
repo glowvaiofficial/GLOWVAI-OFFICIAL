@@ -247,7 +247,12 @@ export interface InventoryInput {
   stock: number;
   isAvailable: boolean;
   unitPriceOverride?: number;
+  /** Optional batch label and expiry (YYYY-MM-DD) for the stock on the shelf. Empty string clears it. */
+  batchNo?: string;
+  expiryDate?: string;
 }
+
+export const EXPIRY_RE = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 
 /** Key of a stock line: the product id, or "productId::variantId" for one option of a product. */
 export const inventoryKey = (productId: string, variantId?: string | null): string => (variantId ? `${productId}::${variantId}` : productId);
@@ -283,6 +288,16 @@ export function parseInventory(body: unknown): Result<InventoryInput[]> {
       const price = it.unitPriceOverride;
       if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) return fail("items.unitPriceOverride", "A store price must be more than ₹0.");
       item.unitPriceOverride = Math.round(price * 100) / 100;
+    }
+    if (it.batchNo !== undefined && it.batchNo !== null) {
+      const batchNo = text(it.batchNo, 31);
+      if (batchNo.length > 30 || /[<>]/.test(batchNo)) return fail("items.batchNo", "The batch number can be up to 30 characters.");
+      item.batchNo = batchNo;
+    }
+    if (it.expiryDate !== undefined && it.expiryDate !== null) {
+      const expiryDate = typeof it.expiryDate === "string" ? it.expiryDate.trim() : "";
+      if (expiryDate !== "" && (!EXPIRY_RE.test(expiryDate) || Number.isNaN(Date.parse(expiryDate)))) return fail("items.expiryDate", "The expiry date must look like 2027-03-31.");
+      item.expiryDate = expiryDate;
     }
     out.push(item);
   }

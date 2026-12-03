@@ -12,8 +12,8 @@ export interface StatusResponse {
   lastSeenAt: number;
 }
 
-export function setOnline(isOnline: boolean): Promise<StatusResponse> {
-  return vendorFetch<StatusResponse>("/status", { method: "POST", body: { isOnline } });
+export function setOnline(isOnline: boolean, reason?: string): Promise<StatusResponse> {
+  return vendorFetch<StatusResponse>("/status", { method: "POST", body: reason ? { isOnline, reason } : { isOnline } });
 }
 
 /** since undefined = full list. Otherwise only what changed after `since`. */
@@ -79,4 +79,39 @@ export function registerPushToken(token: string): Promise<{ registered: boolean;
 
 export function fetchPayouts(): Promise<LedgerResult> {
   return vendorFetch<LedgerResult>("/payouts");
+}
+
+export function cancelOrder(orderId: string, body: { reason: DeclineReason; note?: string }): Promise<{ orderId: string }> {
+  return vendorFetch<{ orderId: string }>(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST", body });
+}
+
+export interface PickupState {
+  orderId: string;
+  status: string;
+  code: string | null;
+  verifiedAt: number | null;
+}
+
+export function fetchPickup(orderId: string): Promise<PickupState> {
+  return vendorFetch<PickupState>(`/orders/${encodeURIComponent(orderId)}/pickup`);
+}
+
+export function confirmPickup(orderId: string, code: string): Promise<{ orderId: string; verified: boolean }> {
+  return vendorFetch<{ orderId: string; verified: boolean }>(`/orders/${encodeURIComponent(orderId)}/pickup`, { method: "POST", body: { code } });
+}
+
+export interface VendorDocument {
+  key: "pan" | "gst" | "licence" | "bank";
+  name: string;
+  mime: string;
+  size: number;
+  uploadedAt: number;
+}
+
+export function fetchDocuments(): Promise<{ documents: VendorDocument[]; requested: string[] }> {
+  return vendorFetch<{ documents: VendorDocument[]; requested: string[] }>("/documents");
+}
+
+export function uploadDocument(key: string, dataUrl: string): Promise<{ documents: VendorDocument[]; resubmitted: boolean }> {
+  return vendorFetch<{ documents: VendorDocument[]; resubmitted: boolean }>("/documents", { method: "POST", body: { key, dataUrl } });
 }

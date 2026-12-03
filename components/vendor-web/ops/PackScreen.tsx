@@ -12,12 +12,15 @@ import { OrderSteps } from "@/components/vendor-web/ui/OrderSteps";
 import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
 import { isVendorApiError } from "@/lib/vendor-web/errors";
 import { markPacked, markReady } from "@/lib/vendor-web/ops/api";
+import { useRouter } from "next/navigation";
+import { GiveBackPanel, PickupPanel } from "./OrderExtras";
 import { PACKED_SUCCESS, READY_NOTE, READY_SUCCESS, SUBSTITUTION_COPY, messageFor } from "@/lib/vendor-web/ops/copy";
 import { allTicked, checkedProductIds, packLines } from "@/lib/vendor-web/ops/pack";
 import { formatRupees } from "@/lib/vendor-web/ops/time";
 import { useOrders } from "./OrdersProvider";
 
 export function PackScreen({ orderId }: { orderId: string }) {
+  const router = useRouter();
   const { book, loaded, loading, error: listError, refresh, putOrder } = useOrders();
   const order = book[orderId];
   const lines = useMemo(() => (order ? packLines(order.items) : []), [order]);
@@ -176,6 +179,9 @@ export function PackScreen({ orderId }: { orderId: string }) {
           )}
         </Card>
       ) : null}
+
+      {isReady && !order.cancelled ? <PickupPanel orderId={orderId} /> : null}
+      {(waiting || order.status === "PACKED") && !order.cancelled ? <GiveBackPanel orderId={orderId} onDone={() => router.push("/vendor/orders")} /> : null}
 
       <Card title="Substitution preference" description="Set by the customer. You cannot change it.">
         {substitution ? (

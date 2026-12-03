@@ -121,7 +121,7 @@ describe("VendorOrder projection privacy", () => {
   test("an offer carries only reference, items, value and times", () => {
     const p = toVendorOrder(shopOrder(), { uid: "v1", isOffer: true });
     assertPrivate(p);
-    assert.deepEqual(Object.keys(p).sort(), ["cancelled", "isOffer", "itemCount", "items", "itemsValue", "orderId", "placedAt", "reference", "status", "substitutionPreference", "timeline", "updatedAt", "vendorStatus"].sort());
+    assert.deepEqual(Object.keys(p).sort(), ["cancelled", "isOffer", "itemCount", "items", "itemsValue", "offerExpiresAt", "orderId", "placedAt", "reference", "status", "substitutionPreference", "timeline", "updatedAt", "vendorStatus"].sort());
     assert.equal(p.reference, "GV-261106-ABC123");
     assert.equal(p.isOffer, true);
     assert.equal(p.itemCount, 3);

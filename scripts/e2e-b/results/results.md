@@ -1,63 +1,49 @@
-### M5 Inventory (36 pass, 0 fail, 0 skipped, 0 info)
+### M12 Vendor portal (44 pass, 0 fail, 0 skipped, 0 info)
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
-| 5.01 | Admin listInventory shows the store's REAL line (set through the vendor API: 7), not an admin-only record | PASS | {"vendorId":"VAPP-YfYO97ZCDaUsoN8KqhtPnWS9CD4V","sku":"p-inv-x","onHand":7,"reserved":0,"blocked":0,"damaged":0,"expired":0,"safetyStock":5,"updatedAt":"2026-12-03T09:37:44.946Z","nextExpiry":null,"source":"vendor","storeSwitchedO |
-| 5.02 | Admin listInventory shows the platform total the shop uses (products.stock = 8) beside the vendor stock 7 | PASS | {"platform":{"onHand":8,"reserved":0},"vendor":7} |
-| 5.02b | Low-stock threshold and expiry columns are present (threshold defaults to 5, no expiry) | PASS | {"safety":5,"expiry":null} |
-| 5.02c | Discrepancy shown: the shop lets customers order 8 but the store holds only 7 | PASS | The shop lets customers order 8 but the stores hold only 7 to accept. Orders above 7 cannot be accepted. |
-| 5.02d | Vendors who never touched the product add no row for it (one vendor row, one platform row) | PASS | 2 rows for p-inv-x |
-| 5.05e | Before the adjustment the shop refuses 9 units (platform stock 8) | PASS | 409 Only 8 of Inventory Test Serum left. Lower the quantity in your bag and try again. |
-| 5.03 | Admin adjustStock +10 works and returns the new on-hand (7 -> 17) | PASS | 17 |
-| 5.04 | Admin adjustment changes platform stock products.stock (8 -> 18) | PASS | products.stock 18 |
-| 5.05 | Admin adjustment changes the vendor stock line vendorInventory.stock (7 -> 17) | PASS | vendorInventory.stock 17 |
-| 5.05b | The vendor API (GET /api/vendor/inventory) returns the new quantity 17 at once | PASS | {"productId":"p-inv-x","variantId":null,"stock":17,"isAvailable":true,"updatedAt":1796290668304,"lastRestockedAt":1796290668304} |
-| 5.05c | The shop now takes the order for 9 units (platform stock 18 -> 9) | PASS | 200 stock 9 |
-| 5.11 | After the vendor accepts: store stock 8, Inventory shows reserved 9, available 8, on hand 17 | PASS | {"acc":200,"stock":8,"reserved":9,"onHand":17} |
-| 5.11b | Platform row shows the same order as reserved (9) with 9 still orderable; the discrepancy now names 8 | PASS | {"reserved":9,"free":9,"d":"The shop lets customers order 9 but the stores hold only 8 to accept. Orders above 8 cannot be accepted."} |
-| 5.11c | listReservations names the order holding the stock | PASS | ["GV-261203-1E7AA9"] |
-| 5.12 | Removing 9 when only 8 are free (9 are reserved) is refused and nothing changes | PASS | On-hand stock cannot fall below the units reserved for open orders or set aside. Only 8 unit(s) are free to remove here. stock 8 platform 9 |
-| 5.07 | Adjustment below the protected floor is refused | PASS | On-hand stock cannot fall below the units reserved for open orders or set aside. Only 8 unit(s) are free to remove here. |
-| 5.08 | Adjustment without a reason is refused | PASS | A reason is required for this action. |
-| 5.12b | A fractional or zero quantity is refused | PASS | The change must be a whole number of units. |
-| 5.12c | A store with no stock line for the product refuses (the line is created only by the store) | PASS | No stock line exists for this product at this store. The store creates it from the vendor app. |
-| 5.09 | Support, Finance, Auditor, Analyst, Delivery Manager and Engineer cannot adjust stock (403), nothing changes | PASS | all 403 stock 8 |
-| 5.09b | The refusal names the missing permission | PASS | 403 Not permitted: Support Executive cannot perform stock.adjust. |
-| 5.09c | Support is also refused set-aside, stock count and threshold changes | PASS | 403/403/403 |
-| 5.10 | Inventory Manager can adjust stock (-2: store 8 -> 6, platform 9 -> 7) | PASS | stock 6 platform 7 |
-| 5.06 | Movement history records the adjustment with the actor, reason, before and after | PASS | {"id":"MOV-1796290668304-0-mt8ha","at":"2026-12-03T09:37:48.304Z","vendorId":"VAPP-YfYO97ZCDaUsoN8KqhtPnWS9CD4V","sku":"p-inv-x","bucket":"onHand","delta":10,"before":7,"after":17,"reason":"Cycle count","actor":"E2E supe |
-| 5.06b | An adjustment ledger document exists in admin_stockMovements (with the shop total before/after) | PASS | {"id":"MOV-1796290668304-0-mt8ha","at":"2026-12-03T09:37:48.304Z","vendorId":"VAPP-YfYO97ZCDaUsoN8KqhtPnWS9CD4V","sku":"p-inv-x","bucket":"onHand","delta":10,"before":7,"after":17,"reason":"Cycle count","actor":"E2E supe |
-| 5.13 | The adjustment is audited: signed-in actor (not the spoofed "x"), role, before 7 and after 17 | PASS | {"id":"AUD-mx7d3298-5wbjzb","at":"2026-12-03T09:37:48.332Z","actor":"E2E super admin Tester","action":"stock.adjust","entity":"VAPP-YfYO97ZCDaUsoN8KqhtPnWS9CD4V/p-inv-x","detail":"+10: Cycle count; shop total 8 → 18","role":"super |
-| 5.14 | Refused attempts are audited too (Support refused by permission, Super Admin refused for no reason) | PASS | {"sup":"Not permitted: Support Executive cannot perform stock.adjust.","sa":"On-hand stock cannot fall below the units reserved for open orders or set aside. Only 8 unit(s) are free to remove here."} |
-| 5.15 | Low-stock threshold saved (6); available 6 is at or below it, so the row is low | PASS | {"ok":true,"safety":6,"free":6} |
-| 5.16 | Set aside 1 (blocked): store stock 6 -> 5 and shop total 7 -> 6, so nobody can sell it; blocked 1, on hand unchanged | PASS | {"stock":5,"platform":6,"blocked":1,"onHand":15} |
-| 5.16b | Setting aside more than the free units (reserved units cannot be set aside) is refused | PASS | Only 5 unit(s) are free. Units reserved for open orders cannot be set aside. |
-| 5.16c | Releasing the blocked unit puts it back (store 6, shop 7) | PASS | stock 6 platform 7 |
-| 5.17 | A stock count of 18 against system 15 adds 3 to the real stock (store 9, shop 10) and is kept as a discrepancy | PASS | stock 9 platform 10 |
-| 5.18 | A shop-total adjustment (vendor PLATFORM) changes only products.stock (10 -> 9); the store line stays 9 | PASS | platform 9 store 9 |
-| 5.19 | Expiry date saved on the row (2027-03-31) | PASS | 2027-03-31 |
-| 5.20 | Staff cancellation releases the reservation: store stock 9 -> 18, reserved 0 in Inventory | PASS | {"stock":18,"reserved":0} |
-| 5.21 | Movement list without a filter returns the newest entries first | PASS | 8 entries |
-
-### M10 Audit log (17 pass, 0 fail, 0 skipped, 0 info)
-
-| # | Check | Result | Evidence |
-|---|---|---|---|
-| 10.01 | The mutations ran (note, review start, cancel, export, product add) | PASS | note true review true cancel true export true product 200; support stock 403 |
-| 10.02 | The mutations added 7 new audit entries (the screen shows the newest 500) | PASS | 7 new entries |
-| 10.03 | Order note: actor is the signed-in staff name (not the spoofed "Mallory Spoof"), role operations, SUCCESS | PASS | {"a":"E2E operations Tester","r":"operations","o":"SUCCESS"} |
-| 10.04 | Refused attempt (support adjusting stock) is kept: REJECTED, actor = support staff name | PASS | {"a":"E2E support Tester","o":"REJECTED","d":"Not permitted: Support Executive cannot perform stock.adjust."} |
-| 10.05 | Vendor review start: audited with the vendor manager as actor | PASS | {"a":"E2E vendor manager Tester","act":"vendor.application"} |
-| 10.06 | Order cancel: audited with before/after and the Super Admin as actor | PASS | {"a":"E2E super admin Tester","d":"CREATED → CANCELLED: Audit cancel"} |
-| 10.07 | The auditor's export is itself logged | PASS | {"a":"E2E auditor Tester","act":"audit.export"} |
-| 10.08 | Product add through /api/admin/products is audited with the staff name | PASS | {"a":"E2E super admin Tester","act":"product.create"} |
-| 10.09 | Sign-ins and failed sign-ins are in the trail (failed ones carry no email) | PASS | 12 sign-in entries |
-| 10.10 | Entries carry id, ISO time, correlation id, outcome, reason | PASS | ["reason","role","before","approval","actor","at","action","correlationId","after","detail","id","entity","outcome"] |
-| 10.11 | Entries are stored in Firestore admin_audit (durable, not in memory) | PASS | 56 documents |
-| 10.12 | No rpc method edits or deletes audit entries | PASS | method list has no audit write/delete (214 methods) |
-| 10.13 | searchAudit finds entries by actor | PASS | 2 rows |
-| 10.14 | Team: staffAccessHistory lists that person's actions | PASS | 2 rows |
-| 10.15 | The audit trail is not readable without a session | PASS | 401 |
-| 10.16 | Support Executive cannot read the audit trail (audit module) | PASS (known gap) | 403: reaches it via the Overview module |
-| 10.17 | Cancel also wrote the shop order (and the audit entry names the actor) | PASS | CANCELLED |
+| 12.01 | Application stores PAN last 4, masked bank, address, hours, service pincodes | PASS | {"pan":"234F","ifsc":"HDFC0••••34"} |
+| 12.02 | Application document holds no full PAN, no full account number, no full IFSC | PASS | {"holderName":"Owner 31","bankName":"HDFC Bank","ifsc":"HDFC0••••34","accLast4":"1234"} |
+| 12.03 | Admin Vendors screen derives KYC PENDING from the stored PAN and bank | PASS | kyc PENDING |
+| 12.04 | Upload refuses a non-image type, an oversize file and a fake image | PASS | 400/413/400 |
+| 12.05 | Vendor uploads Bank proof and PAN card | PASS | 200 200 |
+| 12.06 | File content lives in the documents subcollection, never in the application document | PASS | summary 2 |
+| 12.07 | Admin Vendors shows Bank proof and PAN card as PRESENT from the upload | PASS | {"PAN card":"PRESENT","GST certificate":"PRESENT","Shop licence":"PRESENT","Bank proof":"PRESENT"} |
+| 12.08 | Admin can open a vendor document (audited, staff only) | PASS |  |
+| 12.09 | An analyst cannot open vendor documents | PASS | Not permitted: Analyst cannot perform vendor.review. |
+| 12.10 | Admin requests a document | PASS |  |
+| 12.11 | Vendor status screen data shows DOCUMENTS_REQUESTED with the missing list | PASS | ["GST certificate"] |
+| 12.12 | Vendor re-uploads the requested document and goes back to review | PASS | 200 resubmitted true |
+| 12.13 | Application returns to SUBMITTED after the re-upload | PASS | SUBMITTED |
+| 12.14 | Stock line keeps batch and expiry, and a save without them keeps them | PASS | {"productId":"p-serum","variantId":null,"stock":10,"isAvailable":true,"updatedAt":1796297445262,"lastRestockedAt":1796297445262,"batchNo":"B-42","expiryDate":"2027-06-30"} |
+| 12.15 | A bad expiry date is refused | PASS | 400 |
+| 12.16 | Batch and expiry survive a plain stock edit | PASS | {"b":"B-42","e":"2027-06-30"} |
+| 12.17 | Offer carries an expiry time (placed + 10 minutes) for the countdown | PASS | {"e":1796298046237,"p":1796297446237} |
+| 12.18 | Vendor accepts the order (stock 10 -> 8) | PASS | 200 |
+| 12.19 | Give-back needs a valid reason | PASS | 400 |
+| 12.20 | Give-back returns the order to PLACED, unassigned, with the reason recorded | PASS | 200 PLACED |
+| 12.21 | Give-back returns the vendor stock (back to 10) | PASS | stock 10 |
+| 12.22 | The order is offered again to the other store but not to the one that gave it back | PASS |  |
+| 12.23 | Pickup code cannot be confirmed before the order is ready | PASS | 409 INVALID_STATE |
+| 12.24 | Ready for pickup issues a 6-digit code; the order stores only a hash | PASS | code issued |
+| 12.25 | Another store cannot read the pickup code (404) | PASS | 404 |
+| 12.26 | A wrong code is refused and counted | PASS | 400 That code does not match. 7 tries left. |
+| 12.27 | Admin overlay shows the order as ready for pickup while the shop says READY_FOR_PICKUP | PASS | shop READY_FOR_PICKUP, admin READY_FOR_PICKUP |
+| 12.28 | Right code confirms the handover (verifiedAt set, status unchanged, timeline event) | PASS | 200 |
+| 12.29 | Once handed over the code is no longer shown | PASS | {"orderId":"GV-261203-B49709","status":"READY_FOR_PICKUP","code":null,"verifiedAt":1796297458045,"ok":true} |
+| 12.30 | Going offline with a reason stores pauseReason and pausedAt | PASS | 200 |
+| 12.31 | Admin Vendors shows the store closed with the reason | PASS | "Closing for the day" |
+| 12.32 | Going online clears the pause reason | PASS |  |
+| 12.33 | Before a commission rate is set the vendor sees no net earnings (honest null) | PASS | {"deliveredOrders":0,"gross":0,"commissionPercent":null,"commission":null,"netEarnings":null,"settled":0,"pending":0,"balanceDue":null} |
+| 12.34 | Admin sets the commission rate | PASS |  |
+| 12.35 | Rate is stored where the vendor ledger reads it | PASS | {"id":"financeSettings","value":{"updatedBy":"E2E super admin Tester","commissionPercent":10,"updatedAt":"2026-12-03T11:30:59.366Z"}} |
+| 12.36 | A support agent cannot change the commission rate | PASS | Not permitted: Support Executive cannot perform payout.batch. |
+| 12.37 | Admin generates settlements from delivered orders (1 vendor, gross 1300, commission 130) | PASS | {"id":"SET-0001","vendorId":"VAPP-7LD8SKcNkNI3PlRzHF0u1MRP8VpS","period":"2026-12-01 to 2026-12-31","gross":1300,"commission":130,"netPayout":1170,"status":"PENDING","batchId":null,"approvedBy":null,"orderIds":["GV-261203-B49709"] |
+| 12.38 | Running it again never double-settles | PASS | "Every delivered order in this period is already in a settlement." |
+| 12.39 | Vendor sees the settlement as not yet paid while the batch is in progress | PASS | PENDING  |
+| 12.40 | Admin confirms the batch | PASS |  |
+| 12.41 | Vendor ledger: net 1170, commission 10%, paid 1170, balance 0, settlement RELEASED | PASS | {"deliveredOrders":1,"gross":1300,"commissionPercent":10,"commission":130,"netEarnings":1170,"settled":1170,"pending":0,"balanceDue":0} |
+| 12.42 | Vendor earnings by day and week | PASS | {"d":{"key":"2026-12-03","orders":1,"gross":1300,"commission":130,"net":1170},"w":{"key":"2026-11-30","orders":1,"gross":1300,"commission":130,"net":1170}} |
+| 12.43 | No full bank or PAN data in the ledger response | PASS |  |
+| 12.44 | A suspended vendor cannot upload documents or confirm pickups (read-only) | PASS | 409/403 |
 

@@ -33,11 +33,11 @@ export function preflight(req: NextRequest): NextResponse {
 }
 
 /** Reads a small JSON body. Missing or broken JSON is an INVALID_INPUT refusal. */
-export async function readJson(req: NextRequest): Promise<unknown> {
+export async function readJson(req: NextRequest, maxBytes: number = MAX_BODY_BYTES): Promise<unknown> {
   const declared = Number(req.headers.get("content-length") ?? 0);
-  if (declared > MAX_BODY_BYTES) throw new VendorError("PAYLOAD_TOO_LARGE", 413);
+  if (declared > maxBytes) throw new VendorError("PAYLOAD_TOO_LARGE", 413);
   const raw = await req.text().catch(() => "");
-  if (raw.length > MAX_BODY_BYTES) throw new VendorError("PAYLOAD_TOO_LARGE", 413);
+  if (raw.length > maxBytes) throw new VendorError("PAYLOAD_TOO_LARGE", 413);
   if (!raw) throw invalid("Send the request details as JSON.");
   try {
     return JSON.parse(raw);

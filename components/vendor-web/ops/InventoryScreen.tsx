@@ -11,7 +11,7 @@ import { Field, TextInput } from "@/components/vendor-web/ui/Field";
 import { isVendorApiError } from "@/lib/vendor-web/errors";
 import { fetchInventory, saveInventory, type InventoryResponse } from "@/lib/vendor-web/ops/api";
 import { messageFor } from "@/lib/vendor-web/ops/copy";
-import { chunkForSave, checkEdit, isLowStock, parseStockInput, STOCK_MAX, SAVE_BATCH_MAX, type SaveItem } from "@/lib/vendor-web/ops/inventory";
+import { chunkForSave, checkEdit, isLowStock, parseBulkPaste, parseStockInput, STOCK_MAX, SAVE_BATCH_MAX, type SaveItem } from "@/lib/vendor-web/ops/inventory";
 import type { InventoryLine, VariantView } from "@/lib/vendor-web/ops/types";
 import { UNSAVED_MESSAGE, canSave, shouldWarnOnLeave } from "@/lib/vendor-web/ops/unsaved";
 
@@ -21,6 +21,8 @@ interface RowEdit {
   stock: string;
   isAvailable: boolean;
   price: string;
+  batchNo: string;
+  expiryDate: string;
 }
 
 interface RowErrors {
@@ -42,6 +44,11 @@ export function InventoryScreen() {
   const [edits, setEdits] = useState<Record<string, RowEdit>>({});
   const [errors, setErrors] = useState<Record<string, RowErrors>>({});
   const [busy, setBusy] = useState(false);
+  const [query, setQuery] = useState("");
+  const [onlyLow, setOnlyLow] = useState(false);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkText, setBulkText] = useState("");
+  const [bulkNote, setBulkNote] = useState<string | null>(null);
   const [saveMessage, setSaveMessage] = useState<{ tone: "success" | "error"; text: string; extra?: string[] } | null>(null);
 
   const load = useCallback(async () => {
@@ -66,13 +73,20 @@ export function InventoryScreen() {
   const productLines = useMemo(() => lines.filter((l) => l.variantId === null), [lines]);
   const optionLines = useMemo(() => lines.filter((l) => l.variantId !== null), [lines]);
 
-  const editFor = (line: InventoryLine): RowEdit => edits[line.productId] ?? { stock: String(line.stock), isAvailable: line.isAvailable, price: priceText(line) };
+  const editFor = (line: InventoryLine): RowEdit =>
+    edits[line.productId] ?? { stock: String(line.stock), isAvailable: line.isAvailable, price: priceText(line), batchNo: line.batchNo ?? "", expiryDate: line.expiryDate ?? "" };
   // Count mode only tracks stock; edit mode tracks stock, availability and the store price.
   const dirtyIds = productLines.filter((line) => {
     const e = edits[line.productId];
     if (!e) return false;
     if (mode === "count") return e.stock !== String(line.stock);
-    return e.stock !== String(line.stock) || e.isAvailable !== line.isAvailable || e.price !== priceText(line);
+    return (
+      e.stock !== String(line.stock) ||
+      e.isAvailable !== line.isAvailable ||
+      e.price !== priceText(line) ||
+      e.batchNo !== (line.batchNo ?? "") ||
+      e.expiryDate !== (line.expiryDate ?? "")
+    );
   });
 
   const warn = shouldWarnOnLeave(dirtyIds.length, busy);
@@ -127,7 +141,17 @@ export function InventoryScreen() {
         isAvailable: isCount ? line.isAvailable : e.isAvailable,
         price: isCount || hasVariants(line.productId) ? priceText(line) : e.price,
       });
-      if (result.ok) items.push(result.item);
+      if (result.ok) {
+        if (!isCount) {
+          if (!/^(20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))?$/.test(e.expiryDate.trim())) {
+            nextErrors[line.productId] = { stock: "Expiry must look like 2027-03-31." };
+            continue;
+          }
+          result.item.batchNo = e.batchNo.trim();
+          result.item.expiryDate = e.expiryDate.trim();
+        }
+        items.push(result.item);
+      }
       else nextErrors[line.productId] = result.errors;
     }
     setErrors(nextErrors);
@@ -163,6 +187,34 @@ export function InventoryScreen() {
       setBusy(false);
     }
   }
+
+  function applyBulk() {
+    const { rows, bad } = parseBulkPaste(bulkText);
+    const byId = new Map(productLines.map((l) => [l.productId, l]));
+    const unknown: string[] = [];
+    const nextEdits = { ...edits };
+    let applied = 0;
+    for (const r of rows) {
+      const line = byId.get(r.productId);
+      if (!line) {
+        unknown.push(r.productId);
+        continue;
+      }
+      nextEdits[line.productId] = { ...editFor(line), ...(nextEdits[line.productId] ?? {}), stock: r.stock, ...(r.price && !hasVariants(line.productId) ? { price: r.price } : {}) };
+      applied += 1;
+    }
+    setEdits(nextEdits);
+    setBulkNote(
+      `${applied} ${applied === 1 ? "line" : "lines"} filled in below${unknown.length ? `; not in your stock list: ${unknown.slice(0, 5).join(", ")}` : ""}${bad.length ? `; could not read line ${bad.slice(0, 5).join(", ")}` : ""}. Check them, then Save changes.`,
+    );
+    if (applied > 0) setBulkText("");
+  }
+
+  const shownLines = productLines.filter((l) => {
+    if (query.trim() && !l.productId.toLowerCase().includes(query.trim().toLowerCase())) return false;
+    if (onlyLow && !isLowStock(l.stock)) return false;
+    return true;
+  });
 
   function hasVariants(productId: string): boolean {
     return (variants[productId] ?? []).length > 0;
@@ -221,8 +273,40 @@ export function InventoryScreen() {
         <EmptyState title="No stock lines yet" body="Your products appear here once they are on your store's inventory." />
       ) : null}
 
+      {productLines.length > 0 ? (
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              aria-label="Search products"
+              placeholder="Search by product id"
+              value={query}
+              onChange={(ev) => setQuery(ev.target.value)}
+              className="min-h-[48px] w-full basis-full rounded-xl border border-[#0B1B3F]/[0.09] bg-white px-4 text-[15px]"
+            />
+            <button type="button" aria-pressed={onlyLow} onClick={() => setOnlyLow((v) => !v)} className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${onlyLow ? "bg-[#0057FB] text-white" : "border border-[#0B1B3F]/[0.09] bg-white text-[#0B1B3F]"}`}>
+              Low stock only
+            </button>
+            <button type="button" aria-expanded={bulkOpen} onClick={() => setBulkOpen((v) => !v)} className="min-h-[48px] rounded-full border border-[#0B1B3F]/[0.09] bg-white px-4 text-[14px] font-semibold text-[#0B1B3F]">
+              Bulk paste
+            </button>
+          </div>
+          {bulkOpen ? (
+            <Card className="!p-4">
+              <label htmlFor="bulk-paste" className="text-[14px] font-semibold text-[#0B1B3F]">Paste one product per line: id, stock, optional price</label>
+              <textarea id="bulk-paste" rows={5} value={bulkText} onChange={(ev) => setBulkText(ev.target.value)} placeholder={"PRODUCT-ID, 12\nPRODUCT-ID, 5, 499"} className="mt-2 w-full rounded-xl border border-[#0B1B3F]/[0.09] p-3 font-mono text-[14px]" />
+              <div className="mt-2 flex items-center gap-3">
+                <Button onClick={applyBulk} disabled={!bulkText.trim()}>Fill in rows</Button>
+                {bulkNote ? <span className="text-[13px] text-[#4F5B76]">{bulkNote}</span> : null}
+              </div>
+            </Card>
+          ) : null}
+        </div>
+      ) : null}
+      {productLines.length > 0 && shownLines.length === 0 ? <EmptyState title="Nothing matches" body="Try another search or turn off Low stock only." /> : null}
+
       <ul className="flex flex-col gap-3">
-        {productLines.map((line) => {
+        {shownLines.map((line) => {
           const e = editFor(line);
           const err = errors[line.productId] ?? {};
           const parsed = parseStockInput(e.stock);
@@ -265,6 +349,17 @@ export function InventoryScreen() {
                     </Field>
                   ) : null}
                 </div>
+
+                {mode === "edit" ? (
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    <Field id={`${idBase}-batch`} label="Batch (optional)" error={null}>
+                      <TextInput id={`${idBase}-batch`} value={e.batchNo} onChange={(ev) => setEdit(line, { batchNo: ev.target.value })} invalid={false} error={null} />
+                    </Field>
+                    <Field id={`${idBase}-exp`} label="Expiry (optional)" error={null} hint="Like 2027-03-31">
+                      <TextInput id={`${idBase}-exp`} value={e.expiryDate} onChange={(ev) => setEdit(line, { expiryDate: ev.target.value })} invalid={false} error={null} />
+                    </Field>
+                  </div>
+                ) : null}
 
                 {mode === "edit" ? (
                   <label className="mt-3 flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#0B1B3F]">

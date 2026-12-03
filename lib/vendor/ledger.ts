@@ -53,7 +53,43 @@ export interface LedgerSummary {
   balanceDue: number | null;
 }
 
+export interface LedgerBucket {
+  /** IST day (YYYY-MM-DD) for daily rows, or the Monday of the IST week for weekly rows. */
+  key: string;
+  orders: number;
+  gross: number;
+  commission: number | null;
+  net: number | null;
+}
+
+const IST_MS = 330 * 60_000;
+export const istDay = (ms: number): string => new Date(ms + IST_MS).toISOString().slice(0, 10);
+export function istWeekStart(ms: number): string {
+  const d = new Date(ms + IST_MS);
+  const back = (d.getUTCDay() + 6) % 7;
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - back)).toISOString().slice(0, 10);
+}
+
+function bucketize(orders: LedgerOrder[], keyOf: (ms: number) => string, percent: number | null): LedgerBucket[] {
+  const map = new Map<string, LedgerBucket>();
+  for (const o of orders) {
+    const key = keyOf(o.deliveredAt);
+    const b = map.get(key) ?? { key, orders: 0, gross: 0, commission: percent === null ? null : 0, net: percent === null ? null : 0 };
+    b.orders += 1;
+    b.gross = money(b.gross + o.gross);
+    if (percent !== null) {
+      b.commission = money((b.commission ?? 0) + (o.commission ?? 0));
+      b.net = money((b.net ?? 0) + (o.net ?? 0));
+    }
+    map.set(key, b);
+  }
+  return [...map.values()].sort((a, b) => b.key.localeCompare(a.key));
+}
+
 export interface LedgerResult {
+  /** Earnings per IST day and per IST week (newest first, last 14 days / 8 weeks) from all delivered orders read. */
+  daily: LedgerBucket[];
+  weekly: LedgerBucket[];
   summary: LedgerSummary;
   recentOrders: LedgerOrder[];
   settlements: LedgerSettlement[];
@@ -102,6 +138,8 @@ export function computeLedger(input: { orders: Doc[]; settlements: Doc[]; config
   const balanceDue = netEarnings === null ? null : money(Math.max(0, netEarnings - settled));
 
   return {
+    daily: bucketize(delivered, istDay, percent).slice(0, 14),
+    weekly: bucketize(delivered, istWeekStart, percent).slice(0, 8),
     summary: { deliveredOrders: delivered.length, gross, commissionPercent: percent, commission, netEarnings, settled, pending, balanceDue },
     recentOrders: delivered.slice(0, LEDGER_RECENT_ORDERS),
     settlements,
