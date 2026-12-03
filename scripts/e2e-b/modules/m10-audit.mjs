@@ -6,6 +6,7 @@ const M = 'M10 Audit log';
 const find = (rows, f) => (rows ?? []).filter(f);
 
 export async function run(ctx) {
+  for (const s of Object.values(ctx.staff)) s.autoStepUp = true; // stock writes now need the password re-entry
   const sa = ctx.staff.super_admin;
   const ops = ctx.staff.operations;
   const sup = ctx.staff.support;

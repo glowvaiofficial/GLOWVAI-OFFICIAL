@@ -147,7 +147,9 @@ export class Staff {
   async stepUp() { const r = await this._post('/api/auth/confirm', { password: this.password }); if (r.status !== 200) throw new Error('stepup failed ' + r.text); return r; }
   // The rpc: returns { status, ok, result, error, code }
   async rpc(method, ...args) {
-    const r = await this._post('/api/admin/rpc', { method, args });
+    let r = await this._post('/api/admin/rpc', { method, args });
+    // Some modules (stock writes need the password re-entry) set autoStepUp: confirm the password once and repeat the call.
+    if (this.autoStepUp && r.json?.code === 'STEP_UP_REQUIRED') { await this.stepUp(); r = await this._post('/api/admin/rpc', { method, args }); }
     return { status: r.status, ok: r.json?.ok === true, result: r.json?.result, error: r.json?.error, code: r.json?.code, raw: r.json };
   }
   async get(url) { const res = await fetch(ADMIN_URL + url, { headers: { cookie: this.cookie } }); const text = await res.text(); let json = null; try { json = JSON.parse(text); } catch { /* */ } return { status: res.status, json, text, headers: res.headers }; }
