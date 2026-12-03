@@ -8,6 +8,7 @@ import { db, indianMobile } from "@/lib/shop/server";
 import { RiderError } from "./errors";
 import { attemptStep, type AttemptState } from "./lockout";
 import { burnVerification, hashSecret, PIN_PATTERN, riderPhoneHash, verifySecret, weakPin } from "./pin";
+import { bearerOf, riderIdentity } from "./identity";
 import { RIDER_COOKIE, riderSecret, signRiderSession, verifyRiderSession } from "./session";
 
 export interface RiderPartner {
@@ -100,8 +101,20 @@ export async function signInWithPin(input: SignInInput): Promise<{ partner: Ride
   return { partner, token: signRiderSession(doc.id, input.now, secret) };
 }
 
-/** The partner behind this request's session cookie, or null. A deactivated partner loses access on the next call. */
+/**
+ * The partner behind this request. A Firebase ID token (rider account) is looked up as deliveryPartners/{uid}: only a partner
+ * the team approved (source "rider-signup", active) gets in, and a suspended one loses access on the next call. Without a token
+ * the legacy PIN session cookie is used, so partners the team created before December 2026 keep working until migrated.
+ */
 export async function riderFrom(req: NextRequest, now = Date.now()): Promise<RiderPartner | null> {
+  if (bearerOf(req.headers.get("authorization"))) {
+    const me = await riderIdentity(req.headers.get("authorization"));
+    const snap = await partnersCol().doc(me.uid).get();
+    if (!snap.exists) return null;
+    const data = snap.data() as Record<string, unknown>;
+    if (data.active !== true || data.source !== "rider-signup") return null;
+    return { id: snap.id, name: String(data.name ?? "") };
+  }
   const claim = verifyRiderSession(req.cookies.get(RIDER_COOKIE)?.value, now, riderSecret());
   if (!claim) return null;
   const snap = await partnersCol().doc(claim.partnerId).get();

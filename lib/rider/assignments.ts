@@ -54,6 +54,8 @@ export async function assignPartner(orderId: string, partnerId: string, actor: s
     const name = String(partner.name ?? "");
     const verdict = canAssign(order, overlay, { id: partnerId, active: partner.active === true });
     if (!verdict.ok) fail(verdict);
+    // A rider who signed up through the portal must be approved (active) and on duty to be given an order.
+    if (partner.source === "rider-signup" && partner.online !== true && verdict.transition) throw new RiderError("PARTNER_OFF_DUTY", 409, "That rider is not on duty right now.");
     if (verdict.transition) {
       const from = String(order.status);
       tx.update(ref, {

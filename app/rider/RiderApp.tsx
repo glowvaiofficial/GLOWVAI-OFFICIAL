@@ -2,6 +2,8 @@
 import "./rider.css";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { JobCard } from "./JobCard";
+import { riderAuth } from "@/lib/rider-web/firebase";
+import { signOutRider } from "@/lib/rider-web/session";
 import { api, ApiError, money, type Earnings, type HistoryRow, type Job, type Profile } from "./riderApi";
 
 // The delivery partner portal. Talks only to /api/rider/* on this site. Jobs are polled every 15 s (backing off when the
@@ -121,6 +123,13 @@ export function RiderApp() {
     window.setTimeout(() => setToast((t) => (t?.text === text ? null : t)), 6000);
   }, []);
 
+  // Not signed in or not approved: a rider account goes to its status page, anyone else to sign-in (or the PIN form for existing partners).
+  const leave = useCallback(() => {
+    if (riderAuth().currentUser) window.location.replace("/rider/status");
+    else if (new URLSearchParams(window.location.search).has("pin")) setPhase("out");
+    else window.location.replace("/rider/sign-in");
+  }, []);
+
   const loadJobs = useCallback(async () => {
     try {
       const data = await api<{ deliveries: Job[] }>("/api/rider/deliveries");
@@ -136,23 +145,25 @@ export function RiderApp() {
     } catch (err) {
       const e = err as ApiError;
       if (e.status === 401) {
-        setPhase("out");
+        leave();
         return;
       }
       fails.current += 1;
       setOfflineNet(e.code === "NETWORK");
     }
-  }, [say]);
+  }, [say, leave]);
 
   // Session check once.
   useEffect(() => {
-    api<{ partner: Profile }>("/api/rider/me")
+    void riderAuth()
+      .authStateReady()
+      .then(() => api<{ partner: Profile }>("/api/rider/me"))
       .then((me) => {
         setProfile(me.partner);
         setPhase("in");
       })
-      .catch(() => setPhase("out"));
-  }, []);
+      .catch(() => leave());
+  }, [leave]);
 
   // Install shell cache (service worker). Shell only: it never touches /api or orders.
   useEffect(() => {
@@ -220,7 +231,10 @@ export function RiderApp() {
   }
 
   async function signOut() {
+    const rider = riderAuth().currentUser !== null;
     await api("/api/rider/logout", {}).catch(() => undefined);
+    await signOutRider().catch(() => undefined);
+    if (rider) return void window.location.replace("/rider/sign-in");
     setProfile(null);
     setJobs(null);
     known.current = null;

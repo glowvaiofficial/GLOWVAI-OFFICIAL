@@ -174,7 +174,7 @@ export function parseServicePincodes(v: unknown, storePincode: string): Result<s
 
 const FULL_ACCOUNT_KEYS = ["accountNumber", "accNumber", "accountNo", "account", "accNo"];
 
-function parseBank(v: unknown): Result<NonNullable<ApplicationFields["bank"]>> {
+export function parseBank(v: unknown): Result<NonNullable<ApplicationFields["bank"]>> {
   if (!v || typeof v !== "object" || Array.isArray(v)) return fail("bank", "Enter the bank details, or leave them out.");
   const b = v as Doc;
   // The full account number is never accepted, so it can never be stored or leaked.
