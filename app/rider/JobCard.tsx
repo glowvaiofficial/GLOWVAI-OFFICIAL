@@ -93,7 +93,7 @@ export function JobCard({ job, onChange, say }: { job: Job; onChange: () => Prom
       {place(
         "2",
         job.pickedUp ? `${job.drop.firstName || "Customer"} · ${job.drop.area}` : `Drop in ${job.drop.area || "customer area"}`,
-        <span>{job.pickedUp ? [job.drop.address, job.drop.landmark ? `Near ${job.drop.landmark}` : ""].filter(Boolean).join(" · ") : `${job.drop.pincode} · ${job.drop.phoneMasked || "phone shown after pickup"}. Full address after pickup.`}</span>,
+        <span>{job.pickedUp ? job.drop.address : `${job.drop.pincode} · ${job.drop.phoneMasked || "phone shown after pickup"}. Full address after pickup.`}</span>,
         true,
       )}
       {job.pickedUp ? <Links phone={job.drop.phone} maps={job.drop.maps} label="customer" /> : null}
@@ -122,10 +122,10 @@ export function JobCard({ job, onChange, say }: { job: Job; onChange: () => Prom
       {step === "pickup" ? (
         <div className="rd-step">
           <h4>At the store: enter the pickup code</h4>
-          <p>The store shows you a 4-digit code. Check the parcel, then type it.</p>
-          <input className="rd-input rd-code" inputMode="numeric" autoComplete="off" maxLength={4} placeholder="0000" aria-label="Pickup code" value={pickup} onChange={(e) => setPickup(e.target.value.replace(/\D/g, "").slice(0, 4))} />
+          <p>The store shows you a 6-digit code. Check the parcel, then type it.</p>
+          <input className="rd-input rd-code" inputMode="numeric" autoComplete="off" maxLength={6} placeholder="000000" aria-label="Pickup code" value={pickup} onChange={(e) => setPickup(e.target.value.replace(/\D/g, "").slice(0, 6))} />
           <div className="rd-actions one">
-            <button className="rd-btn" disabled={busy || pickup.length !== 4} onClick={() => run(async () => { await api(`/api/rider/deliveries/${id}/start`, { code: pickup }); setPickup(""); return "Picked up. The customer is on the way list."; })}>Picked up, start delivery</button>
+            <button className="rd-btn" disabled={busy || pickup.length !== 6} onClick={() => run(async () => { await api(`/api/rider/deliveries/${id}/start`, { code: pickup }); setPickup(""); return "Picked up. The customer is on the way list."; })}>Picked up, start delivery</button>
           </div>
         </div>
       ) : null}

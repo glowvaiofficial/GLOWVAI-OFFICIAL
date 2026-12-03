@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  cashPending, cleanRates, earningFor, istDay, mapLinks, maskPhone, pickupCodeState, planAccept, planDecline, validProof, weekKey, haversineKm, etaMinutes, type Doc,
+  cashPending, cleanRates, earningFor, istDay, mapLinks, maskPhone, planAccept, planDecline, validProof, weekKey, haversineKm, etaMinutes, type Doc,
 } from "../../lib/rider/rules";
 
 const order = (over: Doc = {}): Doc => ({ status: "READY_FOR_PICKUP", deliveryPartnerId: "p1", ...over });
@@ -12,11 +12,6 @@ describe("delivery partner portal rules", () => {
     assert.equal(planAccept(order(), null, "p2").ok, false);
     assert.equal(planAccept(order({ status: "OUT_FOR_DELIVERY" }), null, "p1").ok, false);
     assert.equal(planDecline(order(), { fulfilment: "CANCELLED" }, "p1").ok, false);
-  });
-  test("pickup code state: missing, locked, open", () => {
-    assert.equal(pickupCodeState(order(), 1000), "MISSING");
-    assert.equal(pickupCodeState(order({ pickupCode: { hash: "x", lockedUntil: 5000 } }), 1000), "LOCKED");
-    assert.equal(pickupCodeState(order({ pickupCode: { hash: "x", lockedUntil: 0 } }), 1000), "OPEN");
   });
   test("COD cash must be recorded before completion", () => {
     assert.equal(cashPending({ payment: { method: "COD" } }), true);

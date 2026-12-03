@@ -303,13 +303,6 @@ export function planAccept(order: Doc, overlay: Doc | null | undefined, partnerI
 /** Partner: decline the job. Same window as accept; refused once the order is out. */
 export const planDecline = planAccept;
 
-/** The pickup code gate: a code must exist, must not be locked, and is checked by the caller against its hash. */
-export function pickupCodeState(order: Doc, now: number): "MISSING" | "LOCKED" | "OPEN" {
-  const pc = (order.pickupCode ?? null) as Doc | null;
-  if (!pc || typeof pc.hash !== "string") return "MISSING";
-  return typeof pc.lockedUntil === "number" && pc.lockedUntil > now ? "LOCKED" : "OPEN";
-}
-
 /** A proof photo must be a small JPEG data URL. */
 export function validProof(v: unknown): v is string {
   return typeof v === "string" && v.length <= MAX_PROOF_CHARS && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(v);

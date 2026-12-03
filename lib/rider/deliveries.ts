@@ -26,7 +26,6 @@ import {
   planDeliveryAction,
   planException,
   planStart,
-  pickupCodeState,
   cashPending,
   cleanRates,
   earningFor,
@@ -37,6 +36,7 @@ import {
   type Rejection,
 } from "./rules";
 import { ORDER_ID_RE } from "./assignments";
+import { PICKUP_MAX_ATTEMPTS, checkPickupCode, codeMatches } from "@/lib/vendor/pickup";
 
 const orders = () => db().collection("orders");
 const overlays = () => db().collection("admin_orders");
@@ -94,17 +94,23 @@ export async function startDelivery(partner: RiderPartner, orderId: string, now 
     const needsCode = !(order.deliveryCode && typeof (order.deliveryCode as Doc).hash === "string");
     if (!verdict.transition && !needsCode) return { order: deliveryDetailsView(order) };
 
-    // Leaving the store needs the pickup code the store shows. Five wrong codes lock it for 30 minutes.
+    // Leaving the store needs the 6-digit PICKUP CODE the store shows (issued by the vendor portal when the order is marked
+    // ready; checked with the vendor helper). Eight wrong codes lock it; staff or the store can reissue.
     if (verdict.transition && pickupCode !== undefined) {
-      const state = pickupCodeState(order, now);
-      if (state === "MISSING") throw new RiderError("PICKUP_CODE_PENDING", 409, "The store has not shown a pickup code yet. Ask the store to open this order and read you the code.");
-      const pc = (order.pickupCode ?? {}) as Doc;
-      if (state === "LOCKED") throw new RiderError("CODE_LOCKED", 423, "Too many wrong pickup codes. Wait 30 minutes or ask the store.", Math.ceil((Number(pc.lockedUntil) - now) / 1000));
-      if (!(await verifySecret(pickupCode, pc.hash))) {
-        const next = afterWrongCode({ wrong: Number(pc.wrong) || 0, lockedUntil: 0 }, now);
-        tx.update(ref, { "pickupCode.wrong": next.wrong, "pickupCode.lockedUntil": next.lockedUntil });
-        auditEntry(tx, { orderId, partnerId: partner.id, action: "PICKUP_CODE_WRONG", from: str(order.status), to: str(order.status), now, extra: { locked: next.lockedUntil > now } });
-        return { wrong: true, attemptsLeft: CODE_MAX_WRONG - next.wrong, lockedMs: next.lockedUntil > now ? CODE_LOCK_MS : 0 };
+      const pk = (order.pickup ?? {}) as Doc;
+      if (typeof pk.codeHash !== "string") throw new RiderError("PICKUP_CODE_PENDING", 409, "The store has not shown a pickup code yet. Ask the store to open this order and read you the code.");
+      const check = checkPickupCode(order, orderId, pickupCode);
+      if (check.kind === "refuse") {
+        if (check.code === "ORDER_CANCELLED") throw new RiderError("ORDER_CANCELLED", 409, "This order was cancelled.");
+        throw new RiderError("NOT_READY", 409, "The store has not marked this order ready for pickup yet.");
+      }
+      if (check.kind === "locked") throw new RiderError("CODE_LOCKED", 423, "Too many wrong pickup codes. Ask the store or the GlowVai team to issue a new code.");
+      const ok = check.kind === "ok" || (check.kind === "already" && codeMatches(order, orderId, pickupCode));
+      if (!ok) {
+        const attempts = (Number(pk.attempts) || 0) + 1;
+        tx.update(ref, { "pickup.attempts": attempts });
+        auditEntry(tx, { orderId, partnerId: partner.id, action: "PICKUP_CODE_WRONG", from: str(order.status), to: str(order.status), now, extra: { locked: attempts >= PICKUP_MAX_ATTEMPTS } });
+        return { wrong: true, attemptsLeft: Math.max(0, PICKUP_MAX_ATTEMPTS - attempts), lockedMs: attempts >= PICKUP_MAX_ATTEMPTS ? 1 : 0 };
       }
     }
 
@@ -122,8 +128,9 @@ export async function startDelivery(partner: RiderPartner, orderId: string, now 
       patch.outForDeliveryAt = now;
       if (pickupCode !== undefined) {
         patch.pickedUpAt = now;
-        patch["pickupCode.wrong"] = 0;
-        tx.delete(db().collection("riderPickupCodes").doc(orderId));
+        if (!(order.pickup as Doc | undefined)?.verifiedAt) patch["pickup.verifiedAt"] = now;
+        patch["pickup.verifiedBy"] = "rider";
+        patch["pickup.attempts"] = 0;
       }
       if (!order.riderAcceptedAt) patch.riderAcceptedAt = now;
       (patch.events as unknown[]).push(event(now, "Picked up by the delivery partner, out for delivery"));

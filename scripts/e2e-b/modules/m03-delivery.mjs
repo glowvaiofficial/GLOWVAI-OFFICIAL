@@ -16,7 +16,7 @@ export async function run(ctx) {
   const sa = ctx.staff.super_admin;
   sa.autoStepUp = true; // rates and settlement are money: the console asks for the password once
   const { V1 } = ctx.ordV;
-  const pickupCodeOf = async (orderId) => (await http(SHOP_URL, 'GET', `/api/handover/pickup-code/${orderId}`, { token: V1.idToken })).json;
+  const pickupCodeOf = async (orderId) => (await vendorApi('GET', `/orders/${orderId}/pickup`, V1.idToken)).json;
   const rates = await sa.rpc('saveRiderRates', { base: 30, perKm: 0, incentive: 10 }, 'x');
   check(M, '3.40', 'Admin saves the per-delivery rate (base 30, incentive 10), step-up confirmed', rates.ok, rates.error ?? '');
   // A fresh customer: the shop allows 3 orders per customer in 10 minutes (orders-post-burst).
@@ -85,16 +85,16 @@ export async function run(ctx) {
   const acc4 = await rider('POST', `/deliveries/${o4}/accept`, {}, cookie);
   check(M, '3.30', 'Rider accepts the job (riderAcceptedAt, timeline event)', acc4.status === 200 && !!(await get(`orders/${o4}`))?.riderAcceptedAt, `${acc4.status}`);
   const noCode = await rider('POST', `/deliveries/${o4}/start`, { code: '4821' }, cookie);
-  check(M, '3.31', 'Pickup before the store has shown a code is refused (PICKUP_CODE_PENDING) and the order does not move', noCode.status === 409 && (await get(`orders/${o4}`))?.status === 'READY_FOR_PICKUP', `${noCode.status} ${noCode.json?.code ?? ''}`);
-  const other = await http(SHOP_URL, 'GET', `/api/handover/pickup-code/${o4}`, { token: 'not-a-real-token' });
+  check(M, '3.31', 'A 4-digit pickup code is refused (the vendor code has 6 digits) and the order does not move', noCode.status === 400 && (await get(`orders/${o4}`))?.status === 'READY_FOR_PICKUP', `${noCode.status} ${noCode.json?.code ?? ''}`);
+  const other = await vendorApi('GET', `/orders/${o4}/pickup`, 'not-a-real-token');
   check(M, '3.31b', 'A bad token cannot read the pickup code', other.status >= 400, `${other.status}`);
   const pc = await pickupCodeOf(o4);
   const pcDoc = await get(`orders/${o4}`);
-  check(M, '3.32', 'The owning store reads a 4-digit pickup code; the order keeps only a hash', /^\d{4}$/.test(pc?.code ?? '') && !!pcDoc?.pickupCode?.hash && !JSON.stringify(pcDoc.pickupCode).includes(pc.code), JSON.stringify({ ...pc, code: pc?.code ? '****' : null }));
-  const wrongPick = await rider('POST', `/deliveries/${o4}/start`, { code: pc.code === '0000' ? '1111' : '0000' }, cookie);
+  check(M, '3.32', 'The owning store reads the 6-digit pickup code issued when it marked the order ready; the order keeps only a hash', /^\d{6}$/.test(pc?.code ?? '') && typeof pcDoc?.pickup?.codeHash === 'string' && !JSON.stringify(pcDoc.pickup).includes(pc.code), JSON.stringify({ ...pc, code: pc?.code ? '****' : null }));
+  const wrongPick = await rider('POST', `/deliveries/${o4}/start`, { code: pc.code === '000000' ? '111111' : '000000' }, cookie);
   check(M, '3.33', 'Wrong pickup code refused (400 WRONG_CODE) and the order stays READY_FOR_PICKUP', wrongPick.status === 400 && wrongPick.json?.code === 'WRONG_CODE' && (await get(`orders/${o4}`))?.status === 'READY_FOR_PICKUP', `${wrongPick.status} ${wrongPick.json?.code ?? ''}`);
   const start = await rider('POST', `/deliveries/${o4}/start`, { code: pc.code }, cookie);
-  check(M, '3.34', 'Right pickup code: pickedUpAt set, drop address and customer first name returned only now', start.status === 200 && !!(await get(`orders/${o4}`))?.pickedUpAt && !!start.json?.delivery?.fullAddress, `${start.status} ${start.json?.code ?? ''}`);
+  check(M, '3.34', 'Right pickup code: pickedUpAt and pickup.verifiedAt set, drop address and customer first name returned only now', start.status === 200 && !!(await get(`orders/${o4}`))?.pickedUpAt && !!(await get(`orders/${o4}`))?.pickup?.verifiedAt && !!start.json?.delivery?.fullAddress, `${start.status} ${start.json?.code ?? ''}`);
   const dStart = await get(`orders/${o4}`);
   check(M, '3.17', 'Rider start: READY_FOR_PICKUP -> OUT_FOR_DELIVERY on the shop order', start.status === 200 && dStart?.status === 'OUT_FOR_DELIVERY', `${start.status} ${start.json?.error ?? ''}; shop ${dStart?.status}`);
   await sa.rpc('addOrderNote', o4, 'sync', 'x');
