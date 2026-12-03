@@ -64,6 +64,7 @@ const liveDeps: NotifyDeps = {
     const kinds = tokens.map((_, i) => tokenTypes?.[i] ?? "FCM");
     const fcmIndexes = kinds.flatMap((k, i) => (k === "FCM" ? [i] : []));
     const expoIndexes = kinds.flatMap((k, i) => (k === "EXPO" ? [i] : []));
+    const appIndexes = kinds.flatMap((k, i) => (k === "FCM_APP" ? [i] : []));
     let sent = 0;
     let failed = 0;
     const invalidIndexes: number[] = [];
@@ -82,7 +83,22 @@ const liveDeps: NotifyDeps = {
       });
     }
 
-    // Expo push service (the customer app). Shared with the vendor sender (lib/shop/notifications/expoSend.ts).
+    // The phone app's own Firebase token: a notification message, so the phone shows it in its tray even when the app is closed.
+    if (appIndexes.length > 0) {
+      const res = await messaging().sendEachForMulticast({
+        tokens: appIndexes.map((i) => tokens[i]),
+        notification: { title: data.title ?? "", body: data.body ?? "" },
+        data,
+        android: { priority: "high", notification: { channelId: "order-updates" } },
+      });
+      sent += res.successCount;
+      failed += res.failureCount;
+      res.responses.forEach((r, j) => {
+        if (!r.success && r.error && INVALID_TOKEN_CODES.has(r.error.code)) invalidIndexes.push(appIndexes[j]);
+      });
+    }
+
+    // Expo push service (the customer app, older builds). Shared with the vendor sender (lib/shop/notifications/expoSend.ts).
     const expo = await sendExpoBatch(expoIndexes.map((i) => tokens[i]), data);
     sent += expo.sent;
     failed += expo.failed;
