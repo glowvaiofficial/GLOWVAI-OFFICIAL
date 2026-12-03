@@ -6,6 +6,7 @@ import { randomInt } from "node:crypto";
 import type { Transaction } from "firebase-admin/firestore";
 import { db } from "@/lib/shop/server";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
+import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import { grantOnDelivered } from "@/lib/shop/growth/referrals";
 import { RiderError, NOT_FOUND_MESSAGE } from "./errors";
 import type { RiderPartner } from "./auth";
@@ -139,6 +140,8 @@ export async function startDelivery(partner: RiderPartner, orderId: string, now 
     tx.update(ref, patch);
     return { order: deliveryDetailsView({ ...order, ...patch }) };
   });
+  // Out for delivery, once per order (a repeat start sends nothing). Never throws.
+  if (!result.wrong) await notifyOrderEventById(orderId, "out_for_delivery");
   return result;
 }
 
@@ -158,6 +161,9 @@ export async function markArrived(partner: RiderPartner, orderId: string, now = 
     tx.update(ref, { riderArrivedAt: now, updatedAt: now, events: [...eventsOf(order), event(now, "Delivery partner arrived")] });
     auditEntry(tx, { orderId, partnerId: partner.id, action: "ARRIVED", from: OUT, to: OUT, now });
     return { arrived: true, arrivedAt: now, changed: true };
+  }).then(async (outcome) => {
+    if (outcome.changed) await notifyOrderEventById(orderId, "arrived");
+    return outcome;
   });
 }
 
@@ -222,6 +228,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
       await locations().doc(partner.id).delete().catch(() => undefined);
       // A friend's first delivered order earns the referral reward (once per friend; never fails the delivery).
       await grantOnDelivered(firestoreRepo(store), orderId, `Delivery partner ${partner.id}`, Date.now());
+      await notifyOrderEventById(orderId, "delivered");
     }
     return outcome;
   });

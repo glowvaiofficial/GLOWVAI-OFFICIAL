@@ -4,6 +4,7 @@
 import "server-only";
 import { db } from "./server";
 import { notifyCustomer } from "./notify";
+import { notifyOrderEvent } from "./orderEvents";
 import { customerStatus, type Doc } from "./orderState";
 import { liveTrackingView, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, type LiveTracking } from "./tracking";
 import { customerLocation, OUT, type Doc as RiderDoc } from "../rider/rules";
@@ -99,7 +100,10 @@ export async function notifyStageOnce(uid: string, orderId: string, stage: numbe
   if (toSend === null) return false;
   const type = STAGE_NOTIFICATION[toSend as keyof typeof STAGE_NOTIFICATION];
   if (!type) return false;
-  await notifyCustomer(uid, { type, relatedId: orderId });
+  // Stages 2 and 5 are now the order events "accepted" and "out for delivery" (sent where the status changes), and stage 8
+  // is the "arrived" event the rider route sends, so these three go through the same once-per-order claim.
+  if (type === "tracking_arrived") await notifyOrderEvent(uid, "arrived", orderId);
+  else if (type !== "tracking_confirmed" && type !== "tracking_on_the_way") await notifyCustomer(uid, { type, relatedId: orderId });
   return true;
 }
 

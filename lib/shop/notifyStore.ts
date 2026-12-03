@@ -20,6 +20,22 @@ import {
 } from "./notifications/policy";
 import { isRelatedId, type RenderedNotification } from "./notifications/templates";
 import type { PushTokenType } from "./notifications/policy";
+import {
+  MAX_BROADCASTS_SHOWN,
+  applyBroadcastDismiss,
+  applyBroadcastRead,
+  categoryOfType,
+  countUnread,
+  isBroadcastItemId,
+  linkForPersonal,
+  mergeInbox,
+  stateFrom,
+  visibleBroadcasts,
+  type BroadcastDoc,
+  type BroadcastState,
+  type InboxCategory,
+  type InboxItem,
+} from "./notifications/inbox";
 
 const userDoc = (uid: string) => db().collection("users").doc(uid);
 const inbox = (uid: string) => userDoc(uid).collection("notifications");
@@ -165,4 +181,115 @@ export async function dropTokens(uid: string, ids: string[]): Promise<void> {
   const batch = db().batch();
   for (const id of ids) batch.delete(tokens(uid).doc(id));
   await batch.commit();
+}
+
+// ---- Merged inbox: personal notifications + broadcasts ------------------------------------------------------------
+// Broadcasts are ONE document each in broadcasts/{id}, written by the admin. They are never copied to a customer. The
+// customer's read and dismissed marks live in one small document, users/{uid}/notifState/broadcasts. The broadcast list
+// is cached in memory for 60 seconds per server instance, so many customers cost one query a minute, not one each.
+const broadcastState = (uid: string) => userDoc(uid).collection("notifState").doc("broadcasts");
+const BROADCAST_TTL_MS = 60_000;
+let broadcastCache: { at: number; docs: BroadcastDoc[] } | null = null;
+
+async function loadBroadcasts(now: number): Promise<BroadcastDoc[]> {
+  if (broadcastCache && now - broadcastCache.at < BROADCAST_TTL_MS) return broadcastCache.docs;
+  const snap = await db().collection("broadcasts").orderBy("createdAt", "desc").limit(MAX_BROADCASTS_SHOWN + 10).get();
+  const docs = snap.docs.map((d) => {
+    const v = d.data();
+    return {
+      id: d.id,
+      type: String(v.type ?? ""),
+      title: String(v.title ?? ""),
+      body: String(v.body ?? ""),
+      imageUrl: typeof v.imageUrl === "string" ? v.imageUrl : null,
+      link: v.link ?? null,
+      createdAt: Number(v.createdAt) || 0,
+      status: String(v.status ?? ""),
+      audience: v.audience ?? { kind: "all" },
+    } satisfies BroadcastDoc;
+  });
+  broadcastCache = { at: now, docs };
+  return docs;
+}
+
+// Test hook: forget the cached broadcast list.
+export function resetBroadcastCache(): void {
+  broadcastCache = null;
+}
+
+const FALLBACK_ACCOUNT_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+
+async function broadcastContext(uid: string, now: number): Promise<{ state: BroadcastState; visible: InboxItem[] }> {
+  const [stateSnap, userSnap, docs] = await Promise.all([broadcastState(uid).get(), userDoc(uid).get(), loadBroadcasts(now)]);
+  const u = (userSnap.data() ?? {}) as Record<string, unknown>;
+  const created = Number(u.createdAt) || now - FALLBACK_ACCOUNT_AGE_MS;
+  const prefs = prefsFrom(u.notificationPrefs);
+  const state = stateFrom(stateSnap.data());
+  return { state, visible: visibleBroadcasts(docs, state, { accountCreatedAt: created, offersOn: prefs.offers }) };
+}
+
+const toItem = (v: NotificationView): InboxItem => ({
+  id: v.id,
+  type: v.type,
+  category: categoryOfType(v.type),
+  title: v.title,
+  body: v.body,
+  imageUrl: null,
+  link: linkForPersonal(v.type, v.relatedType, v.relatedId),
+  relatedType: v.relatedType,
+  relatedId: v.relatedId,
+  createdAt: v.createdAt,
+  readAt: v.readAt,
+});
+
+// One page of the merged inbox. Broadcasts join the first page (at most 30), so a later page is personal only.
+export async function listInbox(uid: string, limit: number, cursor: string | null, category: InboxCategory | null, now: number): Promise<{ items: InboxItem[]; nextCursor: string | null; unreadCount: number } | null> {
+  const page = await listInApp(uid, limit, cursor);
+  if (!page) return null;
+  const ctx = await broadcastContext(uid, now);
+  const items = mergeInbox(page.items.map(toItem), ctx.visible, category, cursor === null);
+  const personalUnread = await unreadCount(uid);
+  return { items, nextCursor: page.nextCursor, unreadCount: personalUnread + countUnread(ctx.visible) };
+}
+
+// The badge number: unread personal notifications plus unread visible broadcasts. Two reads and one count query.
+export async function unreadTotal(uid: string, now: number): Promise<number> {
+  const [personal, ctx] = await Promise.all([unreadCount(uid), broadcastContext(uid, now)]);
+  return personal + countUnread(ctx.visible);
+}
+
+export async function markInboxRead(uid: string, request: ReadRequest, now: number): Promise<number> {
+  const bcIds = (request.ids ?? []).filter(isBroadcastItemId);
+  const personal: ReadRequest = request.all ? { all: true } : { ids: (request.ids ?? []).filter((id) => !isBroadcastItemId(id)) };
+  let marked = 0;
+  if (request.all || (personal.ids ?? []).length > 0) marked += await markInAppRead(uid, personal, now);
+  if (request.all || bcIds.length > 0) {
+    const ctx = await broadcastContext(uid, now);
+    const visibleIds = ctx.visible.filter((i) => i.readAt === null).map((i) => i.id);
+    const next = applyBroadcastRead(ctx.state, request.all ? "all" : bcIds, visibleIds, now);
+    await broadcastState(uid).set(next);
+    marked += request.all ? visibleIds.length : bcIds.filter((id) => visibleIds.includes(id)).length;
+  }
+  return marked;
+}
+
+export async function dismissInbox(uid: string, ids: string[], now: number): Promise<number> {
+  const bcIds = ids.filter(isBroadcastItemId);
+  const personalIds = ids.filter((id) => !isBroadcastItemId(id));
+  let removed = 0;
+  if (personalIds.length > 0) {
+    const col = inbox(uid);
+    const snaps = (await db().getAll(...personalIds.map((id) => col.doc(id)))).filter((s) => s.exists);
+    const batch = db().batch();
+    for (const s of snaps) batch.delete(s.ref);
+    if (snaps.length > 0) await batch.commit();
+    removed += snaps.length;
+  }
+  if (bcIds.length > 0) {
+    const ctx = await broadcastContext(uid, now);
+    const next = applyBroadcastDismiss(ctx.state, bcIds, ctx.visible.map((i) => i.id), now);
+    await broadcastState(uid).set(next);
+    removed += bcIds.length;
+  }
+  return removed;
 }

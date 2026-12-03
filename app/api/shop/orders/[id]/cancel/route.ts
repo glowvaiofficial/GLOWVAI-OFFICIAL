@@ -7,7 +7,7 @@ import { firestoreRepo, wrapTx } from "@/lib/shop/growth/firestoreRepo";
 import { releaseCoinsTx } from "@/lib/shop/pendingPayment";
 import { VARIANT_ID_PATTERN, planVariantRelease, reservedProductIds } from "@/lib/shop/variants";
 import { writeVariantStockChanges } from "@/lib/shop/variantStockTx";
-import { notifyCustomer } from "@/lib/shop/notify";
+import { notifyOrderEvent } from "@/lib/shop/orderEvents";
 
 export const dynamic = "force-dynamic";
 
@@ -101,6 +101,6 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     throw err;
   }
   // Customer notification. notifyCustomer never throws, so the cancellation stands even if it fails.
-  await notifyCustomer(customer.uid, { type: "order_cancelled", relatedId: id });
+  await notifyOrderEvent(customer.uid, "cancelled", id);
   return json({ ok: true });
 }

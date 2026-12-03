@@ -1,3 +1,4 @@
+import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import { db } from "@/lib/shop/server";
 import { VendorError } from "@/lib/vendor/errors";
 import { decideReady } from "@/lib/vendor/fulfilment";
@@ -54,6 +55,7 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "ready", ip: perMi
     return { order: { ...order, ...patch }, overlay };
   });
 
+  await notifyOrderEventById(orderId, "packed"); // once per order; never throws
   return { order: toVendorOrder(result.order, { uid: me.uid, isOffer: false, overlay: result.overlay, orderId }) };
 });
 

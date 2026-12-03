@@ -1,7 +1,8 @@
 // The customer's in-app notifications (GET /api/shop/notifications): the unread count for the header badge and the
 // list on the notifications page. Nothing is kept on the device; the server is the source of truth.
 import { create } from 'zustand';
-import { fetchNotifications, markNotificationsRead, type InAppNotification } from '../services/shopApi';
+import { dismissNotifications, fetchNotifications, fetchUnreadCount, markNotificationsRead, type InAppNotification } from '../services/shopApi';
+import { filterParam, type InboxFilter } from './inboxRules';
 
 interface InboxState {
   unreadCount: number;
@@ -10,6 +11,10 @@ interface InboxState {
   status: 'idle' | 'loading' | 'ready' | 'error';
   loadingMore: boolean;
   error: string | null;
+  filter: InboxFilter;
+  setFilter: (filter: InboxFilter) => void;
+  refreshUnread: () => Promise<void>;
+  dismiss: (id: string) => Promise<void>;
   refresh: () => Promise<void>;
   loadMore: () => Promise<void>;
   markRead: (ids: string[]) => Promise<void>;
@@ -26,16 +31,41 @@ export const useInbox = create<InboxState>()((set, get) => ({
   status: 'idle',
   loadingMore: false,
   error: null,
+  filter: 'all',
+
+  setFilter: (filter) => {
+    if (get().filter === filter) return;
+    set({ filter, items: [], nextCursor: null, status: 'idle' });
+    void get().refresh();
+  },
+
+  // Light badge refresh: one small request, no list.
+  refreshUnread: async () => {
+    const result = await fetchUnreadCount();
+    const n = result.ok ? result.data?.unreadCount : undefined;
+    if (typeof n === 'number' && Number.isFinite(n)) set({ unreadCount: Math.max(0, Math.floor(n)) });
+  },
+
+  // Removes one notification at once, then tells the server. A failure reloads the list.
+  dismiss: async (id) => {
+    const item = get().items.find((n) => n.id === id);
+    if (!item) return;
+    set((state) => ({ items: state.items.filter((n) => n.id !== id), unreadCount: item.readAt === null ? Math.max(0, state.unreadCount - 1) : state.unreadCount }));
+    const result = await dismissNotifications([id]);
+    if (!result.ok) await get().refresh();
+  },
 
   // First page and unread count. Replaces the list, so it is also what the badge polls.
   refresh: async () => {
     if (get().status === 'loading') return;
     set({ status: 'loading', error: null });
-    const result = await fetchNotifications();
+    const requested = get().filter;
+    const result = await fetchNotifications(null, filterParam(requested));
     if (!result.ok || !result.data) {
       set({ status: 'error', error: result.error ?? LOAD_ERROR });
       return;
     }
+    if (get().filter !== requested) return;
     set({
       status: 'ready',
       unreadCount: result.data.unreadCount,
@@ -48,7 +78,7 @@ export const useInbox = create<InboxState>()((set, get) => ({
     const cursor = get().nextCursor;
     if (!cursor || get().loadingMore) return;
     set({ loadingMore: true });
-    const result = await fetchNotifications(cursor);
+    const result = await fetchNotifications(cursor, filterParam(get().filter));
     if (!result.ok || !result.data) {
       set({ loadingMore: false, error: result.error ?? LOAD_ERROR });
       return;
@@ -86,5 +116,5 @@ export const useInbox = create<InboxState>()((set, get) => ({
     else if (result.data) set({ unreadCount: result.data.unreadCount });
   },
 
-  reset: () => set({ unreadCount: 0, items: [], nextCursor: null, status: 'idle', loadingMore: false, error: null }),
+  reset: () => set({ filter: 'all', unreadCount: 0, items: [], nextCursor: null, status: 'idle', loadingMore: false, error: null }),
 }));

@@ -5,6 +5,7 @@ import { applyRefundEvent, refundNotes, type RazorpayRefundEntity } from "@/lib/
 import { paymentArrivalTx, paymentFailedTx, refundLatePaymentLive } from "@/lib/shop/pendingOrders";
 import { isClosedUnpaid, lateRefundDue, latePaymentPatch } from "@/lib/shop/latePayment";
 import { notifyCustomer } from "@/lib/shop/notify";
+import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 import { topupWebhookLive } from "@/lib/shop/wallet/live";
 
@@ -141,5 +142,7 @@ async function handleRefund(eventName: string, entity: RazorpayRefundEntity | un
     const patch = applyRefundEvent(order, eventName, entity, Date.now());
     if (patch) tx.update(target, patch);
   });
+  if (eventName === "refund.processed") await notifyOrderEventById(target.id, "refund_completed");
+  else if (eventName === "refund.created") await notifyOrderEventById(target.id, "refund_initiated");
   return json({ ok: true });
 }
