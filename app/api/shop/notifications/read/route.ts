@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
-import { customerFrom, json, limitByIp, limitByUser } from "@/lib/shop/server";
+import { customerFrom, json, limitByIp, limitByUser, requirePhoneAccount } from "@/lib/shop/server";
 import { parseReadRequest } from "@/lib/shop/notifications/policy";
-import { markInAppRead, unreadCount } from "@/lib/shop/notifyStore";
+import { markInboxRead, unreadTotal } from "@/lib/shop/notifyStore";
 
 export const dynamic = "force-dynamic";
 
@@ -12,11 +12,13 @@ export async function POST(req: NextRequest) {
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  const phoneGate = requirePhoneAccount(customer);
+  if (phoneGate) return phoneGate;
   const userLimited = limitByUser(customer.uid, "notify-read", 60);
   if (userLimited) return userLimited;
 
   const request = parseReadRequest(await req.json().catch(() => null));
   if (!request) return json({ ok: false, error: "Choose notifications to mark read." }, 400);
-  const marked = await markInAppRead(customer.uid, request, Date.now());
-  return json({ ok: true, marked, unreadCount: await unreadCount(customer.uid) });
+  const marked = await markInboxRead(customer.uid, request, Date.now());
+  return json({ ok: true, marked, unreadCount: await unreadTotal(customer.uid, Date.now()) });
 }

@@ -1,5 +1,6 @@
 import { NextRequest } from "next/server";
 import { db, json, limitByIp } from "@/lib/shop/server";
+import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import {
   createRazorpayRefund,
   findRazorpayRefund,
@@ -73,6 +74,10 @@ export async function POST(req: NextRequest) {
 
   try {
     const { status, body: out } = await processRefund(parsed.value, { store: orders, provider });
+    if (status === 200 && out && (out as { ok?: unknown }).ok === true) {
+      const refundStatus = String((out as { refund?: { status?: unknown } }).refund?.status ?? "");
+      await notifyOrderEventById(parsed.value.orderId, refundStatus === "PROCESSED" ? "refund_completed" : "refund_initiated");
+    }
     return json(out, status);
   } catch {
     // No details: errors here could carry request data. The admin panel shows this as "not confirmed".

@@ -24,7 +24,7 @@ export function startInboxWatcher(): () => void {
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
     if (Date.now() - lastFetchAt < POLL_INTERVAL_MS) return;
     lastFetchAt = Date.now();
-    void useInbox.getState().refresh();
+    void useInbox.getState().refreshUnread(); // light: the badge number only; the list loads when the centre opens
   };
 
   const stopTimer = () => {
@@ -82,7 +82,7 @@ export const InboxBridge: React.FC = () => {
             amountText: null,
           },
         ]);
-        void useInbox.getState().refresh();
+        void useInbox.getState().refreshUnread(); // light: the badge number only; the list loads when the centre opens
       }),
     [],
   );

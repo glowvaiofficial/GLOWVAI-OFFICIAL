@@ -3,6 +3,7 @@ import { customerFrom, db, json, limitByIp, limitByUser } from "@/lib/shop/serve
 import { ORDER_ID_PATTERN, type Doc } from "@/lib/shop/orderState";
 import { trackingView } from "@/lib/shop/tracking";
 import { customerReturnView, RETURN_COLLECTION } from "@/lib/shop/returns";
+import { syncOrderNotifications } from "@/lib/shop/orderEvents";
 import { expireIfStale } from "@/lib/shop/pendingOrders";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +33,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!order) return json({ ok: false, error: "Order not found." }, 404);
   }
   const overlay = overlaySnap.exists ? (overlaySnap.data() as Doc) : null;
+  // Catch-up for changes made outside the shop (admin console): sends what is missing, once. Never throws.
+  await syncOrderNotifications(id, order, overlay);
 
   const returnsSnap = await store.collection(RETURN_COLLECTION).where("uid", "==", customer.uid).where("orderId", "==", id).limit(20).get();
   const returns = returnsSnap.docs.map((d) => {

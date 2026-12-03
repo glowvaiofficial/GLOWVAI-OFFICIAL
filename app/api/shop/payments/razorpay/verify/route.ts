@@ -3,7 +3,7 @@ import { customerFrom, db, json, limitByIpShared, limitByUserShared } from "@/li
 import { verifyPaymentSignature } from "@/lib/shop/razorpay";
 import { paymentArrivalTx, refundLatePaymentLive } from "@/lib/shop/pendingOrders";
 import { isClosedUnpaid, lateRefundDue, latePaymentPatch } from "@/lib/shop/latePayment";
-import { notifyCustomer } from "@/lib/shop/notify";
+import { notifyOrderEvent } from "@/lib/shop/orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 
 export const dynamic = "force-dynamic";
@@ -77,7 +77,7 @@ export async function POST(req: NextRequest) {
     return json({ ok: false, code: "ORDER_CLOSED_REFUNDED", orderId: o.orderId, error: "This order was closed before your payment arrived, so the payment is being refunded to you. Place the order again from your bag." }, 409);
   }
   // Customer notification, only when this call confirmed the payment (a repeat call sends nothing).
-  if (confirmed) await notifyCustomer(customer.uid, { type: "order_placed", relatedId: doc.id });
+  if (confirmed) await notifyOrderEvent(customer.uid, "placed", doc.id);
   if (confirmed) await notifyOfferPool(store, String(o.orderId ?? ""), String((o.shippingAddress as { pincode?: unknown } | undefined)?.pincode ?? ""));
   return json({ ok: true, orderId: o.orderId, trackingId: o.trackingId, transactionId: paymentId });
 }

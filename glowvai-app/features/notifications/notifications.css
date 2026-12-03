@@ -202,3 +202,39 @@
   font: 800 11px/18px var(--font-body);
   text-align: center;
 }
+
+/* Category chips, row layout with a remove button, and the optional broadcast image. */
+.glowvai-root .notif-chips{ display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 6px; scrollbar-width: none; }
+.glowvai-root .notif-chips::-webkit-scrollbar{ display: none; }
+.glowvai-root .notif-chip{
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--ds-line);
+  border-radius: 999px;
+  background: var(--ds-card);
+  color: var(--ds-ink);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.glowvai-root .notif-chip.is-active{ border-color: var(--primary, var(--gv-blue)); background: var(--primary, var(--gv-blue)); color: #fff; }
+.glowvai-root .notif-row{ position: relative; list-style: none; }
+.glowvai-root .notif-row .notif-item{ padding-right: 44px; }
+.glowvai-root .notif-dismiss{
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ds-muted);
+  cursor: pointer;
+}
+.glowvai-root .notif-dismiss:hover{ background: var(--ds-line); }
+.glowvai-root .notif-icon-tile img{ display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; }
+.glowvai-root .notif-group-title{ margin: 14px 0 0; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--ds-muted); }

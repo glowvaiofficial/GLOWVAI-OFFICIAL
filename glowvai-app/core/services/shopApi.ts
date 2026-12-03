@@ -263,10 +263,18 @@ export interface InAppNotification {
   type: string;
   title: string;
   body: string;
-  relatedType: 'order' | 'review' | 'question' | 'account' | 'subscription';
+  category: 'orders' | 'offers' | 'new' | 'account';
+  imageUrl: string | null;
+  link: InboxLink | null;
+  relatedType: 'order' | 'review' | 'question' | 'account' | 'subscription' | 'broadcast';
   relatedId: string | null;
   createdAt: number;
   readAt: number | null;
+}
+
+export interface InboxLink {
+  kind: 'order' | 'tracking' | 'product' | 'category' | 'brand' | 'offer' | 'coupon' | 'path';
+  value: string;
 }
 
 export interface NotificationPage {
@@ -284,9 +292,18 @@ export interface NotificationPrefs {
   subscriptions: boolean;
 }
 
-export async function fetchNotifications(cursor?: string | null): Promise<ApiResult<NotificationPage>> {
-  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-  return apiFetch<NotificationPage>(`/api/shop/notifications${query}`);
+export async function fetchNotifications(cursor?: string | null, category?: string | null): Promise<ApiResult<NotificationPage>> {
+  const parts = [cursor ? `cursor=${encodeURIComponent(cursor)}` : '', category ? `category=${encodeURIComponent(category)}` : ''].filter(Boolean);
+  return apiFetch<NotificationPage>(`/api/shop/notifications${parts.length ? `?${parts.join('&')}` : ''}`);
+}
+
+/** The bell badge number only: GET /api/shop/notifications/unread-count. */
+export async function fetchUnreadCount(): Promise<ApiResult<{ unreadCount: number }>> {
+  return apiFetch<{ unreadCount: number }>('/api/shop/notifications/unread-count');
+}
+
+export async function dismissNotifications(ids: string[]): Promise<ApiResult<{ removed: number }>> {
+  return apiFetch('/api/shop/notifications/dismiss', post({ ids: ids.slice(0, 100) }));
 }
 
 export async function markNotificationsRead(input: { ids: string[] } | { all: true }): Promise<ApiResult<{ marked: number; unreadCount: number }>> {

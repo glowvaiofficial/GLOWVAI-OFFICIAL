@@ -1,27 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowLeft, Bell, ChevronRight, MessageSquare, Package, Star, User } from 'lucide-react';
+import { ArrowLeft, Bell, ChevronRight, MessageSquare, Package, Sparkles, Star, Tag, User, X } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import { useInbox } from '../../core/notifications/inboxStore';
+import { FILTER_CHIPS, groupByDay, linkToScreen, relativeTime } from '../../core/notifications/inboxRules';
 import { fetchNotificationPrefs, saveNotificationPrefs, type InAppNotification, type NotificationPrefs } from '../../core/services/shopApi';
 import { PushPrompt } from './PushPrompt';
 
-const formatWhen = (ms: number): string => {
-  if (!ms) return '';
-  return new Date(ms).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' });
-};
-
-type NotifGroup = 'Today' | 'Yesterday' | 'Earlier';
-const GROUPS: NotifGroup[] = ['Today', 'Yesterday', 'Earlier'];
-
-const groupOf = (ms: number): NotifGroup => {
-  const startToday = new Date();
-  startToday.setHours(0, 0, 0, 0);
-  if (ms >= startToday.getTime()) return 'Today';
-  if (ms >= startToday.getTime() - 86_400_000) return 'Yesterday';
-  return 'Earlier';
-};
-
 const iconFor = (item: InAppNotification) => {
+  if (item.category === 'offers') return <Tag size={18} />;
+  if (item.category === 'new') return <Sparkles size={18} />;
   if (item.relatedType === 'order') return <Package size={18} />;
   if (item.relatedType === 'review') return <Star size={18} />;
   if (item.relatedType === 'question') return <MessageSquare size={18} />;
@@ -29,23 +16,26 @@ const iconFor = (item: InAppNotification) => {
   return <Bell size={18} />;
 };
 
-const NotificationRow: React.FC<{ item: InAppNotification; onOpen: (item: InAppNotification) => void }> = ({ item, onOpen }) => {
+const NotificationRow: React.FC<{ item: InAppNotification; now: number; onOpen: (item: InAppNotification) => void; onDismiss: (item: InAppNotification) => void }> = ({ item, now, onOpen, onDismiss }) => {
   const unread = item.readAt === null;
-  const opens = item.relatedType === 'order' && Boolean(item.relatedId);
+  const opens = linkToScreen(item.link, item.type) !== null;
   return (
-    <li>
+    <li className="notif-row">
       <button type="button" className={unread ? 'notif-item is-unread' : 'notif-item'} onClick={() => onOpen(item)}>
-        <span className="notif-icon-tile" aria-hidden="true">{iconFor(item)}</span>
+        <span className="notif-icon-tile" aria-hidden="true">{item.imageUrl ? <img src={item.imageUrl} alt="" loading="lazy" /> : iconFor(item)}</span>
         <span className="notif-item-copy">
           <span className="notif-item-title">
             {item.title}
             {unread && <span className="notif-sr"> (unread)</span>}
           </span>
           <span className="notif-item-body">{item.body}</span>
-          <span className="notif-item-time">{formatWhen(item.createdAt)}</span>
+          <span className="notif-item-time">{relativeTime(item.createdAt, now)}</span>
         </span>
         {unread && <span className="notif-dot" aria-hidden="true" />}
         {opens && <ChevronRight size={18} aria-hidden="true" />}
+      </button>
+      <button type="button" className="notif-dismiss" onClick={() => onDismiss(item)} aria-label={`Remove ${item.title}`}>
+        <X size={16} aria-hidden="true" />
       </button>
     </li>
   );
@@ -73,7 +63,8 @@ const PrefSwitch: React.FC<{ label: string; note: string; checked: boolean; disa
 
 export const NotificationsScreen: React.FC = () => {
   const { goBack, navigate } = useApp();
-  const { items, unreadCount, nextCursor, status, loadingMore, error, refresh, loadMore, markRead, markAllRead } = useInbox();
+  const { items, unreadCount, nextCursor, status, loadingMore, error, refresh, loadMore, markRead, markAllRead, filter, setFilter, refreshUnread, dismiss } = useInbox();
+  const [now, setNow] = useState(() => Date.now());
   const [prefs, setPrefs] = useState<NotificationPrefs | null>(null);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [prefError, setPrefError] = useState<string | null>(null);
@@ -87,6 +78,25 @@ export const NotificationsScreen: React.FC = () => {
       }
     });
     // Loads once when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // While this screen is open: a cheap unread-count check every 60 seconds, and a full refresh when the tab comes back.
+  useEffect(() => {
+    const tick = window.setInterval(() => {
+      setNow(Date.now());
+      if (document.visibilityState === 'visible') void refreshUnread();
+    }, 60_000);
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      setNow(Date.now());
+      void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      window.clearInterval(tick);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -104,7 +114,8 @@ export const NotificationsScreen: React.FC = () => {
 
   const open = (item: InAppNotification) => {
     if (item.readAt === null) void markRead([item.id]);
-    if (item.relatedType === 'order' && item.relatedId) navigate(item.type === 'order_cancelled' ? 'orders-cancelled' : 'orders-detail', { orderId: item.relatedId });
+    const target = linkToScreen(item.link, item.type);
+    if (target) navigate(target.screen as Parameters<typeof navigate>[0], target.params as Parameters<typeof navigate>[1]);
   };
 
   return (
@@ -127,6 +138,14 @@ export const NotificationsScreen: React.FC = () => {
       <div className="notif-body">
         <PushPrompt />
 
+        <div className="notif-chips" role="tablist" aria-label="Filter notifications">
+          {FILTER_CHIPS.map((chip) => (
+            <button key={chip.key} type="button" role="tab" aria-selected={filter === chip.key} className={filter === chip.key ? 'notif-chip is-active' : 'notif-chip'} onClick={() => setFilter(chip.key)}>
+              {chip.label}
+            </button>
+          ))}
+        </div>
+
         <section aria-labelledby="notif-list-title">
           <h2 id="notif-list-title" className="notif-section-title">Recent</h2>
           {status === 'loading' && items.length === 0 && (
@@ -143,23 +162,19 @@ export const NotificationsScreen: React.FC = () => {
           {status === 'ready' && items.length === 0 && (
             <div className="notif-empty">
               <Bell size={28} aria-hidden="true" />
-              <p>No notifications yet. Order and account updates will appear here.</p>
+              <p>{filter === 'all' ? 'No notifications yet. Order updates, offers and new arrivals will appear here.' : 'Nothing here yet.'}</p>
             </div>
           )}
-          {GROUPS.map((group) => {
-            const rows = items.filter((item) => groupOf(item.createdAt) === group);
-            if (rows.length === 0) return null;
-            return (
-              <div key={group} className="notif-group">
-                <h3 className="notif-group-title">{group}</h3>
-                <ul className="notif-list">
-                  {rows.map((item) => (
-                    <NotificationRow key={item.id} item={item} onOpen={open} />
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
+          {groupByDay(items, now).map((group) => (
+            <div key={group.label} className="notif-group">
+              <h3 className="notif-group-title">{group.label}</h3>
+              <ul className="notif-list">
+                {group.items.map((item) => (
+                  <NotificationRow key={item.id} item={item} now={now} onOpen={open} onDismiss={(n) => void dismiss(n.id)} />
+                ))}
+              </ul>
+            </div>
+          ))}
           {nextCursor && (
             <button type="button" className="notif-secondary" onClick={() => void loadMore()} disabled={loadingMore}>
               {loadingMore ? 'Loading...' : 'Show older notifications'}

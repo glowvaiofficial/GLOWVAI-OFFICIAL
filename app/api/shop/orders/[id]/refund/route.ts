@@ -3,6 +3,7 @@ import { customerFrom, db, json, limitByIp, limitByUser, requirePhoneAccount } f
 import { ORDER_ID_PATTERN, type Doc } from "@/lib/shop/orderState";
 import { RETURN_COLLECTION } from "@/lib/shop/returns";
 import { expireIfStale } from "@/lib/shop/pendingOrders";
+import { syncOrderNotifications } from "@/lib/shop/orderEvents";
 import { buildOutcomeView } from "@/lib/shop/orderOutcome";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +32,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!order) return json({ ok: false, error: "Order not found." }, 404);
   }
   const overlay = overlaySnap.exists ? (overlaySnap.data() as Doc) : null;
+  await syncOrderNotifications(id, order, overlay);
   const returnsSnap = await store.collection(RETURN_COLLECTION).where("uid", "==", customer.uid).where("orderId", "==", id).limit(20).get();
   const returns = returnsSnap.docs.map((d) => d.data() as Doc);
   return json({ ok: true, outcome: buildOutcomeView(id, order, overlay, returns) });
