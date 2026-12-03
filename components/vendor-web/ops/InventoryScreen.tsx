@@ -14,6 +14,10 @@ import { messageFor } from "@/lib/vendor-web/ops/copy";
 import { chunkForSave, checkEdit, isLowStock, parseBulkPaste, parseStockInput, STOCK_MAX, SAVE_BATCH_MAX, type SaveItem } from "@/lib/vendor-web/ops/inventory";
 import type { InventoryLine, VariantView } from "@/lib/vendor-web/ops/types";
 import { UNSAVED_MESSAGE, canSave, shouldWarnOnLeave } from "@/lib/vendor-web/ops/unsaved";
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { CATALOGUE_CATEGORIES, fetchCatalogue, matchesCatalogueSearch, type CatalogueProduct } from "@/lib/vendor-web/ops/catalogue";
+import { ProductHead, StockStepper } from "./InventoryParts";
 
 type Mode = "edit" | "count";
 
@@ -45,6 +49,8 @@ export function InventoryScreen() {
   const [errors, setErrors] = useState<Record<string, RowErrors>>({});
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState("");
+  const [category, setCategory] = useState("All");
+  const [catalogue, setCatalogue] = useState<Map<string, CatalogueProduct>>(new Map());
   const [onlyLow, setOnlyLow] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkText, setBulkText] = useState("");
@@ -68,6 +74,10 @@ export function InventoryScreen() {
   // Loaded when the screen opens; stock is not polled.
   useEffect(() => {
     void load();
+    // The catalogue only adds names and pictures; if it cannot be read, product ids show instead.
+    fetchCatalogue()
+      .then((list) => setCatalogue(new Map(list.map((p) => [p.id, p]))))
+      .catch(() => undefined);
   }, [load]);
 
   const productLines = useMemo(() => lines.filter((l) => l.variantId === null), [lines]);
@@ -211,7 +221,9 @@ export function InventoryScreen() {
   }
 
   const shownLines = productLines.filter((l) => {
-    if (query.trim() && !l.productId.toLowerCase().includes(query.trim().toLowerCase())) return false;
+    const cat = catalogue.get(l.productId);
+    if (query.trim() && !(cat ? matchesCatalogueSearch(cat, query) : l.productId.toLowerCase().includes(query.trim().toLowerCase()))) return false;
+    if (category !== "All" && cat?.category !== category) return false;
     if (onlyLow && !isLowStock(l.stock)) return false;
     return true;
   });
@@ -258,6 +270,16 @@ export function InventoryScreen() {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2">
+        <Link href="/vendor/inventory/add" className="vw-press inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#0057FB] px-5 text-[14px] font-semibold text-white">
+          <Plus aria-hidden="true" width={16} height={16} />
+          Add from catalogue
+        </Link>
+        <Link href="/vendor/product-requests" className="vw-press inline-flex min-h-[48px] items-center rounded-full border border-[#0057FB]/30 bg-white px-5 text-[14px] font-semibold text-[#0057FB]">
+          Request a product
+        </Link>
+      </div>
+
       {data.status === "error" ? (
         <Notice tone="warning" onRetry={() => void load()}>
           Couldn&apos;t refresh · {data.error}
@@ -279,11 +301,20 @@ export function InventoryScreen() {
             <input
               type="search"
               aria-label="Search products"
-              placeholder="Search by product id"
+              placeholder="Search by product, brand or id"
               value={query}
               onChange={(ev) => setQuery(ev.target.value)}
               className="min-h-[48px] w-full basis-full rounded-xl border border-[#0B1B3F]/[0.09] bg-white px-4 text-[15px]"
             />
+            {catalogue.size > 0 ? (
+              <div role="group" aria-label="Category" className="-mx-4 flex basis-full gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+                {["All", ...CATALOGUE_CATEGORIES].map((c) => (
+                  <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${category === c ? "bg-[#0057FB] text-white" : "border border-[#0B1B3F]/[0.09] bg-white text-[#0B1B3F]"}`}>
+                    {c === "All" ? "All categories" : c}
+                  </button>
+                ))}
+              </div>
+            ) : null}
             <button type="button" aria-pressed={onlyLow} onClick={() => setOnlyLow((v) => !v)} className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${onlyLow ? "bg-[#0057FB] text-white" : "border border-[#0B1B3F]/[0.09] bg-white text-[#0B1B3F]"}`}>
               Low stock only
             </button>
@@ -316,25 +347,24 @@ export function InventoryScreen() {
           const idBase = `inv-${line.productId}`;
           return (
             <li key={line.productId}>
-              <Card className="!p-4">
+              <Card className={`!p-4 ${isLowStock(shownStock) ? "!border-[#0057FB]/40 !bg-[#F4F8FF]" : ""}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <p className="text-[15px] font-semibold text-[#0B1B3F]">Product {line.productId}</p>
-                    <p className="text-[12px] text-[#4F5B76]">Updated {line.updatedAt ? new Date(line.updatedAt).toLocaleDateString("en-IN") : "never"}</p>
-                  </div>
+                  <ProductHead productId={line.productId} product={catalogue.get(line.productId)} note={`Updated ${line.updatedAt ? new Date(line.updatedAt).toLocaleDateString("en-IN") : "never"}`} />
                   {isLowStock(shownStock) ? <StatusChip tone="warn">Low stock</StatusChip> : null}
                 </div>
 
                 <div className="mt-3 grid gap-3 sm:grid-cols-2">
                   <Field id={`${idBase}-stock`} label="Stock" error={err.stock ?? null} hint={`Whole number, 0 to ${STOCK_MAX.toLocaleString("en-IN")}`}>
-                    <TextInput
-                      id={`${idBase}-stock`}
-                      inputMode="numeric"
-                      value={e.stock}
-                      onChange={(ev) => setEdit(line, { stock: ev.target.value })}
-                      invalid={!!err.stock}
-                      error={err.stock ?? null}
-                    />
+                    <StockStepper value={e.stock} onChange={(next) => setEdit(line, { stock: next })}>
+                      <TextInput
+                        id={`${idBase}-stock`}
+                        inputMode="numeric"
+                        value={e.stock}
+                        onChange={(ev) => setEdit(line, { stock: ev.target.value })}
+                        invalid={!!err.stock}
+                        error={err.stock ?? null}
+                      />
+                    </StockStepper>
                   </Field>
                   {mode === "edit" && opts.length === 0 ? (
                     <Field id={`${idBase}-price`} label="Store price (₹)" error={err.price ?? null} hint="Optional. Leave empty to use the catalogue price.">
