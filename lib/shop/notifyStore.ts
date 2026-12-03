@@ -173,7 +173,7 @@ export async function releaseNotificationClaim(uid: string, claimId: string): Pr
 export async function tokensFor(uid: string): Promise<{ id: string; token: string; tokenType: PushTokenType }[]> {
   const snap = await tokens(uid).limit(MAX_TOKENS_PER_USER).get();
   return snap.docs
-    .map((d) => ({ id: d.id, token: String(d.data().token ?? ""), tokenType: (d.data().tokenType === "EXPO" ? "EXPO" : "FCM") as PushTokenType }))
+    .map((d) => ({ id: d.id, token: String(d.data().token ?? ""), tokenType: (d.data().tokenType === "EXPO" ? "EXPO" : d.data().tokenType === "FCM_APP" ? "FCM_APP" : "FCM") as PushTokenType }))
     .filter((t) => t.token.length > 0);
 }
 

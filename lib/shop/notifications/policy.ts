@@ -15,11 +15,13 @@ export const isPushToken = (value: unknown): value is string => typeof value ===
 
 // Which service delivers to a token. EXPO is the GlowVai customer app (Expo push service); FCM is the web shop's
 // browser push. A request with no tokenType is an FCM token, so the web client keeps working unchanged.
-export type PushTokenType = "EXPO" | "FCM";
+// FCM_APP is the native phone app's own Firebase token: GlowVai sends to it directly through Firebase (no Expo account or key needed)
+// and the phone shows the message in its notification tray.
+export type PushTokenType = "EXPO" | "FCM" | "FCM_APP";
 
 export function parseTokenType(value: unknown): PushTokenType | null {
   if (value === undefined) return "FCM";
-  if (value === "EXPO" || value === "FCM") return value;
+  if (value === "EXPO" || value === "FCM" || value === "FCM_APP") return value;
   return null;
 }
 
