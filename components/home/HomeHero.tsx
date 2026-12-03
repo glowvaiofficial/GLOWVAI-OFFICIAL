@@ -1,25 +1,18 @@
 import React from "react";
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowRight, ScanLine } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { PRIVACY_SHORT } from "@/config/privacy-copy";
+import { siteConfig } from "@/config/site";
 import { HERO_SLIDES } from "@/config/hero-art";
 import { HeroSlides } from "./HeroSlides";
 import { focusRing } from "./shared";
 import { Hero3D } from "./hero3d/Hero3D";
 import { Botanical } from "./hero3d/Botanical";
-import { getAssetPath } from "@/lib/utils";
 
 // Alternate headlines kept ready (not rendered):
 // B: "Skincare that starts with a selfie."  C: "Scan today. Glow by tonight."
 
-const AVATARS = [
-  "/images/face-scan/indian_female.png",
-  "/images/face-scan/indian_male.png",
-  "/images/founders/nalla-satvik.jpg",
-  "/images/founders/rahimath.jpeg",
-];
 
 // A deep blue night. Colour layers only, so the words stay readable on any phone.
 const HERO_BG =
@@ -87,23 +80,18 @@ export function HomeHero({ city = "Vijayawada" }: { city?: string }) {
             </div>
             <p className="mt-3 text-[15px] text-white/65">Takes about 30 seconds. Face a window.</p>
 
-            {/* Customer avatars & social proof */}
-            <div className="mt-7 flex items-center gap-4">
-              <div className="flex -space-x-2.5 overflow-hidden">
-                {AVATARS.map((src) => (
-                  <div key={src} className="relative w-9 h-9 rounded-full ring-2 ring-[#0B2F9E] overflow-hidden bg-white/20 shrink-0">
-                    <Image src={getAssetPath(src)} alt="Customer scan avatar" fill sizes="36px" className="object-cover" />
+            {/* Social proof appears only when a real, verified rating or customer count is set in config/site.ts (empty means hidden). */}
+            {(siteConfig.rating || siteConfig.customerCount) && (
+              <div className="mt-7 text-xs text-white/75">
+                {siteConfig.rating && (
+                  <div className="flex items-center gap-1 font-semibold text-white">
+                    <span className="text-[#FFC93C]" aria-hidden="true">&#9733;&#9733;&#9733;&#9733;&#9733;</span>
+                    <span>{siteConfig.rating}</span>
                   </div>
-                ))}
+                )}
+                {siteConfig.customerCount && <p className="text-[12px] text-white/65">{siteConfig.customerCount}</p>}
               </div>
-              <div className="text-xs text-white/75">
-                <div className="flex items-center gap-1 font-semibold text-white">
-                  <span className="text-[#FFC93C]">★★★★★</span>
-                  <span>4.9 / 5.0</span>
-                </div>
-                <p className="text-[12px] text-white/65">Over 1,200+ scans completed in {city}</p>
-              </div>
-            </div>
+            )}
 
             <p className="mt-8 pt-5 border-t border-white/20 font-mono text-[13px] leading-relaxed text-white/70">
               Free scan &middot; {PRIVACY_SHORT} &middot; About 15 min delivery in {city}
