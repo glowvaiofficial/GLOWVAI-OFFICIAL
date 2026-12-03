@@ -58,6 +58,9 @@ export function childEnv(extra = {}) {
     MAINTENANCE_CACHE_MS: '300',
     // The admin Inventory snapshot (production: 60 s) is short here so vendor-side stock changes show at once.
     STOCK_SNAPSHOT_TTL_MS: '300',
+    // Signed admin -> shop calls (failed-delivery resolve, refunds, notify): the same test secret on both sides, local shop only.
+    INTERNAL_API_SECRET: 'e2e-internal-secret-0123456789abcdef0123456789',
+    SHOP_INTERNAL_URL: `http://127.0.0.1:${PORTS.shop}`,
     ...SECRETS,
     ...extra,
   };

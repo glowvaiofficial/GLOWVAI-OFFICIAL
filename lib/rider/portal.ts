@@ -7,10 +7,12 @@ import { db } from "@/lib/shop/server";
 import { RiderError, NOT_FOUND_MESSAGE } from "./errors";
 import type { RiderPartner } from "./auth";
 import { ORDER_ID_RE } from "./assignments";
+import { failureEventText } from "./failedRules";
+import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import {
-  OPEN_STATUSES, OUT, DELIVERED, DECLINE_REASONS, FAILURE_REASONS, ISSUE_TYPES, cleanNote, cleanRates, coordsOf, earningFor, etaMinutes,
+  OPEN_STATUSES, OUT, DELIVERED, DELIVERY_FAILED, DECLINE_REASONS, FAILURE_REASONS, ISSUE_TYPES, cleanNote, cleanRates, coordsOf, earningFor, etaMinutes,
   haversineKm, istDay, mapLinks, maskPhone, maskPhoneLast4, paymentView, planAccept, planDecline, planException, validProof, weekKey, itemsCount,
-  isCancelled, type Doc, type Rejection,
+  isCancelled, cashSummary, type Doc, type Rejection,
 } from "./rules";
 
 const orders = () => db().collection("orders");
@@ -180,12 +182,20 @@ export async function failDelivery(partner: RiderPartner, orderIdIn: unknown, re
     const v = planException(order, ov.exists ? (ov.data() as Doc) : null, partner.id);
     if (!v.ok) return reject(v);
     tx.update(snap.ref, {
+      status: DELIVERY_FAILED,
+      deliveryFailedAt: now,
+      deliveryAttempts: (Number(order.deliveryAttempts) || 0) + 1,
+      riderArrivedAt: null,
       deliveryException: { status: "OPEN", kind: "FAILED_DELIVERY", reason, note: clean, raisedAt: now, raisedByPartnerId: partner.id, raisedByName: partner.name },
       updatedAt: now,
-      events: [...eventsOf(order), ev(now, "Delivery attempt was not successful, waiting for staff")],
+      events: [...eventsOf(order), { ...ev(now, failureEventText(reason)), status: DELIVERY_FAILED }],
     });
     audit(tx, { orderId, partnerId: partner.id, action: "DELIVERY_FAILED", now, extra: { reason } });
     return { failed: true };
+  }).then(async (out) => {
+    await db().collection("riderLocations").doc(partner.id).delete().catch(() => undefined);
+    await notifyOrderEventById(orderId, "delivery_failed");
+    return out;
   });
 }
 
@@ -203,7 +213,10 @@ export async function saveProof(partner: RiderPartner, orderIdIn: unknown, dataU
 
 /** Earnings: today, this week, last 7 days, and the ledger of unsettled and settled amounts. */
 export async function earningsOf(partnerId: string, now = Date.now()) {
-  const snap = await db().collection("riderEarnings").where("partnerId", "==", partnerId).limit(500).get();
+  const [snap, cashSnap] = await Promise.all([
+    db().collection("riderEarnings").where("partnerId", "==", partnerId).limit(500).get(),
+    db().collection("riderCollections").where("partnerId", "==", partnerId).limit(500).get(),
+  ]);
   const rows = snap.docs.map((d) => d.data() as Doc).sort((a, b) => num(b.deliveredAt) - num(a.deliveredAt));
   const today = istDay(now);
   const week = weekKey(now);
@@ -221,6 +234,8 @@ export async function earningsOf(partnerId: string, now = Date.now()) {
     unsettled: sum(rows.filter((r) => r.settled !== true)),
     settled: sum(rows.filter((r) => r.settled === true)),
     days,
+    // COD cash the partner holds for GlowVai: collected, handed in (recorded by staff), and what is left to deposit.
+    cash: cashSummary(cashSnap.docs.map((d) => d.data() as Doc)),
     recent: rows.slice(0, 20).map((r) => ({ orderId: str(r.orderId), amount: num(r.amount), at: num(r.deliveredAt), settled: r.settled === true })),
   };
 }

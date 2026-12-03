@@ -29,6 +29,7 @@ export const NOTIFICATION_TYPES = [
   "order_rejected",
   "refund_initiated",
   "refund_completed",
+  "delivery_failed",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -69,6 +70,7 @@ export const TEMPLATES: Readonly<Record<NotificationType, NotificationTemplate>>
   order_rejected: { category: "orders", relatedType: "order", title: "Order not accepted", body: "The store could not take your order. Open it to see what happens next." },
   refund_initiated: { category: "orders", relatedType: "order", title: "Refund started", body: "Your refund has been started. Open your order to follow it." },
   refund_completed: { category: "orders", relatedType: "order", title: "Refund completed", body: "Your refund is complete. Your bank can take a few days to show it." },
+  delivery_failed: { category: "orders", relatedType: "order", title: "Delivery attempt failed", body: "We could not deliver your order this time. Open your order to see the reason and what happens next." },
   tracking_delayed: { category: "orders", relatedType: "order", title: "Running a little late", body: "Your delivery is running a little late. Open your order for the new arrival time." },
 };
 

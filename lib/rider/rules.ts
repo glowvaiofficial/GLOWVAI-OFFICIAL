@@ -8,6 +8,8 @@ export const ASSIGNABLE_STATUSES = ["READY_FOR_PICKUP", "PACKED"] as const;
 export const OPEN_STATUSES = ["READY_FOR_PICKUP", "PACKED", "OUT_FOR_DELIVERY"] as const;
 export const OUT = "OUT_FOR_DELIVERY";
 export const DELIVERED = "DELIVERED";
+export const DELIVERY_FAILED = "DELIVERY_FAILED";
+export const RETURNED_TO_STORE = "RETURNED_TO_STORE";
 export const LOCATION_TTL_MS = 15 * 60_000;
 export const MAX_COD_RUPEES = 100_000;
 
@@ -311,4 +313,30 @@ export function validProof(v: unknown): v is string {
 /** Cash must be recorded before a COD order is completed. */
 export function cashPending(order: Doc): boolean {
   return paymentView(order).method === "COD" && !order.cashCollectedAt;
+}
+
+// ---- COD cash in hand (pure) ----
+// riderCollections/{orderId}: the cash a partner recorded (amount). The admin's "record deposit" adds to `deposited` on the
+// oldest collections first (first in, first out) and sets depositedAt when a collection is fully covered. No bank data.
+
+export interface CashSummary {
+  collected: number;
+  deposited: number;
+  balance: number;
+  orders: number;
+  pendingOrders: number;
+}
+
+export function cashSummary(collections: Doc[]): CashSummary {
+  let collected = 0;
+  let deposited = 0;
+  let pendingOrders = 0;
+  for (const c of collections) {
+    const amount = typeof c.amount === "number" && Number.isFinite(c.amount) ? c.amount : 0;
+    const dep = Math.min(amount, typeof c.deposited === "number" && Number.isFinite(c.deposited) ? Math.max(0, c.deposited) : 0);
+    collected += amount;
+    deposited += dep;
+    if (dep < amount) pendingOrders += 1;
+  }
+  return { collected, deposited, balance: collected - deposited, orders: collections.length, pendingOrders };
 }

@@ -44,7 +44,7 @@ export const TAB_LABELS: Record<OrderTab, string> = {
 };
 
 export function tabOf(order: OpsOrder): OrderTab {
-  if (order.cancelled || order.status === "CANCELLED") return "cancelled";
+  if (order.cancelled || order.status === "CANCELLED" || order.status === "RETURNED_TO_STORE") return "cancelled";
   if (order.isOffer) return "offers";
   if (order.status === "VENDOR_ACCEPTED") return "preparing";
   if (order.status === "PACKED" || order.status === "READY_FOR_PICKUP") return "packed";

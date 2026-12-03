@@ -30,7 +30,7 @@ export type OrderTone = "active" | "delivered" | "cancelled";
 
 export function toneOfStatus(status: unknown): OrderTone {
   const s = String(status ?? "").toUpperCase();
-  if (s === "CANCELLED" || s === "VENDOR_REJECTED") return "cancelled";
+  if (s === "CANCELLED" || s === "VENDOR_REJECTED" || s === "RETURNED_TO_STORE") return "cancelled";
   if (s === "DELIVERED") return "delivered";
   return "active";
 }

@@ -55,3 +55,15 @@ Not edited in this work. To use the new capabilities:
 ## Tests
 
 `npm run test:vendor-portal` (documents, pickup, ledger buckets, inventory fields, bulk paste), `test:vendor`, `test:vendor-web`, `test:vendor-remaining`. e2e: `scripts/e2e-b/modules/m12-vendor-portal.mjs` (44 checks, `node scripts/e2e-b/run.mjs --only m12`).
+
+## Gap close: phone polish and the Expo app
+
+* Order screens (home, orders): a "Reconnecting" or "You are offline" banner with Retry now (`PortalBanners.tsx`, rules in
+  `lib/vendor-web/ops/alerts.ts`); failed refreshes already had a Retry button. A new offer (not present at first load) plays a short
+  chime and vibration and shows a banner with View, Sound on/off and Dismiss, only while the portal is open.
+* Double accept: the button is disabled while a request runs and the server accept is atomic (second caller gets a refusal); no
+  separate idempotency key was added. Vendor notification list: none exists (the Notifications page only registers web push), so the
+  new order notification types were not added; the in-app notification centre is customer-side only.
+* Expo vendor app: PR in `Sathveek123/GLOWVAI-VENDOR-APPLICATION` (#6) covers documents, pickup code, offer countdown and give-back,
+  daily/weekly earnings, batch and expiry, offline reason. Not run on a device; no image compression (files over 300 KB are rejected).
+* Tests: `__tests__/vendor-portal/alerts.test.ts`.

@@ -13,6 +13,8 @@ export const STATUS_TEXT: Record<string, string> = {
   DISPATCHED: "On the way to you.",
   OUT_FOR_DELIVERY: "Out for delivery.",
   DELIVERED: "Delivered.",
+  DELIVERY_FAILED: "We could not deliver your order this time. The GlowVai team is deciding the next step and will update this page.",
+  RETURNED_TO_STORE: "This order could not be delivered and went back to the store. It will not be delivered.",
   CANCELLED: "This order was cancelled and will not be delivered.",
   VENDOR_REJECTED: "This order was cancelled by the store.",
 };
@@ -221,7 +223,7 @@ export interface StageResult {
 // state before pickup) is shown as packed.
 export function deriveStage(input: StageInput): StageResult {
   const status = input.status.toUpperCase();
-  if (status === "CANCELLED" || status === "VENDOR_REJECTED") return { cancelled: true, stage: null, distanceKm: null };
+  if (status === "CANCELLED" || status === "VENDOR_REJECTED" || status === "RETURNED_TO_STORE") return { cancelled: true, stage: null, distanceKm: null };
   const distanceKm = input.rider && input.customer ? haversineKm(input.rider, input.customer) : null;
   switch (status) {
     case "PLACED":
