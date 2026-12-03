@@ -157,6 +157,13 @@ export const DEFAULT_PREFS: Readonly<NotificationPrefs> = {
   subscriptions: true,
 };
 
+// In-app offers and announcements (admin Broadcasts) show by default and stop only when the customer has switched offers off in
+// Settings (an explicit false). Pushes and SMS keep using DEFAULT_PREFS (off until the customer opts in).
+export function inAppOffersOn(rawPrefs: unknown): boolean {
+  const source = rawPrefs && typeof rawPrefs === "object" ? (rawPrefs as Record<string, unknown>) : {};
+  return typeof source.offers === "boolean" ? source.offers : true;
+}
+
 // Which sub-topic a notification type belongs to. Types not listed here are checked on their category only.
 export const TOPIC_FOR_TYPE: Readonly<Record<string, NotificationPrefKey>> = {
   return_update: "returns",
