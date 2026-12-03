@@ -19,6 +19,7 @@ const KNOWN_STATUS: Record<string, string> = {
   ACCEPTED: 'Confirmed',
   VENDOR_ACCEPTED: 'Store accepted your order',
   PACKED: 'Packed, waiting for pickup',
+  READY_FOR_PICKUP: 'Ready for pickup',
   DISPATCHED: 'On the way',
   OUT_FOR_DELIVERY: 'Out for delivery',
   DELIVERED: 'Delivered',
@@ -45,6 +46,10 @@ export const statusNote = (order: ShopOrder): string => {
       return 'A GlowVai partner store accepted your order and is getting it ready. You can still cancel it until it is packed.';
     case 'PACKED':
       return 'Your order is packed at the store and waiting for pickup.';
+    case 'READY_FOR_PICKUP':
+      return 'Your order is packed and ready. A delivery partner is on the way to pick it up.';
+    case 'DISPATCHED':
+      return 'A delivery partner has your order and is on the way.';
     case 'DELIVERED':
       return 'This order was delivered.';
     case 'PAYMENT_PENDING':
