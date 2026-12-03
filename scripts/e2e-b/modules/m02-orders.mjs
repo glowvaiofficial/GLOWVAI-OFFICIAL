@@ -131,7 +131,19 @@ export async function run(ctx) {
   const retry = await sa.rpc('retryMatching', order2, 'Retry test', 'x');
   check(M, '2.32', 'Admin retryMatching finds a vendor', retry.ok, retry.error ?? 'ok');
   const doc2 = await get(`orders/${order2}`);
-  check(M, '2.33', 'Admin re-offer/retry has any effect on the shop order or the vendor offer pool', doc2?.vendorId === V2.uid || doc2?.dispatch?.reoffered === true, `shop order vendorId=${doc2?.vendorId}, dispatch=${JSON.stringify(doc2?.dispatch ?? null)}; admin overlay=${JSON.stringify(await get(`admin_orders/${order2}`)).slice(0, 160)}`, { gap: true });
+  check(M, '2.33', 'Admin re-offer/retry has any effect on the shop order or the vendor offer pool', doc2?.vendorId === V2.uid || doc2?.dispatch?.reoffered === true, `shop order vendorId=${doc2?.vendorId}, dispatch=${JSON.stringify(doc2?.dispatch ?? null)}`);
+  // Retry cleared the target and every decline: the store that declined (V1) sees the order again.
+  const v1Retry = await vendorApi('GET', '/orders?since=0', V1.idToken);
+  check(M, '2.32b', 'After retryMatching the store that declined sees the order again (declinedBy cleared, no target)', (v1Retry.json?.offers ?? []).some((o) => o.orderId === order2) && !doc2?.dispatch?.targetVendorUid && (doc2?.dispatch?.declinedBy ?? []).length === 0, JSON.stringify(doc2?.dispatch));
+  // A targeted re-offer holds the order for one store.
+  const re2 = await sa.rpc('reofferOrder', order2, V2.appId, 'Hold for V2', 'x');
+  const v1Held = await vendorApi('GET', '/orders?since=0', V1.idToken);
+  const v2Held = await vendorApi('GET', '/orders?since=0', V2.idToken);
+  const doc2b = await get(`orders/${order2}`);
+  check(M, '2.33b', 'Targeted re-offer: only the chosen store (V2) sees the order, others do not', re2.ok && (v2Held.json?.offers ?? []).some((o) => o.orderId === order2) && !(v1Held.json?.offers ?? []).some((o) => o.orderId === order2) && doc2b?.dispatch?.targetVendorUid === V2.uid, `${re2.error ?? ''} target=${doc2b?.dispatch?.targetVendorUid}`);
+  const reBad = await sa.rpc('reofferOrder', order2, V3.appId, 'Wrong pincode', 'x');
+  check(M, '2.33c', 'Re-offer to a store that does not serve the pincode is refused', !reBad.ok && /does not serve/.test(reBad.error ?? ''), reBad.error ?? 'accepted');
+  await sa.rpc('retryMatching', order2, 'Open it again', 'x');
 
   // ---- Admin cancel: the one connected order action ----
   const p3 = await placeOrder(customer, [{ productId: 'p-cream', quantity: 2 }]);

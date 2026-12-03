@@ -4,7 +4,15 @@
 import { generateKeyPairSync, randomBytes } from 'node:crypto';
 
 export const PROJECT = 'demo-glowvai-e2e-b';
-export const PORTS = { firestore: 8082, auth: 9199, shop: 3241, admin: 3242 };
+// Ports can be moved with E2E_FS_PORT, E2E_AUTH_PORT, E2E_SHOP_PORT, E2E_ADMIN_PORT (several agents may share a machine).
+export const PORTS = {
+  firestore: Number(process.env.E2E_FS_PORT || 8082),
+  auth: Number(process.env.E2E_AUTH_PORT || 9199),
+  shop: Number(process.env.E2E_SHOP_PORT || 3241),
+  admin: Number(process.env.E2E_ADMIN_PORT || 3242),
+  hub: Number(process.env.E2E_HUB_PORT || 4411),
+  logging: Number(process.env.E2E_LOG_PORT || 4511),
+};
 export const SHOP_URL = `http://127.0.0.1:${PORTS.shop}`;
 export const ADMIN_URL = `http://127.0.0.1:${PORTS.admin}`;
 export const AUTH_URL = `http://127.0.0.1:${PORTS.auth}`;
@@ -45,6 +53,9 @@ export function childEnv(extra = {}) {
     NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN: `${PROJECT}.firebaseapp.com`,
     NEXT_PUBLIC_REQUIRE_PHONE_SIGN_IN: '1',
     NEXT_TELEMETRY_DISABLED: '1',
+    // Short caches so a changed area or maintenance flag shows at once in the checks (production: 30 s and 10 s).
+    SERVICE_AREA_CACHE_MS: '300',
+    MAINTENANCE_CACHE_MS: '300',
     ...SECRETS,
     ...extra,
   };

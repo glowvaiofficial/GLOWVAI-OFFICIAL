@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { requirePhoneAccount, customerFrom, db, json, limitByIp, limitByIpShared, limitByUser, limitByUserShared } from "@/lib/shop/server";
 import { createRazorpayOrder, razorpayConfigured } from "@/lib/shop/razorpay";
 import { placeOrderCore } from "@/lib/shop/orderCore";
+import { maintenanceRefusal } from "@/lib/shop/maintenance";
 import { parseOrderRequest } from "@/lib/shop/orderRequest";
 import { compareNewestFirst, customerStatus, decodeOrderCursor, parseOrderFilter, parsePageLimit, toneOfStatus } from "@/lib/shop/orderHistory";
 import { listCustomerOrderPage, type OrderPagingPort, type StoredOrderRow } from "@/lib/shop/orderPaging";
@@ -177,6 +178,9 @@ export async function POST(req: NextRequest) {
     const replay = await idempotentReplay(db(), customer.uid, idemDocId);
     if (replay) return json(replay);
   }
+  // Maintenance mode (saved by the admin console): no new orders while it is on. A replay above still returns its order.
+  const paused = await maintenanceRefusal(db());
+  if (paused) return json(paused.body, paused.status);
   // Customer limits: at most 10 order attempts a day, and at most 3 in any 10 minutes (a burst guard).
   const userBurst = await limitByUserShared(customer.uid, "orders-post-burst", 3, 10 * 60 * 1000, "You are placing orders too quickly. Wait a few minutes and try again.");
   if (userBurst) return userBurst;

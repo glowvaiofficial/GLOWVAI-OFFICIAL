@@ -2,6 +2,7 @@
 // polling screens do not spend the shared free Firestore quota. Writes made by this server update the cache directly.
 import "server-only";
 import { db } from "@/lib/shop/server";
+import { loadServiceAreas, peekServiceAreas } from "@/lib/shop/serviceAreas";
 import { applicationIdFor, operatingVendor, toVendorMe, type OperatingVendor, type VendorMe } from "./state";
 
 type Doc = Record<string, unknown>;
@@ -37,6 +38,8 @@ export function forget(uid: string) {
 export async function loadVendor(uid: string, opts: { fresh?: boolean } = {}): Promise<VendorRecord> {
   const hit = cache.get(uid);
   if (!opts.fresh && hit && Date.now() - hit.at < CACHE_MS) return hit;
+  // The admin service areas (cached 30 s) are read first so operatorOf can apply the vendor's assigned areas.
+  await loadServiceAreas(db()).catch(() => undefined);
   const [app, overlay] = await db().getAll(applicationRef(uid), overlayRef(uid));
   return remember(uid, app.exists ? (app.data() as Doc) : null, overlay.exists ? (overlay.data() as Doc) : null);
 }
@@ -49,4 +52,4 @@ export function patchCachedApplication(uid: string, patch: Doc) {
 }
 
 export const meOf = (r: VendorRecord): VendorMe => toVendorMe(r.uid, r.app, r.overlay);
-export const operatorOf = (r: VendorRecord): OperatingVendor => operatingVendor(r.uid, r.app, r.overlay);
+export const operatorOf = (r: VendorRecord): OperatingVendor => operatingVendor(r.uid, r.app, r.overlay, peekServiceAreas());

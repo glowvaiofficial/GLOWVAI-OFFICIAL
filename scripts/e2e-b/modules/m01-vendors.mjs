@@ -154,7 +154,11 @@ export async function run(ctx) {
   const prof = await sa.rpc('updateVendorProfile', A.appId, { serviceArea: '999999', hours: '10:00 to 20:00' }, 'Align hours', 'x');
   const ovProf = await get(`admin_vendors/${A.appId}`);
   const appAfter = await get(`vendorApplications/${A.appId}`);
-  check(M, '1.49', 'Admin profile edit (service area / hours) reaches vendor-side fields (servicePincodes/operatingHours)', prof.ok && (appAfter?.servicePincodes ?? []).includes('999999'), `admin overlay serviceArea=${ovProf?.serviceArea}; vendor servicePincodes=${JSON.stringify(appAfter?.servicePincodes)}`, { gap: true });
+  // The vendor API honours the overlay (hours and pincodes) after its 30 s per-instance cache window.
+  const t3 = Date.now();
+  let meApp = null;
+  while (Date.now() - t3 < 45000) { const r = await vendorApi('GET', '/me', A.idToken); meApp = r.json?.vendor?.application; if ((meApp?.servicePincodes ?? []).includes('999999') && meApp?.operatingHours?.openTime === '10:00') break; await sleep(3000); }
+  check(M, '1.49', 'Admin profile edit (service area / hours) reaches the vendor API (/me servicePincodes, operatingHours)', prof.ok && (meApp?.servicePincodes ?? []).join() === '999999' && meApp?.operatingHours?.openTime === '10:00' && meApp?.operatingHours?.closeTime === '20:00', `after ${Math.round((Date.now() - t3) / 1000)}s: overlay serviceArea=${ovProf?.serviceArea}; vendor /me pincodes=${JSON.stringify(meApp?.servicePincodes)} hours=${JSON.stringify(meApp?.operatingHours)}; own application doc unchanged=${JSON.stringify(appAfter?.servicePincodes)}`);
   const audit = (await sa.rpc('listAudit', 200)).result ?? [];
   check(M, '1.50', 'Audit trail holds vendor.status_change for the suspension with the actor name', audit.some((e) => e.action === 'vendor.status_change' && e.entity === C.appId && e.actor === sa.name), `entries ${audit.length}`);
 }

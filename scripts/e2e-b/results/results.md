@@ -1,4 +1,4 @@
-### M1 Vendors (45 pass, 1 fail, 0 skipped, 4 info)
+### M1 Vendors (46 pass, 0 fail, 0 skipped, 4 info)
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
@@ -21,7 +21,7 @@
 | 1.17 | setKyc VERIFIED works once documents are present | PASS |  |
 | 1.18 | admin_vendors overlay stores kycStatus and documents | PASS | {"kyc":"VERIFIED","applicationStatus":"UNDER_REVIEW"} |
 | 1.19 | decideApplication APPROVE -> APPROVED + ACTIVE | PASS | APPROVED/ACTIVE |
-| 1.20 | Overlay admin_vendors/VAPP-{uid}: applicationStatus APPROVED, operationalStatus ACTIVE, overlayUpdatedAt set | PASS | {"a":"APPROVED","o":"ACTIVE","at":"2026-12-02T12:30:02.355Z"} |
+| 1.20 | Overlay admin_vendors/VAPP-{uid}: applicationStatus APPROVED, operationalStatus ACTIVE, overlayUpdatedAt set | PASS | {"a":"APPROVED","o":"ACTIVE","at":"2026-12-03T05:38:41.144Z"} |
 | 1.21 | Reject needs a reason and sets REJECTED | PASS |  |
 | 1.22 | Reject without a reason is refused | PASS | A reason is required for this action. |
 | 1.23 | requestDocuments -> DOCUMENTS_REQUESTED | PASS |  |
@@ -50,60 +50,63 @@
 | 1.46 | Paused vendor may still edit stock (by design: approved) | PASS | 200 |
 | 1.47 | Reactivate suspended vendor accepted | PASS |  |
 | 1.48 | Reactivation reaches the vendor API | PASS | after 31s |
-| 1.49 | Admin profile edit (service area / hours) reaches vendor-side fields (servicePincodes/operatingHours) | FAIL (known gap) | admin overlay serviceArea=999999; vendor servicePincodes=["560001","560034"] |
+| 1.49 | Admin profile edit (service area / hours) reaches the vendor API (/me servicePincodes, operatingHours) | PASS | after 0s: overlay serviceArea=999999; vendor /me pincodes=["999999"] hours={"openTime":"10:00","closeTime":"20:00","isOpenToday":true}; own application doc unchanged=["560001","560034"] |
 | 1.50 | Audit trail holds vendor.status_change for the suspension with the actor name | PASS | entries 30 |
 
-### M2 Orders (28 pass, 9 fail, 0 skipped, 1 info)
+### M2 Orders (37 pass, 3 fail, 0 skipped, 1 info)
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
-| 2.01 | Customer (phone-verified) places a COD order | PASS | status 200 GV-261202-9098B8 |
+| 2.01 | Customer (phone-verified) places a COD order | PASS | status 200 GV-261203-A36E3A |
 | 2.02 | Order doc: PLACED, no vendor yet, priced from the catalogue (500x2 + 300 = 1300 items) | PASS | {"s":"PLACED","v":null,"itemTotal":1300,"fee":0} |
 | 2.03 | Platform stock reserved at order time (p-serum 20 -> 18) | PASS | stock 18 |
 | 2.04 | Offered to the pincode-matched online vendors V1 and V2 | PASS | V1 true V2 true (status 200/200) |
 | 2.05 | NOT offered to the vendor serving another pincode (V3) | PASS | V3 sees offer: false |
 | 2.06 | NOT offered to an offline vendor (V4) | PASS | V4 sees offer: false |
-| 2.07 | Offer shows no customer phone, address or userId (privacy) | PASS | {"substitutionPreference":null,"timeline":[],"orderId":"GV-261202-9098B8","reference":"GV-261202-9098B8","status":"PLACED","vendorStatus":"PENDING","isOffer":tr |
+| 2.07 | Offer shows no customer phone, address or userId (privacy) | PASS | {"substitutionPreference":null,"timeline":[],"orderId":"GV-261203-A36E3A","reference":"GV-261203-A36E3A","status":"PLACED","vendorStatus":"PENDING","isOffer":tr |
 | 2.08 | Admin Orders list shows the order, fulfilment CREATED, total 1300+fee | PASS | {"f":"CREATED","total":1300,"items":2} |
-| 2.09 | Atomic accept: two vendors race, exactly one wins, the other gets ORDER_ALREADY_ASSIGNED | PASS | V1 200 ; V2 409 ORDER_ALREADY_ASSIGNED |
-| 2.10 | Order doc: VENDOR_ACCEPTED with vendorUid and stockReservation | PASS | {"s":"VENDOR_ACCEPTED","vu":"iYbQwN13ANK8R5MwzDmLwORUYCnG","res":true} |
+| 2.09 | Atomic accept: two vendors race, exactly one wins, the other gets ORDER_ALREADY_ASSIGNED | PASS | V1 409 ORDER_ALREADY_ASSIGNED; V2 200  |
+| 2.10 | Order doc: VENDOR_ACCEPTED with vendorUid and stockReservation | PASS | {"s":"VENDOR_ACCEPTED","vu":"4b7nGPXd1ApaAQZqUrBT0rl9GExk","res":true} |
 | 2.11 | Winner's vendor stock decremented (10 -> 8) | PASS | stock 8 |
 | 2.12 | Loser's stock untouched (10) | PASS | stock 10 |
 | 2.13 | Order disappears from the losing vendor's offers | PASS |  |
-| 2.14 | Admin sees ASSIGNED after vendor accepts (offeredTo carries the vendor) | PASS | fulfilment ASSIGNED, offeredTo ["VAPP-iYbQwN13ANK8R5MwzDmLwORUYCnG"] |
+| 2.14 | Admin sees ASSIGNED after vendor accepts (offeredTo carries the vendor) | PASS | fulfilment ASSIGNED, offeredTo ["VAPP-4b7nGPXd1ApaAQZqUrBT0rl9GExk"] |
 | 2.15 | Pack refused until every item is ticked (ITEMS_NOT_CHECKED) | PASS | 400 ITEMS_NOT_CHECKED |
 | 2.16 | Vendor packs the order | PASS | 200  |
 | 2.17 | Admin sees PREPARING (shop PACKED) | PASS | fulfilment PREPARING |
 | 2.18 | Customer /api/shop/orders shows the shop status PACKED | PASS | PACKED |
 | 2.19 | Admin markReadyForPickup accepted (issues a pickup token) | PASS | token issued |
-| 2.20 | Admin markReadyForPickup updates the SHOP order status (READY_FOR_PICKUP) | FAIL (known gap) | shop orders.status stays PACKED; admin overlay fulfilment=READY_FOR_PICKUP |
-| 2.21 | Customer sees READY_FOR_PICKUP after the admin action | FAIL (known gap) | customer still sees PACKED |
-| 2.22 | Vendor app sees the admin ready-for-pickup | FAIL (known gap) | vendor sees status PACKED/PACKED |
+| 2.20 | Admin markReadyForPickup updates the SHOP order status (READY_FOR_PICKUP) | PASS (known gap) | shop orders.status stays READY_FOR_PICKUP; admin overlay fulfilment=READY_FOR_PICKUP |
+| 2.21 | Customer sees READY_FOR_PICKUP after the admin action | PASS (known gap) | customer still sees READY_FOR_PICKUP |
+| 2.22 | Vendor app sees the admin ready-for-pickup | PASS (known gap) | vendor sees status READY_FOR_PICKUP/PACKED |
 | 2.23 | Admin verifyPickupToken works against the admin token | PASS |  |
-| 2.24 | verifyPickupToken moves the SHOP order (out for delivery) | FAIL (known gap) | shop status PACKED |
-| 2.25 | Admin markOutForDelivery changes shop order status | FAIL (known gap) | ok=false Give the order to a delivery partner before it goes out.; shop status PACKED; event added=false |
+| 2.24 | verifyPickupToken moves the SHOP order (out for delivery) | FAIL (known gap) | shop status READY_FOR_PICKUP |
+| 2.25 | Admin markOutForDelivery changes shop order status | FAIL (known gap) | ok=false Give the order to a delivery partner before it goes out.; shop status READY_FOR_PICKUP; event added=false |
 | 2.26 | Vendor marks ready for pickup (the route that owns the status) | PASS | 200 ; shop status READY_FOR_PICKUP |
 | 2.27 | Admin sees READY_FOR_PICKUP | FAIL | PICKED_UP |
 | 2.28 | Admin read cache: a change by another app can lag up to 60 s without an admin write | INFO | admin still shows PICKED_UP |
 | 2.29 | Vendor can decline an offer (it then leaves their list, stays for others) | PASS | 200  |
 | 2.30 | After decline: not in V1 offers, still offered to V2 | PASS |  |
-| 2.31 | Admin reofferOrder to a pincode-matched vendor | FAIL | Order GV-261202-19C21E is created. Re-offers are allowed only before preparation starts. |
-| 2.32 | Admin retryMatching finds a vendor | FAIL | Orders are paused in . |
-| 2.33 | Admin re-offer/retry has any effect on the shop order or the vendor offer pool | FAIL (known gap) | shop order vendorId=null, dispatch={"declines":[{"vendorUid":"iYbQwN13ANK8R5MwzDmLwORUYCnG","reason":"OUT_OF_STOCK","at":1796214759106}],"declinedBy":["iYbQwN13ANK8R5MwzDmLwORUYCnG"]}; admin overlay={"notes":[{"at":"2026-12-02T12: |
+| 2.31 | Admin reofferOrder to a pincode-matched vendor | PASS | ok |
+| 2.32 | Admin retryMatching finds a vendor | PASS | ok |
+| 2.33 | Admin re-offer/retry has any effect on the shop order or the vendor offer pool | PASS | shop order vendorId=null, dispatch={"declines":[{"vendorUid":"PYEJCgex2snjw4T3piGwAJ48Vban","reason":"OUT_OF_STOCK","at":1796276465079}],"declinedBy":[],"reoffered":true,"reofferedAt":1796276465521,"reofferedBy":"E2E super admin T |
+| 2.32b | After retryMatching the store that declined sees the order again (declinedBy cleared, no target) | PASS | {"declines":[{"vendorUid":"PYEJCgex2snjw4T3piGwAJ48Vban","reason":"OUT_OF_STOCK","at":1796276465079}],"declinedBy":[],"reoffered":true,"reofferedAt":1796276465521,"reofferedBy":"E2E super admin Tester"} |
+| 2.33b | Targeted re-offer: only the chosen store (V2) sees the order, others do not | PASS |  target=4b7nGPXd1ApaAQZqUrBT0rl9GExk |
+| 2.33c | Re-offer to a store that does not serve the pincode is refused | PASS | E2E Store 13 does not serve pincode 560001. |
 | 2.34 | Admin cancelOrder accepted | PASS |  |
 | 2.35 | Cancel writes status CANCELLED on the shop order | PASS | CANCELLED |
 | 2.36 | Cancel returns platform stock (+2) | PASS | stock 6 -> 8 |
 | 2.37 | Customer sees CANCELLED | PASS |  |
 | 2.38 | Vendor cannot accept a staff-cancelled order (ORDER_CANCELLED / not offered) | PASS | 409 ORDER_CANCELLED |
 
-### M3 Delivery (26 pass, 2 fail, 0 skipped, 0 info)
+### M3 Delivery (30 pass, 1 fail, 0 skipped, 0 info)
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
 | 3.01 | Admin createPartner (name, phone, vehicle, 6-digit PIN) | PASS | MP-001 |
 | 3.02 | Shop deliveryPartners/{id} holds phoneHash and pinHash (no plain phone or PIN) | PASS | name,vehicle,active,phoneHash,pinHash,pinSetAt,createdAt,createdBy |
 | 3.03 | Weak PIN refused | PASS | That PIN is too easy to guess. Choose another. |
-| 3.04 | Admin partner list masks the phone | PASS | {"id":"MP-001","name":"Ravi Kumar","phoneMasked":"+91 •••••• 0001","vehicle":"BIKE","active":true,"createdAt":"2026-12-02T12:32:40.798Z","createdBy":"E2E super  |
+| 3.04 | Admin partner list masks the phone | PASS | {"id":"MP-001","name":"Ravi Kumar","phoneMasked":"+91 •••••• 0001","vehicle":"BIKE","active":true,"createdAt":"2026-12-03T05:41:06.838Z","createdBy":"E2E super  |
 | 3.05 | Wrong PIN refused (401/400, generic message) | PASS | 401 The phone number or PIN is not right. |
 | 3.06 | Rider signs in with the admin-created phone + PIN (gv_rider cookie) | PASS | 200  |
 | 3.07 | GET /api/rider/me returns the partner first name | PASS | {"ok":true,"partner":{"firstName":"Ravi"}} |
@@ -111,16 +114,19 @@
 | 3.09 | Rider sees no delivery before an assignment | PASS | {"ok":true,"deliveries":[]} |
 | 3.10 | Admin assignPartner to a READY_FOR_PICKUP order | PASS |  |
 | 3.11 | Shop order carries deliveryPartnerId and name | PASS | {"id":"MP-001","n":"Ravi Kumar"} |
-| 3.12 | Rider /api/rider/deliveries lists the assignment | PASS | {"ok":true,"deliveries":[{"orderId":"GV-261202-8BF85D","status":"READY_FOR_PICKUP","itemsCount":1,"area":"Indiranagar","pincode":"560001","payment":{"method":"COD","amountToCollect":329,"paid":false}, |
-| 3.13 | Rider-safe row: no customer name, phone or full address | PASS | {"orderId":"GV-261202-8BF85D","status":"READY_FOR_PICKUP","itemsCount":1,"area":"Indiranagar","pincode":"560001","payment":{"method":"COD","amountToCollect":329 |
+| 3.12 | Rider /api/rider/deliveries lists the assignment | PASS | {"ok":true,"deliveries":[{"orderId":"GV-261203-75A2F2","status":"READY_FOR_PICKUP","itemsCount":1,"area":"Indiranagar","pincode":"560001","payment":{"method":"COD","amountToCollect":329,"paid":false}, |
+| 3.13 | Rider-safe row: no customer name, phone or full address | PASS | {"orderId":"GV-261203-75A2F2","status":"READY_FOR_PICKUP","itemsCount":1,"area":"Indiranagar","pincode":"560001","payment":{"method":"COD","amountToCollect":329 |
 | 3.14 | Admin Orders row shows the partner | PASS | {"id":"MP-001","name":"Ravi Kumar","riderId":"partner:Ravi Kumar"} |
 | 3.15 | Unknown partner refused | PASS | That delivery partner has no rider app record yet. Save them with a PIN first. |
 | 3.16 | Admin markOutForDelivery (needs PICKED_UP first) moves the shop status | FAIL (known gap) | ok=false The order is ready for pickup. It can go out only after the pickup is verified.; shop status READY_FOR_PICKUP |
 | 3.17 | Rider start: READY_FOR_PICKUP -> OUT_FOR_DELIVERY on the shop order | PASS | 200 ; shop OUT_FOR_DELIVERY |
 | 3.18 | Admin sees OUT_FOR_DELIVERY after the rider starts | PASS | OUT_FOR_DELIVERY |
 | 3.19 | Customer sees OUT_FOR_DELIVERY | PASS |  |
-| 3.20 | Vendor timeline shows HANDED_TO_RIDER | PASS | [{"at":1796214763634,"label":"Accepted"},{"at":1796214763743,"label":"Packed"},{"at":1796214763835,"label":"Ready for pickup"},{"at":1796214767657,"label":"Handed to delivery partner"}] |
-| 3.20b | After the rider shares a location at the drop point the customer can see the delivery code (stage 8) | FAIL (known gap) | code response {"available":false}; nothing in the shop writes orders.riderArrivedAt (grep), so stage 8 is unreachable |
+| 3.20 | Vendor timeline shows HANDED_TO_RIDER | PASS | [{"at":1796276468539,"label":"Accepted"},{"at":1796276468596,"label":"Packed"},{"at":1796276468662,"label":"Ready for pickup"},{"at":1796276471963,"label":"Handed to delivery partner"}] |
+| 3.20a | Before the rider marks arrival the customer cannot see the delivery code | PASS | {"available":false} |
+| 3.20c | Rider "I have arrived" sets orders.riderArrivedAt | PASS | 200 1796276479531 |
+| 3.20d | A repeat is harmless (arrival time unchanged) | PASS | 200 |
+| 3.20b | After the rider marks arrival the customer can see the delivery code (stage 8) | PASS | code response true |
 | 3.21 | Wrong delivery code refused | PASS | 400 WRONG_CODE |
 | 3.22 | Customer code completes the delivery (DELIVERED + deliveredAt) | PASS | 200 shop DELIVERED |
 | 3.23 | Admin sees DELIVERED | PASS | DELIVERED |
@@ -133,10 +139,10 @@
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
-| 4.01 | Admin adds a product (POST /api/admin/products) | PASS | 200 Jk3ocJNhnOxtg7Rbqgbe |
+| 4.01 | Admin adds a product (POST /api/admin/products) | PASS | 200 XqlluxxmHYzfeCO7hPDP |
 | 4.02 | Shop products/{id} written PUBLISHED with brandPrice 800 | PASS | {"s":"PUBLISHED","p":800} |
 | 4.03 | A product with no stock field is orderable (untracked) and priced at 800 from the catalogue | PASS | 200 {"subtotal":800,"itemTotal":800,"deliveryFee":0,"discountAmount":0,"tip":0,"coinsRedeemed":0,"beautyProtectionTotal":0,"grandTotal":800} |
-| 4.04 | Admin edits name and price (PATCH) | PASS | 200 {"ok":true,"id":"Jk3ocJNhnOxtg7Rbqgbe","productName":"Catalogue Serum Pro","brandName":"E2E Brand"} |
+| 4.04 | Admin edits name and price (PATCH) | PASS | 200 {"ok":true,"id":"XqlluxxmHYzfeCO7hPDP","productName":"Catalogue Serum Pro","brandName":"E2E Brand"} |
 | 4.05 | Edit keeps status and stock; sets updatedBy | PASS | {"s":"PUBLISHED","st":5,"by":"E2E super admin Tester"} |
 | 4.06 | New order is priced at the edited price (650 x2 = 1300) with the new name | PASS | {"t":1300,"n":"Catalogue Serum Pro"} |
 | 4.07 | Order decrements platform stock (5 -> 3) | PASS | stock 3 |
@@ -168,13 +174,13 @@
 | 5.03 | Admin adjustStock +10 changes the admin record (50 -> 60) | PASS | 60 |
 | 5.04 | Admin adjustment changes platform stock products.stock (20 -> 30) | FAIL (known gap) | products.stock stays 20 |
 | 5.05 | Admin adjustment changes the vendor stock line (7 -> 17) | FAIL (known gap) | vendorInventory.stock stays 7 |
-| 5.06 | Movement history records the adjustment with the actor | PASS | {"id":"MOV-0001","at":"2026-12-02T12:33:11.836Z","vendorId":"VAPP-inv-vendor-uid","sku":"p-serum","bucket":"onHand","delta":10,"before":50,"after":60,"reason":"Cycle count","actor":"E2E super admin Te |
+| 5.06 | Movement history records the adjustment with the actor | PASS | {"id":"MOV-0001","at":"2026-12-03T05:41:35.140Z","vendorId":"VAPP-inv-vendor-uid","sku":"p-serum","bucket":"onHand","delta":10,"before":50,"after":60,"reason":"Cycle count","actor":"E2E super admin Te |
 | 5.07 | Adjustment below the protected floor is refused | PASS | On-hand stock cannot fall below 0 (reserved, blocked, damaged and expired units). |
 | 5.08 | Adjustment without a reason is refused | PASS | A reason is required for this action. |
 | 5.09 | Support role cannot adjust stock (403) | PASS | 403 Not permitted: Support Executive cannot perform stock.adjust. |
 | 5.10 | Inventory Manager can adjust stock | PASS |  |
 
-### M6 Service areas (8 pass, 3 fail, 0 skipped, 1 info)
+### M6 Service areas (13 pass, 0 fail, 0 skipped, 1 info)
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
@@ -184,12 +190,14 @@
 | 6.04 | Invalid pincode refused | PASS | Enter the area name. |
 | 6.05 | Pause the area (acceptingOrders false) | PASS |  |
 | 6.06 | Admin previewServiceability reports the paused area as not serviceable | PASS | {"available":false,"reasons":["Product is not sold","Area is paused, on holiday, or outside its hours","No eligible vendor is online and within hours"]} |
-| 6.07 | Shop refuses an order to a PAUSED admin area (560077) | FAIL (known gap) | order status 200 GV-261202-FF28ED: the shop accepted it |
-| 6.08 | Shop refuses an order to a pincode no admin area covers (999999) | FAIL (known gap) | order status 200: the shop accepted it |
-| 6.09 | Vendor matching ignores admin areas: vendor routing is by servicePincodes only | INFO | V1 service pincodes are its own list; a paused admin area has no input (see vendor orders.ts offerBlock: pincode check only). Offers visible: 3 |
-| 6.10 | A serviceability / area route exists on the shop (config, slots, delivery) that reads admin_serviceAreas | FAIL (known gap) | no route reads admin_serviceAreas (grep); /api/shop/slots 401, /api/shop/config 200 |
+| 6.07 | Shop refuses an order to a PAUSED admin area (560077) | PASS | order status 409 NOT_SERVICEABLE We are not taking orders for this area right now. Please try again later. |
+| 6.08 | Shop refuses an order to a pincode no admin area covers (999999) with a clear message | PASS | order status 409 We do not deliver to this pincode yet. Try another address. |
+| 6.10 | GET /api/shop/serviceability reads admin_serviceAreas (paused, not covered, bad input) | PASS | {"ok":true,"serviceable":false,"reason":"AREA_PAUSED","message":"We are not taking orders for this area right now. Please try again later."} {"ok":true,"serviceable":false,"reason":"NOT_COVERED","message":"We do not deliver to thi |
+| 6.07b | After the admin reopens the area the shop takes the order again | PASS | order status 200; route {"ok":true,"serviceable":true,"area":"Indiranagar E2E"} |
+| 6.09 | Vendor offers honour admin areas (unit-tested: __tests__/e2e-b/gaps2.test.ts, offerBlock AREA) | INFO | A store assigned to an admin area sees only orders whose pincode is in an open area (offerBlock AREA); not assigned: pincode rule only. |
 | 6.11 | Operations role may toggle accepting orders (service.configure) | PASS |  |
 | 6.12 | Support role may not (403) | PASS | 403 |
+| 6.13 | With no area configured the shop behaves as before (any pincode accepted) | PASS | order status 200 |
 
 ### M7 Skin analysis (7 pass, 1 fail, 0 skipped, 1 info)
 
@@ -205,20 +213,20 @@
 | 7.08 | Reprocess is not connected to any scan service (needs an AI integration) | INFO | ok=false Not connected: the skin analysis service is not connected to the panel yet, so this cannot be done from here.: no app reads the admin reprocess request |
 | 7.09 | The admin never writes the scans collection (source doc unchanged) | PASS | created_at,uid,outcome,source,model_version,app_version,consent_version,confirmed_findings,possible_findings,concerns,image_bytes,image_b64 |
 
-### M8 Designer (33 pass, 3 fail, 0 skipped, 0 info)
+### M8 Designer (37 pass, 0 fail, 0 skipped, 0 info)
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
 | 8.01 | Shop /api/shop/theme serves the default theme before any publish | PASS | 200 {"ok":true,"theme":{"brand":"#0057fb","ink":"#071b4d","muted":"#53617d","line":"#dce6ff","headingFont":"manrope","bodyFont":"manrope"},"cssV |
 | 8.02 | saveThemeDraft accepted | PASS |  |
 | 8.03 | A saved draft does NOT change the live theme | PASS | {"ok":true,"theme":{"brand":"#0057fb","ink":"#071b4d","muted":"#53617d","line":"#dce6ff","headingFont":"manrope","bodyFo |
-| 8.04 | publishThemeDraft requires a recent password confirmation (audit R5: it does not) | FAIL (known gap) | published without step-up |
+| 8.04 | publishThemeDraft requires a recent password confirmation (audit R5: it does not) | PASS (known gap) | STEP_UP_REQUIRED Confirm your password first. Money, publishing, maintenance and access changes need it. |
 | 8.05 | Live theme now has the published brand colour #112233 | PASS | {"ok":true,"theme":{"brand":"#112233","ink":"#071b4d","muted":"#53617d","line":"#dce6ff","headingFont":"manrope","bodyFont":"manrope"},"cssVariables":{"--ds-bra |
 | 8.06 | Invalid colour refused | PASS | Brand colour must be a colour like #0057fb. |
 | 8.07 | saveLayoutDraft (hide one block on mobile) accepted | PASS | hiding skin-today |
 | 8.08 | Draft layout is not live yet | PASS | live blocks ["skin-today","hero","concern-lenses","ingredients","festival-strip","mini-banners","offers","bank-offers","cashback","categories","promos", |
 | 8.09 | publishLayoutDraft needs a password confirmation (STEP_UP_REQUIRED) | PASS | 403 STEP_UP_REQUIRED |
-| 8.10 | getHomePreviewUrl returns a signed preview token | PASS | https://glowvai.in/shop?preview=eyJleHAiOjE3OTYyMTUzOTkwMDIsInNjb3BlIjoiaG9tZS1w |
+| 8.10 | getHomePreviewUrl returns a signed preview token | PASS | https://glowvai.in/shop?preview=eyJleHAiOjE3OTYyNzcxMDI4OTgsInNjb3BlIjoiaG9tZS1w |
 | 8.11 | Preview token shows the DRAFT (block hidden) while the live page still has it | PASS | status 200, preview=true, has block false |
 | 8.12 | A bad preview token is refused (403), not served the live page | PASS | 403 |
 | 8.13 | publishLayoutDraft works after step-up | PASS |  |
@@ -227,11 +235,11 @@
 | 8.16 | Unknown device refused (400) | PASS | 400 |
 | 8.17 | saveHomeDraft accepted | PASS |  |
 | 8.18 | Draft banners are not served to customers | PASS | [] |
-| 8.19 | publishHomeDraft requires a recent password confirmation (audit R5: it does not) | FAIL (known gap) | published without step-up |
+| 8.19 | publishHomeDraft requires a recent password confirmation (audit R5: it does not) | PASS (known gap) | STEP_UP_REQUIRED Confirm your password first. Money, publishing, maintenance and access changes need it. |
 | 8.20 | Published banners: the live one is served, the scheduled (future) one is not | PASS | ["Live banner"] |
 | 8.21 | Public home response holds no staff names | PASS |  |
 | 8.22 | Invalid banner (short id) refused | PASS | Banner 1: the id must be 8 to 40 characters: lower-case letters, numbers and dashes. |
-| 8.23 | Version history lists the theme publish with the staff name | PASS | {"id":"4dloMDTfx4dh9IwBarA2","kind":"theme","publishedAt":1796214797737,"publishedBy":"E2E super admin Tester","summary":"brand #112233, manrope headings"} |
+| 8.23 | Version history lists the theme publish with the staff name | PASS | {"id":"5X0OWADGCvz7i9nWPKGU","kind":"theme","publishedAt":1796276501813,"publishedBy":"E2E super admin Tester","summary":"brand #112233, manrope headings"} |
 | 8.24 | loadHistoryIntoDraft copies the older version into the draft (not live) | PASS |  |
 | 8.25 | Loading history does not change the live theme until published | PASS | {"ok":true,"theme":{"brand":"#445566","ink":"#071b4d","muted":"#53617d","line":"#dce6ff","headingFon |
 | 8.26 | After publishing the loaded draft the live theme is rolled back (#112233) | PASS | {"ok":true,"theme":{"brand":"#112233","ink":"#071b4d","muted":"#53617d","line":"#dce6ff","headingFon |
@@ -241,17 +249,18 @@
 | 8.30 | Operations role cannot switch maintenance (needs content.publish) | PASS | 403 Confirm your password first. Money, publishing, maintenance and access changes need it. |
 | 8.31 | saveMaintenance on (Super Admin, step-up active) | PASS |  |
 | 8.32 | Shop home and layout report maintenance.enabled with the message | PASS | {"enabled":true,"message":"We are updating the shop","until":null} |
-| 8.33 | Orders are refused during maintenance (server-side switch-off) | FAIL (known gap) | order status 200: maintenance is display-only, the shop still takes orders |
+| 8.33 | Orders are refused during maintenance (server-side switch-off) | PASS | order status 503 MAINTENANCE We are updating the shop |
+| 8.33b | Orders are accepted again once maintenance is off | PASS | order status 200 |
 | 8.34 | Maintenance off again | PASS | {"enabled":false,"message":"We are updating GlowVai. Please check back in a few minutes.","until":null} |
 | 8.35 | Support role cannot publish the theme | PASS | 403 |
 | 8.36 | Support role cannot edit a theme draft either (content.edit) | PASS | 403 Not permitted: Support Executive cannot perform content.edit. |
 
-### M9 Team and permissions (26 pass, 4 fail, 0 skipped, 11 info)
+### M9 Team and permissions (29 pass, 1 fail, 0 skipped, 11 info)
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
 | 9.01 | Wrong password is refused (401) with a generic message | PASS | 401 |
-| 9.02 | Real sign-in sets an HttpOnly, SameSite=Strict session cookie | PASS | 200 gv_staff=<token>; Path=/; Expires=Wed, 02 Dec 2026 20:33:33 GMT; Max-Age=28800; HttpOnly; SameSite=strict |
+| 9.02 | Real sign-in sets an HttpOnly, SameSite=Strict session cookie | PASS | 200 gv_staff=<token>; Path=/; Expires=Thu, 03 Dec 2026 13:41:58 GMT; Max-Age=28800; HttpOnly; SameSite=strict |
 | 9.03 | rpc without a session is refused (401) | PASS | 401 |
 | 9.04 | rpc with a forged session cookie is refused (401) | PASS | 401 |
 | 9.05 | Unknown method is refused (404) | PASS | 404 |
@@ -270,29 +279,29 @@
 | 9.18 | adjustCoins (money) needs a recent password confirmation | PASS | 403 STEP_UP_REQUIRED |
 | 9.19 | Step-up with a wrong password is refused (401) | PASS | 401 |
 | 9.20 | Every money / access / publish method listed for step-up demands it | PASS | no step-up demanded for: none (setDeletionRequestStatus only for COMPLETED) |
-| 9.21 | Money/publish methods WITHOUT a step-up (offers, flash sales, ledger adjust, banner/theme publish, presets) | FAIL (known gap) | callable without password confirmation: createOffer, updateOffer, setOfferEnabled, createFlashSale, updateFlashSale, setFlashSaleEnabled, adjustLedger, publishHomeDraft, publishThemeDraft, savePreset, loadHistoryIntoDraft |
+| 9.21 | Money/publish methods WITHOUT a step-up (offers, flash sales, ledger adjust, banner/theme publish, presets) | PASS (known gap) | callable without password confirmation:  |
 | 9.30 | Matrix executed: 211 callable methods x 11 roles = 2321 calls | PASS | 2321 calls, 0 inconclusive (throttled or step-up) |
 | 9.31 | Server outcome equals the tables (authz.ts + roles.ts) for every method and role | PASS | no mismatch |
-| 9.32 | Every step-up method returns STEP_UP_REQUIRED to every role before running (even to roles without the permission) | PASS | 187 calls |
+| 9.32 | Every step-up method returns STEP_UP_REQUIRED to every role before running (even to roles without the permission) | PASS | 308 calls |
 | 9.33 | Super Admin is denied nothing | PASS |  |
 | 9.4-super_admin | Super Admin: 211 of 211 methods pass the permission gate | INFO | 0 refused |
-| 9.4-operations | Operations Manager: 65 of 211 methods pass the permission gate | INFO | 146 refused |
-| 9.4-vendor_manager | Vendor Manager: 36 of 211 methods pass the permission gate | INFO | 175 refused |
-| 9.4-finance | Finance Manager: 48 of 211 methods pass the permission gate | INFO | 163 refused |
-| 9.4-support | Support Executive: 66 of 211 methods pass the permission gate | INFO | 145 refused |
-| 9.4-inventory | Inventory Manager: 46 of 211 methods pass the permission gate | INFO | 165 refused |
-| 9.4-delivery_manager | Delivery Manager: 37 of 211 methods pass the permission gate | INFO | 174 refused |
-| 9.4-skin_ops | Skin / AI Operations: 28 of 211 methods pass the permission gate | INFO | 183 refused |
-| 9.4-analyst | Analyst: 28 of 211 methods pass the permission gate | INFO | 183 refused |
-| 9.4-auditor | Read-only Auditor: 35 of 211 methods pass the permission gate | INFO | 176 refused |
-| 9.4-engineer | Developer / Support Engineer: 31 of 211 methods pass the permission gate | INFO | 180 refused |
+| 9.4-operations | Operations Manager: 59 of 211 methods pass the permission gate | INFO | 152 refused |
+| 9.4-vendor_manager | Vendor Manager: 26 of 211 methods pass the permission gate | INFO | 185 refused |
+| 9.4-finance | Finance Manager: 43 of 211 methods pass the permission gate | INFO | 168 refused |
+| 9.4-support | Support Executive: 60 of 211 methods pass the permission gate | INFO | 151 refused |
+| 9.4-inventory | Inventory Manager: 33 of 211 methods pass the permission gate | INFO | 178 refused |
+| 9.4-delivery_manager | Delivery Manager: 26 of 211 methods pass the permission gate | INFO | 185 refused |
+| 9.4-skin_ops | Skin / AI Operations: 20 of 211 methods pass the permission gate | INFO | 191 refused |
+| 9.4-analyst | Analyst: 22 of 211 methods pass the permission gate | INFO | 189 refused |
+| 9.4-auditor | Read-only Auditor: 32 of 211 methods pass the permission gate | INFO | 179 refused |
+| 9.4-engineer | Developer / Support Engineer: 19 of 211 methods pass the permission gate | INFO | 192 refused |
 | 9.5-analyst | Analyst (read-only by PRD) can change nothing except log exports | PASS | only export methods |
 | 9.5-auditor | Read-only Auditor (read-only by PRD) can change nothing except log exports | PASS | only export methods |
-| 9.60 | Developer / Support Engineer is not meant to see customer or financial data: sensitive reads refused | FAIL (known gap) | listStaff, listOrders, listCustomers, listTickets, listSettlements, listSkinJobs, listAudit, customerOpsSummary |
-| 9.61 | Read methods that a role reaches ONLY through the Overview module (no module of its own): 16 | FAIL (known gap) | customerOpsSummary, getDailyMetrics, listAudit, listCustomers, listIntegrations, listInventory, listOpsIncidents, listOrders, listProducts, listRiders, listServiceAreas, listSettlements, listSkinJobs, listStaff, listTickets, listV |
-| 9.62 | Read methods open to ANY active staff member (module "*") | FAIL (known gap) | listAlerts, globalSearch |
+| 9.60 | Developer / Support Engineer is not meant to see customer or financial data: sensitive reads refused | FAIL (known gap) | listStaff, listAudit |
+| 9.61 | Read methods that a role reaches ONLY through the Overview module (no module of its own): 0 | PASS (known gap) |  |
+| 9.62 | Read methods open to ANY active staff member (module "*") | PASS (known gap) |  |
 
-### M10 Audit log (16 pass, 1 fail, 0 skipped, 0 info)
+### M10 Audit log (17 pass, 0 fail, 0 skipped, 0 info)
 
 | # | Check | Result | Evidence |
 |---|---|---|---|
@@ -304,14 +313,14 @@
 | 10.06 | Order cancel: audited with before/after and the Super Admin as actor | PASS | {"a":"E2E super admin Tester","d":"CREATED → CANCELLED: Audit cancel"} |
 | 10.07 | The auditor's export is itself logged | PASS | {"a":"E2E auditor Tester","act":"audit.export"} |
 | 10.08 | Product add through /api/admin/products is audited with the staff name | PASS | {"a":"E2E super admin Tester","act":"product.create"} |
-| 10.09 | Sign-ins and failed sign-ins are in the trail (failed ones carry no email) | PASS | 12 sign-in entries |
+| 10.09 | Sign-ins and failed sign-ins are in the trail (failed ones carry no email) | PASS | 1 sign-in entries |
 | 10.10 | Entries carry id, ISO time, correlation id, outcome, reason | PASS | ["reason","role","before","approval","actor","at","action","correlationId","after","detail","id","entity","outcome"] |
-| 10.11 | Entries are stored in Firestore admin_audit (durable, not in memory) | PASS | 18 documents |
+| 10.11 | Entries are stored in Firestore admin_audit (durable, not in memory) | PASS | 1521 documents |
 | 10.12 | No rpc method edits or deletes audit entries | PASS | method list has no audit write/delete (214 methods) |
-| 10.13 | searchAudit finds entries by actor | PASS | 2 rows |
-| 10.14 | Team: staffAccessHistory lists that person's actions | PASS | 2 rows |
+| 10.13 | searchAudit finds entries by actor | PASS | 122 rows |
+| 10.14 | Team: staffAccessHistory lists that person's actions | PASS | 100 rows |
 | 10.15 | The audit trail is not readable without a session | PASS | 401 |
-| 10.16 | Support Executive cannot read the audit trail (audit module) | FAIL (known gap) | 200: reaches it via the Overview module |
+| 10.16 | Support Executive cannot read the audit trail (audit module) | PASS (known gap) | 403: reaches it via the Overview module |
 | 10.17 | Cancel also wrote the shop order (and the audit entry names the actor) | PASS | CANCELLED |
 
 ### M11 Overview and ops (18 pass, 2 fail, 0 skipped, 1 info)
@@ -319,12 +328,12 @@
 | # | Check | Result | Evidence |
 |---|---|---|---|
 | 11.01 | getDailyMetrics: 14 days returned | PASS | 14 |
-| 11.02 | Today: 6 orders, GMV 2100 (all statuses counted, cancelled included) | PASS | {"date":"2026-12-02","orders":6,"gmv":2100} |
-| 11.03 | Yesterday: 1 order, GMV 700 | PASS | {"date":"2026-12-01","orders":1,"gmv":700} |
+| 11.02 | Today: 6 orders, GMV 2100 (all statuses counted, cancelled included) | PASS | {"date":"2026-12-03","orders":6,"gmv":2100} |
+| 11.03 | Yesterday: 1 order, GMV 700 | PASS | {"date":"2026-12-02","orders":1,"gmv":700} |
 | 11.04 | GMV excludes cancelled orders (a cancelled order is not sales): expected today GMV 1500 | FAIL (known gap) | figure shown 2100: cancelled order value 600 is counted in GMV |
 | 11.05 | Overview tile basis (listOrders): 4 CREATED, 2 DELIVERED, 1 CANCELLED | PASS | {"created":4,"delivered":2,"cancelled":1,"total":7} |
-| 11.06 | Customers list: the 3 seeded customers are listed with masked phones (other customers from earlier modules may also be listed) | PASS | 3 of 3 listed; phones ["+91 •••••• 0010","+91 •••••• 0020","+91 •••••• 0030"] |
-| 11.07 | customerOpsSummary counts (no reviews/returns seeded) are zero | PASS | {"pendingReviews":0,"pendingQuestions":0,"openReturns":0,"activeSubscriptions":0,"asOf":"2026-12-02T12:43:03.348Z"} |
+| 11.06 | Customers list: the 3 seeded customers are listed with masked phones (other customers from earlier modules may also be listed) | PASS | 3 of 11 listed; phones ["+91 •••••• 0010","+91 •••••• 0020","+91 •••••• 0030"] |
+| 11.07 | customerOpsSummary counts (no reviews/returns seeded) are zero | PASS | {"pendingReviews":0,"pendingQuestions":0,"openReturns":0,"activeSubscriptions":0,"asOf":"2026-12-03T05:50:01.461Z"} |
 | 11.08 | Riders and settlements tiles are zero by construction (admin-only collections that nothing writes) | INFO | riders 0, settlements 0 |
 | 11.09 | listIntegrations works (empty: nothing seeds admin_integrations) | PASS | 0 integrations |
 | 11.10 | setFeatureFlag has a flag to set (audit: throws "Unknown flag") | FAIL (known gap) | Unknown flag: maintenance |
@@ -336,7 +345,7 @@
 | 11.16 | Analyst role (no App downloads module) is refused (403) | PASS | 403 |
 | 11.17 | Backup refused for a non-owner role (403) | PASS | 403 |
 | 11.18 | Backup needs a password confirmation first (STEP_UP_REQUIRED) | PASS | 403 STEP_UP_REQUIRED |
-| 11.19 | Super Admin backup streams one JSON file with the business data | PASS | 200, 4351 bytes |
+| 11.19 | Super Admin backup streams one JSON file with the business data | PASS | 200, 12077 bytes |
 | 11.20 | Backup holds no password hashes, tokens or secrets | PASS | contains passwordHash: false |
 | 11.21 | Backup file is valid JSON with a manifest of counts | PASS | schemaVersion,createdAt,collections,manifest |
 

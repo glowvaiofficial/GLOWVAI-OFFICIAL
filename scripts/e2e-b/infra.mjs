@@ -36,7 +36,11 @@ export async function start() {
   const svc = fakeServiceAccount();
   const env = childEnv({ FIREBASE_SERVICE_ACCOUNT_JSON: svc });
   const pids = {};
-  pids.emulators = launch('emulators', 'npx', ['--no-install', 'firebase', 'emulators:start', '--only', 'firestore,auth', '--project', PROJECT, '--config', path.join(here, 'firebase.json')], SHOP_DIR, env);
+  // The emulator config is written for this run so the ports can be moved with E2E_*_PORT.
+  mkdirSync(LOGS, { recursive: true });
+  const fbConfig = path.join(LOGS, 'firebase.run.json');
+  writeFileSync(fbConfig, JSON.stringify({ emulators: { firestore: { host: '127.0.0.1', port: PORTS.firestore }, auth: { host: '127.0.0.1', port: PORTS.auth }, ui: { enabled: false }, singleProjectMode: true, hub: { host: '127.0.0.1', port: PORTS.hub }, logging: { host: '127.0.0.1', port: PORTS.logging } } }, null, 2));
+  pids.emulators = launch('emulators', 'npx', ['--no-install', 'firebase', 'emulators:start', '--only', 'firestore,auth', '--project', PROJECT, '--config', fbConfig], SHOP_DIR, env);
   writeFileSync(STATE, JSON.stringify(pids));
   await up(`http://127.0.0.1:${PORTS.firestore}/`, 'Firestore emulator');
   await up(`http://127.0.0.1:${PORTS.auth}/`, 'Auth emulator');

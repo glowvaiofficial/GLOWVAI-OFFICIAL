@@ -7,7 +7,7 @@ const M = 'M3 Delivery';
 
 // The rider routes demand a same-origin POST with JSON.
 async function rider(method, url, body, cookie) {
-  return http(SHOP_URL, method, `/api/rider${url}`, { body, cookie, headers: { origin: 'http://localhost:3241', 'sec-fetch-site': 'same-origin' } });
+  return http(SHOP_URL, method, `/api/rider${url}`, { body, cookie, headers: { origin: `http://localhost:${new URL(SHOP_URL).port}`, 'sec-fetch-site': 'same-origin' } });
 }
 const cookieOf = (r) => (r.headers.getSetCookie?.() ?? []).map((c) => c.split(';')[0]).join('; ');
 
@@ -85,10 +85,14 @@ export async function run(ctx) {
   // ---- Arrival, delivery code, completion ----
   const loc = await rider('POST', '/location', { lat: customerLoc.lat, lng: customerLoc.lng, accuracy: 10 }, cookie);
   const codeBefore = await shopApi('GET', `/orders/${o4}/delivery-code`, customer.idToken);
-  check(M, '3.20b', 'After the rider shares a location at the drop point the customer can see the delivery code (stage 8)', codeBefore.json?.deliveryCode?.available === true, `code response ${JSON.stringify(codeBefore.json?.deliveryCode)}; nothing in the shop writes orders.riderArrivedAt (grep), so stage 8 is unreachable`, { gap: true });
-  // Simulated step: stage 8 needs orders.riderArrivedAt, which no route writes. Set it directly (emulator) to continue.
-  await db.doc(`orders/${o4}`).update({ riderArrivedAt: Date.now() });
+  check(M, '3.20a', 'Before the rider marks arrival the customer cannot see the delivery code', codeBefore.json?.deliveryCode?.available === false, JSON.stringify(codeBefore.json?.deliveryCode));
+  const arr = await rider('POST', `/deliveries/${o4}/arrived`, {}, cookie);
+  const arrDoc = await get(`orders/${o4}`);
+  check(M, '3.20c', 'Rider "I have arrived" sets orders.riderArrivedAt', arr.status === 200 && !!arrDoc?.riderArrivedAt, `${arr.status} ${arrDoc?.riderArrivedAt}`);
+  const arr2 = await rider('POST', `/deliveries/${o4}/arrived`, {}, cookie);
+  check(M, '3.20d', 'A repeat is harmless (arrival time unchanged)', arr2.status === 200 && (await get(`orders/${o4}`))?.riderArrivedAt === arrDoc?.riderArrivedAt, `${arr2.status}`);
   const code = await shopApi('GET', `/orders/${o4}/delivery-code`, customer.idToken);
+  check(M, '3.20b', 'After the rider marks arrival the customer can see the delivery code (stage 8)', code.json?.deliveryCode?.available === true, `code response ${code.json?.deliveryCode?.available}`);
   const digits = code.json?.deliveryCode?.code;
   if (/^\d{4}$/.test(digits ?? '')) {
     const wrong = await rider('POST', `/deliveries/${o4}/code`, { code: digits === '0000' ? '1111' : '0000' }, cookie);

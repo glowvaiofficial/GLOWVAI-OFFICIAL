@@ -106,6 +106,25 @@ export async function startDelivery(partner: RiderPartner, orderId: string, now 
   return result;
 }
 
+/**
+ * The partner is at the drop point. Only for an order assigned to them that is out for delivery. Sets
+ * `riderArrivedAt` once (a repeat changes nothing). That field is what the customer's tracking reads to reach stage 8,
+ * the only stage where the delivery code is shown. A cancelled order or one that is not out for delivery is refused.
+ */
+export async function markArrived(partner: RiderPartner, orderId: string, now = Date.now()) {
+  const store = db();
+  return store.runTransaction(async (tx) => {
+    const { ref, order, overlay } = await readOrder(tx, orderId);
+    if (!order) notFound();
+    const verdict = planDeliveryAction(order, overlay, partner.id);
+    if (!verdict.ok) reject(verdict);
+    if (order.riderArrivedAt) return { arrived: true, arrivedAt: Number(order.riderArrivedAt) || now, changed: false };
+    tx.update(ref, { riderArrivedAt: now, updatedAt: now, events: [...eventsOf(order), event(now, "Delivery partner arrived")] });
+    auditEntry(tx, { orderId, partnerId: partner.id, action: "ARRIVED", from: OUT, to: OUT, now });
+    return { arrived: true, arrivedAt: now, changed: true };
+  });
+}
+
 export type CodeOutcome = { delivered: true; order: ReturnType<typeof deliveryDetailsView> } | { delivered: false; attemptsLeft: number; lockedMs: number };
 
 /**
