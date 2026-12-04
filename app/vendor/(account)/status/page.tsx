@@ -80,7 +80,7 @@ export default function VendorStatusPage() {
 
           {!suspended && me.reason ? (
             <div className="mt-4 rounded-[14px] bg-[#F6F7F9] px-4 py-3">
-              <p className="text-[13px] font-semibold text-[#4F5B76]">Message from our team</p>
+              <p className="text-[13px] font-semibold text-[#475569]">Message from our team</p>
               <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{me.reason}</p>
             </div>
           ) : null}
@@ -95,14 +95,14 @@ export default function VendorStatusPage() {
                   ))}
                 </ul>
               ) : (
-                <p className="mt-1 text-[14px] text-[#4F5B76]">Our team will contact you with the details.</p>
+                <p className="mt-1 text-[14px] text-[#475569]">Our team will contact you with the details.</p>
               )}
-              <p className="mt-3 text-[14px] text-[#4F5B76]">Upload the documents below. When everything we asked for is in, your application goes back to review.</p>
+              <p className="mt-3 text-[14px] text-[#475569]">Upload the documents below. When everything we asked for is in, your application goes back to review.</p>
             </div>
           ) : null}
 
-          {underReview ? <p className="mt-4 text-[14px] text-[#4F5B76]">You cannot edit the application while it is being reviewed.</p> : null}
-          {updatedAt ? <p className="mt-4 text-[13px] text-[#4F5B76]">Last updated {updatedAt}</p> : null}
+          {underReview ? <p className="mt-4 text-[14px] text-[#475569]">You cannot edit the application while it is being reviewed.</p> : null}
+          {updatedAt ? <p className="mt-4 text-[13px] text-[#475569]">Last updated {updatedAt}</p> : null}
         </Card>
 
         {me.application && !suspended ? <DocumentsCard requested={me.requestedDocuments ?? []} onChanged={() => void s.refresh()} /> : null}
@@ -127,7 +127,7 @@ export default function VendorStatusPage() {
             Refresh
           </Button>
         </div>
-        <p className="text-[13px] text-[#4F5B76]">Refresh only when you need to. This page does not update by itself.</p>
+        <p className="text-[13px] text-[#475569]">Refresh only when you need to. This page does not update by itself.</p>
       </div>
     </VendorShell>
   );

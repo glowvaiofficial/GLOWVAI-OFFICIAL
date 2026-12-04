@@ -18,7 +18,7 @@ export default function ComingLaterPage({ params }: { params: Promise<{ slug: st
         <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">{item.title}</h1>
         <StateCard icon={item.icon} title={item.heading} body={item.body}>
           {item.alt ? (
-            <Link href={item.alt.href} className="inline-flex min-h-[48px] items-center rounded-full border border-[#0057FB]/30 px-6 text-[15px] font-semibold text-[#0057FB] hover:bg-[#EAF2FF]">
+            <Link href={item.alt.href} className="inline-flex min-h-[48px] items-center rounded-full border border-[#0057FB]/30 px-6 text-[15px] font-semibold text-[#0057FB] hover:bg-[#EEF4FF]">
               {item.alt.label}
             </Link>
           ) : null}

@@ -90,13 +90,13 @@ export default function VendorSignInPage() {
             Forgot password?
           </Link>
         </p>
-        <p className="text-[#4F5B76]">
+        <p className="text-[#475569]">
           New to GlowVai?{" "}
           <Link href="/vendor/create-account" className="gv-link-inline font-semibold text-[#0057FB] underline underline-offset-2">
             Create a store account
           </Link>
         </p>
-        <p className="pt-2 text-[13px] text-[#4F5B76]">Phone sign-in is not available yet. Use your email and password.</p>
+        <p className="pt-2 text-[13px] text-[#475569]">Phone sign-in is not available yet. Use your email and password.</p>
       </div>
     </VendorAuthFrame>
   );

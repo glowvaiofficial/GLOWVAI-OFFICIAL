@@ -94,8 +94,8 @@ export default function VerifyEmailPage() {
     <VendorAuthFrame title="Confirm your email" subtitle={email ? `We sent a verification link to ${email}.` : "We sent a verification link to your store email."}>
       <div className="space-y-5">
         {notice ? <Notice tone={notice.tone}>{notice.text}</Notice> : null}
-        <p className="text-[15px] leading-relaxed text-[#4F5B76]">
-          Open the email and tap the link. Then come back here and press <span className="font-semibold text-[#0B1B3F]">I&apos;ve verified</span>. Check your spam folder if you cannot see it.
+        <p className="text-[15px] leading-relaxed text-[#475569]">
+          Open the email and tap the link. Then come back here and press <span className="font-semibold text-[#0F172A]">I&apos;ve verified</span>. Check your spam folder if you cannot see it.
         </p>
         <Button fullWidth onClick={checkVerified} loading={busy === "check"} disabled={busy !== null && busy !== "check"}>
           I&apos;ve verified my email

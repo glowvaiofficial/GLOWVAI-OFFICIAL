@@ -71,3 +71,26 @@ Not edited in this work. To use the new capabilities:
 * Expo vendor app: PR in `Sathveek123/GLOWVAI-VENDOR-APPLICATION` (#6) covers documents, pickup code, offer countdown and give-back,
   daily/weekly earnings, batch and expiry, offline reason. Not run on a device; no image compression (files over 300 KB are rejected).
 * Tests: `__tests__/vendor-portal/alerts.test.ts`.
+
+---
+
+# Partner portal design tokens (December 2026)
+
+One token layer, `components/portal-app/portal.css`, scoped to `.vendor-web` (vendor portal). The native rider app can reuse the same values. The vendor portal imports it through `components/vendor-web/vendor.css`.
+
+Same family as the shop (`glowvai-app/features/shop/styles/v8-foundation.css`) and the native vendor app theme: flat cool page, white cards with a hairline, one brand blue, Inter, short uppercase labels, the Glow Ring as the identity mark.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--gp-blue` / press / tint / line | #0057FB / #0046CC / #EEF3FF / #C7D8FF | actions, active tab, links |
+| `--gp-ink` / text / muted / faint | #0F1A33 / #25314D / #5D6882 / #8A93A8 | text |
+| `--gp-page` / card / line | #F6F8FC / #FFFFFF / #E4E9F2 | page, cards, hairlines |
+| `--gp-green-on` / green / tint | #16A34A / #16794D / #E8F6EF | open, success |
+| `--gp-red` / tint | #C33A48 / #FDEEEF | errors, cancel |
+| Radius | 8 / 12 / 16 | controls 10, cards 16 |
+| Shadow | 0 1px 2px rgba(15,26,51,.05) | cards |
+| Type | Inter 400 to 700, tabular numbers | labels 12px uppercase +0.06em, metric 26px bold |
+
+Primitives: `.gp-card`, `.gp-label`, `.gp-metric`, `.gp-cap`, `.gp-ring` (avatar halo), `.gp-hero` (solid blue with ring arcs) and `.gp-hero-strip`, `.gp-state` with `.gp-switch`, `.gp-dot`, `.gp-bar`, `.gp-fab`, `.gp-seg`, `.gp-tab`.
+
+Rules: no warm colours in the vendor portal (tested), real data only, terse operational captions, one primary action per screen.

@@ -152,7 +152,7 @@ export function OfferScreen({ orderId }: { orderId: string }) {
     <div className="flex flex-col gap-5">
       <BackLink />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Order {order.reference}</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Order {order.reference}</h1>
         {isOffer ? <StatusChip tone="info">New offer</StatusChip> : <StatusChip tone="warn">Accepted</StatusChip>}
       </div>
 
@@ -164,24 +164,24 @@ export function OfferScreen({ orderId }: { orderId: string }) {
           {view.items.map((it, i) => (
             <li key={`${it.title}-${i}`} className="flex flex-wrap items-start justify-between gap-2 py-3">
               <div>
-                <p className="text-[15px] font-semibold text-[#0B1B3F]">{it.title}</p>
-                <p className="text-[13px] text-[#4F5B76]">
+                <p className="text-[15px] font-semibold text-[#0F172A]">{it.title}</p>
+                <p className="text-[13px] text-[#475569]">
                   {[it.brand, it.variantLabel].filter(Boolean).join(" · ")}
                 </p>
               </div>
-              <p className="text-[14px] text-[#0B1B3F]">
+              <p className="text-[14px] text-[#0F172A]">
                 {it.quantity} × {formatRupees(it.unitPrice)}
               </p>
             </li>
           ))}
         </ul>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#0B1B3F]/[0.09] pt-3">
-          <span className="text-[14px] text-[#4F5B76]">{placedAgoLabel(view.placedAt, now)}</span>
-          <span className="text-[16px] font-semibold text-[#0B1B3F]">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
+          <span className="text-[14px] text-[#475569]">{placedAgoLabel(view.placedAt, now)}</span>
+          <span className="text-[16px] font-semibold text-[#0F172A]">
             {view.itemCount} {view.itemCount === 1 ? "item" : "items"} · {formatRupees(view.itemsValue)}
           </span>
         </div>
-        {view.customerFirstName ? <p className="mt-3 text-[14px] text-[#0B1B3F]">For {view.customerFirstName}</p> : null}
+        {view.customerFirstName ? <p className="mt-3 text-[14px] text-[#0F172A]">For {view.customerFirstName}</p> : null}
       </Card>
 
       <Card title="Stock at your store" description="Checked on this device. The server checks again when you accept.">
@@ -191,7 +191,7 @@ export function OfferScreen({ orderId }: { orderId: string }) {
             Couldn&apos;t load your stock. {inv.error}
           </Notice>
         ) : null}
-        {inv.status === "ok" && gaps.length === 0 ? <p className="text-[15px] text-[#0B1B3F]">You have enough stock for every item.</p> : null}
+        {inv.status === "ok" && gaps.length === 0 ? <p className="text-[15px] text-[#0F172A]">You have enough stock for every item.</p> : null}
         {inv.status === "ok" && gaps.length > 0 ? (
           <ul className="flex flex-col gap-1 text-[15px] text-[#7A1F17]">
             {gaps.map((g) => (
@@ -218,7 +218,7 @@ export function OfferScreen({ orderId }: { orderId: string }) {
           {acceptedNote ? <Notice tone="success">{acceptedNote}</Notice> : null}
 
           <Card title="Accept this order">
-            <p className="mb-3 text-[14px] text-[#4F5B76]">Accepting reserves the stock for these items and assigns the order to your store.</p>
+            <p className="mb-3 text-[14px] text-[#475569]">Accepting reserves the stock for these items and assigns the order to your store.</p>
             <Button loading={busy === "accept"} disabled={busy !== null} fullWidth onClick={() => void accept()}>
               Accept order
             </Button>
@@ -228,7 +228,7 @@ export function OfferScreen({ orderId }: { orderId: string }) {
             <fieldset className="flex flex-col gap-2" disabled={busy !== null}>
               <legend className="sr-only">Reason</legend>
               {DECLINE_REASONS.map((r) => (
-                <label key={r} className="flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#0B1B3F]">
+                <label key={r} className="flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#0F172A]">
                   <input type="radio" name="decline-reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="h-5 w-5" />
                   {DECLINE_LABELS[r]}
                 </label>
@@ -269,7 +269,7 @@ export function OfferScreen({ orderId }: { orderId: string }) {
               {order.status === "PACKED" ? "Mark ready for pickup" : "Ready for pickup: view progress"}
             </Link>
           ) : (
-            <p className="text-[15px] text-[#0B1B3F]">This order is {order.cancelled ? "cancelled" : "no longer waiting for packing"}.</p>
+            <p className="text-[15px] text-[#0F172A]">This order is {order.cancelled ? "cancelled" : "no longer waiting for packing"}.</p>
           )}
         </Card>
       )}

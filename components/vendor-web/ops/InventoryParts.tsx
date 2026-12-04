@@ -6,7 +6,7 @@ import { parseStockInput, STOCK_MAX } from "@/lib/vendor-web/ops/inventory";
 import type { CatalogueProduct } from "@/lib/vendor-web/ops/catalogue";
 
 const STEP_BTN =
-  "vw-press grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[#0B1B3F]/[0.12] bg-white text-[#0B1B3F] disabled:cursor-not-allowed disabled:opacity-45";
+  "vw-press grid h-12 w-12 shrink-0 place-items-center rounded-full border border-[#0F172A]/[0.12] bg-white text-[#0F172A] disabled:cursor-not-allowed disabled:opacity-45";
 
 /** [-] qty [+] around the stock field. The field is passed in so the page keeps its own validation and labels. */
 export function StockStepper({ value, onChange, children }: { value: string; onChange: (next: string) => void; children: ReactNode }) {
@@ -35,16 +35,16 @@ export function ProductHead({ productId, product, note }: { productId: string; p
       <div className="min-w-0">
         {product ? (
           <>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#4F5B76]">{product.brandName}</p>
-            <p className="break-words text-[15px] font-semibold text-[#0B1B3F]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-[#475569]">{product.brandName}</p>
+            <p className="break-words text-[15px] font-semibold text-[#0F172A]">
               {product.productName}
               {product.volume ? ` · ${product.volume}` : ""}
             </p>
           </>
         ) : (
-          <p className="break-all text-[15px] font-semibold text-[#0B1B3F]">Product {productId}</p>
+          <p className="break-all text-[15px] font-semibold text-[#0F172A]">Product {productId}</p>
         )}
-        {note ? <p className="text-[12px] text-[#4F5B76]">{note}</p> : null}
+        {note ? <p className="text-[12px] text-[#475569]">{note}</p> : null}
       </div>
     </div>
   );
