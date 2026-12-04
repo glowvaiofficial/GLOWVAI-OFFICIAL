@@ -3,39 +3,34 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { Check, X } from "lucide-react";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
 import { Notice } from "@/components/vendor-web/ui/Notice";
-import { BackLink as SharedBackLink } from "@/components/vendor-web/ui/Rows";
+import { BackLink } from "@/components/vendor-web/ui/Rows";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
-import { OrderSteps } from "@/components/vendor-web/ui/OrderSteps";
-import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
-import { Field, TextArea } from "@/components/vendor-web/ui/Field";
 import { isVendorApiError } from "@/lib/vendor-web/errors";
-import { acceptOrder, declineOrder, fetchInventory } from "@/lib/vendor-web/ops/api";
+import { acceptOrder, fetchInventory } from "@/lib/vendor-web/ops/api";
 import { ACCEPT_SUCCESS, DECLINE_SUCCESS, messageFor } from "@/lib/vendor-web/ops/copy";
-import { DECLINE_LABELS, DECLINE_REASONS, declineBody, declineNoteError, type DeclineReason } from "@/lib/vendor-web/ops/decline";
-import { describeGap, parseMissing, stockGaps, type StockGap } from "@/lib/vendor-web/ops/stock";
-import { offerView } from "@/lib/vendor-web/ops/offerView";
-import type { InventoryLine } from "@/lib/vendor-web/ops/types";
-import { formatRupees, placedAgoLabel } from "@/lib/vendor-web/ops/time";
+import { describeGap, lineKey, parseMissing, stockGaps, type StockGap } from "@/lib/vendor-web/ops/stock";
+import { orderStateOf } from "@/lib/vendor-web/ops/orderState";
+import type { InventoryLine, OpsOrder } from "@/lib/vendor-web/ops/types";
+import { formatDateTime, formatRupees } from "@/lib/vendor-web/ops/time";
 import { useOrders } from "./OrdersProvider";
-import { OfferCountdown, PickupPanel } from "./OrderExtras";
+import { CountdownRing, DeclineSheet, DispatchCard, FlowHeader, OrderSummary, StickyBar, Steps5, Thumb, Timeline, placedSub, useNow } from "./FlowParts";
 
 // Refusals after which the list is stale, so it is refreshed to show what is still available.
 const LIST_STALE_CODES = new Set(["ORDER_ALREADY_ASSIGNED", "ORDER_CANCELLED", "NOT_ELIGIBLE", "NOT_FOUND"]);
 
+/** One order: the offer to accept or decline, or the read-only detail of an order already accepted, delivered or cancelled. */
 export function OfferScreen({ orderId }: { orderId: string }) {
   const router = useRouter();
   const { book, loaded, loading, error: listError, refresh, putOrder, dropOrderLocal } = useOrders();
   const order = book[orderId];
+  const now = useNow(1000);
 
-  const [inv, setInv] = useState<{ status: "loading" | "ok" | "error"; lines: InventoryLine[]; error: string | null }>({
-    status: "loading",
-    lines: [],
-    error: null,
-  });
+  const [inv, setInv] = useState<{ status: "loading" | "ok" | "error"; lines: InventoryLine[]; error: string | null }>({ status: "loading", lines: [], error: null });
   const loadInventory = useCallback(async () => {
     setInv((s) => ({ ...s, status: "loading", error: null }));
     try {
@@ -45,23 +40,22 @@ export function OfferScreen({ orderId }: { orderId: string }) {
       setInv({ status: "error", lines: [], error: messageFor(err) });
     }
   }, []);
+  const wantsStock = order?.isOffer === true;
   useEffect(() => {
-    void loadInventory();
-  }, [loadInventory]);
+    if (wantsStock) void loadInventory();
+  }, [wantsStock, loadInventory]);
 
-  const [busy, setBusy] = useState<"accept" | "decline" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [shortages, setShortages] = useState<StockGap[]>([]);
   const [acceptedNote, setAcceptedNote] = useState<string | null>(null);
-  const [reason, setReason] = useState<DeclineReason | null>(null);
-  const [note, setNote] = useState("");
-  const [noteTouched, setNoteTouched] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [declined, setDeclined] = useState(false);
 
   if (!loaded) {
     return (
-      <div className="flex flex-col gap-4">
-        <BackLink />
+      <div className="flex flex-col gap-3">
+        <BackLink href="/vendor/orders" label="Orders" />
         {listError ? (
           <Notice tone="error" onRetry={refresh} retrying={loading}>
             {listError}
@@ -73,10 +67,22 @@ export function OfferScreen({ orderId }: { orderId: string }) {
     );
   }
 
+  if (declined) {
+    return (
+      <div className="flex flex-col gap-3">
+        <BackLink href="/vendor/orders" label="Orders" />
+        <Notice tone="success">{DECLINE_SUCCESS}</Notice>
+        <Button variant="secondary" onClick={() => router.replace("/vendor/orders")}>
+          Back to orders
+        </Button>
+      </div>
+    );
+  }
+
   if (!order) {
     return (
-      <div className="flex flex-col gap-4">
-        <BackLink />
+      <div className="flex flex-col gap-3">
+        <BackLink href="/vendor/orders" label="Orders" />
         <EmptyState
           title="This order is no longer available"
           body="Another store may have taken it, or it was cancelled."
@@ -90,14 +96,13 @@ export function OfferScreen({ orderId }: { orderId: string }) {
     );
   }
 
-  const view = offerView(order);
-  const now = Date.now();
-  const isOffer = order.isOffer;
-  const gaps = inv.status === "ok" ? stockGaps(order.items, inv.lines) : [];
-  const noteError = reason ? declineNoteError(reason, note) : null;
+  const o: OpsOrder = order;
+  const gaps = inv.status === "ok" ? stockGaps(o.items, inv.lines) : [];
+  const gapKeys = new Set(gaps.map((g) => g.key));
+  const state = orderStateOf(o);
 
   async function accept() {
-    setBusy("accept");
+    setBusy(true);
     setActionError(null);
     setShortages([]);
     try {
@@ -106,103 +111,97 @@ export function OfferScreen({ orderId }: { orderId: string }) {
       setAcceptedNote(ACCEPT_SUCCESS);
     } catch (err) {
       const code = isVendorApiError(err) ? err.code : "";
-      if (code === "OUT_OF_STOCK") {
-        setShortages(parseMissing(isVendorApiError(err) ? err.details : undefined));
-      }
+      if (code === "OUT_OF_STOCK") setShortages(parseMissing(isVendorApiError(err) ? err.details : undefined));
       setActionError(messageFor(err));
       if (LIST_STALE_CODES.has(code)) refresh();
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
-  }
-
-  async function decline() {
-    if (!reason) return;
-    if (declineNoteError(reason, note)) {
-      setNoteTouched(true);
-      return;
-    }
-    setBusy("decline");
-    setActionError(null);
-    try {
-      await declineOrder(orderId, declineBody(reason, note));
-      dropOrderLocal(orderId);
-      setDeclined(true);
-    } catch (err) {
-      const code = isVendorApiError(err) ? err.code : "";
-      setActionError(messageFor(err));
-      if (LIST_STALE_CODES.has(code)) refresh();
-    } finally {
-      setBusy(null);
-    }
-  }
-
-  if (declined) {
-    return (
-      <div className="flex flex-col gap-4">
-        <BackLink />
-        <Notice tone="success">{DECLINE_SUCCESS}</Notice>
-        <Button variant="secondary" onClick={() => router.replace("/vendor/orders")}>
-          Back to orders
-        </Button>
-      </div>
-    );
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <BackLink />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Order {order.reference}</h1>
-        {isOffer ? <StatusChip tone="info">New offer</StatusChip> : <StatusChip tone="warn">Accepted</StatusChip>}
-      </div>
+    <div className="flex flex-col gap-3">
+      <FlowHeader
+        back="/vendor/orders"
+        backLabel="Orders"
+        title={`Order ${o.reference}`}
+        state={state}
+        sub={o.isOffer ? placedSub(o, now) : `${o.itemCount} ${o.itemCount === 1 ? "item" : "items"} · ${formatRupees(o.itemsValue)}${o.customer?.firstName ? ` · For ${o.customer.firstName}` : ""}`}
+      />
 
-      {isOffer && order.offerExpiresAt ? <OfferCountdown expiresAt={order.offerExpiresAt} /> : null}
-      {!isOffer ? <OrderSteps order={order} /> : null}
+      {o.isOffer && o.offerExpiresAt ? (
+        <section className="flex items-center gap-4 rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+          <CountdownRing expiresAt={o.offerExpiresAt} now={now} />
+          <div className="min-w-0">
+            <h2 className="text-[16px] font-bold leading-6 text-[#0F1A33]">{o.offerExpiresAt - now > 0 ? "Respond within" : "Offer overdue"}</h2>
+            <p className="text-[14px] leading-5 text-[#475569]">{o.offerExpiresAt - now > 0 ? "Accept to reserve the stock and start packing." : "Accept or decline now. Another store may take it."}</p>
+          </div>
+        </section>
+      ) : null}
+
+      {!o.isOffer && !o.cancelled ? (
+        <section className="rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+          <Steps5 order={o} />
+        </section>
+      ) : null}
+
+      {!o.isOffer && !o.cancelled && o.status !== "DELIVERED" && o.dispatch && o.dispatch.state !== "NOT_STARTED" ? <DispatchCard order={o} /> : null}
+
+      <OrderSummary order={o} />
 
       <Card title="Items">
-        <ul className="divide-y divide-black/10">
-          {view.items.map((it, i) => (
-            <li key={`${it.title}-${i}`} className="flex flex-wrap items-start justify-between gap-2 py-3">
-              <div>
-                <p className="text-[15px] font-semibold text-[#0F172A]">{it.title}</p>
-                <p className="text-[13px] text-[#475569]">
-                  {[it.brand, it.variantLabel].filter(Boolean).join(" · ")}
-                </p>
-              </div>
-              <p className="text-[14px] text-[#0F172A]">
-                {it.quantity} × {formatRupees(it.unitPrice)}
-              </p>
-            </li>
-          ))}
+        <ul className="divide-y divide-[#EEF1F7]">
+          {o.items.map((it, i) => {
+            const key = lineKey(it.productId, it.variantId);
+            const showStock = o.isOffer && inv.status === "ok";
+            const ok = !gapKeys.has(key);
+            return (
+              <li key={`${it.productId}-${i}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
+                <Thumb item={it} size={56} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-[15px] font-semibold leading-5 text-[#0F172A]">{it.title}</p>
+                  <p className="text-[13px] leading-5 text-[#475569]">{[it.brand, it.variantLabel].filter(Boolean).join(" · ")}</p>
+                  <p className="text-[13px] leading-5 tabular-nums text-[#475569]">
+                    {it.quantity} × {formatRupees(it.unitPrice)}
+                  </p>
+                </div>
+                {showStock ? (
+                  <span role="img" aria-label={ok ? "In stock" : "Not enough stock"} className={`grid h-6 w-6 shrink-0 place-items-center rounded-full ${ok ? "bg-[#E7F7EE] text-[#136C3A]" : "bg-[#FDE8E6] text-[#9B2418]"}`}>
+                    {ok ? <Check width={14} height={14} strokeWidth={3} /> : <X width={14} height={14} strokeWidth={3} />}
+                  </span>
+                ) : null}
+                <p className="w-[64px] shrink-0 text-right text-[15px] font-semibold leading-5 tabular-nums text-[#0F172A]">{formatRupees(it.quantity * it.unitPrice)}</p>
+              </li>
+            );
+          })}
         </ul>
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#E2E8F0] pt-3">
-          <span className="text-[14px] text-[#475569]">{placedAgoLabel(view.placedAt, now)}</span>
-          <span className="text-[16px] font-semibold text-[#0F172A]">
-            {view.itemCount} {view.itemCount === 1 ? "item" : "items"} · {formatRupees(view.itemsValue)}
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#E2E8F0] pt-3">
+          <span className="text-[14px] text-[#475569]">
+            {o.itemCount} {o.itemCount === 1 ? "item" : "items"}
           </span>
+          <span className="text-[16px] font-bold tabular-nums text-[#0F172A]">{formatRupees(o.itemsValue)}</span>
         </div>
-        {view.customerFirstName ? <p className="mt-3 text-[14px] text-[#0F172A]">For {view.customerFirstName}</p> : null}
+        {o.isOffer ? (
+          <div className="mt-3 text-[14px] leading-5">
+            {inv.status === "loading" ? <span className="text-[#475569]">Checking your stock...</span> : null}
+            {inv.status === "error" ? (
+              <Notice tone="warning" onRetry={() => void loadInventory()}>
+                Couldn&apos;t load your stock. {inv.error}
+              </Notice>
+            ) : null}
+            {inv.status === "ok" && gaps.length === 0 ? <span className="font-semibold text-[#136C3A]">You have enough stock for every item.</span> : null}
+            {inv.status === "ok" && gaps.length > 0 ? (
+              <ul className="flex flex-col gap-1 text-[#9B2418]">
+                {gaps.map((g) => (
+                  <li key={g.key}>{describeGap(g)}</li>
+                ))}
+              </ul>
+            ) : null}
+          </div>
+        ) : null}
       </Card>
 
-      <Card title="Stock at your store" description="Checked on this device. The server checks again when you accept.">
-        {inv.status === "loading" ? <Skeleton lines={1} /> : null}
-        {inv.status === "error" ? (
-          <Notice tone="warning" onRetry={() => void loadInventory()}>
-            Couldn&apos;t load your stock. {inv.error}
-          </Notice>
-        ) : null}
-        {inv.status === "ok" && gaps.length === 0 ? <p className="text-[15px] text-[#0F172A]">You have enough stock for every item.</p> : null}
-        {inv.status === "ok" && gaps.length > 0 ? (
-          <ul className="flex flex-col gap-1 text-[15px] text-[#7A1F17]">
-            {gaps.map((g) => (
-              <li key={g.key}>{describeGap(g)}</li>
-            ))}
-          </ul>
-        ) : null}
-      </Card>
-
-      {isOffer ? (
+      {o.isOffer ? (
         <>
           {actionError ? (
             <Notice tone="error" title="Could not complete that">
@@ -217,68 +216,49 @@ export function OfferScreen({ orderId }: { orderId: string }) {
             </Notice>
           ) : null}
           {acceptedNote ? <Notice tone="success">{acceptedNote}</Notice> : null}
-
-          <Card title="Accept this order">
-            <p className="mb-3 text-[14px] text-[#475569]">Accepting reserves the stock for these items and assigns the order to your store.</p>
-            <Button loading={busy === "accept"} disabled={busy !== null} fullWidth onClick={() => void accept()}>
+          <StickyBar>
+            <Button loading={busy} disabled={sheet} onClick={() => void accept()} className="!min-h-[52px] flex-[2] text-[16px]">
               Accept order
             </Button>
-          </Card>
-
-          <Card title="Decline this order" description="The order stays open for other stores.">
-            <fieldset className="flex flex-col gap-2" disabled={busy !== null}>
-              <legend className="sr-only">Reason</legend>
-              {DECLINE_REASONS.map((r) => (
-                <label key={r} className="flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#0F172A]">
-                  <input type="radio" name="decline-reason" value={r} checked={reason === r} onChange={() => setReason(r)} className="h-5 w-5" />
-                  {DECLINE_LABELS[r]}
-                </label>
-              ))}
-            </fieldset>
-            {reason === "OTHER" ? (
-              <div className="mt-3">
-                <Field id="decline-note" label="Note" error={noteTouched ? noteError : null} hint="3 to 200 characters">
-                  <TextArea
-                    id="decline-note"
-                    rows={3}
-                    maxLength={200}
-                    value={note}
-                    onChange={(e) => setNote(e.target.value)}
-                    onBlur={() => setNoteTouched(true)}
-                    placeholder="Tell us briefly why"
-                    invalid={noteTouched && !!noteError}
-                    error={noteTouched ? noteError : null}
-                  />
-                </Field>
-              </div>
-            ) : null}
-            <div className="mt-4">
-              <Button variant="danger" loading={busy === "decline"} disabled={busy !== null || !reason} fullWidth onClick={() => void decline()}>
-                Decline order
-              </Button>
-            </div>
-          </Card>
+            <Button variant="secondary" disabled={busy} onClick={() => setSheet(true)} className="!min-h-[52px] flex-1">
+              Decline
+            </Button>
+          </StickyBar>
         </>
       ) : (
-        <Card title="Next step">
-          {order.status === "VENDOR_ACCEPTED" ? (
-            <Link href={`/vendor/orders/${encodeURIComponent(orderId)}/pack`} className="font-semibold text-[#0057FB]">
-              Pack this order
-            </Link>
-          ) : order.status === "PACKED" || order.status === "READY_FOR_PICKUP" ? (
-            <Link href={`/vendor/orders/${encodeURIComponent(orderId)}/pack`} className="font-semibold text-[#0057FB]">
-              {order.status === "PACKED" ? "Mark ready for pickup" : "Ready for pickup: view progress"}
-            </Link>
-          ) : (
-            <p className="text-[15px] text-[#0F172A]">This order is {order.cancelled ? "cancelled" : "no longer waiting for packing"}.</p>
-          )}
-        </Card>
+        <>
+          {o.cancelled && o.cancellationReason ? (
+            <Notice tone="error" title="Why it was cancelled">
+              {o.cancellationReason}
+            </Notice>
+          ) : null}
+          <Card title="Timeline">
+            <Timeline order={o} />
+            {o.stageTimes?.deliveredAt ? <p className="mt-3 border-t border-[#E2E8F0] pt-3 text-[14px] text-[#475569]">Completed {formatDateTime(o.stageTimes.deliveredAt)}</p> : null}
+          </Card>
+          {(state === "PREPARING" || state === "PACKED" || state === "READY" || state === "RIDER_ASSIGNED") && !o.cancelled ? (
+            <StickyBar>
+              <Link href={`/vendor/orders/${encodeURIComponent(orderId)}/pack`} className="vw-press inline-flex min-h-[52px] flex-1 items-center justify-center rounded-[10px] bg-[#0057FB] px-5 text-[16px] font-semibold text-white hover:bg-[#0046CC]">
+                {state === "PREPARING" ? "Pack this order" : state === "PACKED" ? "Mark ready for pickup" : "Show pickup code"}
+              </Link>
+            </StickyBar>
+          ) : null}
+        </>
       )}
-      {!order.isOffer && order.status === "READY_FOR_PICKUP" && !order.cancelled ? <PickupPanel orderId={orderId} /> : null}
+
+      {sheet ? (
+        <DeclineSheet
+          orderId={orderId}
+          reference={o.reference}
+          onClose={() => setSheet(false)}
+          onStale={refresh}
+          onDeclined={() => {
+            dropOrderLocal(orderId);
+            setSheet(false);
+            setDeclined(true);
+          }}
+        />
+      ) : null}
     </div>
   );
-}
-
-function BackLink() {
-  return <SharedBackLink href="/vendor/orders" label="Orders" />;
 }

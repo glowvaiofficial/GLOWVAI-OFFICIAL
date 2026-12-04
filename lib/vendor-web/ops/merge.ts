@@ -70,3 +70,23 @@ export function tabCounts(book: OrderBook): Record<OrderTab, number> {
   for (const order of Object.values(book)) counts[tabOf(order)] += 1;
   return counts;
 }
+
+/** The four tabs the phone shows. Cancelled orders sit with the finished ones (red chip). */
+export const SCREEN_TABS = ["offers", "preparing", "packed", "completed"] as const;
+export type ScreenOrderTab = (typeof SCREEN_TABS)[number];
+export const screenTabOf = (order: OpsOrder): ScreenOrderTab => {
+  const t = tabOf(order);
+  return t === "cancelled" ? "completed" : t;
+};
+
+/** Orders in one screen tab: offers by expiry (soonest first), the rest newest first. */
+export function ordersInScreenTab(book: OrderBook, tab: ScreenOrderTab): OpsOrder[] {
+  const rows = Object.values(book).filter((o) => screenTabOf(o) === tab);
+  return tab === "offers" ? rows.sort((a, b) => (a.offerExpiresAt ?? a.placedAt) - (b.offerExpiresAt ?? b.placedAt)) : rows.sort((a, b) => b.updatedAt - a.updatedAt);
+}
+
+export function screenTabCounts(book: OrderBook): Record<ScreenOrderTab, number> {
+  const counts: Record<ScreenOrderTab, number> = { offers: 0, preparing: 0, packed: 0, completed: 0 };
+  for (const order of Object.values(book)) counts[screenTabOf(order)] += 1;
+  return counts;
+}

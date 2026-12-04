@@ -7,56 +7,81 @@ import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
 import { Notice } from "@/components/vendor-web/ui/Notice";
 import { ErrorState } from "@/components/vendor-web/ui/ErrorState";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
-import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
+import { Button } from "@/components/vendor-web/ui/Button";
 import { PageHeader } from "@/components/vendor-web/ui/Card";
-import { OrderSteps } from "@/components/vendor-web/ui/OrderSteps";
+import { isVendorApiError } from "@/lib/vendor-web/errors";
 import { useVendorMe } from "@/lib/vendor-web/session";
-import { ORDER_TABS, TAB_LABELS, ordersInTab, tabCounts, type OrderTab } from "@/lib/vendor-web/ops/merge";
-import { formatRupees, placedAgoLabel } from "@/lib/vendor-web/ops/time";
+import { acceptOrder } from "@/lib/vendor-web/ops/api";
+import { SCREEN_TABS, ordersInScreenTab, screenTabCounts, type ScreenOrderTab } from "@/lib/vendor-web/ops/merge";
+import { orderStateOf } from "@/lib/vendor-web/ops/orderState";
+import { formatRupees, relativeTime } from "@/lib/vendor-web/ops/time";
 import type { OpsOrder } from "@/lib/vendor-web/ops/types";
 import { useOrders } from "./OrdersProvider";
-import { PickupCodeLine } from "./OrderExtras";
-// Returns are only opened from their own tab, so the panel loads on demand.
+import { CountdownChip, DeclineSheet, PayChip, PlaceLine, StateChip, ThumbStrip, useNow } from "./FlowParts";
+// Returns are only opened from their own view, so the panel loads on demand.
 const ReturnsPanel = dynamic(() => import("./ReturnsPanel").then((m) => m.ReturnsPanel), { loading: () => <Skeleton rows={2} /> });
 
-type ScreenTab = OrderTab | "returns";
+const TAB_TEXT: Record<ScreenOrderTab, string> = { offers: "Offers", preparing: "Preparing", packed: "Packed", completed: "Completed" };
 
-const EMPTY_COPY: Record<OrderTab, { title: string; body: string }> = {
-  offers: { title: "No offers right now", body: "New orders in your area appear here while you are online." },
+const EMPTY_COPY: Record<ScreenOrderTab, { title: string; body: string }> = {
+  offers: { title: "No offers right now", body: "Keep this page open." },
   preparing: { title: "Nothing to prepare", body: "Orders you accept show here until you mark them packed." },
-  packed: { title: "No packed orders", body: "Packed orders show here until you mark them ready for pickup and they are collected." },
-  completed: { title: "No completed orders yet", body: "Orders collected for delivery show here." },
-  cancelled: { title: "No cancelled orders", body: "Orders cancelled by the customer or GlowVai show here." },
+  packed: { title: "No packed orders", body: "Packed orders show here until a rider collects them." },
+  completed: { title: "No completed orders yet", body: "Delivered and cancelled orders show here." },
 };
+
+const LIST_STALE_CODES = new Set(["ORDER_ALREADY_ASSIGNED", "ORDER_CANCELLED", "NOT_ELIGIBLE", "NOT_FOUND"]);
 
 export function OrdersScreen() {
   const { me } = useVendorMe();
-  const { book, loaded, error, loading, refresh } = useOrders();
-  const [tab, setTab] = useState<ScreenTab>("offers");
-  const counts = tabCounts(book);
+  const { book, loaded, error, loading, refresh, putOrder, dropOrderLocal } = useOrders();
+  const [tab, setTab] = useState<ScreenOrderTab>("offers");
+  const [showReturns, setShowReturns] = useState(false);
   const [search, setSearch] = useState("");
+  const [declining, setDeclining] = useState<OpsOrder | null>(null);
+  const [accepting, setAccepting] = useState<string | null>(null);
+  const now = useNow(1000);
+  const counts = screenTabCounts(book);
   const q = search.trim().toLowerCase();
-  const all = tab === "returns" ? [] : ordersInTab(book, tab);
+  const all = ordersInScreenTab(book, tab);
   const rows = q
-    ? all.filter((o) => o.reference.toLowerCase().includes(q) || (o.customerFirstName ?? "").toLowerCase().includes(q) || o.items.some((i) => i.title.toLowerCase().includes(q) || i.brand.toLowerCase().includes(q)))
+    ? all.filter((o) => o.reference.toLowerCase().includes(q) || (o.customerFirstName ?? "").toLowerCase().includes(q) || (o.customer?.area ?? "").toLowerCase().includes(q) || o.items.some((i) => i.title.toLowerCase().includes(q) || i.brand.toLowerCase().includes(q)))
     : all;
-  // Rounded to the minute: "5 min ago" text does not change between polls, so memoised rows can be skipped.
-  const now = Math.floor(Date.now() / 60_000) * 60_000;
-  const tabs = [...ORDER_TABS, "returns"] as ScreenTab[];
-  // Arrow keys, Home and End move between tabs (roving focus), as a tab list should.
-  const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const i = tabs.indexOf(tab);
-    const next = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
-    if (next < 0) return;
-    e.preventDefault();
-    setTab(tabs[next]);
-    document.getElementById(`tab-${tabs[next]}`)?.focus();
-  };
   const online = me?.isOnline === true;
 
+  // Arrow keys, Home and End move between tabs (roving focus), as a tab list should.
+  const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = SCREEN_TABS.indexOf(tab);
+    const n = SCREEN_TABS.length;
+    const next = e.key === "ArrowRight" ? (i + 1) % n : e.key === "ArrowLeft" ? (i - 1 + n) % n : e.key === "Home" ? 0 : e.key === "End" ? n - 1 : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setTab(SCREEN_TABS[next]);
+    document.getElementById(`tab-${SCREEN_TABS[next]}`)?.focus();
+  };
+
+  async function accept(order: OpsOrder) {
+    setAccepting(order.orderId);
+    try {
+      const res = await acceptOrder(order.orderId);
+      putOrder(res.order);
+    } catch (err) {
+      if (isVendorApiError(err) && LIST_STALE_CODES.has(err.code)) refresh();
+    } finally {
+      setAccepting(null);
+    }
+  }
+
   return (
-    <div className="flex flex-col gap-5">
-      <PageHeader title="Orders" />
+    <div className="flex flex-col gap-3">
+      <PageHeader
+        title={showReturns ? "Returns" : "Orders"}
+        aside={
+          <Button variant="secondary" className="!min-h-[44px] !px-4" onClick={() => setShowReturns((v) => !v)}>
+            {showReturns ? "Back to orders" : "Returns"}
+          </Button>
+        }
+      />
 
       {error && loaded ? (
         <Notice tone="warning" onRetry={refresh} retrying={loading}>
@@ -64,101 +89,154 @@ export function OrdersScreen() {
         </Notice>
       ) : null}
 
-      {!online && me ? (
-        <p className="text-[14px] text-ink-muted">You are offline, so new offers are not shown. Orders you already accepted still are.</p>
-      ) : null}
+      {showReturns ? (
+        <ReturnsPanel />
+      ) : (
+        <>
+          {!online && me ? <p className="text-[14px] leading-5 text-[#475569]">You are offline, so new offers are not shown. Orders you already accepted still are.</p> : null}
 
-      <div role="tablist" aria-label="Order status and returns" onKeyDown={onTabKey} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        {tabs.map((t) => (
-          <button
-            key={t}
-            role="tab"
-            type="button"
-            id={`tab-${t}`}
-            aria-selected={tab === t}
-            tabIndex={tab === t ? 0 : -1}
-            aria-controls="orders-panel"
-            onClick={() => setTab(t)}
-            className={`vw-press min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${
-              tab === t ? "bg-[#0057FB] text-white shadow-[0_10px_22px_-12px_rgba(0,87,251,0.7)]" : "border border-[#0F172A]/10 bg-white text-[#0F172A] hover:bg-[#EEF4FF]"
-            }`}
-          >
-            {t === "returns" ? "Returns" : TAB_LABELS[t]}
-            {loaded && t !== "returns" ? <span className="ml-1.5 rounded-full bg-current/15 px-2 py-0.5 text-[12px] tabular-nums">{counts[t]}</span> : null}
-          </button>
-        ))}
-      </div>
+          <div role="tablist" aria-label="Order status" onKeyDown={onTabKey} className="grid grid-cols-4 gap-1.5 rounded-[14px] bg-[#EEF1F7] p-1">
+            {SCREEN_TABS.map((t) => {
+              const on = tab === t;
+              return (
+                <button
+                  key={t}
+                  role="tab"
+                  type="button"
+                  id={`tab-${t}`}
+                  aria-selected={on}
+                  tabIndex={on ? 0 : -1}
+                  aria-controls="orders-panel"
+                  onClick={() => setTab(t)}
+                  className={`vw-press flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-[11px] px-1 text-[13px] font-semibold leading-4 ${on ? "bg-white text-[#0B3B8F] shadow-[0_1px_3px_rgba(15,26,51,0.12)]" : "text-[#475569]"}`}
+                >
+                  <span className="max-w-full truncate">{TAB_TEXT[t]}</span>
+                  {loaded ? (
+                    <span className={`min-w-[22px] rounded-full px-1.5 text-[12px] font-bold leading-5 tabular-nums ${on ? "bg-[#0057FB] text-white" : "bg-[#D9E0EC] text-[#334155]"}`}>{counts[t]}</span>
+                  ) : (
+                    <span className="h-5" />
+                  )}
+                </button>
+              );
+            })}
+          </div>
 
-      {tab === "packed" ? (
-        <Link href="/vendor/orders/ready" className="vw-row-link vw-card flex min-h-[56px] items-center justify-between gap-3 rounded-[20px] border border-[#E2E8F0] bg-white px-5 py-3 text-[15px] font-semibold text-[#0057FB]">
-          <span>Ready for pickup: show the pickup code and confirm the handover</span>
-          <span aria-hidden="true">&rarr;</span>
-        </Link>
-      ) : null}
+          {tab === "packed" ? (
+            <Link href="/vendor/orders/ready" className="vw-row-link flex min-h-[52px] items-center justify-between gap-3 rounded-[16px] border border-[#CFE3E2] bg-[#E8F7F6] px-4 text-[15px] font-semibold text-[#0F5F5C]">
+              <span>Ready for pickup: codes and handover</span>
+              <span aria-hidden="true">&rarr;</span>
+            </Link>
+          ) : null}
 
-      {tab !== "returns" ? (
-        <input
-          type="search"
-          aria-label="Search orders"
-          placeholder="Search orders or products"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="min-h-[48px] w-full rounded-[10px] border border-[#CBD5E1] bg-white px-4 text-[15px] placeholder:text-[#64748B]"
+          <input
+            type="search"
+            aria-label="Search orders"
+            placeholder="Search orders or products"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="min-h-[48px] w-full rounded-[12px] border border-[#CBD5E1] bg-white px-4 text-[15px] placeholder:text-[#64748B]"
+          />
+
+          <div id="orders-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-3">
+            {!loaded && !error ? <OrderSkeletons /> : null}
+            {!loaded && error ? <ErrorState message={error} onRetry={refresh} retrying={loading} /> : null}
+            {loaded && rows.length === 0 ? <EmptyState title={q ? "No orders match" : EMPTY_COPY[tab].title} body={q ? "Try the order number, an area or a product name." : EMPTY_COPY[tab].body} /> : null}
+            {loaded ? rows.map((o) => <OrderCard key={o.orderId} order={o} now={o.isOffer ? now : Math.floor(now / 60_000) * 60_000} busy={accepting === o.orderId} onAccept={accept} onDecline={setDeclining} />) : null}
+          </div>
+        </>
+      )}
+
+      {declining ? (
+        <DeclineSheet
+          orderId={declining.orderId}
+          reference={declining.reference}
+          onClose={() => setDeclining(null)}
+          onStale={refresh}
+          onDeclined={() => {
+            dropOrderLocal(declining.orderId);
+            setDeclining(null);
+          }}
         />
       ) : null}
-
-      <div id="orders-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-3">
-        {tab === "returns" ? <ReturnsPanel /> : null}
-        {tab !== "returns" && !loaded && !error ? <Skeleton rows={3} /> : null}
-        {tab !== "returns" && !loaded && error ? <ErrorState message={error} onRetry={refresh} retrying={loading} /> : null}
-        {tab !== "returns" && loaded && rows.length === 0 ? <EmptyState title={q ? "No orders match" : EMPTY_COPY[tab].title} body={q ? "Try the order number or a product name." : EMPTY_COPY[tab].body} /> : null}
-        {tab !== "returns" && loaded
-          ? rows.map((o) => <OrderRow key={o.orderId} order={o} tab={tab} now={now} />)
-          : null}
-      </div>
     </div>
   );
 }
 
-function hrefFor(order: OpsOrder, tab: ScreenTab): string {
-  if ((tab === "preparing" || tab === "packed") && !order.isOffer) return `/vendor/orders/${encodeURIComponent(order.orderId)}/pack`;
-  return `/vendor/orders/${encodeURIComponent(order.orderId)}`;
+function OrderSkeletons() {
+  return (
+    <div role="status" aria-busy="true" className="flex flex-col gap-3">
+      <span className="sr-only">Loading orders</span>
+      {[0, 1, 2].map((i) => (
+        <div key={i} aria-hidden="true" className="flex flex-col gap-3 rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+          <div className="flex items-center justify-between">
+            <span className="vw-shimmer h-4 w-28 rounded-full" />
+            <span className="vw-shimmer h-6 w-24 rounded-full" />
+          </div>
+          <div className="flex gap-2">
+            {[0, 1, 2].map((j) => (
+              <span key={j} className="vw-shimmer h-11 w-11 rounded-[10px]" />
+            ))}
+          </div>
+          <span className="vw-shimmer h-3.5 w-2/3 rounded-full" />
+          <span className="vw-shimmer h-12 w-full rounded-[12px]" />
+        </div>
+      ))}
+    </div>
+  );
 }
 
-const OrderRow = memo(function OrderRow({ order, tab, now }: { order: OpsOrder; tab: ScreenTab; now: number }) {
-  const chip =
-    tab === "offers" ? (
-      <StatusChip tone="info">New offer</StatusChip>
-    ) : tab === "preparing" ? (
-      <StatusChip tone="warn">Preparing</StatusChip>
-    ) : tab === "packed" ? (
-      <StatusChip tone="ok">{order.status === "READY_FOR_PICKUP" ? "Ready for pickup" : "Packed"}</StatusChip>
-    ) : tab === "cancelled" ? (
-      <StatusChip tone="bad">Cancelled</StatusChip>
-    ) : (
-      <StatusChip>{order.status.replace(/_/g, " ").toLowerCase()}</StatusChip>
-    );
+const detailHref = (o: OpsOrder) => `/vendor/orders/${encodeURIComponent(o.orderId)}`;
+const packHref = (o: OpsOrder) => `${detailHref(o)}/pack`;
 
-  const showCode = tab === "packed" && order.status === "READY_FOR_PICKUP" && !order.isOffer;
+const OrderCard = memo(function OrderCard({ order, now, busy, onAccept, onDecline }: { order: OpsOrder; now: number; busy: boolean; onAccept: (o: OpsOrder) => void; onDecline: (o: OpsOrder) => void }) {
+  const state = orderStateOf(order);
+  const open = order.status === "VENDOR_ACCEPTED" || order.status === "PACKED" || order.status === "READY_FOR_PICKUP";
   return (
-    <div className="flex flex-col gap-2">
-    <Link
-      href={hrefFor(order, tab)}
-      className="vw-row-link vw-card flex flex-col gap-3 rounded-[16px] border border-[#E4E9F2] bg-white p-4 sm:p-5"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[16px] font-semibold text-[#0F172A]">
-          {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · {formatRupees(order.itemsValue)}
-        </span>
-        {chip}
-      </div>
-      <p className="text-[13px] text-[#475569]">
-        {tab === "offers" ? placedAgoLabel(order.placedAt, now) : `Order ${order.reference}`}
-        {order.customerFirstName ? ` · For ${order.customerFirstName}` : ""}
-      </p>
-      {tab !== "offers" && tab !== "cancelled" ? <OrderSteps order={order} /> : null}
-    </Link>
-    {showCode ? <PickupCodeLine orderId={order.orderId} /> : null}
-    </div>
+    <article data-testid="order-card" data-state={state} className="flex flex-col gap-3 rounded-[16px] border border-[#E4E9F2] bg-white p-4 shadow-[0_1px_2px_rgba(15,26,51,0.05)]">
+      <Link href={open && !order.isOffer ? packHref(order) : detailHref(order)} className="flex flex-col gap-3" aria-label={`Order ${order.reference}, ${order.itemCount} items`}>
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-[16px] font-bold leading-6 tracking-[0.01em] text-[#0F172A]">{order.reference}</p>
+            <p className="text-[13px] leading-5 text-[#64748B]">{relativeTime(order.placedAt, now)}</p>
+          </div>
+          <StateChip state={state} />
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <ThumbStrip items={order.items} />
+          <p className="shrink-0 text-right text-[15px] font-semibold leading-5 tabular-nums text-[#0F172A]">
+            {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · {formatRupees(order.itemsValue)}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <PayChip order={order} />
+          <PlaceLine order={order} />
+          {order.isOffer && order.offerExpiresAt ? <CountdownChip expiresAt={order.offerExpiresAt} now={now} /> : null}
+        </div>
+      </Link>
+      {order.isOffer ? (
+        <div className="flex gap-3">
+          <Button loading={busy} className="!min-h-[48px] flex-1" onClick={() => onAccept(order)}>
+            Accept
+          </Button>
+          <Button variant="secondary" disabled={busy} className="!min-h-[48px] flex-1" onClick={() => onDecline(order)}>
+            Decline
+          </Button>
+        </div>
+      ) : state === "PREPARING" ? (
+        <ActionLink href={packHref(order)}>Pack</ActionLink>
+      ) : state === "PACKED" ? (
+        <ActionLink href={packHref(order)}>Mark ready for pickup</ActionLink>
+      ) : state === "READY" || state === "RIDER_ASSIGNED" ? (
+        <ActionLink href={packHref(order)}>Show pickup code</ActionLink>
+      ) : null}
+    </article>
   );
 });
+
+function ActionLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <Link href={href} className="vw-press inline-flex min-h-[48px] items-center justify-center rounded-[10px] bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0046CC]">
+      {children}
+    </Link>
+  );
+}
