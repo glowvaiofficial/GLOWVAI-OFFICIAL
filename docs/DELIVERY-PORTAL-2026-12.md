@@ -208,3 +208,36 @@ States (`lib/rider/state.ts`): NO_APPLICATION, SUBMITTED, UNDER_REVIEW, DOCUMENT
 * Email must be verified before an application or document can be sent (same as vendors). Phone OTP is not required; the mobile number is stored normalised, unverified.
 * Licence and vehicle numbers are stored whole so staff can check them against the documents; Aadhaar, PAN and the bank account are stored as last digits only.
 * Documents live as data URLs (Spark plan, no Storage) and are never returned to the rider after upload.
+
+## Auto dispatch (4 Dec 2026): offers, waves and push
+
+When a vendor marks an order READY_FOR_PICKUP and it has no rider, the shop offers it to eligible riders instead of waiting for staff. Staff keep full manual control (assign now, offer to one rider, re-run). Code: `lib/rider/dispatch/` (`logic.ts` pure rules, `service.ts` Firestore, `push.ts` and `notify.ts` push).
+
+### Who is eligible
+Rider document `deliveryPartners/{id}` with `active`, `online`, seen within 3 minutes (`lastSeenAt`, refreshed by availability and heartbeat), approved and not suspended (portal riders: `admin_riders/RAPP-{id}`), service pincodes covering the drop pincode or the store pincode (a portal rider with no list is never offered; an older rider with no list is not limited), not in `declinedBy`, fewer than the maximum open deliveries, and for COD orders an undeposited cash balance (`riderCollections` collected minus deposited) below the cash limit. If the balance cannot be read the cash rule is skipped.
+
+### Ranking and waves
+Nearest to the store first when the rider sent a position within 10 minutes (heartbeat) and the store has coordinates; riders with no position follow, longest idle first (last assignment, else when they went online). Wave 1 = top 3, wave 2 = the next 5, wave 3 = everyone eligible left, each for 45 seconds. Offers add up: wave 1 riders keep seeing the offer while later waves run. A wave with nobody new is skipped; when all offered riders decline, the next wave starts at once. After the last wave: `dispatch.rider.exhausted = true` with `exhaustedAt`, a note on `admin_orders/{id}.dispatchNote`, and a `riderAudit` entry `DISPATCH_EXHAUSTED`. An exhausted order is looked at again every 60 seconds and offered to any rider who has since become eligible. No cron: waves advance lazily on every `GET /api/rider/offers`, every `GET /api/rider/deliveries`, every decline, and when the vendor marks ready.
+
+State on the order: `dispatch.rider = { wave, waveStartedAt, waveEndsAt, offeredTo[], declinedBy[], exhausted, exhaustedAt?, targetPartnerId?, targetUntil?, acceptedBy?, acceptedAt? }` (nested under `dispatch.rider` because `dispatch.declinedBy` already holds store ids for the vendor offer pool).
+
+### Settings
+`deliverySettings/dispatch` (edited in the admin Delivery screen, audited), read with a 30 second cache and safe defaults: `wave1Size` 3 (1 to 20), `wave2Size` 5 (1 to 50), `waveSeconds` 45 (15 to 300), `maxOpenDeliveries` 2 (1 to 10), `cashLimit` 5000 rupees (100 to 1,000,000).
+
+### Rider app contract
+All routes are under `/api/rider`, need `Authorization: Bearer <Firebase ID token>` of an approved rider, answer JSON with `Cache-Control: no-store`, and every POST/DELETE needs `Content-Type: application/json` and an `Origin` header equal to the site origin (same rule as the other rider routes). Errors: `{ ok:false, error, code }`.
+
+* `POST /heartbeat` body `{ lat?, lng? }` (send about every 60 s while online) returns `{ ok, online, everySeconds: 60 }`. Limit 12 a minute.
+* `GET /offers` returns `{ ok, serverTime, offers: [{ orderId, pickup:{storeName, area, pincode}, drop:{area, pincode}, distanceKm|null, tripKm|null, etaMin|null, payment:{method:"COD"|"ONLINE", amountToCollect|null}, itemsCount, earning, secondsLeft, expiresAt, targeted }] }`. Only offers addressed to this rider. No customer name, phone or street address (those appear after accept, on `/deliveries`). Poll every 5 to 10 s while online. Limit 60 a minute.
+* `POST /offers/{orderId}/accept` (no body) returns `{ ok, orderId, accepted:true }`. First accept wins. Errors: 409 `OFFER_TAKEN` ("already taken"), 409 `OFFER_EXPIRED`, 409 `INVALID_STATE` (cancelled or no longer ready), 409 `TOO_MANY_OPEN`, 409 `CASH_LIMIT`, 409 `PARTNER_OFF_DUTY`, 404 `NOT_FOUND` (not offered to you). Limit 20 a minute. Then continue with `/deliveries/{orderId}/start` etc.
+* `POST /offers/{orderId}/decline` body `{ reason?: "TOO_FAR"|"VEHICLE_PROBLEM"|"OFF_DUTY"|"OTHER" }` returns `{ ok, orderId, declined:true }`.
+* `POST /push-token` body `{ token, platform:"ios"|"android"|"web", tokenType:"FCM_APP"|"EXPO"|"FCM" }` returns `{ ok, registered:true, devices }`; at most 3 devices (the oldest is replaced). `DELETE /push-token` body `{ token }` removes the device (call on sign-out).
+
+### Push payload
+FCM (notification plus data, Android high priority, channel `delivery-offers`, collapse key and tag = order id) or Expo. Title `New delivery`, body `New delivery nearby · Rs 450 COD · 1.2 km` (or `Prepaid`; the distance is omitted when unknown). Data: `{ type:"rider_offer", orderId, channelId:"delivery-offers", expiresAt:"<ms>" }`. No customer or address details. Create the Android channel `delivery-offers` (high importance) in the app. On tap, open the offer for `orderId` via `GET /offers`.
+
+### Admin
+Signed internal route `POST /api/shop/internal/dispatch` `{ orderId, action:"RERUN"|"TARGET", partnerId?, seconds?, actor }` (INTERNAL_API_SECRET, same signing as delivery-resolve). RERUN forgets earlier declines and waves and starts again; TARGET offers to one rider for `seconds` (10 to 600) and hides it from others, then the waves start. Manual assign is unchanged and wins at any time.
+
+### Limits
+The existing `/api/rider/location` still only accepts positions while a delivery is out; idle positions come from `/heartbeat`. The rider web portal does not call `/heartbeat` or `/offers` yet (the app and a later portal change do). Open-delivery count and cash balance are read at offer time and re-checked inside the accept transaction (open count) or just before it (cash).
