@@ -34,7 +34,7 @@ export const maxDuration = 30;
 // and every order carries `hasReturn`.
 export async function GET(req: NextRequest) {
   // Limits sit well above the app's own refresh (every 12 s on the list, plus screens opened in a row).
-  const ipLimited = limitByIp(req, "orders-get", 120);
+  const ipLimited = limitByIp(req, "orders-get", 600);
   if (ipLimited) return withRetryAfter(ipLimited);
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

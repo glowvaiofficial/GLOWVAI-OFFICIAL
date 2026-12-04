@@ -43,7 +43,7 @@ export async function POST(req: NextRequest) {
 
 // The state of one top-up (for the customer's own top-ups only). A top-up still open after the expiry window is EXPIRED.
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "wallet-topup-status", 120);
+  const ipLimited = limitByIp(req, "wallet-topup-status", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

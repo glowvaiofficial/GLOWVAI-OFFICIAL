@@ -32,6 +32,42 @@ export function OfferCountdown({ expiresAt }: { expiresAt: number }) {
   );
 }
 
+/** Copy button for the pickup code. Falls back to selecting nothing when the clipboard is unavailable (the code stays visible). */
+export function CopyCodeButton({ code }: { code: string }) {
+  const [copied, setCopied] = useState(false);
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
+  return (
+    <button type="button" onClick={() => void copy()} aria-label="Copy pickup code" className="min-h-[44px] rounded-[12px] px-3 text-[14px] font-semibold text-[#0057FB] hover:bg-[#EEF4FF]">
+      {copied ? "Copied" : "Copy"}
+    </button>
+  );
+}
+
+/** One line for a list row: the code of my own READY_FOR_PICKUP order, read once when the row appears. Never logged. */
+export function PickupCodeLine({ orderId }: { orderId: string }) {
+  const [code, setCode] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchPickup(orderId).then((s) => { if (live && !(s.verifiedAt ?? 0)) setCode(s.code ?? null); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [orderId]);
+  if (!code) return null;
+  return (
+    <p className="flex items-center justify-between gap-2 rounded-[16px] bg-[#EEF4FF] px-4 py-1" data-testid="pickup-code-line">
+      <span className="text-[14px] text-[#475569]">Pickup code <span className="ml-1 text-[20px] font-semibold tracking-[0.2em] text-[#0F172A]">{code}</span></span>
+      <CopyCodeButton code={code} />
+    </p>
+  );
+}
+
 /** Pickup code: shown to the delivery partner, who enters it in the rider app. The store can also confirm a code the partner reads out. */
 export function PickupPanel({ orderId, onVerified }: { orderId: string; onVerified?: () => void }) {
   const [state, setState] = useState<PickupState | null>(null);
@@ -78,6 +114,7 @@ export function PickupPanel({ orderId, onVerified }: { orderId: string; onVerifi
           <p aria-label="Pickup code" data-testid="pickup-code" className="select-all text-center text-[40px] font-semibold tracking-[0.3em] text-[#0F172A]">
             {state.code}
           </p>
+          <div className="flex justify-center"><CopyCodeButton code={state.code} /></div>
           <div className="mt-3 border-t border-[#E2E8F0] pt-3">
             <Field id={`pickup-confirm-${orderId}`} label="Partner read out a code? Confirm the handover" error={null}>
               <TextInput id={`pickup-confirm-${orderId}`} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} invalid={false} error={null} />

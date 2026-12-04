@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // The customer's own order: stage, copy, delay banner, estimate, and the map points (the rider's point is rounded to
 // about 100 m and only while the order is out). Never the rider's exact coordinates, phone or any PII beyond a first name.
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const ipLimited = limitByIp(req, "order-tracking-live", 120);
+  const ipLimited = limitByIp(req, "order-tracking-live", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

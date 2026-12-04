@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // The signed-in customer's GlowVai Coins wallet: balance, the rate, the limits, and the first page of history.
 // Read-only. Limit: 60 reads a minute per customer.
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "wallet-get", 120);
+  const ipLimited = limitByIp(req, "wallet-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

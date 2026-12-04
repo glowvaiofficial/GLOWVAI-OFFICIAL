@@ -13,7 +13,7 @@ type Doc = Record<string, unknown>;
 const notFound = () => new VendorError("NOT_FOUND", 404, "We could not find that order.");
 
 // The pickup code for my READY_FOR_PICKUP order (issued here if the order became ready before codes existed).
-export const GET = vendorRoute<{ orderId: string }>({ route: "pickup-get", ip: perMinute(60), user: perMinute(30) }, async ({ me, params }) => {
+export const GET = vendorRoute<{ orderId: string }>({ route: "pickup-get", ip: perMinute(600), user: perMinute(30) }, async ({ me, params }) => {
   const orderId = String(params.orderId ?? "");
   if (!ORDER_ID_RE.test(orderId)) throw notFound();
   if (!operatorOf(await loadVendor(me.uid)).approved) throw new VendorError("NOT_APPROVED", 403);

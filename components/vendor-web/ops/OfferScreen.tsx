@@ -20,7 +20,7 @@ import { offerView } from "@/lib/vendor-web/ops/offerView";
 import type { InventoryLine } from "@/lib/vendor-web/ops/types";
 import { formatRupees, placedAgoLabel } from "@/lib/vendor-web/ops/time";
 import { useOrders } from "./OrdersProvider";
-import { OfferCountdown } from "./OrderExtras";
+import { OfferCountdown, PickupPanel } from "./OrderExtras";
 
 // Refusals after which the list is stale, so it is refreshed to show what is still available.
 const LIST_STALE_CODES = new Set(["ORDER_ALREADY_ASSIGNED", "ORDER_CANCELLED", "NOT_ELIGIBLE", "NOT_FOUND"]);
@@ -273,6 +273,7 @@ export function OfferScreen({ orderId }: { orderId: string }) {
           )}
         </Card>
       )}
+      {!order.isOffer && order.status === "READY_FOR_PICKUP" && !order.cancelled ? <PickupPanel orderId={orderId} /> : null}
     </div>
   );
 }

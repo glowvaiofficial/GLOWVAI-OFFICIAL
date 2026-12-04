@@ -22,8 +22,9 @@ function originOf(req: NextRequest): OriginCheck {
   return checkOrigin(req.headers.get("origin"), allowedOrigins(process.env));
 }
 
-function respond(body: Record<string, unknown>, status: number, origin: OriginCheck): NextResponse {
-  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...corsHeaders(origin) } });
+function respond(body: Record<string, unknown>, status: number, origin: OriginCheck, retryAfter = 60): NextResponse {
+  // Every 429 carries Retry-After (seconds).
+  return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store", ...(status === 429 ? { "Retry-After": String(retryAfter) } : {}), ...corsHeaders(origin) } });
 }
 
 /** CORS preflight. Allowed origins get the CORS headers; others get 403 without them, so the browser blocks the call. */
@@ -70,18 +71,19 @@ export function vendorRoute<P extends Record<string, string> = Record<string, ne
 ) {
   return async (req: NextRequest, context: { params: Promise<P> }): Promise<NextResponse> => {
     const origin = originOf(req);
+    let retryAfter = 60;
     try {
       if (origin.kind === "denied") throw new VendorError("ORIGIN_NOT_ALLOWED", 403);
-      if (await overLimit(`ip:vendor-${opts.route}:${clientIp(req)}`, opts.ip.max, opts.ip.windowMs, opts.shared === true)) throw new VendorError("RATE_LIMITED", 429);
+      if (await overLimit(`ip:vendor-${opts.route}:${clientIp(req)}`, opts.ip.max, opts.ip.windowMs, opts.shared === true)) { retryAfter = Math.ceil(opts.ip.windowMs / 1000); throw new VendorError("RATE_LIMITED", 429); }
       const me = await vendorIdentity(req.headers.get("authorization"), { allowUnverified: opts.allowUnverified });
-      if (await overLimit(`user:vendor-${opts.route}:${me.uid}`, opts.user.max, opts.user.windowMs, opts.shared === true)) throw new VendorError("RATE_LIMITED", 429);
+      if (await overLimit(`user:vendor-${opts.route}:${me.uid}`, opts.user.max, opts.user.windowMs, opts.shared === true)) { retryAfter = Math.ceil(opts.user.windowMs / 1000); throw new VendorError("RATE_LIMITED", 429); }
       // Label only (X-Glowvai-Client): lets server logs tell the vendor app from the vendor site.
       if (process.env.VENDOR_LOG_CLIENT === "1") console.info(`[vendor-api] ${opts.route} client=${vendorClientOf(req.headers)}`);
       const params = ((await context?.params) ?? {}) as P;
       const body = await work({ req, me, params });
       return respond({ ...body, ok: true }, 200, origin);
     } catch (err) {
-      if (err instanceof VendorError) return respond(errorBody(err), err.status, origin);
+      if (err instanceof VendorError) return respond(errorBody(err), err.status, origin, retryAfter);
       console.error(`[vendor-api] ${opts.route} failed`, err);
       return respond(errorBody(new VendorError("INTERNAL", 500)), 500, origin);
     }

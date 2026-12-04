@@ -92,6 +92,12 @@ export type PlaceOrderResult =
 const UNAVAILABLE = UNAVAILABLE_PRODUCT_MESSAGE;
 
 // Prices the bag, checks stock (platform and variant), applies coins and writes the order in one transaction.
+// The order's customerLocation: the saved address pin (6 decimals) wins; the client point is only a fallback.
+export function customerPinOf(saved: { lat: number; lng: number } | null, client?: { lat: number; lng: number }): { lat: number; lng: number } | null {
+  const p = saved ?? client ?? null;
+  return p ? { lat: Math.round(p.lat * 1e6) / 1e6, lng: Math.round(p.lng * 1e6) / 1e6 } : null;
+}
+
 // Nothing is written if any check fails.
 export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): Promise<PlaceOrderResult> {
   const fail = (status: number, code: OrderFailure, error: string): PlaceOrderResult => ({ ok: false, status, code, error });
@@ -107,6 +113,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   // The address: a saved one is read again from the customer's own addresses and checked with the same rules as a typed one.
   let address: DeliveryAddress;
   let addressLabel = "Home";
+  // The drop pin comes from the stored address only (server side). A client-sent customerLocation is used only when the address has no pin.
+  let savedPin: { lat: number; lng: number } | null = null;
   if (input.addressId) {
     const saved = ADDRESS_ID_PATTERN.test(input.addressId) ? await savedAddressForOrder(input.uid, input.addressId) : { ok: false as const };
     if (!saved.ok) return fail(409, "ADDRESS_NOT_SAVED", "That address is no longer saved. Choose a delivery address again.");
@@ -114,6 +122,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     if (!checked.ok) return fail(checked.status, "VALIDATION", checked.error);
     address = checked.value;
     addressLabel = saved.label;
+    savedPin = saved.coordinates ? { lat: saved.coordinates.latitude, lng: saved.coordinates.longitude } : null;
   } else if (input.address) {
     address = input.address;
   } else {
@@ -240,7 +249,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     deliverySlot: deliverySlot
       ? { id: deliverySlot.id, kind: deliverySlot.kind, day: deliverySlot.day, label: deliverySlot.label, estimate: deliverySlot.estimate, startsAt: deliverySlot.startsAt, endsAt: deliverySlot.endsAt }
       : null,
-    ...(input.customerLocation ? { customerLocation: { lat: input.customerLocation.lat, lng: input.customerLocation.lng, sharedAt: now } } : {}),
+    ...(customerPinOf(savedPin, input.customerLocation) ? { customerLocation: { ...customerPinOf(savedPin, input.customerLocation)!, sharedAt: now } } : {}),
     shippingAddress: {
       label: addressLabel,
       addressId: input.addressId ?? null,

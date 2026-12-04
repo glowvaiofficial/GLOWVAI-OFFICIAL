@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // One page of the customer's wallet history (20 rows, newest first). Pass the nextCursor from the last page as ?cursor=.
 // Limit: 60 requests a minute per customer.
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "wallet-history", 120);
+  const ipLimited = limitByIp(req, "wallet-history", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

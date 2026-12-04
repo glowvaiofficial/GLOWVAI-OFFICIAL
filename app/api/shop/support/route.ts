@@ -28,7 +28,7 @@ const ESCALATE = new Set(["SUSPECTED_COUNTERFEIT", "PRODUCT_SAFETY"]);
 const SLA_HOURS: Record<string, number> = { URGENT: 2, HIGH: 8, NORMAL: 24, LOW: 72 };
 
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "support-get", 30);
+  const ipLimited = limitByIp(req, "support-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

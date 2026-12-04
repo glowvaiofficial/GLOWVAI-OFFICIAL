@@ -21,7 +21,7 @@ const byNewest = (a: VendorOrder, b: VendorOrder) => b.updatedAt - a.updatedAt;
 
 // The vendor's orders and current offers. since=0 (or absent): full lists, the client replaces its own.
 // since>0: only orders changed after `since`; the client merges them and drops the ids in `removed`.
-export const GET = vendorRoute({ route: "orders", ip: perMinute(120), user: perMinute(60) }, async ({ req, me }) => {
+export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perMinute(60) }, async ({ req, me }) => {
   const since = parseSince(req.nextUrl.searchParams.get("since"));
   if (!since.ok) throw invalid(since.error, { field: since.field });
 

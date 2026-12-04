@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // The signed-in customer's coin balance and recent history. The balance is the wallet's cached value, which is written in
 // the same transaction as each ledger entry, so it matches the history shown. Actors (staff names) are not shown.
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "coins-get", 60);
+  const ipLimited = limitByIp(req, "coins-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

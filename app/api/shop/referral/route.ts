@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // The signed-in customer's referral code, share link and status. The code is created on first view.
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "referral-get", 60);
+  const ipLimited = limitByIp(req, "referral-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

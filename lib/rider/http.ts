@@ -128,6 +128,7 @@ export function riderRoute<P extends Record<string, string> = Record<string, nev
       if (err instanceof RiderError) {
         const res = NextResponse.json({ ok: false, error: err.message, code: err.code }, { status: err.status, headers: NO_STORE });
         if (err.retryAfterSeconds) res.headers.set("Retry-After", String(err.retryAfterSeconds));
+        else if (err.status === 429) res.headers.set("Retry-After", "60");
         return res;
       }
       // Only the route name and the error type are logged: never the body, the PIN, the code or a Firestore document.

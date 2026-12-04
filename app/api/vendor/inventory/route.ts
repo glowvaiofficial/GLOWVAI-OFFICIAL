@@ -70,7 +70,7 @@ async function requireApproved(uid: string) {
 
 // My stock lines. With ?variants=1 also the options of each listed product (read-only, from the catalogue): one extra
 // read per listed product, so the app asks for it only on the stock screen.
-export const GET = vendorRoute({ route: "inventory-get", ip: perMinute(60), user: perMinute(30) }, async ({ req, me }) => {
+export const GET = vendorRoute({ route: "inventory-get", ip: perMinute(600), user: perMinute(30) }, async ({ req, me }) => {
   await requireApproved(me.uid);
   const snap = await inventoryCol(me.uid).limit(LIST_LIMIT).get();
   const items = snap.docs.map((d) => toItem(d.id, d.data() as Doc));

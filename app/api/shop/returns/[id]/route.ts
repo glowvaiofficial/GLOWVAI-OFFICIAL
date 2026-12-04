@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // One return request of the signed-in customer. Another customer's request is reported as not found.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const ipLimited = limitByIp(req, "returns-one", 60);
+  const ipLimited = limitByIp(req, "returns-one", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

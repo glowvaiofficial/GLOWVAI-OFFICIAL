@@ -187,3 +187,67 @@ export function HoursEditor({ app, onSaved }: { app: VendorApplicationView; onSa
     </div>
   );
 }
+
+/** "Store location": the map pin customers' riders use. Set from this device's location (browser geolocation). */
+export function StoreLocationEditor({ app, onSaved }: { app: VendorApplicationView; onSaved: () => Promise<void> }) {
+  const saved = app.coordinates ?? null;
+  const [found, setFound] = useState<{ latitude: number; longitude: number } | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [locating, setLocating] = useState(false);
+  const [toast, setToast] = useState<string | null>(null);
+  const fmt = (c: { latitude: number; longitude: number }) => `${c.latitude.toFixed(6)}, ${c.longitude.toFixed(6)}`;
+  const mapUrl = (c: { latitude: number; longitude: number }) => `https://www.google.com/maps?q=${c.latitude},${c.longitude}`;
+
+  function locate() {
+    setError(null);
+    if (typeof navigator === "undefined" || !navigator.geolocation) return setError("This browser cannot share a location. Try another browser, or ask GlowVai support to set it.");
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setLocating(false);
+        setFound({ latitude: Math.round(pos.coords.latitude * 1e6) / 1e6, longitude: Math.round(pos.coords.longitude * 1e6) / 1e6 });
+      },
+      (err) => {
+        setLocating(false);
+        setError(err.code === 1 ? "Location permission was denied. Allow location for this site in your browser settings, then try again." : "Could not get your location. Check that location is on and try again.");
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 },
+    );
+  }
+
+  async function save() {
+    if (!found) return;
+    if (typeof window !== "undefined" && !window.confirm(`Save ${fmt(found)} as your store location? Stand inside your store so riders and customers see the right place.`)) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await vendorFetch("/profile", { method: "PATCH", body: { coordinates: found } });
+      await onSaved();
+      setFound(null);
+      setToast("Store location saved.");
+    } catch (err) {
+      setError(messageForError(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="px-5 py-3.5">
+      <p className="text-[14px] font-semibold text-[#0F172A]">Set my store location</p>
+      <p className="mt-0.5 text-[13px] text-[#475569]">Customers follow their rider to you on a live map. Open this page on your phone while you are at the store.</p>
+      <p className="mt-2 text-[15px] font-medium text-[#0F172A]" data-testid="store-location-saved">
+        {saved ? fmt(saved) : "Not set yet"}
+        {saved ? <> <a className="ml-2 text-[14px] font-semibold text-[#0057FB] underline" href={mapUrl(saved)} target="_blank" rel="noopener noreferrer">Open in Maps</a></> : null}
+      </p>
+      {error ? <div className="mt-2"><Notice>{error}</Notice></div> : null}
+      {found ? <p className="mt-2 text-[14px] text-[#0F172A]">Found: {fmt(found)} <a className="ml-1 font-semibold text-[#0057FB] underline" href={mapUrl(found)} target="_blank" rel="noopener noreferrer">Check in Maps</a></p> : null}
+      <div className="mt-3 flex flex-wrap gap-2">
+        <Button variant="ghost" onClick={locate} loading={locating} disabled={locating || busy}>Use my current location</Button>
+        {found ? <Button onClick={() => void save()} loading={busy} disabled={busy}>Save location</Button> : null}
+      </div>
+      {toast ? <Toast message={toast} onDismiss={() => setToast(null)} /> : null}
+    </div>
+  );
+}

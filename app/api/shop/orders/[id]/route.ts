@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 // address, the rider (only when the order carries one), the store-side status text, the substitution preference and the
 // return requests on this order. Built by lib/shop/tracking.ts from an allow-list.
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
-  const ipLimited = limitByIp(req, "order-track", 60);
+  const ipLimited = limitByIp(req, "order-track", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

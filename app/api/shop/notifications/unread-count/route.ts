@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 // The bell badge: just the unread number (personal notifications plus broadcasts not yet read). Cheap, so the clients
 // call it on open, on app foreground and every 60 seconds while the centre is open. Sixty a minute per customer.
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "notify-count", 60);
+  const ipLimited = limitByIp(req, "notify-count", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Store activity for the last 7 or 30 days, from this store's own orders only. Two bounded reads (500 orders each): the
 // orders it accepted, and the orders it declined. Cached per instance for 5 minutes.
-export const GET = vendorRoute({ route: "analytics", ip: perMinute(30), user: perMinute(20) }, async ({ req, me }) => {
+export const GET = vendorRoute({ route: "analytics", ip: perMinute(600), user: perMinute(20) }, async ({ req, me }) => {
   const days = parseDays(req.nextUrl.searchParams.get("days"));
   if (!days) throw invalid("Choose 7 or 30 days.", { field: "days" });
 

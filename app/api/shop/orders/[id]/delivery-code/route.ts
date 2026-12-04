@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 // The customer's own delivery code. Returned only at stage 8 (the rider is at the drop point); otherwise
 // {available: false} and no code. Never cached, never logged.
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
-  const ipLimited = limitByIp(req, "order-delivery-code", 60);
+  const ipLimited = limitByIp(req, "order-delivery-code", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

@@ -11,7 +11,7 @@ export const dynamic = "force-dynamic";
 // the two are merged on sign-in (see features/shop/lib/wishlistSync).
 
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "wishlist-get", 60);
+  const ipLimited = limitByIp(req, "wishlist-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

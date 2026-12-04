@@ -45,10 +45,11 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
   const partnerId = str(order.deliveryPartnerId);
   const status = customerStatus(order, overlay);
 
-  const [locSnap, partnerSnap, vendorSnap] = await Promise.all([
+  const [locSnap, partnerSnap, vendorSnap, vendorOverlaySnap] = await Promise.all([
     partnerId && status === OUT ? store.collection("riderLocations").doc(partnerId).get() : Promise.resolve(null),
     partnerId ? store.collection("deliveryPartners").doc(partnerId).get() : Promise.resolve(null),
     str(order.vendorId) ? store.collection("vendorApplications").doc(str(order.vendorId)).get() : Promise.resolve(null),
+    str(order.vendorId) ? store.collection("admin_vendors").doc(str(order.vendorId)).get() : Promise.resolve(null),
   ]);
 
   // The rider's point: fresh, rounded, and only while the order is out. customerLocation applies those rules.
@@ -58,7 +59,7 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
   const vendor = vendorSnap?.exists ? (vendorSnap.data() as Doc) : null;
   const storeInfo = vendor
     ? {
-        location: vendorLocation(vendor),
+        location: vendorLocation(vendor, vendorOverlaySnap?.exists ? (vendorOverlaySnap.data() as Doc) : null),
         name: str(vendor.storeName).trim().slice(0, 80) || "Dark store",
         address: [vendor.streetAddress, vendor.city, vendor.pincode].map((p) => str(p).trim()).filter(Boolean).join(", ").slice(0, 200),
       }

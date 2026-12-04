@@ -4,10 +4,15 @@ import "server-only";
 import { randomBytes } from "node:crypto";
 import { AREA_DELIVERY_FEES } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { db } from "./server";
-import { MAX_ADDRESSES, validateAddressFields, type StoredAddress, type AddressChange } from "./addressRules";
+import { MAX_ADDRESSES, parseCoordinates, validateAddressFields, type AddressCoordinates, type StoredAddress, type AddressChange } from "./addressRules";
 import type { AddressRepo } from "./addressService";
 
 const addressesOf = (uid: string) => db().collection("users").doc(uid).collection("addresses");
+
+const coordsOf = (v: unknown): { coordinates?: AddressCoordinates } => {
+  const c = parseCoordinates(v);
+  return c ? { coordinates: c } : {};
+};
 
 function fromDoc(id: string, d: Record<string, unknown>): StoredAddress {
   return {
@@ -19,6 +24,7 @@ function fromDoc(id: string, d: Record<string, unknown>): StoredAddress {
     city: String(d.city ?? ""),
     pincode: String(d.pincode ?? ""),
     landmark: String(d.landmark ?? ""),
+    ...coordsOf(d.coordinates),
     isDefault: d.isDefault === true,
     createdAt: Number(d.createdAt) || 0,
     updatedAt: Number(d.updatedAt) || 0,
@@ -27,6 +33,7 @@ function fromDoc(id: string, d: Record<string, unknown>): StoredAddress {
 
 function toDoc(a: StoredAddress): Record<string, unknown> {
   const { id: _id, ...rest } = a;
+  if (rest.coordinates === undefined) delete rest.coordinates; // Firestore refuses undefined values
   return rest;
 }
 
@@ -65,7 +72,7 @@ export const addressRepo: AddressRepo = {
 // The delivery details of a saved address for placing an order. The order route re-validates these fields before it
 // uses them. Null when the address is not this customer's (or not there any more).
 export async function savedAddressForOrder(uid: string, addressId: string): Promise<
-  | { ok: true; label: string; name: string; phone: string; fullAddress: string; city: string; pincode: string; landmark: string; area: string }
+  | { ok: true; label: string; name: string; phone: string; fullAddress: string; city: string; pincode: string; landmark: string; area: string; coordinates?: AddressCoordinates }
   | { ok: false }
 > {
   const snap = await addressesOf(uid).doc(addressId).get();
@@ -75,5 +82,5 @@ export async function savedAddressForOrder(uid: string, addressId: string): Prom
   if (!v.ok) return { ok: false };
   const f = v.value;
   const area = AREA_DELIVERY_FEES.map(([name]) => String(name)).find((name) => f.fullAddress.toLowerCase().includes(name.toLowerCase())) ?? "";
-  return { ok: true, label: f.label, name: f.recipientName, phone: f.phone, fullAddress: f.fullAddress, city: f.city, pincode: f.pincode, landmark: f.landmark, area };
+  return { ok: true, label: f.label, name: f.recipientName, phone: f.phone, fullAddress: f.fullAddress, city: f.city, pincode: f.pincode, landmark: f.landmark, area, ...(f.coordinates ? { coordinates: f.coordinates } : {}) };
 }
