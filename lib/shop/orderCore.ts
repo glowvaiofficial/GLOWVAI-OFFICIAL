@@ -15,6 +15,7 @@ import { savedAddressForOrder } from "./addressRepo";
 import { findOfferedSlot } from "./slots";
 import { notifyOrderEvent } from "./orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
+import { runOrderSideEffects, type DeferFn } from "./orderSideEffects";
 import { applyCoins, maxRedeemable } from "./growth/coins";
 import { wrapTx, firestoreRepo } from "./growth/firestoreRepo";
 import { razorpayKeyId } from "./razorpay";
@@ -79,6 +80,8 @@ export interface PlaceOrderInput extends ParsedOrderRequest {
   idempotencyDocId?: string | null;
   // The client that placed the order (X-Glowvai-Client); the website and the subscription run leave it out.
   source?: "web_shop" | "customer_app";
+  // Runs the order's pushes after the answer is sent (the route passes after()); left out, they are awaited (cron).
+  defer?: DeferFn;
   now?: number;
 }
 
@@ -313,10 +316,16 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     throw err;
   }
 
-  // Cash on delivery is placed now (online orders are notified when the payment is confirmed). notifyCustomer never throws.
-  if (!online) await notifyOrderEvent(input.uid, "placed", orderId);
-  // The stores that can take it are offered it by push (never throws). Online orders are offered once paid (see razorpay).
-  if (!online) await notifyOfferPool(store, orderId, address.pincode);
+  // Cash on delivery is placed now (online orders are notified when the payment is confirmed). The pushes are not part of
+  // the order: with `defer` the answer goes out first and they run after it (they used to add several seconds).
+  await runOrderSideEffects(
+    online,
+    {
+      notifyCustomer: () => notifyOrderEvent(input.uid, "placed", orderId),
+      offerToStores: () => notifyOfferPool(store, orderId, address.pincode),
+    },
+    input.defer,
+  );
 
   if (online && razorpay) {
     return {
