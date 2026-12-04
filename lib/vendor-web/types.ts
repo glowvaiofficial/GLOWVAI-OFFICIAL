@@ -21,6 +21,7 @@ export interface VendorApplicationView {
   city: string;
   state: string;
   pincode: string;
+  coordinates?: { latitude: number; longitude: number };
   servicePincodes: string[];
   /** Fields the GlowVai team set on the admin side; they win over the store's own values, so the store cannot edit them. */
   teamSet?: { pincodes: boolean; hours: boolean };

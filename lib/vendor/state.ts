@@ -27,6 +27,8 @@ export interface VendorApplicationView {
   city: string;
   state: string;
   pincode: string;
+  /** The store's map pin (vendorApplications.coordinates), when set. */
+  coordinates?: { latitude: number; longitude: number };
   servicePincodes: string[];
   /** Set by the GlowVai team on the admin side; these win over the store's own values, so the store cannot edit them. */
   teamSet?: { pincodes: boolean; hours: boolean };
@@ -223,6 +225,8 @@ function applicationView(app: Doc, overlay: Doc | null = null): VendorApplicatio
     updatedAt: num(app.updatedAt) ?? 0,
     documents: summaryOf(app),
   };
+  const pin = ((overlay?.coordinates as Doc | undefined) ?? app.coordinates) as Doc | undefined;
+  if (pin && typeof pin.latitude === "number" && typeof pin.longitude === "number") view.coordinates = { latitude: pin.latitude, longitude: pin.longitude };
   if (app.isOnline !== true && str(app.pauseReason)) view.pauseReason = str(app.pauseReason);
   if (str(app.gstNumber)) view.gstNumber = str(app.gstNumber);
   if (str(app.businessRegistrationNumber)) view.businessRegistrationNumber = str(app.businessRegistrationNumber);

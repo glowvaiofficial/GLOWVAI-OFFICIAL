@@ -21,6 +21,7 @@ const view = (a: StoredAddress) => ({
   city: a.city,
   pincode: a.pincode,
   landmark: a.landmark,
+  coordinates: a.coordinates ?? null,
   isDefault: a.isDefault,
 });
 
@@ -32,7 +33,7 @@ async function readBody(req: NextRequest): Promise<Record<string, unknown> | nul
 }
 
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "addresses-get", 60);
+  const ipLimited = limitByIp(req, "addresses-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

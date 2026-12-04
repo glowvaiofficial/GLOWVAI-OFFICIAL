@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // Read-only payout ledger for this store: delivered-order earnings, commission at the admin's saved rate, settlements the
 // admin has released, and the balance due. Three bounded reads (500 orders, 100 settlements, 1 config document), cached
 // per instance for 2 minutes so polling does not spend the shared Firestore quota. Writes nothing.
-export const GET = vendorRoute({ route: "payouts", ip: perMinute(30), user: perMinute(15) }, async ({ me }) => {
+export const GET = vendorRoute({ route: "payouts", ip: perMinute(600), user: perMinute(15) }, async ({ me }) => {
   const vendor = operatorOf(await loadVendor(me.uid));
   if (!vendor.approved) throw new VendorError("NOT_APPROVED", 403);
 

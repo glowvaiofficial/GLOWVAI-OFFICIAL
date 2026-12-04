@@ -11,7 +11,7 @@ const MY_ORDERS_LIMIT = 50;
 const RETURNS_LIMIT = 50;
 
 // Return requests on this store's orders. Read only: staff decide returns, and no refund is handled here.
-export const GET = vendorRoute({ route: "returns", ip: perMinute(60), user: perMinute(30) }, async ({ me }) => {
+export const GET = vendorRoute({ route: "returns", ip: perMinute(600), user: perMinute(30) }, async ({ me }) => {
   const vendor = operatorOf(await loadVendor(me.uid));
   if (!vendor.approved) throw new VendorError("NOT_APPROVED", 403);
 

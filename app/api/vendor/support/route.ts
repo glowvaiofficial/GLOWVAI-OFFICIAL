@@ -15,7 +15,7 @@ const ESCALATE = new Set(["SUSPECTED_COUNTERFEIT", "PRODUCT_SAFETY"]);
 const SLA_HOURS: Record<string, number> = { URGENT: 2, HIGH: 8, NORMAL: 24, LOW: 72 };
 
 // My support tickets, newest first. Internal notes and staff assignment never leave the server.
-export const GET = vendorRoute({ route: "support-get", ip: perMinute(30), user: perMinute(30) }, async ({ me }) => {
+export const GET = vendorRoute({ route: "support-get", ip: perMinute(600), user: perMinute(30) }, async ({ me }) => {
   const snap = await db().collection("admin_tickets").where("vendorId", "==", me.applicationId).limit(LIST_LIMIT).get();
   const tickets = snap.docs
     .map((d) => {

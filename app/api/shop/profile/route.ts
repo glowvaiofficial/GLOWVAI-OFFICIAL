@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 // The customer's own profile, stored in users/{uid} with the field names the GlowVai admin panel reads
 // (Customer Management). The phone number is recorded as given; it is not verified until SMS sign-in is connected.
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "profile-get", 60);
+  const ipLimited = limitByIp(req, "profile-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

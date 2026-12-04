@@ -1,11 +1,13 @@
-﻿import { checkHours, checkServicePincodes, type Checked } from "@/lib/vendor-web/validation";
+﻿import { INDIA_BOUNDS } from "@/lib/vendor/validation";
+import { checkHours, checkServicePincodes, type Checked } from "@/lib/vendor-web/validation";
 
 export interface ProfilePatch {
   servicePincodes?: string[];
   operatingHours?: { openTime: string; closeTime: string; isOpenToday: boolean };
+  coordinates?: { latitude: number; longitude: number };
 }
 
-const ALLOWED = ["servicePincodes", "operatingHours"];
+const ALLOWED = ["servicePincodes", "operatingHours", "coordinates"];
 
 /**
  * Validates the body of PATCH /api/vendor/profile. Unknown fields, non-arrays, duplicates and bad values are refused
@@ -16,7 +18,7 @@ export function parseProfilePatch(body: unknown, storePincode: string): Checked<
   const b = body as Record<string, unknown>;
   const unknown = Object.keys(b).find((k) => !ALLOWED.includes(k));
   if (unknown) return { ok: false, field: unknown, error: "That detail cannot be changed here." };
-  if (b.servicePincodes === undefined && b.operatingHours === undefined) return { ok: false, field: "body", error: "Send the pincodes or the opening hours to change." };
+  if (b.servicePincodes === undefined && b.operatingHours === undefined && b.coordinates === undefined) return { ok: false, field: "body", error: "Send the pincodes, the opening hours or the store location to change." };
   const out: ProfilePatch = {};
   if (b.servicePincodes !== undefined) {
     if (!Array.isArray(b.servicePincodes)) return { ok: false, field: "servicePincodes", error: "Send the pincodes as a list." };
@@ -39,6 +41,14 @@ export function parseProfilePatch(body: unknown, storePincode: string): Checked<
     const r = checkHours(h.openTime, h.closeTime, h.isOpenToday);
     if (!r.ok) return r;
     out.operatingHours = r.value;
+  }
+  if (b.coordinates !== undefined) {
+    const c = b.coordinates as Record<string, unknown> | null;
+    if (!c || typeof c !== "object" || Array.isArray(c) || Object.keys(c).some((k) => k !== "latitude" && k !== "longitude")) return { ok: false, field: "coordinates", error: "Send the store location as latitude and longitude." };
+    const { latitude, longitude } = c;
+    if (typeof latitude !== "number" || typeof longitude !== "number" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return { ok: false, field: "coordinates", error: "The store location must be numbers." };
+    if (latitude < INDIA_BOUNDS.minLat || latitude > INDIA_BOUNDS.maxLat || longitude < INDIA_BOUNDS.minLng || longitude > INDIA_BOUNDS.maxLng) return { ok: false, field: "coordinates", error: "The store location must be in India." };
+    out.coordinates = { latitude: Math.round(latitude * 1e6) / 1e6, longitude: Math.round(longitude * 1e6) / 1e6 };
   }
   return { ok: true, value: out };
 }

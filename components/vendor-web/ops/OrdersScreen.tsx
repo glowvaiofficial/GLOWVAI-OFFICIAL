@@ -13,6 +13,7 @@ import { ORDER_TABS, TAB_LABELS, ordersInTab, tabCounts, type OrderTab } from "@
 import { formatRupees, placedAgoLabel } from "@/lib/vendor-web/ops/time";
 import type { OpsOrder } from "@/lib/vendor-web/ops/types";
 import { useOrders } from "./OrdersProvider";
+import { PickupCodeLine } from "./OrderExtras";
 import { ReturnsPanel } from "./ReturnsPanel";
 
 type ScreenTab = OrderTab | "returns";
@@ -127,7 +128,9 @@ function OrderRow({ order, tab, now }: { order: OpsOrder; tab: ScreenTab; now: n
       <StatusChip>{order.status.replace(/_/g, " ").toLowerCase()}</StatusChip>
     );
 
+  const showCode = tab === "packed" && order.status === "READY_FOR_PICKUP" && !order.isOffer;
   return (
+    <div className="flex flex-col gap-2">
     <Link
       href={hrefFor(order, tab)}
       className="vw-row-link vw-card flex flex-col gap-3 rounded-[24px] border border-[#E2E8F0] bg-white p-5"
@@ -144,5 +147,7 @@ function OrderRow({ order, tab, now }: { order: OpsOrder; tab: ScreenTab; now: n
       </p>
       {tab !== "offers" && tab !== "cancelled" ? <OrderSteps order={order} /> : null}
     </Link>
+    {showCode ? <PickupCodeLine orderId={order.orderId} /> : null}
+    </div>
   );
 }

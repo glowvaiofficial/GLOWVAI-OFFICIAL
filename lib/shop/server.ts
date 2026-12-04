@@ -37,8 +37,9 @@ export function messaging(): Messaging {
   return getMessaging(adminApp());
 }
 
-export const json = (body: unknown, status = 200) =>
-  NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
+// Every 429 carries Retry-After (seconds) so clients back off instead of hammering. Default one minute.
+export const json = (body: unknown, status = 200, retryAfterSeconds = 60) =>
+  NextResponse.json(body, { status, headers: status === 429 ? { "Cache-Control": "no-store", "Retry-After": String(retryAfterSeconds) } : { "Cache-Control": "no-store" } });
 
 // A successful public read that does not depend on the caller (no token, cookie or user id in the response), cached by
 // the CDN. Never use it on a route that returns per-user data.
@@ -87,14 +88,14 @@ export function clientIp(req: NextRequest): string {
 // Refuses a route when one visitor sends too many requests. Checked before anything else, so spam costs nothing.
 export function limitByIp(req: NextRequest, route: string, max: number, windowMs = 60_000): NextResponse | null {
   return tooMany(`ip:${route}:${clientIp(req)}`, max, windowMs)
-    ? json({ ok: false, error: "Too many requests. Please wait a minute and try again." }, 429)
+    ? json({ ok: false, error: "Too many requests. Please wait a minute and try again." }, 429, Math.ceil(windowMs / 1000))
     : null;
 }
 
 // Refuses a route when one signed-in customer sends too many requests.
 export function limitByUser(uid: string, route: string, max: number, windowMs = 60_000): NextResponse | null {
   return tooMany(`user:${route}:${uid}`, max, windowMs)
-    ? json({ ok: false, error: "Too many requests. Please wait a minute and try again." }, 429)
+    ? json({ ok: false, error: "Too many requests. Please wait a minute and try again." }, 429, Math.ceil(windowMs / 1000))
     : null;
 }
 

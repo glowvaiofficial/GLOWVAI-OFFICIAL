@@ -26,7 +26,7 @@ class RequestBlocked extends Error {
 }
 
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "returns-get", 30);
+  const ipLimited = limitByIp(req, "returns-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

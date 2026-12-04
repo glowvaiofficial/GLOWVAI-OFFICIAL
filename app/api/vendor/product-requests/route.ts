@@ -20,7 +20,7 @@ type Doc = Record<string, unknown>;
 const LIST_LIMIT = 50;
 
 // My product requests, newest first, with the status the GlowVai team has set.
-export const GET = vendorRoute({ route: "product-requests-get", ip: perMinute(60), user: perMinute(30) }, async ({ me }) => {
+export const GET = vendorRoute({ route: "product-requests-get", ip: perMinute(600), user: perMinute(30) }, async ({ me }) => {
   const snap = await db().collection("productRequests").where("vendorUid", "==", me.uid).limit(LIST_LIMIT).get();
   const requests: ProductRequestView[] = snap.docs.map((d) => toRequestView(d.id, d.data() as Doc)).sort(byNewestRequest);
   return { requests };

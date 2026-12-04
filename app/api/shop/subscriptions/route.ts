@@ -15,7 +15,7 @@ const HOUR_MS = 60 * 60 * 1000;
 
 // The customer's own subscriptions (newest first). Addresses are shown as the customer entered them.
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "subscriptions-get", 60);
+  const ipLimited = limitByIp(req, "subscriptions-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

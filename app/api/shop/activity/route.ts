@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 // The customer's own account activity, newest first, one page at a time (?limit=, ?cursor=from the last page).
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "activity-get", 60);
+  const ipLimited = limitByIp(req, "activity-get", 600);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);

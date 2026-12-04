@@ -20,10 +20,10 @@ export const EXHAUSTED_RETRY_MS = 60_000;
 export const TARGET_SECONDS_MAX = 600;
 /** Rate limits of the rider routes (per minute). Kept here so a test can pin them. */
 export const DISPATCH_LIMITS = {
-  offers: { ip: 120, partner: 60 },
+  offers: { ip: 600, partner: 60 },
   offerAction: { ip: 60, partner: 20 },
   pushToken: { ip: 20, partner: 6 },
-  heartbeat: { ip: 60, partner: 12 },
+  heartbeat: { ip: 600, partner: 12 },
 } as const;
 export const RIDER_PUSH_TOKEN_MAX = 3;
 

@@ -402,7 +402,10 @@ export const timing = (delay: unknown): "on_time" | "delayed" => (delay ? "delay
 
 // The store's map point. The vendor application stores `coordinates: {latitude, longitude}` (India-bounded by
 // lib/vendor/validation.ts); a `storeLocation: {lat, lng}` field is accepted too. Read only; null when neither is valid.
-export function vendorLocation(vendor: Doc): { lat: number; lng: number } | null {
+// A pin the GlowVai team set in the admin panel (admin_vendors overlay) wins over the vendor's own.
+export function vendorLocation(vendor: Doc, overlay?: Doc | null): { lat: number; lng: number } | null {
+  const o = overlay?.coordinates as Doc | undefined;
+  if (o && typeof o === "object" && isLatLng({ lat: o.latitude, lng: o.longitude })) return { lat: o.latitude as number, lng: o.longitude as number };
   const c = vendor.coordinates as Doc | undefined;
   const candidate = c && typeof c === "object" ? { lat: c.latitude, lng: c.longitude } : (vendor.storeLocation as unknown);
   return isLatLng(candidate) ? { lat: candidate.lat, lng: candidate.lng } : null;

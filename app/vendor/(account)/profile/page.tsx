@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { VendorShell } from "@/components/vendor-web/Shell";
-import { HoursEditor, PincodeEditor } from "@/components/vendor-web/ProfileEditors";
+import { HoursEditor, PincodeEditor, StoreLocationEditor } from "@/components/vendor-web/ProfileEditors";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
@@ -129,6 +129,7 @@ function ProfileDetails({ app, email, stateLabel, canEdit, onSaved }: { app: Ven
       <RowGroup>
         <InfoRow label="Registered address" value={[app.streetAddress, app.city, app.state, app.pincode].filter(Boolean).join(", ")} />
         {canEdit ? <PincodeEditor app={app} onSaved={onSaved} /> : <InfoRow label="Delivers to" value={pins.length ? `${pins.length} pincode${pins.length === 1 ? "" : "s"}: ${pins.join(", ")}` : ""} />}
+        {canEdit ? <StoreLocationEditor app={app} onSaved={onSaved} /> : <InfoRow label="Store location" value={app.coordinates ? `${app.coordinates.latitude}, ${app.coordinates.longitude}` : "Not set"} />}
       </RowGroup>
       <SectionLabel>Business and tax</SectionLabel>
       <RowGroup>

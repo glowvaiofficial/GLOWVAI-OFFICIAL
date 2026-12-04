@@ -12,7 +12,7 @@ type Doc = Record<string, unknown>;
 const OPEN_STATES = ["SUBMITTED", "UNDER_REVIEW", "DOCUMENTS_REQUESTED", "REJECTED", "APPROVED_ACTIVE", "APPROVED_PAUSED"];
 
 // The KYC documents this store has uploaded (names, sizes and times only: the file itself is never sent back).
-export const GET = vendorRoute({ route: "documents-get", ip: perMinute(60), user: perMinute(30) }, async ({ me }) => {
+export const GET = vendorRoute({ route: "documents-get", ip: perMinute(600), user: perMinute(30) }, async ({ me }) => {
   const record = await loadVendor(me.uid);
   if (!record.app) return { documents: [], requested: [] };
   const s = vendorStateOf(record.app, record.overlay);
