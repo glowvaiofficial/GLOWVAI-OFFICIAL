@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { VendorShell } from "@/components/vendor-web/Shell";
+import { HoursEditor, PincodeEditor } from "@/components/vendor-web/ProfileEditors";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
@@ -78,7 +79,7 @@ export default function VendorProfilePage() {
             </section>
             {s.me.reason && s.me.state !== "APPROVED_ACTIVE" ? <Notice tone="warning">{s.me.reason}</Notice> : null}
 
-            <ProfileDetails app={app} email={s.account?.email ?? app.email} stateLabel={STATE_COPY[s.me.state].label} />
+            <ProfileDetails app={app} email={s.account?.email ?? app.email} stateLabel={STATE_COPY[s.me.state].label} canEdit={s.me.state === "APPROVED_ACTIVE" || s.me.state === "APPROVED_PAUSED"} onSaved={s.refresh} />
 
             <Card title="Request a change" description="Your store details were checked by GlowVai's team, so changes are made by our team. Send a request and we will contact you.">
               <ChangeRequest />
@@ -112,7 +113,7 @@ export default function VendorProfilePage() {
   );
 }
 
-function ProfileDetails({ app, email, stateLabel }: { app: VendorApplicationView; email: string; stateLabel: string }) {
+function ProfileDetails({ app, email, stateLabel, canEdit, onSaved }: { app: VendorApplicationView; email: string; stateLabel: string; canEdit: boolean; onSaved: () => Promise<void> }) {
   const hours = app.operatingHours;
   const pins = app.servicePincodes;
   return (
@@ -122,12 +123,12 @@ function ProfileDetails({ app, email, stateLabel }: { app: VendorApplicationView
         <InfoRow label="Contact mobile" value={app.contactNumber.replace(/^\+91/, "+91 ")} />
         <InfoRow label="Account email" value={email} />
         <InfoRow label="Categories" value={app.categories.map((c) => (CATEGORY_LABELS as Record<string, string>)[c] ?? c).join(", ")} />
-        <InfoRow label="Opening hours" value={hours.isOpenToday ? `${hours.openTime} to ${hours.closeTime}` : "Closed today"} />
+        {canEdit ? <HoursEditor app={app} onSaved={onSaved} /> : <InfoRow label="Opening hours" value={hours.isOpenToday ? `${hours.openTime} to ${hours.closeTime}` : "Closed today"} />}
       </RowGroup>
       <SectionLabel>Location and delivery area</SectionLabel>
       <RowGroup>
         <InfoRow label="Registered address" value={[app.streetAddress, app.city, app.state, app.pincode].filter(Boolean).join(", ")} />
-        <InfoRow label="Delivers to" value={pins.length ? `${pins.length} pincode${pins.length === 1 ? "" : "s"}: ${pins.join(", ")}` : ""} />
+        {canEdit ? <PincodeEditor app={app} onSaved={onSaved} /> : <InfoRow label="Delivers to" value={pins.length ? `${pins.length} pincode${pins.length === 1 ? "" : "s"}: ${pins.join(", ")}` : ""} />}
       </RowGroup>
       <SectionLabel>Business and tax</SectionLabel>
       <RowGroup>
