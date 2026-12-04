@@ -31,10 +31,10 @@ export default function CompliancePage() {
           <>
             <Card title="Store status">
               <StatusChip tone={STATE_COPY[me.state].tone}>{STATE_COPY[me.state].label}</StatusChip>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#4F5B76]">{STATE_COPY[me.state].summary}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-[#475569]">{STATE_COPY[me.state].summary}</p>
               {me.reason ? (
                 <div className="mt-3 rounded-2xl bg-[#F4F7FD] p-4">
-                  <p className="text-[13px] font-semibold text-[#4F5B76]">Note from GlowVai&apos;s team</p>
+                  <p className="text-[13px] font-semibold text-[#475569]">Note from GlowVai&apos;s team</p>
                   <p className="mt-1 text-[15px]">{me.reason}</p>
                 </div>
               ) : null}
@@ -49,7 +49,7 @@ export default function CompliancePage() {
               <InfoRow label="Registration number" value={app?.businessRegistrationNumber ?? ""} />
               <InfoRow label="Application submitted" value={app?.submittedAt ? formatIst(app.submittedAt) : ""} />
             </RowGroup>
-            <Link href="/vendor/support" className="inline-flex min-h-[48px] items-center self-start rounded-full border border-[#0057FB]/30 px-6 text-[15px] font-semibold text-[#0057FB] hover:bg-[#EAF2FF]">
+            <Link href="/vendor/support" className="inline-flex min-h-[48px] items-center self-start rounded-full border border-[#0057FB]/30 px-6 text-[15px] font-semibold text-[#0057FB] hover:bg-[#EEF4FF]">
               Request a change
             </Link>
           </>

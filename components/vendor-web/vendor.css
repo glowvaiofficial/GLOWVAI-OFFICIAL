@@ -1,46 +1,45 @@
-/* Vendor portal: calm partner tool in the GlowVai ring language. Scoped to .vendor-web. */
-.vendor-web {
-  --vw-bg: #f4f7fd;
-  --vw-ink: #0b1b3f;
-  --vw-line: rgba(11, 27, 63, 0.09);
-  --vw-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  background: var(--vw-bg);
-  color: var(--vw-ink);
-  font-style: normal;
-}
+/* Vendor portal: shares its tokens with the rider portal (components/portal-app/portal.css). Scoped to .vendor-web. */
+@import "../portal-app/portal.css";
+
+.vendor-web { --vw-ease: var(--gp-ease); font-style: normal; }
 .vendor-web em, .vendor-web i { font-style: normal; }
-.vendor-web :focus-visible { outline: 2px solid #0057fb; outline-offset: 2px; }
+.vendor-web :focus-visible { outline: 2px solid var(--gp-blue); outline-offset: 2px; }
 
-.vw-card { box-shadow: 0 1px 0 rgba(11, 27, 63, 0.03), 0 14px 30px -24px rgba(20, 71, 230, 0.35); }
-.vw-press { transition: transform 220ms var(--vw-ease), background-color 220ms var(--vw-ease), box-shadow 220ms var(--vw-ease); }
+/* One shape language: 16px cards, 10px controls. The older screens carry larger radii in their class lists. */
+.vendor-web [class*="rounded-[28px]"], .vendor-web [class*="rounded-[26px]"], .vendor-web [class*="rounded-[24px]"],
+.vendor-web [class*="rounded-[22px]"], .vendor-web [class*="rounded-[20px]"] { border-radius: var(--gp-r-lg); }
+.vendor-web [class*="rounded-[18px]"] { border-radius: var(--gp-r-md); }
+.vendor-web [class*="rounded-[14px]"], .vendor-web [class*="rounded-xl"] { border-radius: 10px; }
+.vendor-web button[class*="rounded-full"][class*="min-h-"], .vendor-web a[class*="rounded-full"][class*="min-h-"] { border-radius: 10px; }
+
+.vw-card { box-shadow: var(--gp-shadow); }
+.vw-press { transition: transform 180ms var(--vw-ease), background-color 180ms var(--vw-ease); }
 .vw-press:active { transform: scale(0.985); }
-.vw-row-link { transition: box-shadow 320ms var(--vw-ease), transform 320ms var(--vw-ease), border-color 320ms var(--vw-ease); }
-.vw-row-link:hover { border-color: rgba(20, 71, 230, 0.35); box-shadow: 0 2px 4px rgba(20, 40, 110, 0.05), 0 18px 34px -20px rgba(20, 71, 230, 0.35); }
+.vw-row-link { transition: border-color 200ms var(--vw-ease), background-color 200ms var(--vw-ease); }
+.vw-row-link:hover { border-color: var(--gp-blue-line); }
 
-@keyframes vw-sheet-up { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes vw-sheet-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 @keyframes vw-fade { from { opacity: 0; } to { opacity: 1; } }
-.vw-sheet { animation: vw-sheet-up 320ms var(--vw-ease); }
-.vw-backdrop { animation: vw-fade 240ms var(--vw-ease); }
+.vw-sheet { animation: vw-sheet-up 280ms var(--vw-ease); }
+.vw-backdrop { animation: vw-fade 200ms var(--vw-ease); }
 @keyframes vw-shimmer { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 .vw-shimmer {
-  background: linear-gradient(100deg, #e8eefb 30%, #f6f9ff 50%, #e8eefb 70%);
+  background: linear-gradient(100deg, #eaeef6 30%, #f6f8fc 50%, #eaeef6 70%);
   background-size: 240% 100%;
   animation: vw-shimmer 1.8s linear infinite;
 }
 .vw-ring-arc { transition: stroke-dashoffset 600ms var(--vw-ease); }
-.vw-tick { transition: background-color 220ms var(--vw-ease), border-color 220ms var(--vw-ease); }
+.vw-tick { transition: background-color 200ms var(--vw-ease), border-color 200ms var(--vw-ease); }
+.vw-fade-in { animation: vw-sheet-up 260ms var(--vw-ease); }
+
+/* Splash block (sign-in family): flat brand blue with the Glow Ring arcs. No gradient wash. */
+.vw-brand { background: var(--gp-blue); }
+@keyframes vw-ring-breathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.03); opacity: 1; } }
+.vw-ring-a { animation: vw-ring-breathe 7s var(--vw-ease) infinite; }
+.vw-ring-b { animation: vw-ring-breathe 7s var(--vw-ease) 1.4s infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .vw-sheet, .vw-backdrop, .vw-shimmer { animation: none; }
+  .vw-sheet, .vw-backdrop, .vw-shimmer, .vw-ring-a, .vw-ring-b, .vw-fade-in { animation: none; }
   .vw-ring-arc, .vw-press, .vw-row-link, .vw-tick { transition: none; }
   .vw-press:active { transform: none; }
 }
-
-/* Brand panel (sign-in family): one blue, soft depth, slow ring breathing. */
-.vw-brand { background: radial-gradient(120% 90% at 85% 0%, #2f78ff 0%, #0057fb 42%, #0a3fc2 100%); }
-@keyframes vw-ring-breathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.035); opacity: 1; } }
-.vw-ring-a { animation: vw-ring-breathe 6s var(--vw-ease) infinite; }
-.vw-ring-b { animation: vw-ring-breathe 6s var(--vw-ease) 1.2s infinite; }
-.vw-fade-in { animation: vw-sheet-up 380ms var(--vw-ease); }
-/* Pale page with a faint ring wash so empty space still reads as GlowVai. */
-.vendor-web { background-image: radial-gradient(60% 40% at 100% 0%, rgba(0, 87, 251, 0.06), transparent 70%); background-attachment: fixed; }
-@media (prefers-reduced-motion: reduce) { .vw-ring-a, .vw-ring-b, .vw-fade-in { animation: none; } }

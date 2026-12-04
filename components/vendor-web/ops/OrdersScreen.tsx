@@ -64,7 +64,7 @@ export function OrdersScreen() {
             aria-controls="orders-panel"
             onClick={() => setTab(t)}
             className={`vw-press min-h-[48px] shrink-0 rounded-full px-5 text-[14px] font-semibold ${
-              tab === t ? "bg-[#0057FB] text-white shadow-[0_10px_22px_-12px_rgba(0,87,251,0.7)]" : "border border-[#0B1B3F]/10 bg-white text-[#0B1B3F] hover:bg-[#F1F6FF]"
+              tab === t ? "bg-[#0057FB] text-white shadow-[0_10px_22px_-12px_rgba(0,87,251,0.7)]" : "border border-[#0F172A]/10 bg-white text-[#0F172A] hover:bg-[#EEF4FF]"
             }`}
           >
             {t === "returns" ? "Returns" : TAB_LABELS[t]}
@@ -74,7 +74,7 @@ export function OrdersScreen() {
       </div>
 
       {tab === "packed" ? (
-        <Link href="/vendor/orders/ready" className="vw-row-link vw-card flex min-h-[56px] items-center justify-between gap-3 rounded-[20px] border border-[#0B1B3F]/[0.09] bg-white px-5 py-3 text-[15px] font-semibold text-[#0057FB]">
+        <Link href="/vendor/orders/ready" className="vw-row-link vw-card flex min-h-[56px] items-center justify-between gap-3 rounded-[20px] border border-[#E2E8F0] bg-white px-5 py-3 text-[15px] font-semibold text-[#0057FB]">
           <span>Ready for pickup: show the pickup code and confirm the handover</span>
           <span aria-hidden="true">&rarr;</span>
         </Link>
@@ -87,7 +87,7 @@ export function OrdersScreen() {
           placeholder="Search by order number, customer name or product"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="min-h-[48px] w-full rounded-xl border border-[#0B1B3F]/[0.09] bg-white px-4 text-[15px]"
+          className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-white px-4 text-[15px]"
         />
       ) : null}
 
@@ -130,15 +130,15 @@ function OrderRow({ order, tab, now }: { order: OpsOrder; tab: ScreenTab; now: n
   return (
     <Link
       href={hrefFor(order, tab)}
-      className="vw-row-link vw-card flex flex-col gap-3 rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5"
+      className="vw-row-link vw-card flex flex-col gap-3 rounded-[24px] border border-[#E2E8F0] bg-white p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-[16px] font-semibold text-[#0B1B3F]">
+        <span className="text-[16px] font-semibold text-[#0F172A]">
           {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · {formatRupees(order.itemsValue)}
         </span>
         {chip}
       </div>
-      <p className="text-[13px] text-[#4F5B76]">
+      <p className="text-[13px] text-[#475569]">
         {tab === "offers" ? placedAgoLabel(order.placedAt, now) : `Order ${order.reference}`}
         {order.customerFirstName ? ` · For ${order.customerFirstName}` : ""}
       </p>

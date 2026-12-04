@@ -103,7 +103,7 @@ export default function VendorSignInPage() {
             Forgot password? (email sign-in)
           </Link>
         </p>
-        <p className="text-[#4F5B76]">
+        <p className="text-[#475569]">
           New to GlowVai? Sign in with your phone number to start, or{" "}
           <Link href="/vendor/create-account" className="gv-link-inline font-semibold text-[#0057FB] underline underline-offset-2">
             create an account with email

@@ -1,0 +1,292 @@
+// Automatic dispatch: who may be offered a ready order, in what order, and how the offer waves progress. Pure functions only
+// (no Firestore), so the rules can be tested. The wired version is ./service.ts.
+//
+// State lives on the order at `dispatch.rider` (the vendor offer pool already uses dispatch.declinedBy for store ids, so the rider
+// state is nested to keep the two apart):
+//   { wave, waveStartedAt, waveEndsAt, offeredTo[], declinedBy[], exhausted, exhaustedAt?, targetPartnerId?, targetUntil? }
+import { coordsOf, earningFor, etaMinutes, haversineKm, isCancelled, itemsCount, paymentView, type Doc, type Rates } from "../rules";
+
+export const str = (v: unknown) => (typeof v === "string" ? v : "");
+const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
+
+/** A rider counts as present for this long after the last availability, heartbeat or sign-in write. */
+export const RIDER_FRESHNESS_MS = 3 * 60_000;
+/** A heartbeat position older than this is not used for ranking. */
+export const LOCATION_FRESH_MS = 10 * 60_000;
+/** An accept just after the wave closed (a slow network) is still honoured. */
+export const ACCEPT_GRACE_MS = 5_000;
+/** A fully offered order nobody took is looked at again this often, in case a rider came online. */
+export const EXHAUSTED_RETRY_MS = 60_000;
+export const TARGET_SECONDS_MAX = 600;
+/** Rate limits of the rider routes (per minute). Kept here so a test can pin them. */
+export const DISPATCH_LIMITS = {
+  offers: { ip: 120, partner: 60 },
+  offerAction: { ip: 60, partner: 20 },
+  pushToken: { ip: 20, partner: 6 },
+  heartbeat: { ip: 60, partner: 12 },
+} as const;
+export const RIDER_PUSH_TOKEN_MAX = 3;
+
+export interface DispatchSettings {
+  /** Riders in the first and the second wave; the third wave is every eligible rider left. */
+  waveSizes: [number, number];
+  waveSeconds: number;
+  /** Open deliveries (ready, packed or out) a rider may carry and still be offered more. */
+  maxOpenDeliveries: number;
+  /** A rider holding this much undeposited COD cash or more is offered prepaid orders only. */
+  cashLimit: number;
+}
+
+export const DEFAULT_DISPATCH_SETTINGS: DispatchSettings = { waveSizes: [3, 5], waveSeconds: 45, maxOpenDeliveries: 2, cashLimit: 5000 };
+
+const within = (v: unknown, min: number, max: number, fallback: number) => {
+  const n = typeof v === "number" ? v : Number(v);
+  return Number.isFinite(n) && n >= min && n <= max ? Math.round(n) : fallback;
+};
+
+/** Settings from the admin-editable document, with safe defaults for anything missing or out of range. */
+export function cleanDispatchSettings(doc: Doc | null | undefined): DispatchSettings {
+  const d = DEFAULT_DISPATCH_SETTINGS;
+  const x = doc ?? {};
+  return {
+    waveSizes: [within(x.wave1Size, 1, 20, d.waveSizes[0]), within(x.wave2Size, 1, 50, d.waveSizes[1])],
+    waveSeconds: within(x.waveSeconds, 15, 300, d.waveSeconds),
+    maxOpenDeliveries: within(x.maxOpenDeliveries, 1, 10, d.maxOpenDeliveries),
+    cashLimit: within(x.cashLimit, 100, 1_000_000, d.cashLimit),
+  };
+}
+
+export interface RiderState {
+  wave: number;
+  waveStartedAt: number;
+  waveEndsAt: number;
+  offeredTo: string[];
+  declinedBy: string[];
+  exhausted: boolean;
+  exhaustedAt?: number;
+  targetPartnerId?: string;
+  targetUntil?: number;
+}
+
+const ids = (v: unknown): string[] => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
+
+export function riderStateOf(order: Doc): RiderState {
+  const r = (((order.dispatch ?? {}) as Doc).rider ?? {}) as Doc;
+  const s: RiderState = {
+    wave: Math.max(0, Math.floor(num(r.wave))),
+    waveStartedAt: num(r.waveStartedAt),
+    waveEndsAt: num(r.waveEndsAt),
+    offeredTo: ids(r.offeredTo),
+    declinedBy: ids(r.declinedBy),
+    exhausted: r.exhausted === true,
+  };
+  if (num(r.exhaustedAt)) s.exhaustedAt = num(r.exhaustedAt);
+  if (str(r.targetPartnerId)) s.targetPartnerId = str(r.targetPartnerId);
+  if (num(r.targetUntil)) s.targetUntil = num(r.targetUntil);
+  return s;
+}
+
+export const EMPTY_STATE: RiderState = { wave: 0, waveStartedAt: 0, waveEndsAt: 0, offeredTo: [], declinedBy: [], exhausted: false };
+
+/** A rider as the dispatcher sees them: the partner document plus the counts the checks need. */
+export interface RiderRec {
+  id: string;
+  name: string;
+  active: boolean;
+  source: string;
+  /** Portal riders: the application is approved and the rider is not suspended (admin_riders). Other riders: true. */
+  approved: boolean;
+  online: boolean;
+  lastSeenAt: number | null;
+  servicePincodes: string[];
+  lat: number | null;
+  lng: number | null;
+  locAt: number | null;
+  /** When the rider last became free: the last assignment, else when they went online. Oldest is offered first. */
+  idleSince: number;
+  openCount: number;
+  /** Undeposited COD cash; null when it could not be computed (the cash rule is then skipped). */
+  cashBalance: number | null;
+}
+
+export type RiderBlock = "INACTIVE" | "NOT_APPROVED" | "OFFLINE" | "STALE" | "PINCODE" | "BUSY" | "CASH_LIMIT" | "DECLINED";
+
+export interface OrderCtx {
+  dropPincode: string;
+  storePincode: string;
+  cod: boolean;
+}
+
+/** Why `rider` may not be offered this order, or null when they may. `ignoreFreshness` is for accept: the request shows presence. */
+export function riderBlock(rider: RiderRec, ctx: OrderCtx, s: DispatchSettings, declinedBy: string[], now: number, opts: { ignoreFreshness?: boolean } = {}): RiderBlock | null {
+  if (!rider.active) return "INACTIVE";
+  if (!rider.approved) return "NOT_APPROVED";
+  if (!rider.online) return "OFFLINE";
+  if (!opts.ignoreFreshness && (rider.lastSeenAt === null || now - rider.lastSeenAt > RIDER_FRESHNESS_MS)) return "STALE";
+  const pins = rider.servicePincodes;
+  // A portal rider must have named the areas they cover; a rider the team added earlier with no list is not limited.
+  const covers = pins.length === 0 ? rider.source !== "rider-signup" : pins.includes(ctx.dropPincode) || pins.includes(ctx.storePincode);
+  if (!covers) return "PINCODE";
+  if (declinedBy.includes(rider.id)) return "DECLINED";
+  if (rider.openCount >= s.maxOpenDeliveries) return "BUSY";
+  if (ctx.cod && rider.cashBalance !== null && rider.cashBalance >= s.cashLimit) return "CASH_LIMIT";
+  return null;
+}
+
+type Pt = { lat: number; lng: number };
+
+export function riderPoint(r: RiderRec, now: number): Pt | null {
+  if (r.lat === null || r.lng === null || r.locAt === null || now - r.locAt > LOCATION_FRESH_MS) return null;
+  return { lat: r.lat, lng: r.lng };
+}
+
+/** Distance in km from the rider's last position to the store, or null when either is unknown. */
+export function distanceToStore(r: RiderRec, store: Pt | null, now: number): number | null {
+  const p = riderPoint(r, now);
+  return p && store ? Math.round(haversineKm(p, store) * 10) / 10 : null;
+}
+
+/** Nearest first when the position and the store are known; riders without a position follow, longest idle first. */
+export function rankRiders(riders: RiderRec[], store: Pt | null, now: number): RiderRec[] {
+  return riders
+    .map((r) => ({ r, km: distanceToStore(r, store, now) }))
+    .sort((a, b) => {
+      if (a.km !== null && b.km !== null) return a.km - b.km || a.r.idleSince - b.r.idleSince || a.r.id.localeCompare(b.r.id);
+      if (a.km !== null) return -1;
+      if (b.km !== null) return 1;
+      return a.r.idleSince - b.r.idleSince || a.r.id.localeCompare(b.r.id);
+    })
+    .map((x) => x.r);
+}
+
+export const targetActive = (s: RiderState, now: number) => Boolean(s.targetPartnerId) && (s.targetUntil ?? 0) > now;
+
+const allDeclined = (s: RiderState) => s.offeredTo.length > 0 && s.offeredTo.every((id) => s.declinedBy.includes(id));
+
+/** Whether the dispatcher should look at this order now (a lazy check on every poll, no cron). */
+export function needsEvaluation(s: RiderState, now: number): boolean {
+  if (targetActive(s, now)) return false;
+  if (s.exhausted) return now - (s.exhaustedAt ?? 0) >= EXHAUSTED_RETRY_MS;
+  if (s.wave === 0) return true;
+  return now >= s.waveEndsAt || allDeclined(s);
+}
+
+export interface Advance {
+  state: RiderState;
+  /** Riders added to the offer by this step (the ones to push to). */
+  newlyOffered: string[];
+  /** The order just became exhausted for the first time: write the admin note. */
+  newlyExhausted: boolean;
+}
+
+/**
+ * Moves the offer on. `ranked` is every eligible rider, best first. Wave 1 is the top `waveSizes[0]`, wave 2 the next
+ * `waveSizes[1]`, wave 3 everyone left. A wave with nobody new is skipped at once. Nobody left: exhausted. An exhausted
+ * order that is looked at again offers only to riders not asked yet (as the last wave).
+ */
+export function advance(s: RiderState, ranked: string[], settings: DispatchSettings, now: number): Advance {
+  const fromWave = s.exhausted ? 2 : s.wave;
+  const fresh = ranked.filter((id) => !s.offeredTo.includes(id) && !s.declinedBy.includes(id));
+  const sizes = [settings.waveSizes[0], settings.waveSizes[1], Infinity];
+  for (let n = fromWave + 1; n <= 3; n++) {
+    const chosen = fresh.slice(0, sizes[n - 1]);
+    if (chosen.length === 0) continue;
+    const state: RiderState = { ...s, wave: n, waveStartedAt: now, waveEndsAt: now + settings.waveSeconds * 1000, offeredTo: [...s.offeredTo, ...chosen], exhausted: false };
+    delete state.exhaustedAt;
+    return { state, newlyOffered: chosen, newlyExhausted: false };
+  }
+  if (s.exhausted) return { state: { ...s, exhaustedAt: now }, newlyOffered: [], newlyExhausted: false };
+  return { state: { ...s, wave: 3, exhausted: true, exhaustedAt: now }, newlyOffered: [], newlyExhausted: true };
+}
+
+/** What a dispatch run writes: the state as a plain object (no undefined keys, Firestore refuses them). */
+export function stateDoc(s: RiderState): Doc {
+  const out: Doc = { wave: s.wave, waveStartedAt: s.waveStartedAt, waveEndsAt: s.waveEndsAt, offeredTo: s.offeredTo, declinedBy: s.declinedBy, exhausted: s.exhausted };
+  if (s.exhaustedAt) out.exhaustedAt = s.exhaustedAt;
+  if (s.targetPartnerId) out.targetPartnerId = s.targetPartnerId;
+  if (s.targetUntil) out.targetUntil = s.targetUntil;
+  return out;
+}
+
+export function isReadyUnassigned(order: Doc, overlay: Doc | null | undefined): boolean {
+  return str(order.status) === "READY_FOR_PICKUP" && !str(order.deliveryPartnerId) && !isCancelled(order, overlay);
+}
+
+export type OfferRefusal = "NOT_OFFERED" | "TAKEN" | "EXPIRED" | "UNAVAILABLE";
+
+/**
+ * May `partnerId` act on this order's offer right now? NOT_OFFERED: it was not addressed to this rider (answered as not found,
+ * so nothing about the order leaks). TAKEN: someone else has it (only said to a rider it was offered to). EXPIRED: the wave and
+ * the grace are over. UNAVAILABLE: cancelled or no longer waiting at the store.
+ */
+export function offerStatus(order: Doc, overlay: Doc | null | undefined, partnerId: string, now: number): { ok: true } | { ok: false; reason: OfferRefusal } {
+  const s = riderStateOf(order);
+  const target = targetActive(s, now);
+  const mine = target ? s.targetPartnerId === partnerId : s.offeredTo.includes(partnerId);
+  const wasOffered = mine || s.offeredTo.includes(partnerId) || s.targetPartnerId === partnerId;
+  if (!wasOffered || s.declinedBy.includes(partnerId)) return { ok: false, reason: "NOT_OFFERED" };
+  if (str(order.deliveryPartnerId)) return { ok: false, reason: "TAKEN" };
+  if (isCancelled(order, overlay) || str(order.status) !== "READY_FOR_PICKUP") return { ok: false, reason: "UNAVAILABLE" };
+  if (!mine) return { ok: false, reason: "EXPIRED" };
+  const until = target ? (s.targetUntil ?? 0) : s.waveEndsAt;
+  if (s.exhausted || now > until + ACCEPT_GRACE_MS) return { ok: false, reason: "EXPIRED" };
+  return { ok: true };
+}
+
+export const secondsLeft = (order: Doc, now: number): number => {
+  const s = riderStateOf(order);
+  const until = targetActive(s, now) ? (s.targetUntil ?? 0) : s.waveEndsAt;
+  return Math.max(0, Math.ceil((until - now) / 1000));
+};
+
+export interface OfferView {
+  orderId: string;
+  pickup: { storeName: string; area: string; pincode: string };
+  drop: { area: string; pincode: string };
+  /** Rider to store, km (null when the rider's position or the store's is unknown). */
+  distanceKm: number | null;
+  /** Store to drop, km. */
+  tripKm: number | null;
+  etaMin: number | null;
+  payment: { method: "COD" | "ONLINE"; amountToCollect: number | null };
+  itemsCount: number;
+  earning: number;
+  secondsLeft: number;
+  expiresAt: number;
+  targeted: boolean;
+}
+
+/**
+ * The only shape a rider sees before accepting. Allow-list: store name and area, the drop's area and pincode, money and counts.
+ * Never the customer's name, phone, email, street address, landmark or coordinates.
+ */
+export function offerView(order: Doc, store: Doc | null, rates: Rates, rider: RiderRec | null, orderId: string, now: number): OfferView {
+  const a = (order.shippingAddress ?? {}) as Doc;
+  const pay = paymentView(order);
+  const sp = coordsOf(store);
+  const dp = coordsOf(a);
+  const tripKm = sp && dp ? Math.round(haversineKm(sp, dp) * 10) / 10 : null;
+  const left = secondsLeft(order, now);
+  return {
+    orderId,
+    pickup: { storeName: str(store?.storeName) || "Store", area: str(store?.city) || str(store?.area), pincode: str(store?.pincode) },
+    drop: { area: str(a.area) || str(a.city), pincode: str(a.pincode) },
+    distanceKm: rider ? distanceToStore(rider, sp, now) : null,
+    tripKm,
+    etaMin: tripKm !== null ? etaMinutes(tripKm) : null,
+    payment: { method: pay.method, amountToCollect: pay.amountToCollect },
+    itemsCount: itemsCount(order),
+    earning: earningFor(rates, tripKm).amount,
+    secondsLeft: left,
+    expiresAt: now + left * 1000,
+    targeted: targetActive(riderStateOf(order), now),
+  };
+}
+
+/** The push text: no customer details, only money and distance. "New delivery nearby · Rs 450 COD · 1.2 km". */
+export function pushText(v: Pick<OfferView, "payment" | "distanceKm">): string {
+  const money = v.payment.method !== "COD" ? "Prepaid" : v.payment.amountToCollect !== null ? `Rs ${Math.round(v.payment.amountToCollect)} COD` : "COD";
+  const parts = ["New delivery nearby", money];
+  if (v.distanceKm !== null) parts.push(`${v.distanceKm} km`);
+  return parts.join(" · ");
+}

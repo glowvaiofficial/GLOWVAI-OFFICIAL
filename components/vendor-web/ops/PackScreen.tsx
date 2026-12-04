@@ -107,10 +107,10 @@ export function PackScreen({ orderId }: { orderId: string }) {
       <div className="flex items-center gap-4">
         <ProgressRing done={doneCount} total={lines.length} />
         <div className="min-w-0 flex-1">
-          <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[28px]">Pack order {order.reference}</h1>
+          <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[28px]">Pack order {order.reference}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {isReady ? <StatusChip tone="ok">Ready for pickup</StatusChip> : packed ? <StatusChip tone="ok">Packed</StatusChip> : order.cancelled ? <StatusChip tone="bad">Cancelled</StatusChip> : <StatusChip tone="warn">To pack</StatusChip>}
-            {order.customerFirstName ? <span className="text-[14px] text-[#4F5B76]">For {order.customerFirstName}</span> : null}
+            {order.customerFirstName ? <span className="text-[14px] text-[#475569]">For {order.customerFirstName}</span> : null}
           </div>
         </div>
       </div>
@@ -122,8 +122,8 @@ export function PackScreen({ orderId }: { orderId: string }) {
       {actionError ? <Notice tone="error">{actionError}</Notice> : null}
 
       <section aria-labelledby="pack-items-title">
-        <h2 id="pack-items-title" className="text-[17px] font-semibold text-[#0B1B3F]">Items</h2>
-        <p className="mt-1 text-[14px] text-[#4F5B76]">Tick each item once you have put it in the bag.</p>
+        <h2 id="pack-items-title" className="text-[17px] font-semibold text-[#0F172A]">Items</h2>
+        <p className="mt-1 text-[14px] text-[#475569]">Tick each item once you have put it in the bag.</p>
         <ul className="mt-3 flex flex-col gap-2.5">
           {lines.map((l) => {
             const id = `pack-${l.key}`;
@@ -133,21 +133,21 @@ export function PackScreen({ orderId }: { orderId: string }) {
                 <label
                   htmlFor={id}
                   className={`vw-tick flex min-h-[68px] cursor-pointer items-center gap-4 rounded-[22px] border px-4 py-3 ${
-                    checked ? "border-[#0057FB]/35 bg-[#EAF2FF]" : "border-[#0B1B3F]/[0.09] bg-white"
+                    checked ? "border-[#0057FB]/35 bg-[#EEF4FF]" : "border-[#E2E8F0] bg-white"
                   } ${!waiting || busy ? "cursor-default" : ""}`}
                 >
                   <input id={id} type="checkbox" className="peer sr-only" checked={checked} disabled={!waiting || busy} onChange={() => toggle(l.key)} />
                   <span
                     aria-hidden="true"
                     className={`vw-tick grid h-9 w-9 shrink-0 place-items-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-[#0057FB] peer-focus-visible:ring-offset-2 ${
-                      checked ? "border-[#0057FB] bg-[#0057FB] text-white" : "border-[#0B1B3F]/25 bg-white text-transparent"
+                      checked ? "border-[#0057FB] bg-[#0057FB] text-white" : "border-[#0F172A]/25 bg-white text-transparent"
                     }`}
                   >
                     <Check width={20} height={20} strokeWidth={3} />
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[16px] font-semibold leading-snug text-[#0B1B3F]">{l.title}</span>
-                    <span className="block text-[13px] text-[#4F5B76]">
+                    <span className="block text-[16px] font-semibold leading-snug text-[#0F172A]">{l.title}</span>
+                    <span className="block text-[13px] text-[#475569]">
                       Qty {l.quantity}
                       {l.variantLabel ? ` · ${l.variantLabel}` : ""}
                     </span>
@@ -160,18 +160,18 @@ export function PackScreen({ orderId }: { orderId: string }) {
       </section>
 
       {waiting ? (
-        <div className="sticky bottom-[76px] z-20 rounded-[26px] border border-[#0B1B3F]/[0.09] bg-white/95 p-3 shadow-[0_18px_40px_-20px_rgba(20,71,230,0.5)] backdrop-blur md:bottom-4">
+        <div className="sticky bottom-[76px] z-20 rounded-[26px] border border-[#E2E8F0] bg-white/95 p-3 shadow-[0_18px_40px_-20px_rgba(20,71,230,0.5)] backdrop-blur md:bottom-4">
           <Button fullWidth className="!min-h-[56px] text-[16px]" disabled={!ready || busy} loading={busy} onClick={() => void submit()}>
             Mark packed
           </Button>
-          {!ready ? <p className="mt-2 text-center text-[13px] text-[#4F5B76]">Tick every item to enable Mark packed.</p> : null}
+          {!ready ? <p className="mt-2 text-center text-[13px] text-[#475569]">Tick every item to enable Mark packed.</p> : null}
         </div>
       ) : null}
 
       {packed && !order.cancelled ? (
         <Card title="Pickup" description={READY_NOTE}>
           {isReady ? (
-            <p className="text-[15px] font-semibold text-[#0B1B3F]">Ready for pickup</p>
+            <p className="text-[15px] font-semibold text-[#0F172A]">Ready for pickup</p>
           ) : (
             <Button fullWidth className="!min-h-[56px] text-[16px]" disabled={busy} loading={busy} aria-label="Mark this order ready for pickup" onClick={() => void submitReady()}>
               Mark ready for pickup
@@ -232,9 +232,9 @@ function ProgressRing({ done, total }: { done: number; total: number }) {
         <circle cx="36" cy="36" r={r} fill="none" stroke="#E3EBFA" strokeWidth="6" />
         <circle className="vw-ring-arc" cx="36" cy="36" r={r} fill="none" stroke="#0057FB" strokeWidth="6" strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - frac)} />
       </svg>
-      <span aria-hidden="true" className="relative text-[18px] font-semibold leading-none text-[#0B1B3F]">
+      <span aria-hidden="true" className="relative text-[18px] font-semibold leading-none text-[#0F172A]">
         {done}
-        <span className="text-[12px] font-medium text-[#4F5B76]">/{total}</span>
+        <span className="text-[12px] font-medium text-[#475569]">/{total}</span>
       </span>
     </div>
   );

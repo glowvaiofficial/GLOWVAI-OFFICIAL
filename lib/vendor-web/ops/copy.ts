@@ -70,6 +70,21 @@ export function storeStateCopy(state: StoreStateName | string): { title: string;
   }
 }
 
+/** Short status banner on Home: an uppercase headline and one caption line. */
+export function bannerCopy(state: StoreStateName | string, online: boolean): { title: string; caption: string } {
+  if (state === "APPROVED_ACTIVE") {
+    return online
+      ? { title: "Store open", caption: "Accepting orders. Keep this page open to hear offers." }
+      : { title: "Store closed", caption: "Switch on to receive orders. Accepted orders can still be finished." };
+  }
+  if (state === "APPROVED_PAUSED") return { title: "Paused by GlowVai", caption: "You cannot go live now. Accepted orders can still be finished." };
+  if (state === "SUSPENDED") return { title: "Store suspended", caption: "Contact GlowVai for help." };
+  if (state === "UNDER_REVIEW" || state === "SUBMITTED") return { title: "Under review", caption: "You can go live once GlowVai approves the store." };
+  if (state === "DOCUMENTS_REQUESTED") return { title: "Documents needed", caption: "Upload the requested documents to go live." };
+  if (state === "REJECTED") return { title: "Not approved", caption: "Check your application for the reason." };
+  return { title: "No store yet", caption: "Submit the store application to start." };
+}
+
 export const DECLINE_SUCCESS = "Order declined. Other stores can still take it.";
 export const ACCEPT_SUCCESS = "Order accepted. It is now yours to prepare.";
 export const PACKED_SUCCESS = "Order marked packed.";
