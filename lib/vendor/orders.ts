@@ -7,6 +7,7 @@ import { lineKeyOf } from "../shop/variants";
 import { parseSubstitutionPreference, type SubstitutionPreference } from "../shop/preferences";
 import type { OperatingVendor } from "./state";
 import { orderTimeline, type TimelineEntry } from "./vendorView";
+import { orderFlow, type FlowContext, type OrderFlowView } from "./orderFlow";
 
 type Doc = Record<string, unknown>;
 
@@ -25,7 +26,7 @@ export interface VendorOrderItem {
   imageUrl: string;
 }
 
-export interface VendorOrder {
+export interface VendorOrder extends OrderFlowView {
   orderId: string;
   reference: string;
   status: string;
@@ -180,13 +181,17 @@ export function uncheckedItems(order: Doc, checked: string[]): string[] {
   return [...products].filter((id) => !checked.includes(id));
 }
 
-export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean; overlay?: Doc | null; orderId?: string }): VendorOrder {
+export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean; overlay?: Doc | null; orderId?: string; context?: FlowContext }): VendorOrder {
   const orderId = str(order.orderId) || opts.orderId || "";
   const items = orderItems(order);
   const mine = isMine(order, opts.uid);
   const staffCancelled = isStaffCancelled(opts.overlay);
   const cancelled = staffCancelled || str(order.status) === "CANCELLED";
+  const status = cancelled ? "CANCELLED" : str(order.status) || "PLACED";
+  const itemsValue = Math.round(items.reduce((s, it) => s + it.unitPrice * it.quantity, 0) * 100) / 100;
+  const firstNameShown = mine && num(order.vendorAcceptedAt) ? firstName(order) : undefined;
   const out: VendorOrder = {
+    ...orderFlow(order, { status, cancelled, itemsValue, firstName: firstNameShown, context: opts.context }),
     substitutionPreference: parseSubstitutionPreference(order.substitutionPreference),
     timeline: mine ? orderTimeline(order) : [],
     orderId,

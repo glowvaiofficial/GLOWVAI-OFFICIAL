@@ -31,6 +31,19 @@ export interface OpsReturn {
   updatedAt: number;
 }
 
+export type OpsDispatchState = "NOT_STARTED" | "FINDING_RIDER" | "RIDER_ASSIGNED" | "RIDER_AT_STORE" | "PICKED_UP" | "EXHAUSTED";
+
+export interface OpsStageTimes {
+  placedAt: number | null;
+  acceptedAt: number | null;
+  packedAt: number | null;
+  readyAt: number | null;
+  riderAssignedAt: number | null;
+  pickedUpAt: number | null;
+  deliveredAt: number | null;
+  cancelledAt: number | null;
+}
+
 export interface OpsOrder {
   orderId: string;
   reference: string;
@@ -52,6 +65,15 @@ export interface OpsOrder {
   timeline: OpsTimelineStep[];
   offerExpiresAt?: number;
   pickup?: { issued: boolean; verifiedAt: number | null };
+  // Order-flow fields (docs/VENDOR-ORDER-FLOW-2026-12.md). Optional so a response from an older server still renders.
+  paymentMethod?: "COD" | "ONLINE";
+  customer?: { firstName: string | null; area: string; pincode: string };
+  distanceKm?: number | null;
+  stageTimes?: OpsStageTimes;
+  rider?: { firstName: string; vehicle: string | null } | null;
+  dispatch?: { state: OpsDispatchState };
+  sla?: { packBy: number | null; packMinutes: number };
+  earnings?: { orderValue: number; commissionPct: number | null; net: number | null };
 }
 
 /** GET /api/vendor/orders response (ok flag stripped by the client). */
