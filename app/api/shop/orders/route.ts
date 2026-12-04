@@ -21,6 +21,8 @@ import { idempotencyDocId, parseIdempotencyKey } from "@/lib/shop/pendingPayment
 import { expirePendingForCustomer, idempotentReplay } from "@/lib/shop/pendingOrders";
 
 export const dynamic = "force-dynamic";
+// Headroom for the order write and the payment start; the pushes run after the answer (after()).
+export const maxDuration = 30;
 
 // The signed-in customer's orders, newest first, with any admin decision applied.
 // Without paging parameters this returns the most recent orders held (at most 100), as before.

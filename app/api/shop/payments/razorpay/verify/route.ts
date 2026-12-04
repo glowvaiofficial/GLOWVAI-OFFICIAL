@@ -9,6 +9,8 @@ import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { runOrderSideEffects } from "@/lib/shop/orderSideEffects";
 
 export const dynamic = "force-dynamic";
+// Headroom for the order write and the payment start; the pushes run after the answer (after()).
+export const maxDuration = 30;
 
 // Called by the shop after Razorpay Checkout succeeds. The signature proves the payment is genuine; only then is the
 // order marked paid and placed. Safe to call twice.
