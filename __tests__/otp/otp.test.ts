@@ -115,7 +115,8 @@ describe("routes and client", () => {
   });
   test("verify is single use and never logs the code", () => {
     const v = read("app/api/auth/otp/verify/route.ts");
-    assert.match(v, /tx\.delete\(ref\)/);
+    assert.match(read("lib/otp/check.ts"), /tx\.delete\(ref\)/); // single-use check shared with /api/vendor/link-phone
+    assert.match(v, /checkOtpCode/);
     assert.match(v, /getUserByPhoneNumber/);
     assert.match(v, /createCustomToken/);
     assert.ok(!/console\.\w+\([^)]*\bcode\b/.test(v));

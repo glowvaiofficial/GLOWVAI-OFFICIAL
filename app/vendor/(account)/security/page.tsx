@@ -2,7 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
-import { EmailAuthProvider, reauthenticateWithCredential, sendPasswordResetEmail, updatePassword } from "firebase/auth";
+import { EmailAuthProvider, linkWithCredential, reauthenticateWithCredential, sendEmailVerification, sendPasswordResetEmail, updatePassword } from "firebase/auth";
+import { PhoneCodeForm } from "@/components/vendor-web/PhoneCodeForm";
 import { VendorShell } from "@/components/vendor-web/Shell";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { Card } from "@/components/vendor-web/ui/Card";
@@ -13,7 +14,7 @@ import { vendorAuth } from "@/lib/vendor-web/firebase";
 import { authCodeOf, authErrorMessage, changePasswordMessage } from "@/lib/vendor-web/firebaseErrors";
 import { NETWORK_MESSAGE } from "@/lib/vendor-web/errors";
 import { RESET_CONFIRMATION } from "@/lib/vendor-web/copy";
-import { checkNewPassword } from "@/lib/vendor-web/validation";
+import { checkEmail, checkNewPassword } from "@/lib/vendor-web/validation";
 import { signOutVendor, useVendorSession } from "@/lib/vendor-web/session";
 
 export default function VendorSecurityPage() {
@@ -24,7 +25,7 @@ export default function VendorSecurityPage() {
   const [confirm, setConfirm] = useState("");
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<"password" | "reset" | "signout" | null>(null);
+  const [busy, setBusy] = useState<"password" | "reset" | "signout" | "link-email" | null>(null);
   const [resetSent, setResetSent] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
 
@@ -33,6 +34,36 @@ export default function VendorSecurityPage() {
   }, [s.authPhase, router]);
 
   const email = s.account?.email ?? s.user?.email ?? "";
+  const phone = s.account?.phone ?? s.user?.phoneNumber ?? "";
+  const [linkEmail, setLinkEmail] = useState("");
+  const [linkPassword, setLinkPassword] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
+
+  // Attaches an email + password to this same account (a phone-only vendor), so the email sign-in opens the same store.
+  async function addEmail(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (busy) return;
+    setLinkError(null);
+    const user = vendorAuth().currentUser;
+    const checkedEmail = checkEmail(linkEmail);
+    const checkedPw = checkNewPassword(linkPassword);
+    if (!user) return setLinkError("Your session has ended. Please sign in again.");
+    if (!checkedEmail.ok) return setLinkError(checkedEmail.error);
+    if (!checkedPw.ok) return setLinkError(checkedPw.error);
+    setBusy("link-email");
+    try {
+      const cred = await linkWithCredential(user, EmailAuthProvider.credential(checkedEmail.value, checkedPw.value));
+      await sendEmailVerification(cred.user).catch(() => undefined);
+      await s.refresh();
+      setLinkEmail("");
+      setLinkPassword("");
+      setToast("Email added. We sent a verification link.");
+    } catch (err) {
+      setLinkError(authErrorMessage(authCodeOf(err)));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   async function changePassword(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -111,11 +142,36 @@ export default function VendorSecurityPage() {
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
           <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Security</h1>
-          <p className="mt-1.5 text-[15px] text-[#4F5B76]">Signed in as {email || "your store account"}.</p>
+          <p className="mt-1.5 text-[15px] text-[#4F5B76]">Signed in as {email || phone || "your store account"}.</p>
         </header>
 
         {error ? <Notice>{error}</Notice> : null}
 
+        <Card title="Phone number" description="The same number signs you in on the GlowVai Vendor app and on this site.">
+          {phone ? (
+            <p className="text-[15px] text-[#0B1B3F]">{phone} is linked to your store account.</p>
+          ) : (
+            <PhoneCodeForm mode="link" submitLabel="Link this number" onDone={() => { void s.refresh(); setToast("Phone number linked."); }} />
+          )}
+        </Card>
+
+        {!email ? (
+          <Card title="Add an email sign-in" description="Optional. Lets you also sign in with an email and password. It opens the same store.">
+            <form onSubmit={addEmail} noValidate className="space-y-5">
+              {linkError ? <Notice>{linkError}</Notice> : null}
+              <Field id="linkEmail" label="Email">
+                <TextInput id="linkEmail" type="email" autoComplete="email" inputMode="email" value={linkEmail} onChange={(e) => setLinkEmail(e.target.value)} disabled={busy !== null} />
+              </Field>
+              <Field id="linkPassword" label="Password" hint="At least 8 characters.">
+                <TextInput id="linkPassword" type="password" autoComplete="new-password" value={linkPassword} onChange={(e) => setLinkPassword(e.target.value)} disabled={busy !== null} hint="At least 8 characters." />
+              </Field>
+              <Button type="submit" loading={busy === "link-email"} disabled={busy !== null && busy !== "link-email"}>
+                Add email
+              </Button>
+            </form>
+          </Card>
+        ) : (
+          <>
         <Card title="Change password" description="Enter your current password, then the new one.">
           <form onSubmit={changePassword} noValidate className="space-y-5">
             {fieldError ? <Notice>{fieldError}</Notice> : null}
@@ -143,6 +199,9 @@ export default function VendorSecurityPage() {
             </Button>
           )}
         </Card>
+
+          </>
+        )}
 
         <Card title="Sign out" description="Signing out clears the store details and any unsent onboarding drafts from this browser.">
           <Button variant="danger" onClick={signOut} loading={busy === "signout"} disabled={busy !== null && busy !== "signout"}>

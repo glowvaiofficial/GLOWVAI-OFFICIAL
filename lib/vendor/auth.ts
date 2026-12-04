@@ -1,15 +1,22 @@
-// Who is calling the vendor API: a Firebase Auth email + password account, from the ID token in the Authorization
-// header. Revoked tokens are refused. Anonymous shop customers and phone/Google accounts are not vendor accounts.
+// Who is calling the vendor API: a Firebase Auth account (email + password, or phone SMS code), from the ID token in the
+// Authorization header. The Firebase uid is the vendor id on the app and on the site. Revoked tokens are refused.
+// Anonymous shop customers and Google accounts are not vendor accounts (rules: identityRules.ts).
 import "server-only";
 import { adminAuth } from "@/lib/shop/server";
 import { VendorError } from "./errors";
 import { applicationIdFor } from "./state";
+import { checkVendorToken } from "./identityRules";
 import { isTokenProblem } from "./tokenCodes";
 
 export interface VendorIdentity {
   uid: string;
+  /** Empty for a phone-only account. */
   email: string;
+  /** E.164 number, empty for an email-only account. */
+  phone: string;
   emailVerified: boolean;
+  /** Email verified, or a phone that passed the SMS check. Only verified accounts may use the API. */
+  verified: boolean;
   applicationId: string;
 }
 
@@ -36,8 +43,8 @@ export async function vendorIdentity(authorization: string | null, opts: { allow
       throw new VendorError("UNAUTHENTICATED", 401);
     }
   }
-  if (decoded.firebase?.sign_in_provider !== "password" || !decoded.email) throw new VendorError("NOT_A_VENDOR_ACCOUNT", 403);
-  const emailVerified = decoded.email_verified === true;
-  if (!emailVerified && !opts.allowUnverified) throw new VendorError("EMAIL_NOT_VERIFIED", 403);
-  return { uid: decoded.uid, email: decoded.email.toLowerCase(), emailVerified, applicationId: applicationIdFor(decoded.uid) };
+  const checked = checkVendorToken(decoded as unknown as Parameters<typeof checkVendorToken>[0]);
+  if (!checked.ok) throw new VendorError(checked.code, 403);
+  if (!checked.verified && !opts.allowUnverified) throw new VendorError("EMAIL_NOT_VERIFIED", 403);
+  return { uid: checked.uid, email: checked.email, phone: checked.phone, emailVerified: checked.emailVerified, verified: checked.verified, applicationId: applicationIdFor(checked.uid) };
 }

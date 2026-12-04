@@ -1,4 +1,5 @@
 import { db } from "@/lib/shop/server";
+import { vendorClientOf } from "@/lib/vendor/clientSource";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perHour, perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { EDITABLE_STATES, applicationIdFor, toVendorMe, vendorStateOf } from "@/lib/vendor/state";
@@ -29,7 +30,11 @@ export const POST = vendorRoute({ route: "application", ip: perMinute(10), user:
       ...fields,
       applicationId: applicationIdFor(me.uid),
       applicantUid: me.uid,
+      // Empty for a phone-only account (email is optional; the phone is the contact on file).
       email: me.email,
+      accountPhone: me.phone,
+      // Where the application was first made: vendor_app or vendor_web (label from X-Glowvai-Client, not a credential).
+      source: typeof existing?.source === "string" ? existing.source : vendorClientOf(req.headers),
       status: "PENDING_APPROVAL",
       submittedAt: typeof existing?.submittedAt === "number" ? existing.submittedAt : now,
       updatedAt: now,

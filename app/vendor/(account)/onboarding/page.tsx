@@ -196,9 +196,15 @@ export default function OnboardingPage() {
                   <Field id="mobile" label="Contact mobile" hint="10-digit Indian mobile number. We call this number about orders." error={errors.mobile ?? null}>
                     <TextInput id="mobile" inputMode="numeric" autoComplete="tel-national" value={form.mobile} onChange={(e) => update({ mobile: e.target.value.replace(/[^\d+ ]/g, "").slice(0, 16) })} placeholder="9876543210" invalid={!!errors.mobile} error={errors.mobile ?? null} hint="10-digit Indian mobile number. We call this number about orders." />
                   </Field>
-                  <Field id="accountEmail" label="Account email" hint="This is the email you signed in with. To change it, contact GlowVai support.">
-                    <TextInput id="accountEmail" value={s.account?.email ?? s.user?.email ?? ""} readOnly disabled className="bg-[#F6F7F9]" hint="This is the email you signed in with. To change it, contact GlowVai support." />
-                  </Field>
+                  {(s.account?.email ?? s.user?.email) ? (
+                    <Field id="accountEmail" label="Account email" hint="This is the email you signed in with. To change it, contact GlowVai support.">
+                      <TextInput id="accountEmail" value={s.account?.email ?? s.user?.email ?? ""} readOnly disabled className="bg-[#F6F7F9]" hint="This is the email you signed in with. To change it, contact GlowVai support." />
+                    </Field>
+                  ) : (
+                    <Field id="accountPhone" label="Sign-in phone" hint="You signed in with this number. Add an email later in Security if you want.">
+                      <TextInput id="accountPhone" value={s.account?.phone ?? s.user?.phoneNumber ?? ""} readOnly disabled className="bg-[#F6F7F9]" hint="You signed in with this number. Add an email later in Security if you want." />
+                    </Field>
+                  )}
                 </div>
               </Card>
             ) : null}

@@ -6,6 +6,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { clientIp, overLimit } from "@/lib/shop/server";
 import { vendorIdentity, type VendorIdentity } from "./auth";
 import { allowedOrigins, checkOrigin, corsHeaders, type OriginCheck } from "./cors";
+import { vendorClientOf } from "./clientSource";
 import { VendorError, errorBody, invalid } from "./errors";
 
 export interface Limit {
@@ -74,6 +75,8 @@ export function vendorRoute<P extends Record<string, string> = Record<string, ne
       if (await overLimit(`ip:vendor-${opts.route}:${clientIp(req)}`, opts.ip.max, opts.ip.windowMs, opts.shared === true)) throw new VendorError("RATE_LIMITED", 429);
       const me = await vendorIdentity(req.headers.get("authorization"), { allowUnverified: opts.allowUnverified });
       if (await overLimit(`user:vendor-${opts.route}:${me.uid}`, opts.user.max, opts.user.windowMs, opts.shared === true)) throw new VendorError("RATE_LIMITED", 429);
+      // Label only (X-Glowvai-Client): lets server logs tell the vendor app from the vendor site.
+      if (process.env.VENDOR_LOG_CLIENT === "1") console.info(`[vendor-api] ${opts.route} client=${vendorClientOf(req.headers)}`);
       const params = ((await context?.params) ?? {}) as P;
       const body = await work({ req, me, params });
       return respond({ ...body, ok: true }, 200, origin);
