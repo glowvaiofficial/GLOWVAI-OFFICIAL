@@ -22,7 +22,7 @@ import {
   retakeCoinsTx,
 } from "./pendingPayment";
 
-export type CloseMode = "EXPIRED" | "SUPERSEDED";
+export type CloseMode = "EXPIRED" | "SUPERSEDED" | "CUSTOMER";
 
 const CLOSE_TEXT: Record<CloseMode, { reason: string; event: string; coins: string }> = {
   EXPIRED: {
@@ -35,18 +35,33 @@ const CLOSE_TEXT: Record<CloseMode, { reason: string; event: string; coins: stri
     event: "Order closed: the customer placed a newer order before paying. Stock and coins were released.",
     coins: "Coins returned: order {id} was replaced before it was paid",
   },
+  CUSTOMER: {
+    reason: "Cancelled by the customer before paying",
+    event: "Order cancelled by the customer before paying. Stock and coins were released.",
+    coins: "Coins returned for cancelled order {id}",
+  },
+};
+
+// Who is recorded as ending the order, for each way of closing it.
+export const CLOSED_BY: Record<CloseMode, { by: string; actor: string }> = {
+  EXPIRED: { by: "system", actor: "System" },
+  SUPERSEDED: { by: "system", actor: "System" },
+  CUSTOMER: { by: "customer", actor: "Customer" },
 };
 
 // Closes one unpaid online order: platform stock and coins go back (each once) and the order is CANCELLED. EXPIRED
 // only closes an order whose payment window has passed. A paid, cancelled or COD order is never touched. A payment that
 // Razorpay captures later does not place it again: it is refunded automatically (lib/shop/latePayment.ts).
-export async function closeUnpaidOrder(store: Firestore, orderId: string, mode: CloseMode, now = Date.now()): Promise<boolean> {
+// CUSTOMER is the customer's own cancel: it closes the order exactly like the expiry does (same stock and coin release,
+// same ledger keys), at any time inside the window, and only when `ownerUid` owns the order (otherwise nothing changes).
+export async function closeUnpaidOrder(store: Firestore, orderId: string, mode: CloseMode, now = Date.now(), ownerUid?: string): Promise<boolean> {
   const repo = firestoreRepo(store);
   const ref = store.collection("orders").doc(orderId);
   return store.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const o = snap.data();
     if (!snap.exists || !o || !isUnpaidPending(o)) return false;
+    if (ownerUid !== undefined && String(o.userId ?? "") !== ownerUid) return false;
     if (mode === "EXPIRED" && !isPendingExpired(o, now)) return false;
     const text = CLOSE_TEXT[mode];
     // Reads first (coins, then stock), then the writes.
@@ -54,7 +69,7 @@ export async function closeUnpaidOrder(store: Firestore, orderId: string, mode: 
       uid: String(o.userId ?? ""),
       orderId,
       reason: text.coins.replace("{id}", orderId),
-      actor: "system",
+      actor: CLOSED_BY[mode].by,
       now,
     });
     const stock = await releaseStockTx(tx, store, o.stockReservation, now);
@@ -62,12 +77,12 @@ export async function closeUnpaidOrder(store: Firestore, orderId: string, mode: 
     tx.update(ref, {
       status: "CANCELLED",
       cancellationReason: text.reason,
-      cancelledBy: "system",
+      cancelledBy: CLOSED_BY[mode].by,
       closedUnpaid: mode,
       ...stock.patch,
       ...coins.patch,
       updatedAt: now,
-      events: [...(Array.isArray(o.events) ? o.events : []), { at: now, actor: "System", event: text.event }],
+      events: [...(Array.isArray(o.events) ? o.events : []), { at: now, actor: CLOSED_BY[mode].actor, event: text.event }],
     });
     return true;
   });
