@@ -20,7 +20,7 @@ export default function CompliancePage() {
     <VendorShell active="profile">
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
         <BackLink href="/vendor/profile" label="Profile" />
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Verification</h1>
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Verification</h1>
         {!me && s.loading ? <Skeleton lines={4} /> : null}
         {!me && s.error ? (
           <Notice tone="error" title="Could not load your verification status" onRetry={() => void s.refresh()} retrying={s.loading}>

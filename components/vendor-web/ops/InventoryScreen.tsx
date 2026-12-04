@@ -1,8 +1,11 @@
 "use client";
 
+import { formatDate } from "@/lib/vendor-web/ops/time";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/vendor-web/ui/Button";
-import { Card } from "@/components/vendor-web/ui/Card";
+import { Card, PageHeader } from "@/components/vendor-web/ui/Card";
+import { ErrorState } from "@/components/vendor-web/ui/ErrorState";
+import { peekCached } from "@/lib/vendor-web/api";
 import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
 import { Notice } from "@/components/vendor-web/ui/Notice";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
@@ -32,18 +35,21 @@ interface RowEdit {
 interface RowErrors {
   stock?: string;
   price?: string;
+  expiry?: string;
 }
 
 const priceText = (line: InventoryLine) => (line.unitPriceOverride !== undefined ? String(line.unitPriceOverride) : "");
 
 export function InventoryScreen() {
+  // The last answer (kept by the API client) shows at once while a fresh one loads.
+  const cached = peekCached<InventoryResponse>("/inventory?variants=1");
   const [data, setData] = useState<{ status: "loading" | "ok" | "error"; res: InventoryResponse | null; error: string | null }>({
-    status: "loading",
-    res: null,
+    status: cached ? "ok" : "loading",
+    res: cached ?? null,
     error: null,
   });
-  const [lines, setLines] = useState<InventoryLine[]>([]);
-  const [variants, setVariants] = useState<Record<string, VariantView[]>>({});
+  const [lines, setLines] = useState<InventoryLine[]>(cached?.items ?? []);
+  const [variants, setVariants] = useState<Record<string, VariantView[]>>(cached?.variants ?? {});
   const [mode, setMode] = useState<Mode>("edit");
   const [edits, setEdits] = useState<Record<string, RowEdit>>({});
   const [errors, setErrors] = useState<Record<string, RowErrors>>({});
@@ -67,7 +73,7 @@ export function InventoryScreen() {
       setErrors({});
       setData({ status: "ok", res, error: null });
     } catch (err) {
-      setData({ status: "error", res: null, error: messageFor(err) });
+      setData((d) => ({ status: "error", res: d.res, error: messageFor(err) }));
     }
   }, []);
 
@@ -154,7 +160,7 @@ export function InventoryScreen() {
       if (result.ok) {
         if (!isCount) {
           if (!/^(20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01]))?$/.test(e.expiryDate.trim())) {
-            nextErrors[line.productId] = { stock: "Expiry must look like 2027-03-31." };
+            nextErrors[line.productId] = { expiry: "Expiry must look like 2027-03-31." };
             continue;
           }
           result.item.batchNo = e.batchNo.trim();
@@ -234,48 +240,43 @@ export function InventoryScreen() {
 
   if (data.status === "loading" && !data.res) {
     return (
-      <div className="flex flex-col gap-5">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Inventory</h1>
-        <Skeleton lines={4} />
+      <div className="flex flex-col gap-4">
+        <PageHeader title="Inventory" />
+        <Skeleton rows={4} />
       </div>
     );
   }
   if (data.status === "error" && !data.res) {
     return (
-      <div className="flex flex-col gap-5">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Inventory</h1>
-        <Notice tone="error" onRetry={() => void load()} retrying={false}>
-          {data.error}
-        </Notice>
+      <div className="flex flex-col gap-4">
+        <PageHeader title="Inventory" />
+        <ErrorState message={data.error ?? ""} onRetry={() => void load()} />
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-5 pb-28">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Inventory</h1>
-        <div role="group" aria-label="Mode" className="flex gap-2">
-          {(["edit", "count"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              aria-pressed={mode === m}
-              onClick={() => setMode(m)}
-              className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${mode === m ? "bg-[#0057FB] text-white" : "border border-[#E2E8F0] bg-white text-[#0F172A]"}`}
-            >
-              {m === "edit" ? "Edit stock" : "Count stock"}
-            </button>
-          ))}
-        </div>
-      </div>
+      <PageHeader
+        title="Inventory"
+        subtitle={`${productLines.length} ${productLines.length === 1 ? "product" : "products"} in your store`}
+        aside={
+          <div role="group" aria-label="Mode" className="gp-seg">
+            {(["edit", "count"] as const).map((m) => (
+              <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)}>
+                {m === "edit" ? "Edit" : "Count"}
+              </button>
+            ))}
+          </div>
+        }
+      />
 
       <div className="flex flex-wrap gap-2">
-        <Link href="/vendor/inventory/add" className="vw-press inline-flex min-h-[48px] items-center gap-2 rounded-full bg-[#0057FB] px-5 text-[14px] font-semibold text-white">
+        <Link href="/vendor/inventory/add" className="vw-press inline-flex min-h-[48px] items-center gap-2 rounded-[10px] bg-[#0057FB] px-5 text-[14px] font-semibold text-white">
           <Plus aria-hidden="true" width={16} height={16} />
           Add from catalogue
         </Link>
-        <Link href="/vendor/product-requests" className="vw-press inline-flex min-h-[48px] items-center rounded-full border border-[#0057FB]/30 bg-white px-5 text-[14px] font-semibold text-[#0057FB]">
+        <Link href="/vendor/product-requests" className="vw-press inline-flex min-h-[48px] items-center rounded-[10px] border border-[#CBD5E1] bg-white px-5 text-[14px] font-semibold text-[#0057FB]">
           Request a product
         </Link>
       </div>
@@ -301,10 +302,10 @@ export function InventoryScreen() {
             <input
               type="search"
               aria-label="Search products"
-              placeholder="Search by product, brand or id"
+              placeholder="Search products"
               value={query}
               onChange={(ev) => setQuery(ev.target.value)}
-              className="min-h-[48px] w-full basis-full rounded-xl border border-[#E2E8F0] bg-white px-4 text-[15px]"
+              className="min-h-[48px] w-full basis-full rounded-[10px] border border-[#CBD5E1] bg-white px-4 text-[15px] placeholder:text-[#64748B]"
             />
             {catalogue.size > 0 ? (
               <div role="group" aria-label="Category" className="-mx-4 flex basis-full gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
@@ -349,7 +350,7 @@ export function InventoryScreen() {
             <li key={line.productId}>
               <Card className={`!p-4 ${isLowStock(shownStock) ? "!border-[#0057FB]/40 !bg-[#F4F6FA]" : ""}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <ProductHead productId={line.productId} product={catalogue.get(line.productId)} note={`Updated ${line.updatedAt ? new Date(line.updatedAt).toLocaleDateString("en-IN") : "never"}`} />
+                  <ProductHead productId={line.productId} product={catalogue.get(line.productId)} note={`Updated ${line.updatedAt ? formatDate(line.updatedAt) : "never"}`} />
                   {isLowStock(shownStock) ? <StatusChip tone="warn">Low stock</StatusChip> : null}
                 </div>
 
@@ -381,14 +382,20 @@ export function InventoryScreen() {
                 </div>
 
                 {mode === "edit" ? (
-                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <details className="group mt-3 rounded-[12px] border border-[#E4E9F2]" open={!!(e.batchNo || e.expiryDate || err.expiry)}>
+                    <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3.5 text-[14px] font-semibold text-[#0057FB]">
+                      Batch and expiry
+                      <span aria-hidden="true" className="text-[#64748B] transition-transform group-open:rotate-180">&#9662;</span>
+                    </summary>
+                    <div className="grid gap-3 px-3.5 pb-3.5 sm:grid-cols-2">
                     <Field id={`${idBase}-batch`} label="Batch (optional)" error={null}>
                       <TextInput id={`${idBase}-batch`} value={e.batchNo} onChange={(ev) => setEdit(line, { batchNo: ev.target.value })} invalid={false} error={null} />
                     </Field>
-                    <Field id={`${idBase}-exp`} label="Expiry (optional)" error={null} hint="Like 2027-03-31">
-                      <TextInput id={`${idBase}-exp`} value={e.expiryDate} onChange={(ev) => setEdit(line, { expiryDate: ev.target.value })} invalid={false} error={null} />
+                    <Field id={`${idBase}-exp`} label="Expiry (optional)" error={err.expiry ?? null} hint="Like 2027-03-31">
+                      <TextInput id={`${idBase}-exp`} value={e.expiryDate} onChange={(ev) => setEdit(line, { expiryDate: ev.target.value })} invalid={!!err.expiry} error={err.expiry ?? null} />
                     </Field>
-                  </div>
+                    </div>
+                  </details>
                 ) : null}
 
                 {mode === "edit" ? (

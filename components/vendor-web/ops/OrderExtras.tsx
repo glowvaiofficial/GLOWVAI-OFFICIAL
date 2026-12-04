@@ -1,5 +1,6 @@
 "use client";
 
+import { showToast } from "@/lib/vendor-web/toast";
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { Card } from "@/components/vendor-web/ui/Card";
@@ -39,8 +40,10 @@ export function CopyCodeButton({ code }: { code: string }) {
     try {
       await navigator.clipboard.writeText(code);
       setCopied(true);
+      showToast("Pickup code copied.");
       window.setTimeout(() => setCopied(false), 1800);
     } catch {
+      showToast("Could not copy. Read the code out instead.", "error");
       setCopied(false);
     }
   }

@@ -1,11 +1,25 @@
 // Typed calls to the vendor operations routes. Every call goes through vendorFetch (foundation), which adds the token,
 // retries once on 401 and throws VendorApiError. Nothing here polls; the provider decides when to call fetchOrders.
 import { vendorFetch } from "../api";
+import { messageForError } from "../errors";
+import { showToast } from "../toast";
 import type { DeclineReason } from "./decline";
 import type { ProductRequestPayload } from "./productRequest";
 import type { AnalyticsResult, InventoryLine, OpsOrder, OpsReturn, OrdersPage, ProductRequestView, VariantView } from "./types";
 import type { LedgerResult } from "./ledgerTypes";
 import type { SaveItem } from "./inventory";
+
+/** Runs a write and tells the vendor how it went: a short toast for success and for failure. The error is re-thrown for the screen. */
+async function act<T>(run: Promise<T>, ok: string | null): Promise<T> {
+  try {
+    const result = await run;
+    if (ok) showToast(ok);
+    return result;
+  } catch (err) {
+    showToast(messageForError(err), "error");
+    throw err;
+  }
+}
 
 export interface StatusResponse {
   isOnline: boolean;
@@ -13,7 +27,7 @@ export interface StatusResponse {
 }
 
 export function setOnline(isOnline: boolean, reason?: string): Promise<StatusResponse> {
-  return vendorFetch<StatusResponse>("/status", { method: "POST", body: reason ? { isOnline, reason } : { isOnline } });
+  return vendorFetch<StatusResponse>("/status", { method: "POST", body: reason ? { isOnline, reason } : { isOnline }, idempotent: true });
 }
 
 /** since undefined = full list. Otherwise only what changed after `since`. */
@@ -23,22 +37,22 @@ export function fetchOrders(since?: number): Promise<OrdersPage & { ok?: true }>
 }
 
 export function acceptOrder(orderId: string): Promise<{ order: OpsOrder }> {
-  return vendorFetch<{ order: OpsOrder }>(`/orders/${encodeURIComponent(orderId)}/accept`, { method: "POST" });
+  return act(vendorFetch<{ order: OpsOrder }>(`/orders/${encodeURIComponent(orderId)}/accept`, { method: "POST" }), "Order accepted. Pack it now.");
 }
 
 export function declineOrder(orderId: string, body: { reason: DeclineReason; note?: string }): Promise<{ orderId: string }> {
-  return vendorFetch<{ orderId: string }>(`/orders/${encodeURIComponent(orderId)}/decline`, { method: "POST", body });
+  return act(vendorFetch<{ orderId: string }>(`/orders/${encodeURIComponent(orderId)}/decline`, { method: "POST", body }), "Order declined.");
 }
 
 export function markPacked(orderId: string, checkedProductIds: string[]): Promise<{ order: OpsOrder }> {
-  return vendorFetch<{ order: OpsOrder }>(`/orders/${encodeURIComponent(orderId)}/packed`, {
-    method: "POST",
-    body: { checkedProductIds },
-  });
+  return act(
+    vendorFetch<{ order: OpsOrder }>(`/orders/${encodeURIComponent(orderId)}/packed`, { method: "POST", body: { checkedProductIds } }),
+    "Order marked packed.",
+  );
 }
 
 export function markReady(orderId: string): Promise<{ order: OpsOrder }> {
-  return vendorFetch<{ order: OpsOrder }>(`/orders/${encodeURIComponent(orderId)}/ready`, { method: "POST" });
+  return act(vendorFetch<{ order: OpsOrder }>(`/orders/${encodeURIComponent(orderId)}/ready`, { method: "POST" }), "Order marked ready for pickup.");
 }
 
 export function fetchReturns(): Promise<{ returns: OpsReturn[] }> {
@@ -55,7 +69,7 @@ export function fetchInventory(): Promise<InventoryResponse> {
 }
 
 export function saveInventory(items: SaveItem[]): Promise<{ items: InventoryLine[] }> {
-  return vendorFetch<{ items: InventoryLine[] }>("/inventory", { method: "PUT", body: { items } });
+  return act(vendorFetch<{ items: InventoryLine[] }>("/inventory", { method: "PUT", body: { items } }), "Inventory saved.");
 }
 
 export function fetchProductRequests(): Promise<{ requests: ProductRequestView[] }> {
@@ -63,7 +77,7 @@ export function fetchProductRequests(): Promise<{ requests: ProductRequestView[]
 }
 
 export function createProductRequest(body: ProductRequestPayload): Promise<{ request: ProductRequestView }> {
-  return vendorFetch<{ request: ProductRequestView }>("/product-requests", { method: "POST", body });
+  return act(vendorFetch<{ request: ProductRequestView }>("/product-requests", { method: "POST", body }), "Request sent to GlowVai.");
 }
 
 export function fetchAnalytics(days: 7 | 30): Promise<AnalyticsResult> {
@@ -82,7 +96,7 @@ export function fetchPayouts(): Promise<LedgerResult> {
 }
 
 export function cancelOrder(orderId: string, body: { reason: DeclineReason; note?: string }): Promise<{ orderId: string }> {
-  return vendorFetch<{ orderId: string }>(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST", body });
+  return act(vendorFetch<{ orderId: string }>(`/orders/${encodeURIComponent(orderId)}/cancel`, { method: "POST", body }), "Order cancelled.");
 }
 
 export interface PickupState {
@@ -97,7 +111,7 @@ export function fetchPickup(orderId: string): Promise<PickupState> {
 }
 
 export function confirmPickup(orderId: string, code: string): Promise<{ orderId: string; verified: boolean }> {
-  return vendorFetch<{ orderId: string; verified: boolean }>(`/orders/${encodeURIComponent(orderId)}/pickup`, { method: "POST", body: { code } });
+  return act(vendorFetch<{ orderId: string; verified: boolean }>(`/orders/${encodeURIComponent(orderId)}/pickup`, { method: "POST", body: { code } }), "Handover confirmed.");
 }
 
 export interface VendorDocument {
@@ -113,5 +127,5 @@ export function fetchDocuments(): Promise<{ documents: VendorDocument[]; request
 }
 
 export function uploadDocument(key: string, dataUrl: string): Promise<{ documents: VendorDocument[]; resubmitted: boolean }> {
-  return vendorFetch<{ documents: VendorDocument[]; resubmitted: boolean }>("/documents", { method: "POST", body: { key, dataUrl } });
+  return act(vendorFetch<{ documents: VendorDocument[]; resubmitted: boolean }>("/documents", { method: "POST", body: { key, dataUrl } }), "Document uploaded.");
 }

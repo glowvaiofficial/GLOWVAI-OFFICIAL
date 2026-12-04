@@ -6,6 +6,7 @@ import { Button } from "@/components/vendor-web/ui/Button";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
 import { Notice } from "@/components/vendor-web/ui/Notice";
+import { BackLink as SharedBackLink } from "@/components/vendor-web/ui/Rows";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
 import { Check } from "lucide-react";
 import { OrderSteps } from "@/components/vendor-web/ui/OrderSteps";
@@ -16,7 +17,7 @@ import { useRouter } from "next/navigation";
 import { GiveBackPanel, PickupPanel } from "./OrderExtras";
 import { PACKED_SUCCESS, READY_NOTE, READY_SUCCESS, SUBSTITUTION_COPY, messageFor } from "@/lib/vendor-web/ops/copy";
 import { allTicked, checkedProductIds, packLines } from "@/lib/vendor-web/ops/pack";
-import { formatRupees } from "@/lib/vendor-web/ops/time";
+import { formatClock, formatRupees } from "@/lib/vendor-web/ops/time";
 import { useOrders } from "./OrdersProvider";
 
 export function PackScreen({ orderId }: { orderId: string }) {
@@ -107,7 +108,7 @@ export function PackScreen({ orderId }: { orderId: string }) {
       <div className="flex items-center gap-4">
         <ProgressRing done={doneCount} total={lines.length} />
         <div className="min-w-0 flex-1">
-          <h1 className="text-[24px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[28px]">Pack order {order.reference}</h1>
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Pack order {order.reference}</h1>
           <div className="mt-2 flex flex-wrap items-center gap-2">
             {isReady ? <StatusChip tone="ok">Ready for pickup</StatusChip> : packed ? <StatusChip tone="ok">Packed</StatusChip> : order.cancelled ? <StatusChip tone="bad">Cancelled</StatusChip> : <StatusChip tone="warn">To pack</StatusChip>}
             {order.customerFirstName ? <span className="text-[14px] text-[#475569]">For {order.customerFirstName}</span> : null}
@@ -202,7 +203,7 @@ export function PackScreen({ orderId }: { orderId: string }) {
             {order.timeline.map((step) => (
               <li key={step.label} className="flex items-center justify-between gap-3 text-[15px] text-ink">
                 <span>{step.label}</span>
-                <span className="text-[13px] text-ink-muted">{step.at ? new Date(step.at).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" }) : ""}</span>
+                <span className="text-[13px] text-ink-muted">{step.at ? formatClock(step.at) : ""}</span>
               </li>
             ))}
           </ol>
@@ -214,11 +215,7 @@ export function PackScreen({ orderId }: { orderId: string }) {
 }
 
 function BackLink({ orderId }: { orderId: string }) {
-  return (
-    <Link href={`/vendor/orders/${encodeURIComponent(orderId)}`} className="inline-flex min-h-[48px] w-fit items-center rounded-full px-1 text-[14px] font-semibold text-[#0057FB]">
-      ← Order
-    </Link>
-  );
+  return <SharedBackLink href={`/vendor/orders/${encodeURIComponent(orderId)}`} label="Order" />;
 }
 
 /** Round progress meter: how many lines are in the bag. The number is text, the arc is decoration. */

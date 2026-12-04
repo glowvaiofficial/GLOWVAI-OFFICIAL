@@ -22,7 +22,7 @@ export function ReadyPickupScreen() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <BackLink href="/vendor/orders" label="Orders" />
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Ready for pickup</h1>
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Ready for pickup</h1>
         {loaded ? <p className="mt-1 text-[14px] text-[#475569]">{waiting.length} waiting</p> : null}
       </div>
 

@@ -14,9 +14,16 @@ export function nextSince(page: OrdersPage): number {
 
 /** Applies one response. A full response replaces the book; an incremental one removes `removed` ids and merges by orderId. */
 export function applyOrdersPage(book: OrderBook, page: OrdersPage): OrderBook {
+  // Nothing changed since the last poll: hand back the same object so no screen re-renders.
+  if (!page.full && page.offers.length === 0 && page.orders.length === 0 && (page.removed?.length ?? 0) === 0) return book;
   const next: OrderBook = page.full ? {} : { ...book };
   if (!page.full) for (const id of page.removed ?? []) delete next[id];
-  for (const order of [...page.offers, ...page.orders]) next[order.orderId] = order;
+  for (const order of [...page.offers, ...page.orders]) {
+    // An order that did not change keeps its old object, so memoised rows stay as they are.
+    const prev = book[order.orderId];
+    next[order.orderId] = prev && prev.updatedAt === order.updatedAt && prev.status === order.status && prev.isOffer === order.isOffer ? prev : order;
+  }
+  if (page.full && Object.keys(next).length === Object.keys(book).length && Object.keys(next).every((k) => next[k] === book[k])) return book;
   return next;
 }
 

@@ -1,11 +1,16 @@
 "use client";
 
+import { formatDate, formatMoney } from "@/lib/vendor-web/ops/time";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Button } from "@/components/vendor-web/ui/Button";
-import { Card } from "@/components/vendor-web/ui/Card";
+import { Card, PageHeader } from "@/components/vendor-web/ui/Card";
 import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
 import { Field, SelectInput, TextArea, TextInput } from "@/components/vendor-web/ui/Field";
 import { Notice } from "@/components/vendor-web/ui/Notice";
+import { ErrorState } from "@/components/vendor-web/ui/ErrorState";
+import { BackLink } from "@/components/vendor-web/ui/Rows";
+import { PackagePlus } from "lucide-react";
+import { peekCached } from "@/lib/vendor-web/api";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
 import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
 import { isVendorApiError } from "@/lib/vendor-web/errors";
@@ -32,9 +37,10 @@ const STATUS_TONE: Record<ProductRequestStatus, "neutral" | "ok" | "bad" | "warn
 };
 
 export function ProductRequestsScreen() {
+  const cached = peekCached<{ requests: ProductRequestView[] }>("/product-requests");
   const [list, setList] = useState<{ status: "loading" | "ok" | "error"; items: ProductRequestView[]; error: string | null }>({
-    status: "loading",
-    items: [],
+    status: cached ? "ok" : "loading",
+    items: cached?.requests ?? [],
     error: null,
   });
   const [form, setForm] = useState<ProductRequestForm>(EMPTY_FORM);
@@ -45,12 +51,12 @@ export function ProductRequestsScreen() {
   const [sent, setSent] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    setList((s) => ({ ...s, status: "loading", error: null }));
+    setList((s) => ({ ...s, status: s.items.length > 0 ? "ok" : "loading", error: null }));
     try {
       const res = await fetchProductRequests();
       setList({ status: "ok", items: res.requests, error: null });
     } catch (err) {
-      setList((s) => ({ ...s, status: "error", error: messageFor(err) }));
+      setList((s) => ({ ...s, status: s.items.length > 0 ? "ok" : "error", error: messageFor(err) }));
     }
   }, []);
 
@@ -90,8 +96,8 @@ export function ProductRequestsScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Product requests</h1>
-      <p className="text-[14px] text-[#475569]">Ask GlowVai to add a product that is not in the catalogue yet. You can send up to 5 requests a day.</p>
+      <BackLink href="/vendor/inventory" label="Inventory" />
+      <PageHeader title="Product requests" subtitle="Ask GlowVai to add a product that is not in the catalogue yet. Up to 5 requests a day." />
 
       <Card title="Request a product">
         {limitReached ? (
@@ -169,14 +175,15 @@ export function ProductRequestsScreen() {
         <h2 id="pr-list-title" className="text-[17px] font-semibold text-[#0F172A]">
           Your requests
         </h2>
-        {list.status === "error" ? (
-          <Notice tone="error" onRetry={() => void load()} retrying={false}>
-            {list.error}
+        {list.status === "error" ? <ErrorState message={list.error ?? ""} onRetry={() => void load()} /> : null}
+        {list.status === "ok" && list.error ? (
+          <Notice tone="warning" onRetry={() => void load()}>
+            Showing your last saved list. {list.error}
           </Notice>
         ) : null}
-        {list.status === "loading" ? <Skeleton lines={2} /> : null}
+        {list.status === "loading" ? <Skeleton rows={2} /> : null}
         {list.status === "ok" && list.items.length === 0 ? (
-          <EmptyState title="No requests yet" body="Requests you send appear here with GlowVai's decision." />
+          <EmptyState icon={PackagePlus} title="No requests yet" body="Requests you send appear here with GlowVai's decision." />
         ) : null}
         {list.status === "ok"
           ? list.items.map((r) => (
@@ -188,8 +195,8 @@ export function ProductRequestsScreen() {
                   <StatusChip tone={STATUS_TONE[r.status]}>{REQUEST_STATUS_LABELS[r.status] ?? "Waiting for review"}</StatusChip>
                 </div>
                 <p className="mt-1 text-[13px] text-[#475569]">
-                  MRP ₹{r.mrp}
-                  {r.barcode ? ` · Barcode ${r.barcode}` : ""} · Sent {new Date(r.createdAt).toLocaleDateString("en-IN")}
+                  MRP {formatMoney(r.mrp)}
+                  {r.barcode ? ` · Barcode ${r.barcode}` : ""} · Sent {formatDate(r.createdAt)}
                 </p>
                 {r.staffNote ? <p className="mt-2 text-[14px] text-[#0F172A]">GlowVai: {r.staffNote}</p> : null}
               </Card>

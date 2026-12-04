@@ -70,7 +70,7 @@ export function AddSkuScreen() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <BackLink href="/vendor/inventory" label="Inventory" />
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Add from catalogue</h1>
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Add from catalogue</h1>
         <p className="mt-1 text-[14px] leading-relaxed text-[#475569]">Pick a GlowVai product, set how many you have, and add it to your store. Names, pictures and prices come from the catalogue.</p>
       </div>
 

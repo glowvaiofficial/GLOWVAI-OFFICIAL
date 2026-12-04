@@ -141,7 +141,7 @@ export default function VendorSecurityPage() {
     <VendorShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Security</h1>
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Sign-in and security</h1>
           <p className="mt-1.5 text-[15px] text-[#475569]">Signed in as {email || phone || "your store account"}.</p>
         </header>
 

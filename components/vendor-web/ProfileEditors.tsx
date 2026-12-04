@@ -14,7 +14,7 @@ import type { VendorApplicationView } from "@/lib/vendor-web/types";
 const LINK = "min-h-[44px] rounded-[12px] px-3 text-[14px] font-semibold text-[#0057FB] hover:bg-[#EEF4FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0057FB]";
 
 function TeamNote() {
-  return <p className="px-5 pb-3.5 text-[13px] text-[#475569]">Set by the GlowVai team. To change it, send a change request below.</p>;
+  return <p className="px-4 pb-3.5 text-[13px] text-[#475569]">Set by the GlowVai team. To change it, send a change request below.</p>;
 }
 
 /** "Delivers to" with an editor: store pincode first and fixed, up to 20 in all. */
@@ -68,7 +68,7 @@ export function PincodeEditor({ app, onSaved }: { app: VendorApplicationView; on
   const chip = "inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#EEF4FF] px-3 text-[14px] font-medium tabular-nums text-[#0F172A]";
   return (
     <div>
-      <div className="flex flex-col gap-0.5 px-5 py-3.5 sm:flex-row sm:items-baseline sm:gap-4">
+      <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4">
         <dt className="w-44 shrink-0 text-[14px] text-[#475569]">Delivers to</dt>
         <dd className="min-w-0 flex-1">
           {!editing ? (
@@ -148,7 +148,7 @@ export function HoursEditor({ app, onSaved }: { app: VendorApplicationView; onSa
 
   return (
     <div>
-      <div className="flex flex-col gap-0.5 px-5 py-3.5 sm:flex-row sm:items-baseline sm:gap-4">
+      <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4">
         <dt className="w-44 shrink-0 text-[14px] text-[#475569]">Opening hours</dt>
         <dd className="min-w-0 flex-1">
           {!editing ? (
@@ -234,7 +234,7 @@ export function StoreLocationEditor({ app, onSaved }: { app: VendorApplicationVi
   }
 
   return (
-    <div className="px-5 py-3.5">
+    <div className="px-4 py-3.5">
       <p className="text-[14px] font-semibold text-[#0F172A]">Set my store location</p>
       <p className="mt-0.5 text-[13px] text-[#475569]">Customers follow their rider to you on a live map. Open this page on your phone while you are at the store.</p>
       <p className="mt-2 text-[15px] font-medium text-[#0F172A]" data-testid="store-location-saved">
@@ -244,7 +244,7 @@ export function StoreLocationEditor({ app, onSaved }: { app: VendorApplicationVi
       {error ? <div className="mt-2"><Notice>{error}</Notice></div> : null}
       {found ? <p className="mt-2 text-[14px] text-[#0F172A]">Found: {fmt(found)} <a className="ml-1 font-semibold text-[#0057FB] underline" href={mapUrl(found)} target="_blank" rel="noopener noreferrer">Check in Maps</a></p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button variant="ghost" onClick={locate} loading={locating} disabled={locating || busy}>Use my current location</Button>
+        <Button variant="secondary" onClick={locate} loading={locating} disabled={locating || busy}>Use my current location</Button>
         {found ? <Button onClick={() => void save()} loading={busy} disabled={busy}>Save location</Button> : null}
       </div>
       {toast ? <Toast message={toast} onDismiss={() => setToast(null)} /> : null}

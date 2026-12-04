@@ -6,7 +6,7 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { onAuthStateChanged, signOut, type User } from "firebase/auth";
-import { vendorFetch } from "./api";
+import { clearApiCache, vendorFetch } from "./api";
 import { isVendorApiError, messageForError } from "./errors";
 import { vendorAuth } from "./firebase";
 import { clearAllDrafts } from "./drafts";
@@ -85,6 +85,7 @@ function ensureAuthListener(): void {
       set({ authPhase: "signed-out", user: null, cache: null, errorUid: null, error: null, errorCode: null });
       return;
     }
+    if (!sameUser) clearApiCache();
     set({ authPhase: "signed-in", user, ...(sameUser ? {} : { cache: null, errorUid: null, error: null, errorCode: null }) });
     void loadMe(false);
   });
@@ -141,6 +142,7 @@ export function setVendorMe(me: VendorMe): void {
 
 /** Forgets the shared /me answer (sign-out, or a different account). */
 export function clearVendorSession(): void {
+  clearApiCache();
   set({ cache: null, errorUid: null, error: null, errorCode: null });
 }
 
