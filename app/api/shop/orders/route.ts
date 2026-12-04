@@ -35,7 +35,11 @@ export async function GET(req: NextRequest) {
   const ipLimited = limitByIp(req, "orders-get", 30);
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
-  if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  if (!customer) {
+    console.info("[orders-list] no customer for this token");
+    return json({ ok: false, error: "Sign in again to continue." }, 401);
+  }
+  console.info("[orders-list] uid", customer.uid.slice(0, 6), "query", req.nextUrl.search.slice(0, 80), "client", req.headers.get("x-glowvai-client") ?? "-");
   const userLimited = limitByUser(customer.uid, "orders", 60);
   if (userLimited) return userLimited;
 
@@ -91,6 +95,7 @@ export async function GET(req: NextRequest) {
   };
   const page = await listCustomerOrderPage(port, customer.uid, { filter, limit, cursor });
   const orders = page.items.map((item) => orderView(item.orderId, item.data, overlays.get(item.orderId), item.hasReturn));
+  console.info("[orders-list] found", page.items.length, "filter", filter);
   return json({ ok: true, orders: await withReviewState(orders, page.items.map((i) => i.status), customer.uid), nextCursor: page.nextCursor, filter });
 }
 
