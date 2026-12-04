@@ -28,6 +28,8 @@ export interface VendorApplicationView {
   state: string;
   pincode: string;
   servicePincodes: string[];
+  /** Set by the GlowVai team on the admin side; these win over the store's own values, so the store cannot edit them. */
+  teamSet?: { pincodes: boolean; hours: boolean };
   operatingHours: { openTime: string; closeTime: string; isOpenToday: boolean };
   categories: string[];
   panLast4?: string;
@@ -194,6 +196,11 @@ export function overlayHours(overlay: Doc | null | undefined): { openTime: strin
   return m ? { openTime: m[1], closeTime: m[2] } : null;
 }
 
+/** Which of the vendor-editable fields the admin overlay already sets (the overlay wins, so the vendor cannot change them). */
+export function teamSetOf(overlay: Doc | null | undefined): { pincodes: boolean; hours: boolean } {
+  return { pincodes: overlayPincodes(overlay) !== null, hours: overlayHours(overlay) !== null };
+}
+
 /** Application states in which the vendor may (re)submit the application. */
 export const EDITABLE_STATES: readonly VendorStateName[] = ["NO_APPLICATION", "SUBMITTED", "DOCUMENTS_REQUESTED", "REJECTED"];
 
@@ -211,6 +218,7 @@ function applicationView(app: Doc, overlay: Doc | null = null): VendorApplicatio
     servicePincodes: overlayPincodes(overlay) ?? arr(app.servicePincodes).map(str).filter(Boolean),
     operatingHours: { openTime: str(hours.openTime), closeTime: str(hours.closeTime), isOpenToday: hours.isOpenToday !== false },
     categories: arr(app.categories).map(str).filter(Boolean),
+    teamSet: teamSetOf(overlay),
     submittedAt: num(app.submittedAt) ?? 0,
     updatedAt: num(app.updatedAt) ?? 0,
     documents: summaryOf(app),

@@ -22,6 +22,8 @@ export interface VendorApplicationView {
   state: string;
   pincode: string;
   servicePincodes: string[];
+  /** Fields the GlowVai team set on the admin side; they win over the store's own values, so the store cannot edit them. */
+  teamSet?: { pincodes: boolean; hours: boolean };
   operatingHours: { openTime: string; closeTime: string; isOpenToday: boolean };
   categories: string[];
   panLast4?: string;

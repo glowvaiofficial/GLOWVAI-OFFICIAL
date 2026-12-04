@@ -22,6 +22,10 @@ Email and password accounts with token and revocation checks, `vendorRoute` (ori
 | Payouts | Vendor sees settlements PENDING, ON_HOLD and RELEASED, paid, balance due | `generateVendorSettlements({from,to})` creates `admin_settlements` from DELIVERED orders (never twice); existing create, approve, send, confirm batch; confirm marks RELEASED |
 | PWA | `public/vendor/manifest.webmanifest` (scope `/vendor/`, start `/vendor/home`, existing 192 and 512 icons), `public/vendor/sw.js` (navigation fallback to `offline.html` only; never caches API calls, orders or pages), offline banner | none |
 
+## Profile self-service (pincodes and hours)
+
+PATCH /api/vendor/profile { servicePincodes?: string[], operatingHours?: { openTime, closeTime, isOpenToday } }. Approved, not suspended stores only. Extra pincodes are 6-digit, no duplicates; the store pincode is always kept first, 20 in all. Unknown fields, non-arrays and bodies over 4 KB are refused. Writes only those fields plus updatedAt to endorApplications/VAPP-{uid} and refreshes the 30 s cache. Limits 20/min per IP and 10/min per user (profile-patch). When the admin overlay already sets the service area or hours, the overlay wins on read, so the route refuses that edit (400, with the field) and the Profile shows the field as "Set by the GlowVai team" with no Edit button (	eamSet on the application view). No admin history entry is written: vendor routes have no safe helper for the admin overlay history. The Profile page edits Delivers to (chips, add and remove) and Opening hours, then refreshes the session.
+
 ## Flow: onboarding to payout
 
 1. Vendor creates an account, verifies email, submits the application (business, address, hours, service pincodes, PAN last 4, masked bank).
