@@ -1,9 +1,9 @@
 import type { InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from "react";
 
 const CONTROL =
-  "min-h-[48px] w-full rounded-[14px] border bg-white px-4 py-2.5 text-[16px] text-ink placeholder:text-ink-light focus:outline-none focus:border-[#0057FB] focus:ring-2 focus:ring-[#0057FB]/30 disabled:bg-[#F6F7F9] disabled:text-ink-muted";
+  "min-h-[48px] w-full rounded-[10px] border bg-white px-3.5 py-2.5 text-[16px] text-ink placeholder:text-ink-light focus:outline-none focus:border-[#0057FB] focus:ring-2 focus:ring-[#0057FB]/30 disabled:bg-[#F6F7F9] disabled:text-ink-muted";
 
-const border = (invalid?: boolean) => (invalid ? "border-[#B42318]" : "border-[#0B1B3F]/20");
+const border = (invalid?: boolean) => (invalid ? "border-[#B42318]" : "border-[#CBD5E1]");
 
 /** A labelled form row. The error (or hint) sits under the control and is linked to it for screen readers. */
 export function Field({
@@ -23,7 +23,7 @@ export function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[14px] font-semibold text-[#0B1B3F]">
+      <label htmlFor={id} className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[#5D6882]">
         {label}
         {optional ? <span className="ml-1 font-normal text-ink-muted">(optional)</span> : null}
       </label>

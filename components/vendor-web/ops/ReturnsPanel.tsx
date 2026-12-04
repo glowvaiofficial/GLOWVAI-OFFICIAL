@@ -40,18 +40,18 @@ export function ReturnsPanel() {
 
   return (
     <>
-      <p className="text-[13px] text-[#4F5B76]">{RETURNS_NOTE}</p>
+      <p className="text-[13px] text-[#475569]">{RETURNS_NOTE}</p>
       <ul aria-label="Return requests" className="flex flex-col gap-3">
         {state.rows.map((r) => (
-          <li key={r.returnId} className="flex flex-col gap-2 rounded-[20px] border border-[#0B1B3F]/[0.09] bg-white p-4">
+          <li key={r.returnId} className="flex flex-col gap-2 rounded-[20px] border border-[#E2E8F0] bg-white p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[15px] font-semibold text-[#0B1B3F]">
+              <span className="text-[15px] font-semibold text-[#0F172A]">
                 {returnTypeLabel(r.type)} · Order {r.orderId}
               </span>
               <StatusChip tone="info">{returnStatusLabel(r.status)}</StatusChip>
             </div>
-            <p className="text-[14px] text-[#0B1B3F]">Reason: {returnReasonLabel(r.reason)}</p>
-            <p className="text-[13px] text-[#4F5B76]">{r.items.map((i) => `${i.title || "Item"} x${i.quantity}`).join(", ")}</p>
+            <p className="text-[14px] text-[#0F172A]">Reason: {returnReasonLabel(r.reason)}</p>
+            <p className="text-[13px] text-[#475569]">{r.items.map((i) => `${i.title || "Item"} x${i.quantity}`).join(", ")}</p>
           </li>
         ))}
       </ul>

@@ -6,7 +6,7 @@ export type NoticeTone = "error" | "warning" | "info" | "success";
 const TONE: Record<NoticeTone, string> = {
   error: "border-[#F3C4C0] bg-[#FDF1F0] text-[#7A1F17]",
   warning: "border-[#CBD5E1] bg-[#F1F5F9] text-[#1E293B]",
-  info: "border-[#BFD4FF] bg-[#EAF2FF] text-[#0B3B8F]",
+  info: "border-[#BFD4FF] bg-[#EEF4FF] text-[#0B3B8F]",
   success: "border-[#B7E4C7] bg-[#EDF9F1] text-[#14532D]",
 };
 
@@ -30,7 +30,7 @@ export function Notice({
   retryLabel?: string;
 }) {
   return (
-    <div role={tone === "error" ? "alert" : "status"} className={`rounded-[18px] border px-4 py-3.5 ${TONE[tone]}`}>
+    <div role={tone === "error" ? "alert" : "status"} className={`rounded-[12px] border px-4 py-3 ${TONE[tone]}`}>
       {title ? <p className="text-[15px] font-semibold">{title}</p> : null}
       {children ? <div className={`text-[14px] leading-relaxed ${title ? "mt-1" : ""}`}>{children}</div> : null}
       {onRetry ? (

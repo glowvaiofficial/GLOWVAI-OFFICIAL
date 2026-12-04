@@ -22,8 +22,8 @@ export function ReadyPickupScreen() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <BackLink href="/vendor/orders" label="Orders" />
       <div>
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Ready for pickup</h1>
-        {loaded ? <p className="mt-1 text-[14px] text-[#4F5B76]">{waiting.length} waiting</p> : null}
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Ready for pickup</h1>
+        {loaded ? <p className="mt-1 text-[14px] text-[#475569]">{waiting.length} waiting</p> : null}
       </div>
 
       {error && loaded ? (
@@ -32,13 +32,13 @@ export function ReadyPickupScreen() {
         </Notice>
       ) : null}
 
-      <section className="vw-card flex items-start gap-4 rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5">
-        <span aria-hidden="true" className="gv-ring-soft grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#F1F6FF] text-[#0057FB]">
+      <section className="vw-card flex items-start gap-4 rounded-[24px] border border-[#E2E8F0] bg-white p-5">
+        <span aria-hidden="true" className="gv-ring-soft grid h-11 w-11 shrink-0 place-items-center rounded-full bg-[#EEF4FF] text-[#0057FB]">
           <Bike width={22} height={22} />
         </span>
         <div className="min-w-0">
-          <h2 className="text-[17px] font-semibold text-[#0B1B3F]">GlowVai assigns the delivery partner</h2>
-          <p className="mt-1 text-[14px] leading-relaxed text-[#4F5B76]">
+          <h2 className="text-[17px] font-semibold text-[#0F172A]">GlowVai assigns the delivery partner</h2>
+          <p className="mt-1 text-[14px] leading-relaxed text-[#475569]">
             Keep each packed order together with its reference on it. When the delivery partner arrives, match the reference and the pickup code before you hand it over.
           </p>
         </div>
@@ -59,13 +59,13 @@ export function ReadyPickupScreen() {
             const ready = o.status === "READY_FOR_PICKUP";
             return (
               <article key={o.orderId} className="flex flex-col gap-3">
-                <div className="vw-card flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5">
+                <div className="vw-card flex flex-wrap items-center justify-between gap-3 rounded-[24px] border border-[#E2E8F0] bg-white p-5">
                   <div className="min-w-0">
-                    <p className="flex items-center gap-2 text-[16px] font-semibold text-[#0B1B3F]">
+                    <p className="flex items-center gap-2 text-[16px] font-semibold text-[#0F172A]">
                       <PackageOpen aria-hidden="true" width={18} height={18} className="text-[#0057FB]" />
                       <span className="tabular-nums tracking-[0.02em]">Order {o.reference}</span>
                     </p>
-                    <p className="mt-1 text-[13px] text-[#4F5B76]">
+                    <p className="mt-1 text-[13px] text-[#475569]">
                       {o.itemCount} {o.itemCount === 1 ? "item" : "items"} · {formatRupees(o.itemsValue)}
                       {o.packedAt ? ` · packed ${minutesAgo(o.packedAt, now)} min ago` : ""}
                     </p>

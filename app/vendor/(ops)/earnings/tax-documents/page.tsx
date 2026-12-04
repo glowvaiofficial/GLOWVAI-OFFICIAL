@@ -14,7 +14,7 @@ export default function TaxDocumentsPage() {
           title="Statements will appear here"
           body="Settlements are set up by GlowVai. Once yours are, the statements and invoices GlowVai issues for your store will be listed here by financial year, with a download where a file is available. If you need a document now, contact GlowVai support."
         >
-          <Link href="/vendor/support" className="inline-flex min-h-[48px] items-center rounded-full border border-[#0057FB]/30 px-6 text-[15px] font-semibold text-[#0057FB] hover:bg-[#EAF2FF]">
+          <Link href="/vendor/support" className="inline-flex min-h-[48px] items-center rounded-full border border-[#0057FB]/30 px-6 text-[15px] font-semibold text-[#0057FB] hover:bg-[#EEF4FF]">
             Contact support
           </Link>
         </StateCard>

@@ -22,8 +22,8 @@ export function OrderSteps({ order }: { order: OpsOrder }) {
         const current = i === stage;
         return (
           <li key={label} className="flex min-w-0 flex-1 flex-col gap-1.5" aria-current={current ? "step" : undefined}>
-            <span className={`h-1.5 rounded-full transition-colors duration-500 ${done ? "bg-[#0057FB]" : current ? "bg-[#0057FB]/45" : "bg-[#0B1B3F]/10"}`} />
-            <span className={`truncate text-[11px] font-semibold ${done || current ? "text-[#0B1B3F]" : "text-[#6B7690]"}`}>
+            <span className={`h-1.5 rounded-full transition-colors duration-500 ${done ? "bg-[#0057FB]" : current ? "bg-[#0057FB]/45" : "bg-[#0F172A]/10"}`} />
+            <span className={`truncate text-[11px] font-semibold ${done || current ? "text-[#0F172A]" : "text-[#64748B]"}`}>
               {label}
               <span className="sr-only">{done ? ", done" : current ? ", in progress" : ", not yet"}</span>
             </span>

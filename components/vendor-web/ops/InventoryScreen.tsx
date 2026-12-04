@@ -235,7 +235,7 @@ export function InventoryScreen() {
   if (data.status === "loading" && !data.res) {
     return (
       <div className="flex flex-col gap-5">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Inventory</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Inventory</h1>
         <Skeleton lines={4} />
       </div>
     );
@@ -243,7 +243,7 @@ export function InventoryScreen() {
   if (data.status === "error" && !data.res) {
     return (
       <div className="flex flex-col gap-5">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Inventory</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Inventory</h1>
         <Notice tone="error" onRetry={() => void load()} retrying={false}>
           {data.error}
         </Notice>
@@ -254,7 +254,7 @@ export function InventoryScreen() {
   return (
     <div className="flex flex-col gap-5 pb-28">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Inventory</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Inventory</h1>
         <div role="group" aria-label="Mode" className="flex gap-2">
           {(["edit", "count"] as const).map((m) => (
             <button
@@ -262,7 +262,7 @@ export function InventoryScreen() {
               type="button"
               aria-pressed={mode === m}
               onClick={() => setMode(m)}
-              className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${mode === m ? "bg-[#0057FB] text-white" : "border border-[#0B1B3F]/[0.09] bg-white text-[#0B1B3F]"}`}
+              className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${mode === m ? "bg-[#0057FB] text-white" : "border border-[#E2E8F0] bg-white text-[#0F172A]"}`}
             >
               {m === "edit" ? "Edit stock" : "Count stock"}
             </button>
@@ -286,9 +286,9 @@ export function InventoryScreen() {
         </Notice>
       ) : null}
       {mode === "count" ? (
-        <p className="text-[14px] text-[#4F5B76]">Enter the number you counted on the shelf, then save all counts together. Availability and store prices are unchanged in this mode.</p>
+        <p className="text-[14px] text-[#475569]">Enter the number you counted on the shelf, then save all counts together. Availability and store prices are unchanged in this mode.</p>
       ) : (
-        <p className="text-[14px] text-[#4F5B76]">Low stock is 3 or fewer. Store prices must not be more than the MRP. Saves are sent in batches of up to {SAVE_BATCH_MAX} products.</p>
+        <p className="text-[14px] text-[#475569]">Low stock is 3 or fewer. Store prices must not be more than the MRP. Saves are sent in batches of up to {SAVE_BATCH_MAX} products.</p>
       )}
 
       {productLines.length === 0 ? (
@@ -304,31 +304,31 @@ export function InventoryScreen() {
               placeholder="Search by product, brand or id"
               value={query}
               onChange={(ev) => setQuery(ev.target.value)}
-              className="min-h-[48px] w-full basis-full rounded-xl border border-[#0B1B3F]/[0.09] bg-white px-4 text-[15px]"
+              className="min-h-[48px] w-full basis-full rounded-xl border border-[#E2E8F0] bg-white px-4 text-[15px]"
             />
             {catalogue.size > 0 ? (
               <div role="group" aria-label="Category" className="-mx-4 flex basis-full gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
                 {["All", ...CATALOGUE_CATEGORIES].map((c) => (
-                  <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${category === c ? "bg-[#0057FB] text-white" : "border border-[#0B1B3F]/[0.09] bg-white text-[#0B1B3F]"}`}>
+                  <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${category === c ? "bg-[#0057FB] text-white" : "border border-[#E2E8F0] bg-white text-[#0F172A]"}`}>
                     {c === "All" ? "All categories" : c}
                   </button>
                 ))}
               </div>
             ) : null}
-            <button type="button" aria-pressed={onlyLow} onClick={() => setOnlyLow((v) => !v)} className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${onlyLow ? "bg-[#0057FB] text-white" : "border border-[#0B1B3F]/[0.09] bg-white text-[#0B1B3F]"}`}>
+            <button type="button" aria-pressed={onlyLow} onClick={() => setOnlyLow((v) => !v)} className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${onlyLow ? "bg-[#0057FB] text-white" : "border border-[#E2E8F0] bg-white text-[#0F172A]"}`}>
               Low stock only
             </button>
-            <button type="button" aria-expanded={bulkOpen} onClick={() => setBulkOpen((v) => !v)} className="min-h-[48px] rounded-full border border-[#0B1B3F]/[0.09] bg-white px-4 text-[14px] font-semibold text-[#0B1B3F]">
+            <button type="button" aria-expanded={bulkOpen} onClick={() => setBulkOpen((v) => !v)} className="min-h-[48px] rounded-full border border-[#E2E8F0] bg-white px-4 text-[14px] font-semibold text-[#0F172A]">
               Bulk paste
             </button>
           </div>
           {bulkOpen ? (
             <Card className="!p-4">
-              <label htmlFor="bulk-paste" className="text-[14px] font-semibold text-[#0B1B3F]">Paste one product per line: id, stock, optional price</label>
-              <textarea id="bulk-paste" rows={5} value={bulkText} onChange={(ev) => setBulkText(ev.target.value)} placeholder={"PRODUCT-ID, 12\nPRODUCT-ID, 5, 499"} className="mt-2 w-full rounded-xl border border-[#0B1B3F]/[0.09] p-3 font-mono text-[14px]" />
+              <label htmlFor="bulk-paste" className="text-[14px] font-semibold text-[#0F172A]">Paste one product per line: id, stock, optional price</label>
+              <textarea id="bulk-paste" rows={5} value={bulkText} onChange={(ev) => setBulkText(ev.target.value)} placeholder={"PRODUCT-ID, 12\nPRODUCT-ID, 5, 499"} className="mt-2 w-full rounded-xl border border-[#E2E8F0] p-3 font-mono text-[14px]" />
               <div className="mt-2 flex items-center gap-3">
                 <Button onClick={applyBulk} disabled={!bulkText.trim()}>Fill in rows</Button>
-                {bulkNote ? <span className="text-[13px] text-[#4F5B76]">{bulkNote}</span> : null}
+                {bulkNote ? <span className="text-[13px] text-[#475569]">{bulkNote}</span> : null}
               </div>
             </Card>
           ) : null}
@@ -347,7 +347,7 @@ export function InventoryScreen() {
           const idBase = `inv-${line.productId}`;
           return (
             <li key={line.productId}>
-              <Card className={`!p-4 ${isLowStock(shownStock) ? "!border-[#0057FB]/40 !bg-[#F4F8FF]" : ""}`}>
+              <Card className={`!p-4 ${isLowStock(shownStock) ? "!border-[#0057FB]/40 !bg-[#F4F6FA]" : ""}`}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <ProductHead productId={line.productId} product={catalogue.get(line.productId)} note={`Updated ${line.updatedAt ? new Date(line.updatedAt).toLocaleDateString("en-IN") : "never"}`} />
                   {isLowStock(shownStock) ? <StatusChip tone="warn">Low stock</StatusChip> : null}
@@ -392,22 +392,22 @@ export function InventoryScreen() {
                 ) : null}
 
                 {mode === "edit" ? (
-                  <label className="mt-3 flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#0B1B3F]">
+                  <label className="mt-3 flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#0F172A]">
                     <input type="checkbox" className="h-5 w-5" checked={e.isAvailable} onChange={(ev) => setEdit(line, { isAvailable: ev.target.checked })} />
                     Available to customers
                   </label>
                 ) : null}
 
                 {opts.length > 0 ? (
-                  <div className="mt-4 border-t border-[#0B1B3F]/[0.09] pt-3">
-                    <p className="text-[13px] font-semibold text-[#4F5B76]">Options (read-only, set by the GlowVai catalogue)</p>
+                  <div className="mt-4 border-t border-[#E2E8F0] pt-3">
+                    <p className="text-[13px] font-semibold text-[#475569]">Options (read-only, set by the GlowVai catalogue)</p>
                     <ul className="mt-2 flex flex-col gap-2">
                       {opts.map((v) => {
                         const own = lineOptions.find((o) => o.variantId === v.id);
                         return (
-                          <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-[#0B1B3F]">
+                          <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-[#0F172A]">
                             <span>{v.label}</span>
-                            <span className="text-[#4F5B76]">
+                            <span className="text-[#475569]">
                               {own ? `${own.stock} in stock${own.isAvailable ? "" : ", not available"}` : "No stock line yet"}
                             </span>
                           </li>
@@ -429,9 +429,9 @@ export function InventoryScreen() {
         </Notice>
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-0 z-10 border-t border-[#0B1B3F]/[0.09] bg-white/95 px-4 py-3 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-20 border-t border-[#E4E9F2] bg-white px-4 py-2.5 lg:bottom-0">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-          <span className="text-[14px] text-[#4F5B76]">
+          <span className="text-[14px] text-[#475569]">
             {dirtyIds.length === 0 ? "No changes" : `${dirtyIds.length} unsaved ${dirtyIds.length === 1 ? "change" : "changes"}`}
           </span>
           <Button

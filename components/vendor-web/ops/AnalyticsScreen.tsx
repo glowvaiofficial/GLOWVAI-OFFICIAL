@@ -40,7 +40,7 @@ export function AnalyticsScreen() {
   return (
     <div className="flex flex-col gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Analytics</h1>
+        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Analytics</h1>
         <div role="group" aria-label="Period" className="flex gap-2">
           {([7, 30] as const).map((d) => (
             <button
@@ -48,7 +48,7 @@ export function AnalyticsScreen() {
               type="button"
               aria-pressed={days === d}
               onClick={() => setDays(d)}
-              className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${days === d ? "bg-[#0057FB] text-white" : "border border-[#0B1B3F]/[0.09] bg-white text-[#0B1B3F]"}`}
+              className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${days === d ? "bg-[#0057FB] text-white" : "border border-[#E2E8F0] bg-white text-[#0F172A]"}`}
             >
               Last {d} days
             </button>
@@ -74,13 +74,13 @@ export function AnalyticsScreen() {
           <Card title="Summary">
             <dl className="grid grid-cols-2 gap-3 lg:grid-cols-3">
               {summaryRows(data, formatRupees, formatSeconds).map((row) => (
-                <div key={row.label} className="rounded-[18px] bg-[#F1F6FF] p-4">
-                  <dt className="text-[13px] text-[#4F5B76]">{row.label}</dt>
-                  <dd className="mt-0.5 text-[18px] font-semibold text-[#0B1B3F]">{row.value}</dd>
+                <div key={row.label} className="rounded-[18px] bg-[#EEF4FF] p-4">
+                  <dt className="text-[13px] text-[#475569]">{row.label}</dt>
+                  <dd className="mt-0.5 text-[18px] font-semibold text-[#0F172A]">{row.value}</dd>
                 </div>
               ))}
             </dl>
-            <p className="mt-3 text-[13px] text-[#4F5B76]">Fulfilment is orders packed or later, out of orders that have settled (packed or cancelled).</p>
+            <p className="mt-3 text-[13px] text-[#475569]">Fulfilment is orders packed or later, out of orders that have settled (packed or cancelled).</p>
           </Card>
 
           <Card title="Orders per day">
@@ -89,11 +89,11 @@ export function AnalyticsScreen() {
 
           <Card title="Items sold" description="Top 10 by quantity">
             {data.itemsSold.length === 0 ? (
-              <p className="text-[14px] text-[#4F5B76]">No items sold in this period.</p>
+              <p className="text-[14px] text-[#475569]">No items sold in this period.</p>
             ) : (
               <ol className="flex flex-col gap-2">
                 {data.itemsSold.map((item) => (
-                  <li key={item.productId} className="flex items-center justify-between gap-3 text-[15px] text-[#0B1B3F]">
+                  <li key={item.productId} className="flex items-center justify-between gap-3 text-[15px] text-[#0F172A]">
                     <span>{item.title}</span>
                     <span className="font-semibold">{item.quantity}</span>
                   </li>
@@ -103,9 +103,9 @@ export function AnalyticsScreen() {
           </Card>
 
           <Card title="Order value">
-            <p className="text-[24px] font-semibold text-[#0B1B3F]">{formatRupees(data.orderValue.amount)}</p>
-            <p className="mt-1 text-[14px] text-[#4F5B76]">Order value, not your earnings</p>
-            <p className="mt-1 text-[13px] text-[#4F5B76]">From {data.orderValue.orderCount} orders.</p>
+            <p className="text-[24px] font-semibold text-[#0F172A]">{formatRupees(data.orderValue.amount)}</p>
+            <p className="mt-1 text-[14px] text-[#475569]">Order value, not your earnings</p>
+            <p className="mt-1 text-[13px] text-[#475569]">From {data.orderValue.orderCount} orders.</p>
           </Card>
         </>
       ) : null}
@@ -119,8 +119,8 @@ function OrdersPerDay({ data }: { data: AnalyticsResult }) {
     <div className="flex flex-col gap-4">
       <ul className="flex flex-col gap-2" aria-label="Orders per day, as bars">
         {data.ordersPerDay.map((row) => (
-          <li key={row.date} aria-hidden="true" className="grid grid-cols-[88px_1fr_36px] items-center gap-3 text-[13px] text-[#0B1B3F]">
-            <span className="text-[#4F5B76]">{row.date}</span>
+          <li key={row.date} aria-hidden="true" className="grid grid-cols-[88px_1fr_36px] items-center gap-3 text-[13px] text-[#0F172A]">
+            <span className="text-[#475569]">{row.date}</span>
             <span className="h-3 rounded-full bg-[#ECEEF2]">
               <span className="block h-3 rounded-full bg-[#0057FB]" style={{ width: `${barPercent(row.orders, max)}%` }} />
             </span>
@@ -129,10 +129,10 @@ function OrdersPerDay({ data }: { data: AnalyticsResult }) {
         ))}
       </ul>
       <div className="overflow-x-auto">
-        <table className="w-full text-left text-[14px] text-[#0B1B3F]">
+        <table className="w-full text-left text-[14px] text-[#0F172A]">
           <caption className="sr-only">Orders per day</caption>
           <thead>
-            <tr className="border-b border-[#0B1B3F]/[0.09] text-[#4F5B76]">
+            <tr className="border-b border-[#E2E8F0] text-[#475569]">
               <th scope="col" className="py-2 font-medium">Date</th>
               <th scope="col" className="py-2 font-medium">Orders</th>
               <th scope="col" className="py-2 font-medium">Accepted</th>

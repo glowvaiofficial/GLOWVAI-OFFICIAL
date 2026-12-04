@@ -65,13 +65,13 @@ export default function VendorProfilePage() {
           />
         ) : (
           <>
-            <section className="vw-card flex items-center gap-4 rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white p-5">
+            <section className="vw-card flex items-center gap-4 rounded-[24px] border border-[#E2E8F0] bg-white p-5">
               <span aria-hidden="true" className="gv-ring-soft grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#0057FB] text-[22px] font-semibold text-white">
                 {(app.storeName || app.ownerName || "G").trim().charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="break-words text-[18px] font-semibold leading-snug">{app.storeName || "Store name not added"}</p>
-                {app.ownerName ? <p className="text-[14px] text-[#4F5B76]">{app.ownerName}</p> : null}
+                {app.ownerName ? <p className="text-[14px] text-[#475569]">{app.ownerName}</p> : null}
                 <div className="mt-1.5">
                   <StatusChip tone={STATE_COPY[s.me.state].tone}>{STATE_COPY[s.me.state].label}</StatusChip>
                 </div>

@@ -111,7 +111,7 @@ export default function VendorSecurityPage() {
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
           <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Security</h1>
-          <p className="mt-1.5 text-[15px] text-[#4F5B76]">Signed in as {email || "your store account"}.</p>
+          <p className="mt-1.5 text-[15px] text-[#475569]">Signed in as {email || "your store account"}.</p>
         </header>
 
         {error ? <Notice>{error}</Notice> : null}

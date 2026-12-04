@@ -141,7 +141,7 @@ export default function OnboardingPage() {
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
           <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">{isEdit ? "Edit your store application" : "Set up your store"}</h1>
-          <p className="mt-1.5 text-[15px] leading-relaxed text-[#4F5B76]">Four short steps. Your progress is saved on this device until you send it.</p>
+          <p className="mt-1.5 text-[15px] leading-relaxed text-[#475569]">Four short steps. Your progress is saved on this device until you send it.</p>
         </header>
 
         {s.error ? (
@@ -154,8 +154,8 @@ export default function OnboardingPage() {
           <Skeleton lines={5} />
         ) : (
           <form onSubmit={onSubmit} noValidate className="space-y-6">
-            <div className="vw-card rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white px-3 py-4 sm:px-6">
-              <p className="mb-3 px-1 text-[13px] font-semibold text-[#4F5B76]">Step {stepIndex + 1} of {STEPS.length}</p>
+            <div className="vw-card rounded-[24px] border border-[#E2E8F0] bg-white px-3 py-4 sm:px-6">
+              <p className="mb-3 px-1 text-[13px] font-semibold text-[#475569]">Step {stepIndex + 1} of {STEPS.length}</p>
               <ol className="grid grid-cols-4" aria-label="Steps">
                 {STEPS.map((x, i) => {
                   const done = i < stepIndex;
@@ -168,9 +168,9 @@ export default function OnboardingPage() {
                         onClick={() => i < stepIndex && setStepIndex(i)}
                         aria-current={now ? "step" : undefined}
                         disabled={i > stepIndex}
-                        className="relative flex min-h-[48px] w-full flex-col items-center gap-1.5 text-center text-[12px] font-semibold text-[#4F5B76] disabled:cursor-default"
+                        className="relative flex min-h-[48px] w-full flex-col items-center gap-1.5 text-center text-[12px] font-semibold text-[#475569] disabled:cursor-default"
                       >
-                        <span className={`vw-tick relative z-10 grid h-10 w-10 place-items-center rounded-full border-2 text-[15px] ${now ? "gv-ring-soft border-[#0057FB] bg-white text-[#0057FB]" : done ? "border-[#0057FB] bg-[#0057FB] text-white" : "border-[#D5DEF0] bg-white text-[#8A94AB]"}`}>
+                        <span className={`vw-tick relative z-10 grid h-10 w-10 place-items-center rounded-full border-2 text-[15px] ${now ? "gv-ring-soft border-[#0057FB] bg-white text-[#0057FB]" : done ? "border-[#0057FB] bg-[#0057FB] text-white" : "border-[#D5DEF0] bg-white text-[#64748B]"}`}>
                           {done ? <Check aria-hidden="true" width={18} height={18} strokeWidth={3} /> : x.letter}
                         </span>
                         <span className={now ? "text-[#0057FB]" : ""}>{x.label}</span>
@@ -230,12 +230,12 @@ export default function OnboardingPage() {
 
                   <div>
                     <p className="text-[14px] font-semibold">Pincodes you deliver to</p>
-                    <p className="mt-1 text-[13px] text-[#4F5B76]">
+                    <p className="mt-1 text-[13px] text-[#475569]">
                       Your store pincode is always included. Add up to {MAX_SERVICE_PINCODES - 1} more. {1 + form.extraPincodes.length} of {MAX_SERVICE_PINCODES} used.
                     </p>
                     <div className="mt-3 flex flex-wrap gap-2" aria-label="Pincodes you deliver to">
                       {form.pincode && PINCODE_RE.test(form.pincode) ? (
-                        <span className="inline-flex min-h-[36px] items-center rounded-full bg-[#EAF2FF] px-3 text-[13px] font-semibold text-[#0B3B8F]">{form.pincode} (store)</span>
+                        <span className="inline-flex min-h-[36px] items-center rounded-full bg-[#EEF4FF] px-3 text-[13px] font-semibold text-[#0B3B8F]">{form.pincode} (store)</span>
                       ) : null}
                       {form.extraPincodes.map((p) => (
                         <span key={p} className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-black/15 bg-white pl-3 text-[13px] font-semibold">
@@ -244,7 +244,7 @@ export default function OnboardingPage() {
                             type="button"
                             aria-label={`Remove ${p}`}
                             onClick={() => update({ extraPincodes: form.extraPincodes.filter((x) => x !== p) })}
-                            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#4F5B76] hover:text-[#0B1B3F]"
+                            className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#475569] hover:text-[#0F172A]"
                           >
                             ×
                           </button>
@@ -281,7 +281,7 @@ export default function OnboardingPage() {
 
                   <fieldset className="space-y-3">
                     <legend className="text-[14px] font-semibold">What you sell</legend>
-                    <p className="text-[13px] text-[#4F5B76]">Pick every category that applies (up to {STORE_CATEGORY_IDS.length}).</p>
+                    <p className="text-[13px] text-[#475569]">Pick every category that applies (up to {STORE_CATEGORY_IDS.length}).</p>
                     <div className="grid gap-1 sm:grid-cols-2">
                       {STORE_CATEGORY_IDS.map((id) => (
                         <Checkbox key={id} id={`cat-${id}`} label={CATEGORY_LABELS[id]} checked={form.categories.includes(id)} onChange={(on) => toggleCategory(id, on)} />
@@ -306,10 +306,10 @@ export default function OnboardingPage() {
                     <TextInput id="pan" value={form.pan} onChange={(e) => update({ pan: e.target.value.toUpperCase() })} maxLength={12} autoCapitalize="characters" invalid={!!errors.pan} error={errors.pan ?? null} hint={PAN_HINT} />
                   </Field>
 
-                  <div className="space-y-5 border-t border-[#0B1B3F]/[0.09] pt-5">
+                  <div className="space-y-5 border-t border-[#E2E8F0] pt-5">
                     <div>
                       <p className="text-[14px] font-semibold">Bank account for payouts</p>
-                      <p className="mt-1 text-[13px] leading-relaxed text-[#4F5B76]">
+                      <p className="mt-1 text-[13px] leading-relaxed text-[#475569]">
                         For your safety we store only the last 4 digits of the account number, and only the first 5 and last 2 characters of the IFSC. The full account number is never sent to us here. Our payments team uses the last 4 digits to match your account.
                       </p>
                     </div>
@@ -372,7 +372,7 @@ export default function OnboardingPage() {
                 <Button type="submit">Next</Button>
               )}
             </div>
-            {step === "review" ? <p className="text-[13px] text-[#4F5B76]">Once sent, the application is locked while our team reviews it.</p> : null}
+            {step === "review" ? <p className="text-[13px] text-[#475569]">Once sent, the application is locked while our team reviews it.</p> : null}
           </form>
         )}
       </div>
@@ -383,7 +383,7 @@ export default function OnboardingPage() {
 function ReviewRow({ label, value, onEdit }: { label: string; value: string; onEdit: () => void }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
-      <dt className="w-28 shrink-0 text-[#4F5B76]">{label}</dt>
+      <dt className="w-28 shrink-0 text-[#475569]">{label}</dt>
       <dd className="min-w-0 flex-1 break-words font-medium">{value}</dd>
       <button type="button" onClick={onEdit} className="min-h-[48px] shrink-0 px-2 text-[14px] font-semibold text-[#0057FB]">
         Edit

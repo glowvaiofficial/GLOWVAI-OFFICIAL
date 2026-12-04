@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { ArrowLeftRight, FileText, Wallet } from "lucide-react";
+import { ArrowLeftRight, FileText } from "lucide-react";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { Notice } from "@/components/vendor-web/ui/Notice";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
@@ -51,48 +51,56 @@ export function EarningsScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0B1B3F] sm:text-[30px]">Earnings</h1>
+      <h1 className="text-[22px] font-bold tracking-[-0.02em] sm:text-[26px]">Earnings</h1>
 
-      <section className="vw-brand relative overflow-hidden rounded-[28px] p-6 text-white sm:p-8">
-        <span aria-hidden="true" className="vw-ring-a pointer-events-none absolute -right-16 -top-20 h-[240px] w-[240px] rounded-full border border-white/25" />
-        <span aria-hidden="true" className="pointer-events-none absolute -right-4 -top-8 h-[120px] w-[120px] rounded-full border-2 border-white/30" />
-        <p className="relative flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.12em] text-white/80">
-          <Wallet aria-hidden="true" width={16} height={16} />
-          Your earnings
+      <section className="gp-hero p-5">
+        <p className="text-[12px] font-semibold uppercase tracking-[0.08em] text-white/80">
+          {sum?.netEarnings != null && sum.commissionPercent != null ? `Net earnings (${100 - sum.commissionPercent}%)` : "Net earnings"}
         </p>
         {ledgerError && !ledger ? (
-          <div className="relative mt-3">
+          <div className="mt-3">
             <Notice tone="error" onRetry={loadLedger} retrying={false}>
               {ledgerError}
             </Notice>
           </div>
         ) : !sum ? (
-          <p className="relative mt-3 text-[18px] text-white/90">Loading your earnings...</p>
+          <p className="mt-3 text-[16px] text-white/90">Loading...</p>
         ) : (
           <>
-            <p className="relative mt-2 text-[40px] font-semibold leading-none tracking-[-0.02em] tabular-nums sm:text-[48px]" data-testid="earnings-net">
-              {sum.netEarnings === null ? "Not set up yet" : formatRupees(sum.netEarnings)}
+            <p className="mt-1.5 text-[40px] font-bold leading-none tracking-[-0.03em] tabular-nums" data-testid="earnings-net">
+              {sum.netEarnings === null ? "Not set up" : formatRupees(sum.netEarnings).replace(/\.00$/, "")}
             </p>
-            <p className="relative mt-3 max-w-xl text-[14px] leading-relaxed text-white/85">
+            <p className="mt-2 text-[13px] text-white/85">
               {sum.netEarnings === null
-                ? "GlowVai has not set a commission rate yet, so earnings cannot be worked out. Nothing is estimated."
-                : `Net of ${sum.commissionPercent}% commission on ${sum.deliveredOrders} delivered orders. Balance due ${formatRupees(sum.balanceDue ?? 0)}.`}
+                ? "No commission rate set yet. Nothing is estimated."
+                : `${sum.deliveredOrders} delivered orders, net of ${sum.commissionPercent}% commission`}
             </p>
+            {sum.netEarnings !== null ? (
+              <div className="gp-hero-strip mt-4" style={{ ["--gp-cols" as string]: 2 }}>
+                <div>
+                  <small>Balance due</small>
+                  <b>{formatRupees(sum.balanceDue ?? 0).replace(/\.00$/, "")}</b>
+                </div>
+                <div>
+                  <small>Order value</small>
+                  <b>{formatRupees(sum.gross).replace(/\.00$/, "")}</b>
+                </div>
+              </div>
+            ) : null}
           </>
         )}
       </section>
 
       <section className="flex flex-col gap-3" aria-labelledby="ledger-h">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 id="ledger-h" className="text-[17px] font-semibold text-[#0B1B3F]">Earnings ledger</h2>
-          <div role="group" aria-label="Ledger range" className="flex gap-2">
+          <h2 id="ledger-h" className="text-[16px] font-bold">Earnings ledger</h2>
+          <div role="group" aria-label="Ledger range" className="gp-seg">
             {(["daily", "weekly"] as const).map((r) => (
               <button
                 key={r}
                 type="button"
                 aria-pressed={range === r}
                 onClick={() => setRange(r)}
-                className={`min-h-[48px] rounded-full px-5 text-[14px] font-semibold ${range === r ? "bg-[#0057FB] text-white" : "border border-[#0B1B3F]/[0.09] bg-white text-[#0B1B3F]"}`}
               >
                 {r === "daily" ? "Daily" : "Weekly"}
               </button>
@@ -101,7 +109,7 @@ export function EarningsScreen() {
         </div>
         <Card>
           {!ledger && !ledgerError ? <Skeleton lines={2} /> : null}
-          {ledger && buckets.length === 0 ? <p className="text-[15px] text-[#4F5B76]">No delivered orders in this period yet. Earnings are counted once orders are delivered.</p> : null}
+          {ledger && buckets.length === 0 ? <p className="text-[15px] text-[#475569]">No delivered orders in this period yet. Earnings are counted once orders are delivered.</p> : null}
           {ledger && buckets.length > 0 ? <EarningsBuckets title={range === "daily" ? "Last 14 days, net earnings" : "Last 8 weeks, net earnings"} rows={buckets} /> : null}
         </Card>
       </section>
@@ -115,9 +123,9 @@ export function EarningsScreen() {
         ) : null}
         {state.status === "ok" && state.data ? (
           <>
-            <p className="text-[24px] font-semibold tabular-nums text-[#0B1B3F]">{formatRupees(state.data.orderValue.amount)}</p>
-            <p className="mt-1 text-[14px] text-[#4F5B76]">Order value, not your earnings</p>
-            {state.data.bounds.truncated ? <p className="mt-1 text-[13px] text-[#4F5B76]">Based on the latest 500 orders</p> : null}
+            <p className="text-[24px] font-semibold tabular-nums text-[#0F172A]">{formatRupees(state.data.orderValue.amount)}</p>
+            <p className="mt-1 text-[14px] text-[#475569]">Order value, not your earnings</p>
+            {state.data.bounds.truncated ? <p className="mt-1 text-[13px] text-[#475569]">Based on the latest 500 orders</p> : null}
           </>
         ) : null}
       </Card>
