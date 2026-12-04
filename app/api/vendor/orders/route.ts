@@ -2,7 +2,8 @@ import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, vendorRoute } from "@/lib/vendor/http";
 import { isMine, isOfferFor, toVendorOrder, type VendorOrder } from "@/lib/vendor/orders";
-import { loadVendor, operatorOf } from "@/lib/vendor/store";
+import { applicationRef, loadVendor, operatorOf, patchCachedApplication } from "@/lib/vendor/store";
+import { needsPresenceRefresh } from "@/lib/vendor/presence";
 import { parseSince } from "@/lib/vendor/validation";
 
 export const dynamic = "force-dynamic";
@@ -24,12 +25,19 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(120), user: perM
   const since = parseSince(req.nextUrl.searchParams.get("since"));
   if (!since.ok) throw invalid(since.error, { field: since.field });
 
-  const vendor = operatorOf(await loadVendor(me.uid));
+  let vendor = operatorOf(await loadVendor(me.uid));
   if (!vendor.canOperate && !vendor.approved) throw new VendorError("NOT_APPROVED", 403);
 
   const store = db();
   const orders = store.collection("orders");
   const serverTime = Date.now();
+  // This poll proves the store is present: refresh its last-seen time so offers do not depend on the separate heartbeat.
+  if (needsPresenceRefresh(vendor, serverTime)) {
+    const patch = { lastSeenAt: serverTime };
+    await applicationRef(me.uid).update(patch);
+    patchCachedApplication(me.uid, patch);
+    vendor = operatorOf(await loadVendor(me.uid));
+  }
   const offersOn = vendor.canOperate && vendor.isOnline;
 
   if (since.value > 0) {
