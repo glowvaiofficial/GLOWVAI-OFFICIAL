@@ -28,6 +28,8 @@ import {
   planException,
   planStart,
   cashPending,
+  cashTotal,
+  paymentView,
   cleanRates,
   earningFor,
   weekKey,
@@ -167,7 +169,29 @@ export async function markArrived(partner: RiderPartner, orderId: string, now = 
   });
 }
 
-export type CodeOutcome = { delivered: true; order: ReturnType<typeof deliveryDetailsView> } | { delivered: false; attemptsLeft: number; lockedMs: number };
+/**
+ * "On the way to the customer": the partner has the order and has left for the drop. Only for an order assigned to them
+ * that is out for delivery. Sets `riderDepartedAt` once (a repeat changes nothing and sends nothing), adds the order event
+ * "Rider is on the way" and tells the customer once ("Your rider is on the way", push and inbox).
+ */
+export async function markDeparted(partner: RiderPartner, orderId: string, now = Date.now()) {
+  const store = db();
+  return store.runTransaction(async (tx) => {
+    const { ref, order, overlay } = await readOrder(tx, orderId);
+    if (!order) notFound();
+    const verdict = planDeliveryAction(order, overlay, partner.id);
+    if (!verdict.ok) reject(verdict);
+    if (order.riderDepartedAt) return { departed: true, departedAt: Number(order.riderDepartedAt) || now, changed: false };
+    tx.update(ref, { riderDepartedAt: now, updatedAt: now, events: [...eventsOf(order), event(now, "Rider is on the way")] });
+    auditEntry(tx, { orderId, partnerId: partner.id, action: "DEPARTED", from: OUT, to: OUT, now });
+    return { departed: true, departedAt: now, changed: true };
+  }).then(async (outcome) => {
+    if (outcome.changed) await notifyOrderEventById(orderId, "departed");
+    return outcome;
+  });
+}
+
+export type CodeOutcome = { delivered: true; order: ReturnType<typeof deliveryDetailsView>; earning: number; cashAmount: number | null } |{ delivered: false; attemptsLeft: number; lockedMs: number };
 
 /**
  * Completes the delivery with the customer's 4-digit code. Five wrong codes lock the order's code for 30 minutes. The
@@ -222,7 +246,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     const earn = earningFor(rates, km);
     tx.set(db().collection("riderEarnings").doc(orderId), { orderId, partnerId: partner.id, ...earn, km, deliveredAt: now, week: weekKey(now), settled: false });
     auditEntry(tx, { orderId, partnerId: partner.id, action: "STATUS_CHANGED", from, to: DELIVERED, now, extra: { method: "CODE" } });
-    return { delivered: true, order: deliveryDetailsView({ ...order, ...patch }) };
+    return { delivered: true, order: deliveryDetailsView({ ...order, ...patch }), earning: earn.amount, cashAmount: order.cashCollectedAt && paymentView(order).method === "COD" ? cashTotal(order) : null };
   }).then(async (outcome) => {
     if (outcome.delivered) {
       await locations().doc(partner.id).delete().catch(() => undefined);

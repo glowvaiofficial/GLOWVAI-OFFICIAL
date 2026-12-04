@@ -13,7 +13,7 @@ export const POST = riderRoute<{ orderId: string }>(
     const code = typeof body.code === "string" ? body.code.trim() : "";
     if (!CODE_PATTERN.test(code)) throw new RiderError("INVALID_INPUT", 400, "Enter the 4-digit delivery code.");
     const outcome = await completeWithCode(partner!, orderId, code);
-    if (outcome.delivered) return { body: { delivery: outcome.order } };
+    if (outcome.delivered) return { body: { delivery: outcome.order, earning: outcome.earning, cashAmount: outcome.cashAmount } };
     if (outcome.lockedMs > 0) {
       throw new RiderError("CODE_LOCKED", 423, "Too many wrong codes. This code is locked for 30 minutes. You can record a delivery exception meanwhile.", 30 * 60);
     }

@@ -39,7 +39,7 @@ export function categoryOfType(type: string): InboxCategory {
   }
 }
 
-const TRACKING_TYPES = new Set(["store_accepted", "order_packed", "out_for_delivery", "tracking_confirmed", "tracking_on_the_way", "tracking_almost_there", "tracking_arriving", "tracking_arrived", "tracking_delayed"]);
+const TRACKING_TYPES = new Set(["store_accepted", "order_packed", "out_for_delivery", "tracking_confirmed", "tracking_on_the_way", "tracking_almost_there", "tracking_arriving", "tracking_arrived", "rider_on_the_way", "tracking_delayed"]);
 
 // The deep link for a personal notification. Order events point at the order (the clients open the success, cancelled,
 // rejected or refund screen from the type) or at live tracking while it is on its way.

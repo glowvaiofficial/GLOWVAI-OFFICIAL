@@ -241,3 +241,24 @@ Signed internal route `POST /api/shop/internal/dispatch` `{ orderId, action:"RER
 
 ### Limits
 The existing `/api/rider/location` still only accepts positions while a delivery is out; idle positions come from `/heartbeat`. The rider web portal does not call `/heartbeat` or `/offers` yet (the app and a later portal change do). Open-delivery count and cash balance are read at offer time and re-checked inside the accept transaction (open count) or just before it (cash).
+
+## Guided delivery flow (4 Dec 2026): what the rider app reads and calls
+
+The rider app (Expo) walks a job through 6 steps. The step is DERIVED from the server flags returned by `GET /api/rider/deliveries`
+(`accepted`, `pickedUp`, `departed`, `arrived`, `cashCollected`, `status`), so a killed app resumes in the same place.
+
+New or changed:
+* `POST /api/rider/deliveries/{id}/depart` (new): "Rider is on the way". Same rules as `arrived` (assigned rider, OUT_FOR_DELIVERY, not cancelled).
+  Sets `riderDepartedAt` once (idempotent), adds the order event "Rider is on the way", audit `DEPARTED`, and notifies the customer once
+  (push and inbox, type `rider_on_the_way`, "Your rider is on the way"). Limits: 60/min per IP, 30/min per partner.
+* `POST .../arrived`: customer notification copy is now "Your rider has arrived" / "Please come outside. Open your order to see the delivery code." (once per order, as before).
+* `GET /deliveries` rows add `pickup.point {lat,lng}` (store, from `vendorApplications.coordinates {latitude,longitude}` or `storeLocation {lat,lng}`; null until the
+  vendor saves it), `drop.point` (customer pin, only after pickup, rounded to 5 decimals), `items [{name, quantity}]`, `departed`.
+* `POST .../start` response `delivery` adds `items`, `customerPoint`, `departed`, `arrived`. The full phone is still returned only after a successful pickup.
+* `POST .../code` response adds `earning` (rupees for this trip) and `cashAmount` (COD cash recorded, else null).
+* `POST /api/rider/location` limit raised from 4 to 8 a minute per partner so a 10 s ping does not hit it. It still accepts positions only while a
+  delivery is OUT_FOR_DELIVERY; before pickup the app sends its position to `POST /api/rider/heartbeat` instead.
+
+Customer pin: the customer app saves `customerLocation {lat, lng}` on the order at checkout (when the customer shared a pin); the rider sees it
+only for an assigned, picked-up delivery. Store point: vendors must save `coordinates` on their application (a separate task adds the UI); without it
+the rider app falls back to the manual "I have reached the store" button and the Google Maps deep link by address.
