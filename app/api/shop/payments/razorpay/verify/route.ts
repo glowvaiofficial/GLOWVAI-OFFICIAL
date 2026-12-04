@@ -5,8 +5,12 @@ import { paymentArrivalTx, refundLatePaymentLive } from "@/lib/shop/pendingOrder
 import { isClosedUnpaid, lateRefundDue, latePaymentPatch } from "@/lib/shop/latePayment";
 import { notifyOrderEvent } from "@/lib/shop/orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
+import { deferAfterResponse } from "@/lib/shop/afterResponse";
+import { runOrderSideEffects } from "@/lib/shop/orderSideEffects";
 
 export const dynamic = "force-dynamic";
+// Headroom for the order write and the payment start; the pushes run after the answer (after()).
+export const maxDuration = 30;
 
 // Called by the shop after Razorpay Checkout succeeds. The signature proves the payment is genuine; only then is the
 // order marked paid and placed. Safe to call twice.
@@ -77,7 +81,10 @@ export async function POST(req: NextRequest) {
     return json({ ok: false, code: "ORDER_CLOSED_REFUNDED", orderId: o.orderId, error: "This order was closed before your payment arrived, so the payment is being refunded to you. Place the order again from your bag." }, 409);
   }
   // Customer notification, only when this call confirmed the payment (a repeat call sends nothing).
-  if (confirmed) await notifyOrderEvent(customer.uid, "placed", doc.id);
-  if (confirmed) await notifyOfferPool(store, String(o.orderId ?? ""), String((o.shippingAddress as { pincode?: unknown } | undefined)?.pincode ?? ""));
+  // The pushes run after the answer is sent.
+  if (confirmed) {
+    const pincode = String((o.shippingAddress as { pincode?: unknown } | undefined)?.pincode ?? "");
+    await runOrderSideEffects(false, { notifyCustomer: () => notifyOrderEvent(customer.uid, "placed", doc.id), offerToStores: () => notifyOfferPool(store, String(o.orderId ?? ""), pincode) }, deferAfterResponse);
+  }
   return json({ ok: true, orderId: o.orderId, trackingId: o.trackingId, transactionId: paymentId });
 }

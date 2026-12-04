@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { requirePhoneAccount, customerFrom, db, json, limitByIp, limitByIpShared, limitByUser, limitByUserShared } from "@/lib/shop/server";
 import { createRazorpayOrder, razorpayConfigured } from "@/lib/shop/razorpay";
 import { placeOrderCore } from "@/lib/shop/orderCore";
+import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { clientSourceOf } from "@/lib/shop/clientSource";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
 import { parseOrderRequest } from "@/lib/shop/orderRequest";
@@ -20,6 +21,8 @@ import { idempotencyDocId, parseIdempotencyKey } from "@/lib/shop/pendingPayment
 import { expirePendingForCustomer, idempotentReplay } from "@/lib/shop/pendingOrders";
 
 export const dynamic = "force-dynamic";
+// Headroom for the order write and the payment start; the pushes run after the answer (after()).
+export const maxDuration = 30;
 
 // The signed-in customer's orders, newest first, with any admin decision applied.
 // Without paging parameters this returns the most recent orders held (at most 100), as before.
@@ -202,6 +205,7 @@ export async function POST(req: NextRequest) {
     affiliateCode,
     idempotencyDocId: idemDocId,
     source: clientSourceOf(req.headers),
+    defer: deferAfterResponse,
     startPayment: online ? (amount, orderId) => createRazorpayOrder(amount, orderId) : undefined,
   });
   // The app reads `code` (orderCore's OrderFailure) to decide what to show; `error` is the customer message.
