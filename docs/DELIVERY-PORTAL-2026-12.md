@@ -262,3 +262,24 @@ New or changed:
 Customer pin: the customer app saves `customerLocation {lat, lng}` on the order at checkout (when the customer shared a pin); the rider sees it
 only for an assigned, picked-up delivery. Store point: vendors must save `coordinates` on their application (a separate task adds the UI); without it
 the rider app falls back to the manual "I have reached the store" button and the Google Maps deep link by address.
+
+## Rider payout (4 Dec 2026): what a delivery pays
+
+The owner sets one payout rule in the admin (Delivery > Dispatch settings > "Rider payout"). It is stored with the dispatch settings,
+`deliverySettings/dispatch` field `payout: { enabled, base, perKm, min, max }` (rupees; `min` and `max` optional, null = none). Only the
+admin RPC writes it. Nothing is invented: with no rule the earning is 0 and `earningConfigured` is false (the rider app should show "Not set
+yet" rather than "Rs 0"). The older "Per-delivery rate" (`deliverySettings/rates`) still applies when no payout rule is configured; the new rule wins when
+it is on and pays something.
+
+Earning = base + perKm x store-to-customer km (the same straight-line `tripKm` the offer shows; unknown distance pays the base; km capped at 100), then
+min / max, rounded to **whole rupees**. It is fixed once when the rider accepts: `dispatch.rider.riderEarning` (integer) and
+`dispatch.rider.earningConfigured` on the order (also written by the legacy accept of a staff-assigned order). A later rate change never alters
+an accepted order; delivery copies that amount into `riderEarnings/{orderId}` (`amount`, `configured`). An order accepted before this existed is priced at delivery time.
+
+Rider API, all additive (existing fields unchanged):
+* `GET /offers` offer: `earning` (integer rupees) and `earningConfigured`.
+* `GET /deliveries` rows: `earning` and `earningConfigured` (the stored amount once accepted).
+* `POST /deliveries/{id}/code` (delivered summary): `earning` and `earningConfigured` next to `cashAmount`.
+* `GET /earnings`: `earnings.earningConfigured`; `earnings.recent[]` rows add `earning` and `earningConfigured`; `today`, `week`, `days`, `unsettled`, `settled` as before.
+* `GET /history`: each row adds `earning` and `earningConfigured`.
+COD cash handling is unchanged. No new rider route was added, so the limits above still apply (offers 60/min, earnings and history 30/min per rider).

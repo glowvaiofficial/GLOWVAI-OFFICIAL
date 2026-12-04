@@ -7,10 +7,12 @@ import { db } from "@/lib/shop/server";
 import { RiderError, NOT_FOUND_MESSAGE } from "./errors";
 import type { RiderPartner } from "./auth";
 import { ORDER_ID_RE } from "./assignments";
+import { earningOfOrder, resolveEarning, storedConfigured, storedEarning, type PayoutRule } from "./payout";
+import { readPayoutRule } from "./payoutStore";
 import { failureEventText } from "./failedRules";
 import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import {
-  OPEN_STATUSES, OUT, DELIVERED, DELIVERY_FAILED, DECLINE_REASONS, FAILURE_REASONS, ISSUE_TYPES, cleanNote, cleanRates, coordsOf, earningFor, etaMinutes,
+  OPEN_STATUSES, OUT, DELIVERED, DELIVERY_FAILED, DECLINE_REASONS, FAILURE_REASONS, ISSUE_TYPES, cleanNote, cleanRates, coordsOf, etaMinutes,
   haversineKm, istDay, mapLinks, maskPhone, maskPhoneLast4, paymentView, planAccept, planDecline, planException, validProof, weekKey, itemsCount,
   isCancelled, cashSummary, itemsList, customerPoint, roundedPoint, type Doc, type Rejection,
 } from "./rules";
@@ -31,6 +33,13 @@ const ev = (now: number, text: string) => ({ at: now, actor: "Delivery partner",
 const checkId = (id: unknown): string => (typeof id === "string" && ORDER_ID_RE.test(id) ? id : notFound());
 function audit(tx: Transaction, e: { orderId?: string; partnerId: string; action: string; now: number; extra?: Doc }) {
   tx.set(db().collection("riderAudit").doc(), { at: e.now, actor: "rider", orderId: e.orderId ?? null, partnerId: e.partnerId, action: e.action, ...(e.extra ?? {}) });
+}
+
+/** Store-to-customer km, one decimal (null when either end has no coordinates). */
+function tripKm(order: Doc, store: Doc | null): number | null {
+  const sp = coordsOf(store);
+  const dp = coordsOf((order.shippingAddress ?? null) as Doc | null);
+  return sp && dp ? Math.round(haversineKm(sp, dp) * 10) / 10 : null;
 }
 
 export async function readRates() {
@@ -65,7 +74,7 @@ export async function setOnline(partner: RiderPartner, online: unknown, now = Da
 }
 
 /** One job card. The drop address and full phone are shown only after pickup; before it only the area and a masked phone. */
-function jobView(order: Doc, overlay: Doc | null, store: Doc | null, rates: ReturnType<typeof cleanRates>) {
+function jobView(order: Doc, overlay: Doc | null, store: Doc | null, rates: ReturnType<typeof cleanRates>, payout: PayoutRule) {
   const a = (order.shippingAddress ?? {}) as Doc;
   const status = str(order.status);
   const picked = status === OUT;
@@ -88,6 +97,7 @@ function jobView(order: Doc, overlay: Doc | null, store: Doc | null, rates: Retu
       point: customerPoint(order),
     });
   }
+  const earn = earningOfOrder(order, payout, rates, km);
   return {
     orderId: str(order.orderId),
     status,
@@ -112,7 +122,8 @@ function jobView(order: Doc, overlay: Doc | null, store: Doc | null, rates: Retu
     drop,
     distanceKm: km,
     etaMin: km !== null ? etaMinutes(km) : null,
-    earning: earningFor(rates, km).amount,
+    earning: earn.amount,
+    earningConfigured: earn.configured,
     cancelled: isCancelled(order, overlay),
   };
 }
@@ -120,7 +131,7 @@ function jobView(order: Doc, overlay: Doc | null, store: Doc | null, rates: Retu
 export async function listJobs(partnerId: string) {
   const per = await Promise.all(OPEN_STATUSES.map((s) => orders().where("deliveryPartnerId", "==", partnerId).where("status", "==", s).limit(100).get()));
   const docs = per.flatMap((s) => s.docs);
-  const rates = await readRates();
+  const [rates, payout] = await Promise.all([readRates(), readPayoutRule()]);
   const overlaySnaps = docs.length ? await db().getAll(...docs.map((d) => overlays().doc(d.id))) : [];
   const uids = [...new Set(docs.map((d) => str(d.get("vendorUid"))).filter(Boolean))];
   const storeSnaps = uids.length ? await db().getAll(...uids.map((u) => db().collection("vendorApplications").doc(`VAPP-${u}`))) : [];
@@ -128,20 +139,26 @@ export async function listJobs(partnerId: string) {
   return docs
     .map((d, i) => ({ d, o: overlaySnaps[i]?.exists ? (overlaySnaps[i].data() as Doc) : null }))
     .sort((a, b) => num(a.d.get("createdAt")) - num(b.d.get("createdAt")))
-    .map(({ d, o }) => jobView({ ...(d.data() as Doc), orderId: d.id }, o, stores.get(str(d.get("vendorUid"))) ?? null, rates))
+    .map(({ d, o }) => jobView({ ...(d.data() as Doc), orderId: d.id }, o, stores.get(str(d.get("vendorUid"))) ?? null, rates, payout))
     .filter((j) => !j.cancelled);
 }
 
 export async function acceptJob(partner: RiderPartner, orderIdIn: unknown, now = Date.now()) {
   const orderId = checkId(orderIdIn);
+  const [payout, rates] = await Promise.all([readPayoutRule(now), readRates()]);
   return db().runTransaction(async (tx) => {
     const [snap, ov] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId));
     if (!snap.exists) return notFound();
     const order = snap.data() as Doc;
     const v = planAccept(order, ov.exists ? (ov.data() as Doc) : null, partner.id);
     if (!v.ok) return reject(v);
+    const vendorUid = str(order.vendorUid);
+    const needsEarning = v.transition && storedEarning(order) === null;
+    const storeSnap = needsEarning && vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
     if (v.transition) {
-      tx.update(snap.ref, { riderAcceptedAt: now, updatedAt: now, events: [...eventsOf(order), ev(now, "Delivery partner accepted the delivery")] });
+      // Written once, here: a later rate change never alters an accepted order.
+      const earn = needsEarning ? resolveEarning(payout, rates, tripKm(order, storeSnap?.exists ? (storeSnap.data() as Doc) : null)) : null;
+      tx.update(snap.ref, { ...(earn ? { "dispatch.rider.riderEarning": earn.amount, "dispatch.rider.earningConfigured": earn.configured } : {}), riderAcceptedAt: now, updatedAt: now, events: [...eventsOf(order), ev(now, "Delivery partner accepted the delivery")] });
       audit(tx, { orderId, partnerId: partner.id, action: "ACCEPTED", now });
     }
     return { accepted: true };
@@ -240,17 +257,31 @@ export async function earningsOf(partnerId: string, now = Date.now()) {
     days,
     // COD cash the partner holds for GlowVai: collected, handed in (recorded by staff), and what is left to deposit.
     cash: cashSummary(cashSnap.docs.map((d) => d.data() as Doc)),
-    recent: rows.slice(0, 20).map((r) => ({ orderId: str(r.orderId), amount: num(r.amount), at: num(r.deliveredAt), settled: r.settled === true })),
+    recent: rows.slice(0, 20).map((r) => ({ orderId: str(r.orderId), amount: num(r.amount), earning: Math.round(num(r.amount)), earningConfigured: r.configured === true || num(r.amount) > 0, at: num(r.deliveredAt), settled: r.settled === true })),
+    // True when a payout rule (or the older per-delivery rate) is set; false means "ask GlowVai", not "you earned nothing".
+    earningConfigured: rows.some((r) => r.configured === true || num(r.amount) > 0) || (await earningRuleSet()),
   };
+}
+
+/** Whether the owner has set any rider pay at all (new payout rule or the older per-delivery rate). */
+async function earningRuleSet(): Promise<boolean> {
+  const [payout, rates] = await Promise.all([readPayoutRule(), readRates()]);
+  return resolveEarning(payout, rates, 1).configured;
 }
 
 export async function historyOf(partnerId: string) {
   const snap = await orders().where("deliveryPartnerId", "==", partnerId).where("status", "==", DELIVERED).limit(60).get();
+  const paid = snap.docs.length ? await db().getAll(...snap.docs.map((d) => db().collection("riderEarnings").doc(d.id))) : [];
+  const paidBy = new Map(paid.filter((p) => p.exists && p.get("partnerId") === partnerId).map((p) => [p.id, p.data() as Doc]));
   return snap.docs
     .map((d) => {
       const o = d.data() as Doc;
       const a = (o.shippingAddress ?? {}) as Doc;
-      return { orderId: d.id, deliveredAt: num(o.deliveredAt), itemsCount: itemsCount(o), area: str(a.area), cash: paymentView(o).method === "COD" ? num((o.pricing as Doc | undefined)?.grandTotal) : 0 };
+      const row = paidBy.get(d.id);
+      const stored = storedEarning(o);
+      const earning = row ? Math.round(num(row.amount)) : (stored ?? 0);
+      const earningConfigured = row ? row.configured === true || earning > 0 : stored !== null && (storedConfigured(o) || stored > 0);
+      return { orderId: d.id, deliveredAt: num(o.deliveredAt), itemsCount: itemsCount(o), area: str(a.area), earning, earningConfigured, cash: paymentView(o).method === "COD" ? num((o.pricing as Doc | undefined)?.grandTotal) : 0 };
     })
     .sort((a, b) => b.deliveredAt - a.deliveredAt);
 }

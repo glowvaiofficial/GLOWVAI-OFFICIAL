@@ -11,7 +11,9 @@ import type { RiderPartner } from "../auth";
 import { applicationIdFor } from "../application";
 import { ORDER_ID_RE } from "../assignments";
 import { readRates } from "../portal";
-import { cashSummary, coordsOf, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
+import { resolveEarning } from "../payout";
+import { readPayoutRule } from "../payoutStore";
+import { cashSummary, coordsOf, haversineKm, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
 import {
   advance, cleanDispatchSettings, EMPTY_STATE, needsEvaluation, offerStatus, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
   RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec,
@@ -108,6 +110,13 @@ async function loadStore(vendorUid: string): Promise<Doc | null> {
   if (!vendorUid) return null;
   const s = await db().collection("vendorApplications").doc(`VAPP-${vendorUid}`).get();
   return s.exists ? (s.data() as Doc) : null;
+}
+
+/** Store-to-customer distance in km (one decimal), the same value the offer showed. */
+export function tripKmOf(order: Doc, store: Doc | null): number | null {
+  const sp = coordsOf(store);
+  const dp = coordsOf((order.shippingAddress ?? null) as Doc | null);
+  return sp && dp ? Math.round(haversineKm(sp, dp) * 10) / 10 : null;
 }
 
 const ctxOf = (order: Doc, store: Doc | null): OrderCtx => ({
@@ -212,8 +221,8 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
   if (!out) return NOOP;
 
   if (out.newly.length) {
-    const rates = await readRates();
-    await Promise.all(out.newly.map((id) => notifyRiderOffer(id, offerView(out.order, store, rates, byId.get(id) ?? null, orderId, now))));
+    const [rates, payout] = await Promise.all([readRates(), readPayoutRule(now)]);
+    await Promise.all(out.newly.map((id) => notifyRiderOffer(id, offerView(out.order, store, rates, byId.get(id) ?? null, orderId, now, payout))));
   }
   return { changed: true, wave: out.state.wave, offered: out.newly.length, exhausted: out.exhausted };
 }
@@ -254,13 +263,13 @@ export async function listOffers(partner: RiderPartner, now = Date.now()): Promi
   if (mine1.length === 0) return [];
   const overlaySnaps = await db().getAll(...mine1.map((d) => overlays().doc(d.id)));
   const live = mine1.filter((d, i) => offerStatus(d.data() as Doc, overlaySnaps[i].exists ? (overlaySnaps[i].data() as Doc) : null, partner.id, now).ok);
-  const rates = await readRates();
+  const [rates, payout] = await Promise.all([readRates(), readPayoutRule(now)]);
   const rider = recOf(partner.id, me, true, 0);
   const vendorUids = [...new Set(live.map((d) => str(d.get("vendorUid"))).filter(Boolean))];
   const storeSnaps = vendorUids.length ? await db().getAll(...vendorUids.map((u) => db().collection("vendorApplications").doc(`VAPP-${u}`))) : [];
   const stores = new Map(vendorUids.map((u, i) => [u, storeSnaps[i]?.exists ? (storeSnaps[i].data() as Doc) : null]));
   return live
-    .map((d) => offerView(d.data() as Doc, stores.get(str(d.get("vendorUid"))) ?? null, rates, rider, d.id, now))
+    .map((d) => offerView(d.data() as Doc, stores.get(str(d.get("vendorUid"))) ?? null, rates, rider, d.id, now, payout))
     .sort((a, b) => (a.distanceKm ?? 1e9) - (b.distanceKm ?? 1e9) || a.secondsLeft - b.secondsLeft);
 }
 
@@ -282,12 +291,15 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
   const settings = await readDispatchSettings(now);
   // Cash in hand is read before the transaction (it is a large read); it only matters for COD orders.
   const cash = await cashBalanceOf(partner.id, now);
+  const [payout, rates] = await Promise.all([readPayoutRule(now), readRates()]);
   return db().runTransaction(async (tx) => {
     const [o, ov, p, review] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId), partners().doc(partner.id), db().collection("admin_riders").doc(applicationIdFor(partner.id)));
     if (!o.exists) return refuse("NOT_OFFERED");
     const order = o.data() as Doc;
     const v = offerStatus(order, ov.exists ? (ov.data() as Doc) : null, partner.id, now);
     if (!v.ok) return refuse(v.reason);
+    const vendorUid = str(order.vendorUid);
+    const storeSnap = vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
     const me = (p.data() ?? {}) as Doc;
     const r = (review.exists ? review.data() : {}) as Doc;
     const approved = str(me.source) !== "rider-signup" || (str(r.applicationStatus).toUpperCase() === "APPROVED" && str(r.operationalStatus).toUpperCase() !== "SUSPENDED");
@@ -298,7 +310,11 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
       throw new RiderError("CASH_LIMIT", 409, "Hand in the cash you are holding before taking more cash-on-delivery orders.");
     }
     const events = [...arr(order.events), { at: now, actor: "Delivery partner", event: `Delivery partner ${str(me.name)} accepted the delivery offer`.replace("  ", " ") }];
+    // The earning is fixed here, once: a later rate change never alters an accepted order.
+    const earn = resolveEarning(payout, rates, tripKmOf(order, storeSnap?.exists ? (storeSnap.data() as Doc) : null));
     tx.update(o.ref, {
+      "dispatch.rider.riderEarning": earn.amount,
+      "dispatch.rider.earningConfigured": earn.configured,
       deliveryPartnerId: partner.id,
       deliveryPartnerName: str(me.name),
       assignedAt: now,
