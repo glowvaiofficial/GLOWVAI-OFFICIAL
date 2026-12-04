@@ -1,9 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { memo, useState } from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
 import { Notice } from "@/components/vendor-web/ui/Notice";
+import { ErrorState } from "@/components/vendor-web/ui/ErrorState";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
 import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
 import { PageHeader } from "@/components/vendor-web/ui/Card";
@@ -14,7 +16,8 @@ import { formatRupees, placedAgoLabel } from "@/lib/vendor-web/ops/time";
 import type { OpsOrder } from "@/lib/vendor-web/ops/types";
 import { useOrders } from "./OrdersProvider";
 import { PickupCodeLine } from "./OrderExtras";
-import { ReturnsPanel } from "./ReturnsPanel";
+// Returns are only opened from their own tab, so the panel loads on demand.
+const ReturnsPanel = dynamic(() => import("./ReturnsPanel").then((m) => m.ReturnsPanel), { loading: () => <Skeleton rows={2} /> });
 
 type ScreenTab = OrderTab | "returns";
 
@@ -37,7 +40,18 @@ export function OrdersScreen() {
   const rows = q
     ? all.filter((o) => o.reference.toLowerCase().includes(q) || (o.customerFirstName ?? "").toLowerCase().includes(q) || o.items.some((i) => i.title.toLowerCase().includes(q) || i.brand.toLowerCase().includes(q)))
     : all;
-  const now = Date.now();
+  // Rounded to the minute: "5 min ago" text does not change between polls, so memoised rows can be skipped.
+  const now = Math.floor(Date.now() / 60_000) * 60_000;
+  const tabs = [...ORDER_TABS, "returns"] as ScreenTab[];
+  // Arrow keys, Home and End move between tabs (roving focus), as a tab list should.
+  const onTabKey = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const i = tabs.indexOf(tab);
+    const next = e.key === "ArrowRight" ? (i + 1) % tabs.length : e.key === "ArrowLeft" ? (i - 1 + tabs.length) % tabs.length : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : -1;
+    if (next < 0) return;
+    e.preventDefault();
+    setTab(tabs[next]);
+    document.getElementById(`tab-${tabs[next]}`)?.focus();
+  };
   const online = me?.isOnline === true;
 
   return (
@@ -54,22 +68,23 @@ export function OrdersScreen() {
         <p className="text-[14px] text-ink-muted">You are offline, so new offers are not shown. Orders you already accepted still are.</p>
       ) : null}
 
-      <div role="tablist" aria-label="Order status and returns" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
-        {([...ORDER_TABS, "returns"] as ScreenTab[]).map((t) => (
+      <div role="tablist" aria-label="Order status and returns" onKeyDown={onTabKey} className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
+        {tabs.map((t) => (
           <button
             key={t}
             role="tab"
             type="button"
             id={`tab-${t}`}
             aria-selected={tab === t}
+            tabIndex={tab === t ? 0 : -1}
             aria-controls="orders-panel"
             onClick={() => setTab(t)}
-            className={`vw-press min-h-[48px] shrink-0 rounded-full px-5 text-[14px] font-semibold ${
+            className={`vw-press min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${
               tab === t ? "bg-[#0057FB] text-white shadow-[0_10px_22px_-12px_rgba(0,87,251,0.7)]" : "border border-[#0F172A]/10 bg-white text-[#0F172A] hover:bg-[#EEF4FF]"
             }`}
           >
             {t === "returns" ? "Returns" : TAB_LABELS[t]}
-            {loaded && t !== "returns" ? <span className="ml-2 rounded-full bg-current/15 px-2 py-0.5 text-[12px]">{counts[t]}</span> : null}
+            {loaded && t !== "returns" ? <span className="ml-1.5 rounded-full bg-current/15 px-2 py-0.5 text-[12px] tabular-nums">{counts[t]}</span> : null}
           </button>
         ))}
       </div>
@@ -85,21 +100,17 @@ export function OrdersScreen() {
         <input
           type="search"
           aria-label="Search orders"
-          placeholder="Search by order number, customer name or product"
+          placeholder="Search orders or products"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-white px-4 text-[15px]"
+          className="min-h-[48px] w-full rounded-[10px] border border-[#CBD5E1] bg-white px-4 text-[15px] placeholder:text-[#64748B]"
         />
       ) : null}
 
       <div id="orders-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-3">
         {tab === "returns" ? <ReturnsPanel /> : null}
-        {tab !== "returns" && !loaded && !error ? <Skeleton lines={3} /> : null}
-        {tab !== "returns" && !loaded && error ? (
-          <Notice tone="error" onRetry={refresh} retrying={loading}>
-            {error}
-          </Notice>
-        ) : null}
+        {tab !== "returns" && !loaded && !error ? <Skeleton rows={3} /> : null}
+        {tab !== "returns" && !loaded && error ? <ErrorState message={error} onRetry={refresh} retrying={loading} /> : null}
         {tab !== "returns" && loaded && rows.length === 0 ? <EmptyState title={q ? "No orders match" : EMPTY_COPY[tab].title} body={q ? "Try the order number or a product name." : EMPTY_COPY[tab].body} /> : null}
         {tab !== "returns" && loaded
           ? rows.map((o) => <OrderRow key={o.orderId} order={o} tab={tab} now={now} />)
@@ -114,7 +125,7 @@ function hrefFor(order: OpsOrder, tab: ScreenTab): string {
   return `/vendor/orders/${encodeURIComponent(order.orderId)}`;
 }
 
-function OrderRow({ order, tab, now }: { order: OpsOrder; tab: ScreenTab; now: number }) {
+const OrderRow = memo(function OrderRow({ order, tab, now }: { order: OpsOrder; tab: ScreenTab; now: number }) {
   const chip =
     tab === "offers" ? (
       <StatusChip tone="info">New offer</StatusChip>
@@ -133,7 +144,7 @@ function OrderRow({ order, tab, now }: { order: OpsOrder; tab: ScreenTab; now: n
     <div className="flex flex-col gap-2">
     <Link
       href={hrefFor(order, tab)}
-      className="vw-row-link vw-card flex flex-col gap-3 rounded-[24px] border border-[#E2E8F0] bg-white p-5"
+      className="vw-row-link vw-card flex flex-col gap-3 rounded-[16px] border border-[#E4E9F2] bg-white p-4 sm:p-5"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-[16px] font-semibold text-[#0F172A]">
@@ -150,4 +161,4 @@ function OrderRow({ order, tab, now }: { order: OpsOrder; tab: ScreenTab; now: n
     {showCode ? <PickupCodeLine orderId={order.orderId} /> : null}
     </div>
   );
-}
+});

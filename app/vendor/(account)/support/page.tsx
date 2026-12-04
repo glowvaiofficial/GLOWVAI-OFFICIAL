@@ -86,7 +86,7 @@ export default function VendorSupportPage() {
     <VendorShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Support</h1>
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Help and support</h1>
           <p className="mt-1.5 text-[15px] text-[#475569]">Ask our team about an order, a payout or your account. Replies appear on the ticket.</p>
         </header>
 

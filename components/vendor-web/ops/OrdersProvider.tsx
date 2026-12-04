@@ -12,8 +12,8 @@ import { applyOrdersPage, dropOrder, nextSince, upsertOrder, type OrderBook } fr
 import { HEARTBEAT_MS, heartbeatActive, ordersPollDelay } from "../../../lib/vendor-web/ops/poll";
 import { useTabVisible } from "../../../lib/vendor-web/ops/visibility";
 import type { OpsOrder } from "../../../lib/vendor-web/ops/types";
-import { connectionState, newOffers, SOUND_KEY } from "../../../lib/vendor-web/ops/alerts";
-import { ConnectionBanner, NewOfferBanner } from "./PortalBanners";
+import { newOffers, SOUND_KEY } from "../../../lib/vendor-web/ops/alerts";
+import { NewOfferBanner } from "./PortalBanners";
 
 // A short, gentle beep and vibration (same approach as the delivery partner portal). Never throws.
 function chime() {
@@ -79,31 +79,22 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   const [cycle, setCycle] = useState(0);
   const [lastOkAt, setLastOkAt] = useState(0);
 
-  const [browserOnline, setBrowserOnline] = useState(true);
   const [alertCount, setAlertCount] = useState(0);
   const [muted, setMuted] = useState(false);
   const seenRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
-    setBrowserOnline(navigator.onLine);
     setMuted(window.localStorage.getItem(SOUND_KEY) === "off");
-    const up = () => setBrowserOnline(true);
-    const down = () => setBrowserOnline(false);
-    window.addEventListener("online", up);
-    window.addEventListener("offline", down);
-    return () => {
-      window.removeEventListener("online", up);
-      window.removeEventListener("offline", down);
-    };
   }, []);
 
   const sinceRef = useRef<number | undefined>(undefined);
   const inflightRef = useRef(false);
 
-  const runFetch = useCallback(async () => {
+  // `spinner` is true for a manual Retry only: a background poll must not re-render every screen twice.
+  const runFetch = useCallback(async (spinner = false) => {
     if (inflightRef.current) return;
     inflightRef.current = true;
-    setLoading(true);
+    if (spinner) setLoading(true);
     try {
       const page = await fetchOrders(sinceRef.current);
       sinceRef.current = nextSince(page);
@@ -117,7 +108,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
       setError(messageFor(err));
     } finally {
       inflightRef.current = false;
-      setLoading(false);
+      if (spinner) setLoading(false);
       setCycle((c) => c + 1);
     }
   }, []);
@@ -168,7 +159,7 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
   }, [book, loaded, muted]);
 
   const refresh = useCallback(() => {
-    void runFetch();
+    void runFetch(true);
   }, [runFetch]);
 
   const putOrder = useCallback((order: OpsOrder) => setBook((b) => upsertOrder(b, order)), []);
@@ -179,10 +170,9 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     [book, loaded, error, loading, refresh, putOrder, dropOrderLocal],
   );
 
-  const conn = enabled ? connectionState({ browserOnline, failures }) : "ok";
+  // The connection state lives in the top-bar chip (lib/vendor-web/connection), not in a full-width banner.
   return (
     <OrdersContext.Provider value={value}>
-      {conn !== "ok" ? <ConnectionBanner state={conn} onRetry={refresh} retrying={loading} /> : null}
       {enabled && alertCount > 0 ? (
         <NewOfferBanner
           count={alertCount}

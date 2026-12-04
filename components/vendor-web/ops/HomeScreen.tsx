@@ -1,5 +1,6 @@
 "use client";
 
+import { showToast } from "@/lib/vendor-web/toast";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BellRing, ChevronRight, PackageOpen, Zap } from "lucide-react";
@@ -11,7 +12,7 @@ import { fetchInventory, setOnline } from "@/lib/vendor-web/ops/api";
 import { bannerCopy, messageFor } from "@/lib/vendor-web/ops/copy";
 import { ordersInTab, tabCounts } from "@/lib/vendor-web/ops/merge";
 import { isLowStock } from "@/lib/vendor-web/ops/inventory";
-import { formatRupees, istDayStart, placedAgoLabel } from "@/lib/vendor-web/ops/time";
+import { formatDate, formatRupees, istDayStart, placedAgoLabel } from "@/lib/vendor-web/ops/time";
 import { OfferCountdown } from "./OrderExtras";
 import { useOrders } from "./OrdersProvider";
 
@@ -66,8 +67,10 @@ export function HomeScreen() {
       const res = await setOnline(!online, online ? (pauseReason === "Other" ? "Closed by the store" : pauseReason) : undefined);
       setPauseOpen(false);
       setVendorMe({ ...me, isOnline: res.isOnline, lastSeenAt: res.lastSeenAt });
+      showToast(res.isOnline ? "Your store is open. Orders will ring on this page." : "Your store is closed for new orders.");
     } catch (err) {
       setSwitchError(messageFor(err));
+      showToast(messageFor(err), "error");
     } finally {
       setSwitchBusy(false);
     }
@@ -81,7 +84,7 @@ export function HomeScreen() {
   const nextUp = [...ordersInTab(book, "preparing"), ...ordersInTab(book, "packed")].sort((a, b) => a.placedAt - b.placedAt).slice(0, 3);
 
   const banner = bannerCopy(me.state, online);
-  const dateLabel = new Date().toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+  const dateLabel = formatDate(Date.now());
   const activeOrders = [...ordersInTab(book, "preparing"), ...ordersInTab(book, "packed")];
 
   return (

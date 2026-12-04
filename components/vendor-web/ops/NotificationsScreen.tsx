@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDateTime } from "@/lib/vendor-web/ops/time";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/vendor-web/ui/Button";
 import { Card } from "@/components/vendor-web/ui/Card";
@@ -87,7 +88,7 @@ export function NotificationsScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Notifications</h1>
+      <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Notifications</h1>
 
       <section aria-labelledby="alerts-h" className="flex flex-col gap-3">
         <h2 id="alerts-h" className="text-[17px] font-semibold text-[#0F172A]">Recent order updates</h2>
@@ -111,7 +112,7 @@ export function NotificationsScreen() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-semibold text-[#0F172A]">{a.title}</span>
-                      <span className="block text-[13px] text-[#475569]">{new Date(a.at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</span>
+                      <span className="block text-[13px] text-[#475569]">{formatDateTime(a.at)}</span>
                     </span>
                   </Link>
                 </li>

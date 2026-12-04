@@ -52,7 +52,7 @@ export default function VendorStatusPage() {
     <VendorShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <header className="flex flex-wrap items-center justify-between gap-3">
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">Store status</h1>
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Store status</h1>
           <StatusChip tone={copy.tone}>{copy.label}</StatusChip>
         </header>
 

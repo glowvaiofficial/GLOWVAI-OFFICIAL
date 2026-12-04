@@ -140,7 +140,7 @@ export default function OnboardingPage() {
     <VendorShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
-          <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">{isEdit ? "Edit your store application" : "Set up your store"}</h1>
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">{isEdit ? "Edit your store application" : "Set up your store"}</h1>
           <p className="mt-1.5 text-[15px] leading-relaxed text-[#475569]">Four short steps. Your progress is saved on this device until you send it.</p>
         </header>
 

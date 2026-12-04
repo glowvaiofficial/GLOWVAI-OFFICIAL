@@ -1,5 +1,6 @@
 "use client";
 
+import { formatDate } from "@/lib/vendor-web/ops/time";
 import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { Notice } from "@/components/vendor-web/ui/Notice";
@@ -97,7 +98,7 @@ export function DocumentsCard({ requested, onChanged }: { requested: string[]; o
               <div className="min-w-0">
                 <p className="text-[15px] font-semibold text-[#0F172A]">{slot.name}</p>
                 <p className="text-[13px] text-[#475569]">
-                  {have ? `Uploaded ${new Date(have.uploadedAt).toLocaleDateString("en-IN")} · ${Math.max(1, Math.round(have.size / 1024))} KB` : slot.hint}
+                  {have ? `Uploaded ${formatDate(have.uploadedAt)} · ${Math.max(1, Math.round(have.size / 1024))} KB` : slot.hint}
                 </p>
               </div>
               <div className="flex items-center gap-2">

@@ -7,6 +7,7 @@ import { Button } from "@/components/vendor-web/ui/Button";
 import { Card } from "@/components/vendor-web/ui/Card";
 import { EmptyState } from "@/components/vendor-web/ui/EmptyState";
 import { Notice } from "@/components/vendor-web/ui/Notice";
+import { BackLink as SharedBackLink } from "@/components/vendor-web/ui/Rows";
 import { Skeleton } from "@/components/vendor-web/ui/Skeleton";
 import { OrderSteps } from "@/components/vendor-web/ui/OrderSteps";
 import { StatusChip } from "@/components/vendor-web/ui/StatusChip";
@@ -152,7 +153,7 @@ export function OfferScreen({ orderId }: { orderId: string }) {
     <div className="flex flex-col gap-5">
       <BackLink />
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] text-[#0F172A] sm:text-[30px]">Order {order.reference}</h1>
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Order {order.reference}</h1>
         {isOffer ? <StatusChip tone="info">New offer</StatusChip> : <StatusChip tone="warn">Accepted</StatusChip>}
       </div>
 
@@ -279,9 +280,5 @@ export function OfferScreen({ orderId }: { orderId: string }) {
 }
 
 function BackLink() {
-  return (
-    <Link href="/vendor/orders" className="text-[14px] font-semibold text-[#0057FB]">
-      ← Orders
-    </Link>
-  );
+  return <SharedBackLink href="/vendor/orders" label="Orders" />;
 }
