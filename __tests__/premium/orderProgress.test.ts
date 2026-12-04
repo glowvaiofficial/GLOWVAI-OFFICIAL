@@ -99,7 +99,7 @@ describe("layout and steps", () => {
     assert.equal(trackingLayout({ live, cancelled: false, mapSupported: false }), "card");
     assert.equal(trackingLayout({ live: { ...live, stage: 4 }, cancelled: false, mapSupported: true }), "card");
     assert.equal(trackingLayout({ live: { stage: 5, map: map({ lat: 0, lng: 0 }, null) }, cancelled: false, mapSupported: true }), "card");
-    assert.equal(hasMapPoint({ map: { available: false, customer: { lat: 1, lng: 1 }, rider: null, riderUpdatedAt: null, store: null } }), false);
+    assert.equal(hasMapPoint({ map: { available: false, customer: { lat: 1, lng: 1 }, rider: null, riderUpdatedAt: null, riderStale: false, store: null } }), false);
   });
 
   test("steps follow the server's list and hide the close-by stages until reached", () => {

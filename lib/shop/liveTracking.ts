@@ -6,7 +6,7 @@ import { db } from "./server";
 import { notifyCustomer } from "./notify";
 import { notifyOrderEvent } from "./orderEvents";
 import { customerStatus, type Doc } from "./orderState";
-import { liveTrackingView, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, type LiveTracking } from "./tracking";
+import { liveTrackingView, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, vendorLocation, type LiveTracking } from "./tracking";
 import { customerLocation, OUT, type Doc as RiderDoc } from "../rider/rules";
 import { customerCode } from "../rider/deliveries";
 import { ORDER_ID_RE } from "../rider/assignments";
@@ -58,6 +58,7 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
   const vendor = vendorSnap?.exists ? (vendorSnap.data() as Doc) : null;
   const storeInfo = vendor
     ? {
+        location: vendorLocation(vendor),
         name: str(vendor.storeName).trim().slice(0, 80) || "Dark store",
         address: [vendor.streetAddress, vendor.city, vendor.pincode].map((p) => str(p).trim()).filter(Boolean).join(", ").slice(0, 200),
       }
@@ -70,6 +71,7 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
     now,
     rider: point ? { lat: point.lat, lng: point.lng, updatedAt: point.updatedAt } : null,
     riderFirstName,
+    riderPhone: partnerSnap?.exists ? (partnerSnap.data() as Doc).phone : null,
     store: storeInfo && storeInfo.address ? storeInfo : null,
     storePhone: siteConfig.storePhone || null,
   });
