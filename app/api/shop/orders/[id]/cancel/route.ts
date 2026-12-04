@@ -8,6 +8,9 @@ import { releaseCoinsTx } from "@/lib/shop/pendingPayment";
 import { VARIANT_ID_PATTERN, planVariantRelease, reservedProductIds } from "@/lib/shop/variants";
 import { writeVariantStockChanges } from "@/lib/shop/variantStockTx";
 import { notifyOrderEvent } from "@/lib/shop/orderEvents";
+import { closeUnpaidOrder } from "@/lib/shop/pendingOrders";
+import { isUnpaidPending } from "@/lib/shop/pendingPayment";
+import { invalidateOrdersCache } from "@/lib/shop/ordersCache";
 
 export const dynamic = "force-dynamic";
 
@@ -31,6 +34,18 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const store = db();
   const repo = firestoreRepo(store);
   const ref = store.collection("orders").doc(id);
+  // An online order still waiting for payment is closed by the same code as the 30 minute expiry (stock and coins back,
+  // once each, in one transaction), so a cancel and an expiry can never differ. It is only closed for its owner; anything
+  // else (not found, someone else's, already paid or closed meanwhile) falls through to the checks below, which answer
+  // 404 or 409 without saying more.
+  const first = await ref.get();
+  if (first.exists && first.data()?.userId === customer.uid && isUnpaidPending(first.data() ?? {})) {
+    if (await closeUnpaidOrder(store, id, "CUSTOMER", Date.now(), customer.uid)) {
+      invalidateOrdersCache(customer.uid);
+      await notifyOrderEvent(customer.uid, "cancelled", id);
+      return json({ ok: true });
+    }
+  }
   const overlayRef = store.collection("admin_orders").doc(id);
   try {
     await store.runTransaction(async (tx) => {
