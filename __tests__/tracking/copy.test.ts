@@ -100,7 +100,8 @@ describe("in-app notification copy: exact, no placeholders, no personal details"
     tracking_on_the_way: ["On the way", "Your order has been picked up and is heading to you."],
     tracking_almost_there: ["Almost there", "Your delivery partner is nearly on the way to you."],
     tracking_arriving: ["Arriving in 2 mins", "Keep your phone handy, your delivery partner is nearby."],
-    tracking_arrived: ["Your delivery partner has arrived", "Open your order to see the delivery code."],
+    tracking_arrived: ["Your rider has arrived", "Please come outside. Open your order to see the delivery code."],
+    rider_on_the_way: ["Your rider is on the way", "Your rider is on the way"],
     tracking_delayed: ["Running a little late", "Your delivery is running a little late. Open your order for the new arrival time."],
   };
 

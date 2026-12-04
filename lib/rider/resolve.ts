@@ -82,6 +82,7 @@ export async function resolveFailedDelivery(input: { orderId: unknown; action: u
     };
     if (plan.action === "REATTEMPT") {
       patch.riderArrivedAt = null;
+      patch.riderDepartedAt = null;
       patch.outForDeliveryAt = now;
       patch["deliveryCode.wrong"] = 0;
       patch["deliveryCode.lockedUntil"] = 0;

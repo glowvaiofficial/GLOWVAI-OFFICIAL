@@ -12,7 +12,7 @@ import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import {
   OPEN_STATUSES, OUT, DELIVERED, DELIVERY_FAILED, DECLINE_REASONS, FAILURE_REASONS, ISSUE_TYPES, cleanNote, cleanRates, coordsOf, earningFor, etaMinutes,
   haversineKm, istDay, mapLinks, maskPhone, maskPhoneLast4, paymentView, planAccept, planDecline, planException, validProof, weekKey, itemsCount,
-  isCancelled, cashSummary, type Doc, type Rejection,
+  isCancelled, cashSummary, itemsList, customerPoint, roundedPoint, type Doc, type Rejection,
 } from "./rules";
 
 const orders = () => db().collection("orders");
@@ -85,6 +85,7 @@ function jobView(order: Doc, overlay: Doc | null, store: Doc | null, rates: Retu
       landmark: str(a.landmark),
       phone: /^[6-9]\d{9}$/.test(phone) ? phone : null,
       maps: mapLinks(dropText, dropC),
+      point: customerPoint(order),
     });
   }
   return {
@@ -94,7 +95,9 @@ function jobView(order: Doc, overlay: Doc | null, store: Doc | null, rates: Retu
     payment,
     accepted: Boolean(order.riderAcceptedAt) || picked,
     pickedUp: picked,
+    departed: Boolean(order.riderDepartedAt),
     arrived: Boolean(order.riderArrivedAt),
+    items: itemsList(order),
     cashCollected: Boolean(order.cashCollectedAt),
     exceptionOpen: Boolean(exception && str(exception.status) === "OPEN"),
     exceptionKind: exception ? str(exception.kind) || "CODE" : "",
@@ -103,6 +106,7 @@ function jobView(order: Doc, overlay: Doc | null, store: Doc | null, rates: Retu
       storeName: str(store?.storeName) || "Store",
       address: storeAddress,
       phone: str(store?.contactNumber) || null,
+      point: roundedPoint(pickupC),
       maps: mapLinks(`${str(store?.storeName)} ${storeAddress}`.trim(), pickupC),
     },
     drop,

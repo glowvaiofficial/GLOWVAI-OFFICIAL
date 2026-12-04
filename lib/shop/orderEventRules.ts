@@ -10,6 +10,7 @@ export type OrderEvent =
   | "accepted"
   | "packed"
   | "out_for_delivery"
+  | "departed"
   | "arrived"
   | "delivered"
   | "rejected"
@@ -23,6 +24,7 @@ export const EVENT_TYPE: Readonly<Record<OrderEvent, NotificationType>> = {
   accepted: "store_accepted",
   packed: "order_packed",
   out_for_delivery: "out_for_delivery",
+  departed: "rider_on_the_way",
   arrived: "tracking_arrived",
   delivered: "order_delivered",
   rejected: "order_rejected",
@@ -57,6 +59,7 @@ export function eventsForOrder(order: Doc, overlay: Doc | null | undefined, now:
   const status = customerStatus(order, overlay).toUpperCase();
   const main = STATUS_EVENT[status];
   if (main) out.push(main);
+  if (status === "OUT_FOR_DELIVERY" && toMillis(order.riderDepartedAt) !== null) out.push("departed");
   if (status === "OUT_FOR_DELIVERY" && toMillis(order.riderArrivedAt) !== null) out.push("arrived");
   const refunds = refundsOf(order).filter((r) => r.status !== "FAILED");
   if (refunds.length > 0) out.push(refunds.every((r) => r.status === "PROCESSED") ? "refund_completed" : "refund_initiated");

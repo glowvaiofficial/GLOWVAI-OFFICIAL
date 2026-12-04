@@ -144,6 +144,30 @@ export function assignmentView(order: Doc, overlay: Doc | null | undefined) {
   };
 }
 
+/** Item names and quantities for the handover checklist (names cut to 80 characters, at most 30 lines). */
+export function itemsList(order: Doc): { name: string; quantity: number }[] {
+  const items = Array.isArray(order.items) ? order.items : [];
+  return items
+    .map((it) => ({ name: (str((it as Doc)?.productName) || str((it as Doc)?.title) || "Item").slice(0, 80), quantity: Math.floor(Number((it as Doc)?.quantity)) || 0 }))
+    .filter((it) => it.quantity > 0)
+    .slice(0, 30);
+}
+
+/** A map point rounded to 5 decimals (about 1 m), or null when it is missing or not a valid position. */
+export function roundedPoint(c: { lat: number; lng: number } | null): { lat: number; lng: number } | null {
+  return c ? { lat: Math.round(c.lat * 1e5) / 1e5, lng: Math.round(c.lng * 1e5) / 1e5 } : null;
+}
+
+/**
+ * The customer's delivery pin, for the rider of a picked-up delivery only (status OUT_FOR_DELIVERY). The customer app
+ * saves it on the order as `customerLocation {lat, lng}` at checkout; an address with `coordinates` or `lat/lng` is read
+ * as a second choice. Rounded to 5 decimals.
+ */
+export function customerPoint(order: Doc): { lat: number; lng: number } | null {
+  if (str(order.status) !== OUT) return null;
+  return roundedPoint(coordsOf((order.customerLocation ?? null) as Doc | null) ?? coordsOf((order.shippingAddress ?? null) as Doc | null));
+}
+
 /** What the partner sees after "Start delivery": the address and the customer's first name, and the phone when there is one. */
 export function deliveryDetailsView(order: Doc) {
   const address = (order.shippingAddress ?? {}) as Doc;
@@ -163,6 +187,10 @@ export function deliveryDetailsView(order: Doc) {
     itemsCount: itemsCount(order),
     cashCollected: Boolean(order.cashCollectedAt),
     exceptionOpen: Boolean((order.deliveryException as Doc | undefined)?.status === "OPEN"),
+    items: itemsList(order),
+    customerPoint: customerPoint(order),
+    departed: Boolean(order.riderDepartedAt),
+    arrived: Boolean(order.riderArrivedAt),
   };
 }
 
