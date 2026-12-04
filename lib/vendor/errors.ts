@@ -18,13 +18,17 @@ export type VendorErrorCode =
   | "PRODUCT_NOT_PUBLISHED"
   | "ORIGIN_NOT_ALLOWED"
   | "PAYLOAD_TOO_LARGE"
+  | "PHONE_IN_USE"
+  | "CODE_WRONG"
+  | "CODE_EXPIRED"
+  | "OTP_NOT_CONFIGURED"
   | "RATE_LIMITED"
   | "DAILY_LIMIT"
   | "INTERNAL";
 
 const DEFAULT_COPY: Record<VendorErrorCode, string> = {
   UNAUTHENTICATED: "Your session has ended. Please sign in again.",
-  NOT_A_VENDOR_ACCOUNT: "This account is not a GlowVai store account. Sign in with your store email and password.",
+  NOT_A_VENDOR_ACCOUNT: "This account is not a GlowVai store account. Sign in with your store phone number or email.",
   EMAIL_NOT_VERIFIED: "Verify your email address first, then try again.",
   NOT_APPROVED: "Your store is not approved to do this yet.",
   APPLICATION_LOCKED: "Your application is being reviewed or is already approved, so it cannot be changed now.",
@@ -39,6 +43,10 @@ const DEFAULT_COPY: Record<VendorErrorCode, string> = {
   PRODUCT_NOT_PUBLISHED: "One or more products are not on sale on GlowVai.",
   ORIGIN_NOT_ALLOWED: "This website is not allowed to use the GlowVai vendor API.",
   PAYLOAD_TOO_LARGE: "The request is too large.",
+  PHONE_IN_USE: "Another GlowVai account already uses this phone number. Sign in with that number instead, or contact GlowVai support to merge them.",
+  CODE_WRONG: "That code is not right. Check the SMS and try again.",
+  CODE_EXPIRED: "That code has expired. Ask for a new one.",
+  OTP_NOT_CONFIGURED: "Phone codes are not switched on yet. Please try again later.",
   RATE_LIMITED: "Too many requests. Please wait a minute and try again.",
   DAILY_LIMIT: "You have reached today's limit for this. Try again tomorrow.",
   INTERNAL: "Something went wrong on our side. Please try again.",

@@ -46,8 +46,13 @@ export interface VendorMe {
 /** The signed-in account as the server reads it from the ID token. */
 export interface VendorAccount {
   uid: string;
+  /** Empty for a phone-only account. */
   email: string;
+  /** E.164 number; empty for an email-only account. */
+  phone?: string;
   emailVerified: boolean;
+  /** Email verified, or a phone that passed the SMS check. */
+  verified?: boolean;
 }
 
 export interface VendorMeResponse {

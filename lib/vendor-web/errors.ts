@@ -8,7 +8,7 @@ export const GENERIC_MESSAGE = "Something went wrong on our side. Please try aga
 /** Friendly copy per server code (docs/VENDOR_API.md error codes). Codes not listed fall back to the server's text. */
 export const VENDOR_ERROR_MESSAGES: Record<string, string> = {
   UNAUTHENTICATED: "Your session has ended. Please sign in again.",
-  NOT_A_VENDOR_ACCOUNT: "This account is not a GlowVai store account. Sign in with your store email and password.",
+  NOT_A_VENDOR_ACCOUNT: "This account is not a GlowVai store account. Sign in with your store phone number or email.",
   EMAIL_NOT_VERIFIED: "Verify your email address first, then try again.",
   NOT_APPROVED: "Your store is not approved to do this yet.",
   APPLICATION_LOCKED: "Your application is being reviewed or is already approved, so it cannot be changed now.",
@@ -23,6 +23,10 @@ export const VENDOR_ERROR_MESSAGES: Record<string, string> = {
   PRODUCT_NOT_PUBLISHED: "One or more products are not on sale on GlowVai.",
   ORIGIN_NOT_ALLOWED: "This website is not allowed to use the GlowVai store API. Contact GlowVai support.",
   PAYLOAD_TOO_LARGE: "The request is too large.",
+  PHONE_IN_USE: "Another GlowVai account already uses this phone number. Sign in with that number instead, or contact GlowVai support to merge them.",
+  CODE_WRONG: "That code is not right. Check the SMS and try again.",
+  CODE_EXPIRED: "That code has expired. Ask for a new one.",
+  OTP_NOT_CONFIGURED: "Phone codes are not switched on yet. Please try again later.",
   RATE_LIMITED: RATE_LIMIT_MESSAGE,
   DAILY_LIMIT: "You have reached today's limit for this. Try again tomorrow.",
   INTERNAL: GENERIC_MESSAGE,

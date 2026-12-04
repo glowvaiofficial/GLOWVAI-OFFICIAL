@@ -47,7 +47,7 @@ export function corsHeaders(check: OriginCheck): Record<string, string> {
     ...base,
     "Access-Control-Allow-Origin": check.origin,
     "Access-Control-Allow-Methods": "GET, POST, PUT, OPTIONS",
-    "Access-Control-Allow-Headers": "Authorization, Content-Type",
+    "Access-Control-Allow-Headers": "Authorization, Content-Type, X-Glowvai-Client",
     "Access-Control-Max-Age": "600",
   };
 }

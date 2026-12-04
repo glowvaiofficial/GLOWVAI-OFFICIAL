@@ -35,7 +35,8 @@ describe("ready route follows the vendor pattern", () => {
   const src = readFileSync("app/api/vendor/orders/[orderId]/ready/route.ts", "utf8");
   test("uses wrapper, rate limits, transaction, scoping, audit event, validation", () => {
     for (const s of ["vendorRoute", "perMinute(", "runTransaction", "isMine(order, me.uid)", "events:", "ORDER_ID_RE", "NOT_APPROVED", "decideReady"]) assert.ok(src.includes(s), s);
-    assert.ok(!/rider/i.test(src.replace(/no rider is assigned here/i, "")));
+    // The route may import and call the rider dispatcher (it starts the offers to riders); it must never expose rider data.
+    assert.ok(!/rider/i.test(src.replace(/no rider is assigned here/i, "").replace(/^import \{ dispatchReadyOrder \} from "@\/lib\/rider\/dispatch\/service";/m, "").replace(/await dispatchReadyOrder\(orderId\);.*/, "")));
   });
   test("returns route is read only and scoped", () => {
     const r = readFileSync("app/api/vendor/returns/route.ts", "utf8");

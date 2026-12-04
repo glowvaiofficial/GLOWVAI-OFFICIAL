@@ -47,7 +47,7 @@ export const POST = vendorRoute({ route: "support-post", ip: perMinute(10), user
     if (!order.exists || !isMine(order.data() as Doc, me.uid)) throw invalid("That order is not one of your store's orders.", { field: "orderId" });
   }
   const record = await loadVendor(me.uid);
-  const storeName = String(record.app?.storeName ?? "") || me.email;
+  const storeName = String(record.app?.storeName ?? "") || me.email || me.phone || "GlowVai store";
 
   const escalated = ESCALATE.has(category);
   const priority = escalated ? "URGENT" : "NORMAL";

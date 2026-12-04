@@ -14,7 +14,7 @@ export default function VendorIndexPage() {
   const decision = decideVendorRoute({
     auth: s.authPhase,
     state: s.me?.state ?? null,
-    emailVerified: s.account ? s.account.emailVerified : null,
+    emailVerified: s.account ? (s.account.verified ?? s.account.emailVerified) : null,
     errorCode: s.errorCode,
   });
   const href = decision.kind === "redirect" ? decision.href : null;

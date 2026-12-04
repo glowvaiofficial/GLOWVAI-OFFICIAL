@@ -123,7 +123,7 @@ export function useVendorSession(): VendorSession {
 /** Hook: the vendor's /me, as the screens use it. */
 export function useVendorMe(): {
   me: VendorMe | null;
-  account: { uid: string; email: string; emailVerified: boolean } | null;
+  account: VendorAccount | null;
   loading: boolean;
   error: string | null;
   refresh(): Promise<void>;

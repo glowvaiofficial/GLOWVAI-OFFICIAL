@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
-import { adminAuth, checkShared, clientIp, db, json } from "@/lib/shop/server";
-import { OTP_COLLECTION, OTP_LIMITS, codeHash, judgeAttempt, maskPhone, normalisePhone, phoneHash, type Challenge } from "@/lib/otp/rules";
+import { adminAuth, checkShared, clientIp, json } from "@/lib/shop/server";
+import { OTP_LIMITS, maskPhone, normalisePhone } from "@/lib/otp/rules";
+import { checkOtpCode } from "@/lib/otp/check";
 import { otpCode } from "@/lib/shop/account/rules";
 
 export const dynamic = "force-dynamic";
@@ -23,16 +24,7 @@ export async function POST(req: NextRequest) {
   if (!phone) return json({ ok: false, error: "INVALID_PHONE" }, 400);
   if (!code) return json({ ok: false, error: "INVALID_CODE" }, 400);
 
-  const ref = db().collection(OTP_COLLECTION).doc(phoneHash(phone, secret));
-  const candidate = codeHash(phone, code, secret);
-  const outcome = await db().runTransaction(async (tx) => {
-    const snap = await tx.get(ref);
-    const stored = snap.exists ? (snap.data() as Challenge) : undefined;
-    const out = judgeAttempt(stored, candidate, Date.now());
-    if (out.kind === "ok" || out.kind === "expired") tx.delete(ref); // single use; expired is cleaned up
-    else if (out.kind === "wrong" && stored) tx.update(ref, { attempts: stored.attempts + 1 });
-    return out;
-  });
+  const outcome = await checkOtpCode(phone, code, secret);
 
   switch (outcome.kind) {
     case "missing":

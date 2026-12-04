@@ -121,7 +121,7 @@ function ProfileDetails({ app, email, stateLabel, canEdit, onSaved }: { app: Ven
       <SectionLabel>Store</SectionLabel>
       <RowGroup>
         <InfoRow label="Contact mobile" value={app.contactNumber.replace(/^\+91/, "+91 ")} />
-        <InfoRow label="Account email" value={email} />
+        <InfoRow label="Account email" value={email || "Not added"} />
         <InfoRow label="Categories" value={app.categories.map((c) => (CATEGORY_LABELS as Record<string, string>)[c] ?? c).join(", ")} />
         {canEdit ? <HoursEditor app={app} onSaved={onSaved} /> : <InfoRow label="Opening hours" value={hours.isOpenToday ? `${hours.openTime} to ${hours.closeTime}` : "Closed today"} />}
       </RowGroup>
