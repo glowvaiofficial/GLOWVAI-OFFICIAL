@@ -31,7 +31,6 @@ import {
   cashTotal,
   paymentView,
   cleanRates,
-  earningFor,
   weekKey,
   coordsOf,
   haversineKm,
@@ -39,6 +38,7 @@ import {
   type Rejection,
 } from "./rules";
 import { ORDER_ID_RE } from "./assignments";
+import { cleanPayout, resolveEarning, storedConfigured, storedEarning } from "./payout";
 import { PICKUP_MAX_ATTEMPTS, checkPickupCode, codeMatches } from "@/lib/vendor/pickup";
 
 const orders = () => db().collection("orders");
@@ -191,7 +191,7 @@ export async function markDeparted(partner: RiderPartner, orderId: string, now =
   });
 }
 
-export type CodeOutcome = { delivered: true; order: ReturnType<typeof deliveryDetailsView>; earning: number; cashAmount: number | null } |{ delivered: false; attemptsLeft: number; lockedMs: number };
+export type CodeOutcome = { delivered: true; order: ReturnType<typeof deliveryDetailsView>; earning: number; earningConfigured: boolean; cashAmount: number | null } |{ delivered: false; attemptsLeft: number; lockedMs: number };
 
 /**
  * Completes the delivery with the customer's 4-digit code. Five wrong codes lock the order's code for 30 minutes. The
@@ -207,7 +207,10 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     const rateSnap = await tx.get(db().collection("deliverySettings").doc("rates"));
     const rates = cleanRates(rateSnap.exists ? (rateSnap.data() as Doc) : null);
     const vendorUid = str(order.vendorUid);
-    const vendorSnap = rates.perKm > 0 && vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
+    const payoutSnap = await tx.get(db().collection("deliverySettings").doc("dispatch"));
+    const payout = cleanPayout(payoutSnap.exists ? (payoutSnap.data() as Doc) : null);
+    const stored = storedEarning(order);
+    const vendorSnap = stored === null && (rates.perKm > 0 || payout.perKm > 0) && vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
     const lock = codeOpen(order, now);
     if (lock.locked) {
       throw new RiderError("CODE_LOCKED", 423, "Too many wrong codes. Wait 30 minutes, or record a delivery exception.", Math.ceil(lock.retryAfterMs / 1000));
@@ -243,10 +246,11 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     const pickupAt = coordsOf(vendorSnap?.exists ? (vendorSnap.data() as Doc) : null);
     const dropAt = coordsOf((order.shippingAddress ?? null) as Doc | null);
     const km = pickupAt && dropAt ? Math.round(haversineKm(pickupAt, dropAt) * 10) / 10 : null;
-    const earn = earningFor(rates, km);
-    tx.set(db().collection("riderEarnings").doc(orderId), { orderId, partnerId: partner.id, ...earn, km, deliveredAt: now, week: weekKey(now), settled: false });
+    // The amount fixed when the rider accepted wins; an order assigned before that existed is priced now. Whole rupees.
+    const earn = stored !== null ? { amount: stored, configured: storedConfigured(order) || stored > 0 } : resolveEarning(payout, rates, km);
+    tx.set(db().collection("riderEarnings").doc(orderId), { orderId, partnerId: partner.id, amount: earn.amount, configured: earn.configured, km, deliveredAt: now, week: weekKey(now), settled: false });
     auditEntry(tx, { orderId, partnerId: partner.id, action: "STATUS_CHANGED", from, to: DELIVERED, now, extra: { method: "CODE" } });
-    return { delivered: true, order: deliveryDetailsView({ ...order, ...patch }), earning: earn.amount, cashAmount: order.cashCollectedAt && paymentView(order).method === "COD" ? cashTotal(order) : null };
+    return { delivered: true, order: deliveryDetailsView({ ...order, ...patch }), earning: earn.amount, earningConfigured: earn.configured, cashAmount: order.cashCollectedAt && paymentView(order).method === "COD" ? cashTotal(order) : null };
   }).then(async (outcome) => {
     if (outcome.delivered) {
       await locations().doc(partner.id).delete().catch(() => undefined);

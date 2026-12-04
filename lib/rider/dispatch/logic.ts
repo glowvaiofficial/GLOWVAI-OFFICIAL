@@ -4,7 +4,8 @@
 // State lives on the order at `dispatch.rider` (the vendor offer pool already uses dispatch.declinedBy for store ids, so the rider
 // state is nested to keep the two apart):
 //   { wave, waveStartedAt, waveEndsAt, offeredTo[], declinedBy[], exhausted, exhaustedAt?, targetPartnerId?, targetUntil? }
-import { coordsOf, earningFor, etaMinutes, haversineKm, isCancelled, itemsCount, paymentView, type Doc, type Rates } from "../rules";
+import { resolveEarning, NO_PAYOUT, type PayoutRule } from "../payout";
+import { coordsOf, etaMinutes, haversineKm, isCancelled, itemsCount, paymentView, type Doc, type Rates } from "../rules";
 
 export const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -250,7 +251,9 @@ export interface OfferView {
   etaMin: number | null;
   payment: { method: "COD" | "ONLINE"; amountToCollect: number | null };
   itemsCount: number;
+  /** Whole rupees this trip pays; 0 when no payout rule is set (see earningConfigured). */
   earning: number;
+  earningConfigured: boolean;
   secondsLeft: number;
   expiresAt: number;
   targeted: boolean;
@@ -260,13 +263,14 @@ export interface OfferView {
  * The only shape a rider sees before accepting. Allow-list: store name and area, the drop's area and pincode, money and counts.
  * Never the customer's name, phone, email, street address, landmark or coordinates.
  */
-export function offerView(order: Doc, store: Doc | null, rates: Rates, rider: RiderRec | null, orderId: string, now: number): OfferView {
+export function offerView(order: Doc, store: Doc | null, rates: Rates, rider: RiderRec | null, orderId: string, now: number, payout: PayoutRule = NO_PAYOUT): OfferView {
   const a = (order.shippingAddress ?? {}) as Doc;
   const pay = paymentView(order);
   const sp = coordsOf(store);
   const dp = coordsOf(a);
   const tripKm = sp && dp ? Math.round(haversineKm(sp, dp) * 10) / 10 : null;
   const left = secondsLeft(order, now);
+  const earn = resolveEarning(payout, rates, tripKm);
   return {
     orderId,
     pickup: { storeName: str(store?.storeName) || "Store", area: str(store?.city) || str(store?.area), pincode: str(store?.pincode) },
@@ -276,7 +280,8 @@ export function offerView(order: Doc, store: Doc | null, rates: Rates, rider: Ri
     etaMin: tripKm !== null ? etaMinutes(tripKm) : null,
     payment: { method: pay.method, amountToCollect: pay.amountToCollect },
     itemsCount: itemsCount(order),
-    earning: earningFor(rates, tripKm).amount,
+    earning: earn.amount,
+    earningConfigured: earn.configured,
     secondsLeft: left,
     expiresAt: now + left * 1000,
     targeted: targetActive(riderStateOf(order), now),
