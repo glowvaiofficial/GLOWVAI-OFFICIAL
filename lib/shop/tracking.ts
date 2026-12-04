@@ -334,6 +334,80 @@ export function estimateMinutes(order: Doc, now: number, stage: TrackingStage | 
   return minutes > 0 ? minutes : null;
 }
 
+// ---- Live map helpers (pure) ----
+
+// Coordinates leave the server rounded to 5 decimals (about 1 m): enough for the rider marker to glide smoothly.
+export const roundCoord5 = (n: number): number => Math.round(n * 1e5) / 1e5;
+export const roundPoint = (p: LatLng): LatLng => ({ lat: roundCoord5(p.lat), lng: roundCoord5(p.lng) });
+
+// A rider point older than this is not used for the estimate and is flagged stale.
+export const RIDER_FRESH_MS = 2 * 60_000;
+export const ETA_SPEED_KMH = 20;
+export const ETA_HANDOVER_MIN = 2;
+export const ETA_MIN = 2;
+export const ETA_MAX = 90;
+
+export const isRiderStale = (updatedAt: number | null, now: number): boolean => updatedAt === null || now - updatedAt >= RIDER_FRESH_MS;
+
+// Whole minutes: straight-line km / 20 km/h + 2 min handover, clamped 2..90. Null without a fresh rider point and home.
+export function etaMinutes(rider: LatLng | null, customer: LatLng | null, updatedAt: number | null, now: number): number | null {
+  if (!rider || !customer || isRiderStale(updatedAt, now)) return null;
+  const minutes = Math.ceil((haversineKm(rider, customer) / ETA_SPEED_KMH) * 60 + ETA_HANDOVER_MIN);
+  return Math.min(ETA_MAX, Math.max(ETA_MIN, minutes));
+}
+
+export type TrackingPhase =
+  | "confirming" | "store_accepted" | "packing" | "finding_rider" | "rider_assigned" | "rider_at_store"
+  | "out_for_delivery" | "arriving" | "arrived" | "delivered" | "cancelled" | "unknown";
+
+// The plain-words state the app's sheet shows. Driven by the stage plus the rider assignment.
+export function trackingPhase(stage: TrackingStage | null, cancelled: boolean, status: string, assigned: boolean, atStore: boolean): TrackingPhase {
+  if (cancelled) return "cancelled";
+  if (stage === null) return "unknown";
+  switch (stage) {
+    case 1: return "confirming";
+    case 2: return "store_accepted";
+    case 3: return "packing";
+    case 4:
+      if (assigned) return atStore ? "rider_at_store" : "rider_assigned";
+      return status.toUpperCase() === "PACKED" || status.toUpperCase() === "READY_FOR_PICKUP" ? "finding_rider" : "packing";
+    case 5: case 6: return "out_for_delivery";
+    case 7: return "arriving";
+    case 8: return "arrived";
+    default: return "delivered";
+  }
+}
+
+export const PHASE_COPY: Readonly<Record<TrackingPhase, { title: string; body: string }>> = {
+  confirming: { title: "Confirming your order", body: "We are checking your order with the store." },
+  store_accepted: { title: "Store accepted your order", body: "The store is getting your items ready." },
+  packing: { title: "Store is packing your order", body: "Your items are being checked and sealed with care." },
+  finding_rider: { title: "Finding a rider", body: "Your order is packed. We are finding a rider to bring it." },
+  rider_assigned: { title: "Rider assigned", body: "{riderFirstName} will pick up your order from the store." },
+  rider_at_store: { title: "Rider reached the store", body: "{riderFirstName} is collecting your order." },
+  out_for_delivery: { title: "Out for delivery", body: "{riderFirstName} is on the way with your order." },
+  arriving: { title: "Arriving now", body: "{riderFirstName} is almost at your door." },
+  arrived: { title: "Your rider has arrived", body: "Share your delivery code to receive the order." },
+  delivered: { title: "Delivered", body: "Enjoy your glow." },
+  cancelled: { title: "Order cancelled", body: "This order will not be delivered." },
+  unknown: { title: "Order in progress", body: "The GlowVai team is working on this order." },
+};
+
+export function phaseCopy(phase: TrackingPhase, riderFirstName: string | null) {
+  const c = PHASE_COPY[phase];
+  return { title: c.title, body: fillCopy(c.body, { riderFirstName: riderFirstName || "Your rider" }) };
+}
+
+export const timing = (delay: unknown): "on_time" | "delayed" => (delay ? "delayed" : "on_time");
+
+// The store's map point. The vendor application stores `coordinates: {latitude, longitude}` (India-bounded by
+// lib/vendor/validation.ts); a `storeLocation: {lat, lng}` field is accepted too. Read only; null when neither is valid.
+export function vendorLocation(vendor: Doc): { lat: number; lng: number } | null {
+  const c = vendor.coordinates as Doc | undefined;
+  const candidate = c && typeof c === "object" ? { lat: c.latitude, lng: c.longitude } : (vendor.storeLocation as unknown);
+  return isLatLng(candidate) ? { lat: candidate.lat, lng: candidate.lng } : null;
+}
+
 export interface LiveStep {
   stage: TrackingStage;
   title: string;
@@ -367,7 +441,15 @@ export interface LiveTracking {
   estimateMinutes: number | null;
   hasCustomerLocation: boolean;
   // available: true when there is at least one point to draw (the build key decides whether the map loads at all).
-  map: { available: boolean; customer: LatLng | null; rider: LatLng | null; riderUpdatedAt: number | null; store: { name: string; address: string } | null };
+  map: { available: boolean; customer: LatLng | null; rider: LatLng | null; riderUpdatedAt: number | null; riderStale: boolean; store: { name: string; address: string; location: LatLng | null } | null };
+  // Plain-words state for the sheet (see PHASE_COPY) and whole-minute ETA from the fresh rider point (null when unknown).
+  phase: TrackingPhase;
+  phaseTitle: string;
+  phaseBody: string;
+  etaMinutes: number | null;
+  timing: "on_time" | "delayed";
+  // The rider's masked number for the call button (only while a rider is assigned and the order is open).
+  riderContact: MaskedPhone | null;
   storePhone: string | null;
   updatedAt: number;
 }
@@ -380,8 +462,9 @@ export interface LiveTrackingInput {
   // The rider's last point, already fresh and rounded (lib/rider/rules.ts customerLocation).
   rider: (LatLng & { updatedAt: number }) | null;
   riderFirstName: string | null;
-  store: { name: string; address: string } | null;
+  store: { name: string; address: string; location?: LatLng | null } | null;
   storePhone: string | null;
+  riderPhone?: unknown;
 }
 
 // The customer's live view of one order. Steps 3, 6 and 7 are left out when the order cannot reach them (no picking
@@ -389,7 +472,7 @@ export interface LiveTrackingInput {
 export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   const { order, overlay, now } = input;
   const status = customerStatus(order, overlay);
-  const customer = isLatLng(order.customerLocation) ? { lat: order.customerLocation.lat, lng: order.customerLocation.lng } : null;
+  const customer = isLatLng(order.customerLocation) ? roundPoint(order.customerLocation) : null;
   const pickingAt = toMillis(order.pickingAt);
   const result = deriveStage({
     status,
@@ -429,6 +512,12 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
         state: stage === null ? "upcoming" : s < stage ? "done" : s === stage ? "current" : "upcoming",
       }));
 
+  const assigned = typeof order.deliveryPartnerId === "string" && order.deliveryPartnerId !== "";
+  const phase = trackingPhase(stage, cancelled, status, assigned, Boolean(order.riderAtStoreAt));
+  const pc = phaseCopy(phase, riderFirstName);
+  const riderPoint = input.rider ? roundPoint(input.rider) : null;
+  const riderStale = input.rider ? isRiderStale(input.rider.updatedAt, now) : false;
+  const open = !cancelled && stage !== 9 && stage !== null;
   const delayRecord = cancelled || stage === 9 ? null : activeDelay(order.delay, now);
   const delay = delayRecord ? { reason: delayRecord.reason, newArrivalAt: delayRecord.newArrivalAt } : null;
   const showDistance = stage === 6 || stage === 7;
@@ -447,12 +536,19 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
     estimateMinutes: estimateMinutes(order, now, stage, cancelled),
     hasCustomerLocation,
     map: {
-      available: customer !== null || input.rider !== null || input.store !== null,
+      available: customer !== null || input.rider !== null || input.store?.location != null,
       customer,
-      rider: input.rider ? { lat: input.rider.lat, lng: input.rider.lng } : null,
+      rider: riderPoint,
       riderUpdatedAt: input.rider?.updatedAt ?? null,
-      store: input.store,
+      riderStale,
+      store: input.store ? { name: input.store.name, address: input.store.address, location: input.store.location ? roundPoint(input.store.location) : null } : null,
     },
+    phase,
+    phaseTitle: pc.title,
+    phaseBody: pc.body,
+    etaMinutes: open ? etaMinutes(riderPoint, customer, input.rider?.updatedAt ?? null, now) : null,
+    timing: timing(delay),
+    riderContact: open && assigned ? maskPhone(input.riderPhone) : null,
     storePhone: input.storePhone,
     updatedAt: now,
   };

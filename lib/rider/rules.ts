@@ -176,11 +176,12 @@ export function validCoords(lat: unknown, lng: unknown): lat is number {
 }
 
 /** The stored last point, if it is still fresh. Null when it is missing, expired, or belongs to another partner. */
-export function freshLocation(doc: Doc | null | undefined, partnerId: string, now: number): { lat: number; lng: number; updatedAt: number } | null {
+export function freshLocation(doc: Doc | null | undefined, partnerId: string, now: number, decimals = 3): { lat: number; lng: number; updatedAt: number } | null {
   if (!doc || str(doc.partnerId) !== partnerId) return null;
   const expiresAt = typeof doc.expiresAt === "number" ? doc.expiresAt : 0;
   if (typeof doc.lat !== "number" || typeof doc.lng !== "number" || !validCoords(doc.lat, doc.lng) || expiresAt <= now) return null;
-  return { lat: roundCoord(doc.lat), lng: roundCoord(doc.lng), updatedAt: typeof doc.updatedAt === "number" ? doc.updatedAt : now };
+  const f = 10 ** decimals;
+  return { lat: Math.round(doc.lat * f) / f, lng: Math.round(doc.lng * f) / f, updatedAt: typeof doc.updatedAt === "number" ? doc.updatedAt : now };
 }
 
 /** Customer view of the rider's position: only while the order is out, the point is fresh, and it is rounded. */
@@ -188,7 +189,7 @@ export function customerLocation(order: Doc, doc: Doc | null | undefined, now: n
   if (str(order.status) !== OUT) return null;
   const partnerId = str(order.deliveryPartnerId);
   if (!partnerId) return null;
-  return freshLocation(doc, partnerId, now);
+  return freshLocation(doc, partnerId, now, 5);
 }
 
 export function locationDoc(partnerId: string, lat: number, lng: number, accuracy: number | null, now: number): Doc {

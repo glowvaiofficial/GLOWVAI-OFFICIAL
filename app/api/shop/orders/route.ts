@@ -19,6 +19,7 @@ import { affiliateCodeForOrder } from "@/lib/shop/affiliate/store";
 import { customerPaymentStatus } from "@/lib/shop/orderPayment";
 import { idempotencyDocId, parseIdempotencyKey } from "@/lib/shop/pendingPayment";
 import { expirePendingForCustomer, idempotentReplay } from "@/lib/shop/pendingOrders";
+import { invalidateOrdersCache, ordersCacheKey, readOrdersCache, writeOrdersCache } from "@/lib/shop/ordersCache";
 
 export const dynamic = "force-dynamic";
 // Headroom for the order write and the payment start; the pushes run after the answer (after()).
@@ -32,16 +33,13 @@ export const maxDuration = 30;
 // order also carries `reviews`, the customer's own review state per product (so the rate prompt needs no extra calls),
 // and every order carries `hasReturn`.
 export async function GET(req: NextRequest) {
-  const ipLimited = limitByIp(req, "orders-get", 30);
-  if (ipLimited) return ipLimited;
+  // Limits sit well above the app's own refresh (every 12 s on the list, plus screens opened in a row).
+  const ipLimited = limitByIp(req, "orders-get", 120);
+  if (ipLimited) return withRetryAfter(ipLimited);
   const customer = await customerFrom(req);
-  if (!customer) {
-    console.info("[orders-list] no customer for this token");
-    return json({ ok: false, error: "Sign in again to continue." }, 401);
-  }
-  console.info("[orders-list] uid", customer.uid.slice(0, 6), "query", req.nextUrl.search.slice(0, 80), "client", req.headers.get("x-glowvai-client") ?? "-");
-  const userLimited = limitByUser(customer.uid, "orders", 60);
-  if (userLimited) return userLimited;
+  if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  const userLimited = limitByUser(customer.uid, "orders", 90);
+  if (userLimited) return withRetryAfter(userLimited);
 
   const params = req.nextUrl.searchParams;
   const paged = params.has("limit") || params.has("cursor") || params.has("filter");
@@ -50,37 +48,45 @@ export async function GET(req: NextRequest) {
   const cursor = decodeOrderCursor(params.get("cursor"));
   if (cursor === "invalid") return json({ ok: false, error: "Those orders could not be opened. Start again from the first page." }, 400);
 
-  // Unpaid online orders past their payment window are closed first (stock and coins back), so the list shows them
-  // as cancelled. Never throws.
-  await expirePendingForCustomer(db(), customer.uid);
+  // Repeated taps within 5 seconds get the answer just built for this customer (never another customer's).
+  const cacheKey = ordersCacheKey(customer.uid, paged ? filter : "legacy", paged ? limit : 100, params.get("cursor"));
+  const cached = readOrdersCache(cacheKey);
+  if (cached) return json(cached);
 
-  const returnsSnap = await db().collection(RETURN_COLLECTION).where("uid", "==", customer.uid).limit(100).get();
-  const returnedOrderIds = new Set(returnsSnap.docs.map((d) => String((d.data() as Doc).orderId ?? "")));
+  const store = db();
+  // Unpaid online orders past their payment window are closed first (stock and coins back), so the list shows them
+  // as cancelled. Never throws. It runs beside the returns read, which does not depend on it.
+  const [, returnedOrderIds] = await Promise.all([
+    expirePendingForCustomer(store, customer.uid),
+    returnedOrderIdsOf(customer.uid),
+  ]);
   const overlays = new Map<string, Record<string, unknown>>();
   const overlayChecked = new Set<string>();
-  // Reads the admin decisions for these orders that are not loaded yet.
+  // Reads the admin decisions for these orders that are not loaded yet, in one getAll.
   const loadOverlays = async (ids: string[]) => {
     const missing = ids.filter((id) => !overlayChecked.has(id));
     if (!missing.length) return;
     missing.forEach((id) => overlayChecked.add(id));
-    for (const s of await db().getAll(...missing.map((id) => db().collection("admin_orders").doc(id)))) {
+    for (const s of await store.getAll(...missing.map((id) => store.collection("admin_orders").doc(id)))) {
       if (s.exists) overlays.set(s.id, s.data() as Record<string, unknown>);
     }
   };
 
   if (!paged) {
-    const snap = await db().collection("orders").where("userId", "==", customer.uid).limit(100).get();
+    const snap = await store.collection("orders").where("userId", "==", customer.uid).limit(100).get();
     const rows = snap.docs.map((d) => ({ orderId: d.id, createdAt: toMillis(d.data().createdAt), data: d.data() }));
     rows.sort((a, b) => compareNewestFirst(a, b));
     await loadOverlays(rows.map((r) => r.orderId));
     const orders = rows.map((r) => orderView(r.orderId, r.data, overlays.get(r.orderId), returnedOrderIds.has(r.orderId)));
-    return json({ ok: true, orders: await withReviewState(orders, orders.map((o) => o.status), customer.uid) });
+    const body = { ok: true, orders: await withReviewState(orders, orders.map((o) => o.status), customer.uid) };
+    writeOrdersCache(cacheKey, customer.uid, body);
+    return json(body);
   }
 
   const port: OrderPagingPort<OrderRow> = {
     async readBatch(uid, after, size) {
       // Only this customer's orders. The index is (userId ASC, createdAt DESC); document id breaks ties in the same order.
-      let query = db().collection("orders").where("userId", "==", uid).orderBy("createdAt", "desc").orderBy(FieldPath.documentId(), "desc");
+      let query = store.collection("orders").where("userId", "==", uid).orderBy("createdAt", "desc").orderBy(FieldPath.documentId(), "desc");
       if (after) query = query.startAfter(after.createdAt, after.orderId);
       const snap = await query.limit(size).get();
       return snap.docs.map((d) => ({ orderId: d.id, createdAt: toMillis(d.data().createdAt), data: d.data() }));
@@ -95,8 +101,28 @@ export async function GET(req: NextRequest) {
   };
   const page = await listCustomerOrderPage(port, customer.uid, { filter, limit, cursor });
   const orders = page.items.map((item) => orderView(item.orderId, item.data, overlays.get(item.orderId), item.hasReturn));
-  console.info("[orders-list] found", page.items.length, "filter", filter);
-  return json({ ok: true, orders: await withReviewState(orders, page.items.map((i) => i.status), customer.uid), nextCursor: page.nextCursor, filter });
+  // withReviewState reads reviews only when the page holds delivered orders.
+  const body = { ok: true, orders: await withReviewState(orders, page.items.map((i) => i.status), customer.uid), nextCursor: page.nextCursor, filter };
+  writeOrdersCache(cacheKey, customer.uid, body);
+  return json(body);
+}
+
+// The customer's order ids that have a return request. A failed read must not fail the whole list: the return flag is
+// then simply missing, and the error is logged without any customer data.
+async function returnedOrderIdsOf(uid: string): Promise<Set<string>> {
+  try {
+    const snap = await db().collection(RETURN_COLLECTION).where("uid", "==", uid).limit(100).get();
+    return new Set(snap.docs.map((d) => String((d.data() as Doc).orderId ?? "")));
+  } catch (err) {
+    console.error("[orders] returns read failed", err instanceof Error ? err.message : err);
+    return new Set();
+  }
+}
+
+// Tells the app when to try again after a rate-limit refusal.
+function withRetryAfter<T extends Response>(res: T): T {
+  res.headers.set("Retry-After", "15");
+  return res;
 }
 
 type OrderRow = StoredOrderRow & { data: DocumentData };
@@ -215,5 +241,6 @@ export async function POST(req: NextRequest) {
   });
   // The app reads `code` (orderCore's OrderFailure) to decide what to show; `error` is the customer message.
   if (!result.ok) return json({ ok: false, code: result.code, error: result.error }, result.status);
+  invalidateOrdersCache(customer.uid);
   return json(result.body);
 }
