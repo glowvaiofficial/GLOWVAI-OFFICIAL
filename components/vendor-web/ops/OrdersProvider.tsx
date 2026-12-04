@@ -137,17 +137,24 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [enabled, visible, online, failures, loaded, lastOkAt, cycle, runFetch]);
 
-  // Heartbeat: keeps offers visible to this store. Never in the background, never while offline.
+  // Heartbeat: keeps offers visible to this store. Never in the background, never while offline. It beats once right away
+  // (so a store that has just opened the page is fresh at once) and then every minute. refreshMe is read through a ref: if
+  // it were an effect dependency, every re-render (the orders poll re-renders every few seconds) would restart the timer
+  // and the minute would never finish.
+  const refreshMeRef = useRef(refreshMe);
+  refreshMeRef.current = refreshMe;
   useEffect(() => {
     if (!heartbeatActive({ visible, online })) return;
-    const timer = setInterval(() => {
+    const beat = () => {
       setOnline(true).catch((err: unknown) => {
         // A refused heartbeat (for example, the store was paused) means the shared state is out of date.
-        if ((err as { code?: unknown } | null)?.code === "NOT_APPROVED") void refreshMe();
+        if ((err as { code?: unknown } | null)?.code === "NOT_APPROVED") void refreshMeRef.current();
       });
-    }, HEARTBEAT_MS);
+    };
+    beat();
+    const timer = setInterval(beat, HEARTBEAT_MS);
     return () => clearInterval(timer);
-  }, [visible, online, refreshMe]);
+  }, [visible, online]);
 
   // New offers: the first load only records what is waiting; later ones raise one alert each.
   useEffect(() => {
