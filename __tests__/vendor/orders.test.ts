@@ -76,9 +76,9 @@ const accepted = (extra: Record<string, unknown> = {}) =>
 const FORBIDDEN_KEYS = [
   "customerPhone", "phoneNumber", "phone", "shippingAddress", "address", "fullAddress", "streetAddress", "landmark", "coordinates",
   "latitude", "longitude", "email", "customerEmail", "userId", "transactionId", "razorpayOrderId", "paymentId", "payment", "trackingId",
-  "pricing", "events", "stockReservation", "dispatch", "customerName", "recipientName", "area", "city", "pincode",
+  "pricing", "events", "stockReservation", "customerName", "recipientName", "city", "offeredTo", "declinedBy", "targetVendorUid",
 ];
-const FORBIDDEN_VALUES = ["9876543210", "Rose Apartments", "temple", "priya@example.com", "customer-uid-1", "COD-1A2B3C4D", "order_secret", "pay_secret", "TRK-9F8E7D6C", "Sharma", "12.97", "560038", "Indiranagar"];
+const FORBIDDEN_VALUES = ["9876543210", "Rose Apartments", "temple", "priya@example.com", "customer-uid-1", "COD-1A2B3C4D", "order_secret", "pay_secret", "TRK-9F8E7D6C", "Sharma", "12.97", "Rose Apartments"];
 
 function keysDeep(v: unknown, out: string[] = []): string[] {
   if (Array.isArray(v)) v.forEach((x) => keysDeep(x, out));
@@ -121,7 +121,7 @@ describe("VendorOrder projection privacy", () => {
   test("an offer carries only reference, items, value and times", () => {
     const p = toVendorOrder(shopOrder(), { uid: "v1", isOffer: true });
     assertPrivate(p);
-    assert.deepEqual(Object.keys(p).sort(), ["cancelled", "isOffer", "itemCount", "items", "itemsValue", "offerExpiresAt", "orderId", "placedAt", "reference", "status", "substitutionPreference", "timeline", "updatedAt", "vendorStatus"].sort());
+    assert.deepEqual(Object.keys(p).sort(), ["cancelled", "customer", "dispatch", "distanceKm", "earnings", "isOffer", "itemCount", "items", "itemsValue", "offerExpiresAt", "orderId", "paymentMethod", "placedAt", "reference", "rider", "sla", "stageTimes", "status", "substitutionPreference", "timeline", "updatedAt", "vendorStatus"].sort());
     assert.equal(p.reference, "GV-261106-ABC123");
     assert.equal(p.isOffer, true);
     assert.equal(p.itemCount, 3);

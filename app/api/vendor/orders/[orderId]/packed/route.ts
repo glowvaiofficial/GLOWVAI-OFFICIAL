@@ -4,6 +4,7 @@ import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { isMine, isStaffCancelled, toVendorOrder, uncheckedItems } from "@/lib/vendor/orders";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
+import { flowContextFor } from "@/lib/vendor/orderContext";
 import { ORDER_ID_RE, parseCheckedProductIds } from "@/lib/vendor/validation";
 
 export const dynamic = "force-dynamic";
@@ -49,7 +50,8 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "packed", ip: perM
   });
 
   await notifyOrderEventById(orderId, "packed"); // once per order; never throws
-  return { order: toVendorOrder(result.order, { uid: me.uid, isOffer: false, overlay: result.overlay, orderId }) };
+  const context = await flowContextFor(await loadVendor(me.uid), [result.order]);
+  return { order: toVendorOrder(result.order, { uid: me.uid, isOffer: false, overlay: result.overlay, orderId, context: context(result.order) }) };
 });
 
 export const OPTIONS = preflight;
