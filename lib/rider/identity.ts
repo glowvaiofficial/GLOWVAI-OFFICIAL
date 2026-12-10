@@ -4,6 +4,7 @@
 import "server-only";
 import { adminAuth } from "@/lib/shop/server";
 import { isTokenProblem } from "@/lib/vendor/tokenCodes";
+import { phoneOf } from "@/lib/vendor/identityRules";
 import { applicationIdFor } from "./application";
 import { RiderError } from "./errors";
 
@@ -11,6 +12,7 @@ export interface RiderIdentity {
   uid: string;
   email: string;
   emailVerified: boolean;
+  phone: string;
   applicationId: string;
 }
 
@@ -36,10 +38,15 @@ export async function riderIdentity(authorization: string | null, opts: { allowU
       throw new RiderError("UNAUTHENTICATED", 401, "Your session has ended. Please sign in again.");
     }
   }
-  if (decoded.firebase?.sign_in_provider !== "password" || !decoded.email) {
-    throw new RiderError("NOT_A_RIDER_ACCOUNT", 403, "This is not a GlowVai delivery account. Sign in with your rider email and password.");
+  const provider = decoded.firebase?.sign_in_provider;
+  const phone = phoneOf(decoded as Parameters<typeof phoneOf>[0]);
+  const passwordUser = provider === "password" && !!decoded.email;
+  const phoneUser = (provider === "phone" || provider === "custom") && !!phone;
+  if (!passwordUser && !phoneUser) {
+    throw new RiderError("NOT_A_RIDER_ACCOUNT", 403, "This is not a GlowVai delivery account. Sign in with your mobile number.");
   }
-  const emailVerified = decoded.email_verified === true;
+  // A phone that passed the SMS check is as good as a verified email.
+  const emailVerified = (decoded.email_verified === true && !!decoded.email) || !!phone;
   if (!emailVerified && !opts.allowUnverified) throw new RiderError("EMAIL_NOT_VERIFIED", 403, "Verify your email address first, then try again.");
-  return { uid: decoded.uid, email: decoded.email.toLowerCase(), emailVerified, applicationId: applicationIdFor(decoded.uid) };
+  return { uid: decoded.uid, email: (decoded.email ?? "").toLowerCase(), emailVerified, phone, applicationId: applicationIdFor(decoded.uid) };
 }
