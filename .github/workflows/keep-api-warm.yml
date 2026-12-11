@@ -1,0 +1,30 @@
+# Keeps the busiest API routes warm so the first order, tracking or wallet call after a quiet spell does not pay a cold start
+# (the server starting from scratch, which cost 2 to 4 seconds in tests). Every 5 minutes it calls each route with no
+# sign-in, so each answers 401 straight away after loading its code and opening its database connection. It reads and
+# writes nothing for any customer. Best effort: a failed call is ignored.
+name: Keep API warm
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+  workflow_dispatch: {}
+permissions: {}
+jobs:
+  warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Call the routes
+        run: |
+          base="https://glowvai.in"
+          curl -s -o /dev/null --max-time 25 -X POST -H "Content-Type: application/json" -d '{}' "$base/api/shop/orders" || true
+          for path in \
+            "/api/shop/orders" \
+            "/api/shop/orders/GV-000000-000000/tracking" \
+            "/api/shop/wallet" \
+            "/api/shop/notifications" \
+            "/api/vendor/orders" \
+            "/api/vendor/status" \
+            "/api/rider/offers"; do
+            curl -s -o /dev/null --max-time 25 "$base$path" || true
+          done
+          echo "warm pass done"
