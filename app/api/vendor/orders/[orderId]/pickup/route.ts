@@ -2,7 +2,7 @@ import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { isMine, isStaffCancelled } from "@/lib/vendor/orders";
-import { PICKUP_CODE_RE, PICKUP_MAX_ATTEMPTS, checkPickupCode, hashPickupCode, newPickupCode } from "@/lib/vendor/pickup";
+import { PICKUP_CODE_RE, PICKUP_MAX_ATTEMPTS, checkPickupCode, codeIssuedForThisStore, newPickupCode, pickupCodeFields } from "@/lib/vendor/pickup";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { ORDER_ID_RE } from "@/lib/vendor/validation";
 
@@ -28,11 +28,12 @@ export const GET = vendorRoute<{ orderId: string }>({ route: "pickup-get", ip: p
     const verifiedAt = typeof p.verifiedAt === "number" ? p.verifiedAt : null;
     if (verifiedAt || order.status !== "READY_FOR_PICKUP") return { orderId, status: String(order.status), code: null, verifiedAt };
     let code = codeSnap.exists ? String((codeSnap.data() as Doc).code ?? "") : "";
-    if (!PICKUP_CODE_RE.test(code) || typeof p.codeHash !== "string") {
+    // A code is (re)issued when none exists, or when the one on the order was made for another store.
+    if (!PICKUP_CODE_RE.test(code) || !codeIssuedForThisStore(order)) {
       const now = Date.now();
       code = newPickupCode();
       tx.set(codeRef, { code, issuedAt: now });
-      tx.update(ref, { "pickup.codeHash": hashPickupCode(orderId, code), "pickup.issuedAt": now, "pickup.attempts": 0, "pickup.verifiedAt": null });
+      tx.update(ref, pickupCodeFields(orderId, code, me.uid, now));
     }
     return { orderId, status: String(order.status), code, verifiedAt: null };
   });

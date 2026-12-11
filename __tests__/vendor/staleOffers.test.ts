@@ -1,6 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { OFFER_CLOSE_MS, OFFER_WINDOW_MS, offerBlock, type OperatingVendor } from "../../lib/vendor/orders";
+import { OFFER_CLOSE_MS, OFFER_WINDOW_MS, offerBlock } from "../../lib/vendor/orders";
+import type { OperatingVendor } from "../../lib/vendor/state";
 import { NO_STORE_AFTER_MS, liveTrackingView } from "../../lib/shop/tracking";
 
 const NOW = 1_762_400_000_000;

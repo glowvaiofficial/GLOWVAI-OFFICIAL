@@ -10,14 +10,40 @@ export const PICKUP_CODE_RE = /^\d{6}$/;
 
 export const newPickupCode = (): string => String(randomInt(0, 1_000_000)).padStart(6, "0");
 
-export const hashPickupCode = (orderId: string, code: string): string => createHash("sha256").update(`pickup:${orderId}:${code}`).digest("hex");
+const str = (v: unknown) => (typeof v === "string" ? v : "");
+
+/**
+ * The hash the order keeps. With a store id it binds the code to that order AND that store (version 2): a code issued for
+ * one store is worthless once the order belongs to another, and a code from one order never opens another. Without a store
+ * id it is the older order-only hash, still accepted for orders that were made ready before version 2.
+ */
+export const hashPickupCode = (orderId: string, code: string, vendorUid?: string): string =>
+  createHash("sha256").update(vendorUid ? `pickup:v2:${orderId}:${vendorUid}:${code}` : `pickup:${orderId}:${code}`).digest("hex");
+
+/** The order fields that record a new code: its hash, the store it was issued for and the time. */
+export const pickupCodeFields = (orderId: string, code: string, vendorUid: string, now: number): Doc => ({
+  "pickup.codeHash": hashPickupCode(orderId, code, vendorUid),
+  "pickup.codeVersion": 2,
+  "pickup.vendorUid": vendorUid,
+  "pickup.issuedAt": now,
+  "pickup.attempts": 0,
+  "pickup.verifiedAt": null,
+});
+
+/** A code exists and, when it is a version 2 code, it was issued for the store that holds the order now. */
+export function codeIssuedForThisStore(order: Doc): boolean {
+  const p = (order.pickup ?? {}) as Doc;
+  if (typeof p.codeHash !== "string" || !p.codeHash) return false;
+  if (p.codeVersion === 2) return str(order.vendorUid) !== "" && str(p.vendorUid) === str(order.vendorUid);
+  return true; // an older, order-only code
+}
 
 export function codeMatches(order: Doc, orderId: string, code: string): boolean {
   const p = (order.pickup ?? {}) as Doc;
   const stored = typeof p.codeHash === "string" ? p.codeHash : "";
-  if (!stored || !PICKUP_CODE_RE.test(code)) return false;
+  if (!stored || !PICKUP_CODE_RE.test(code) || !codeIssuedForThisStore(order)) return false;
   const a = Buffer.from(stored, "hex");
-  const b = Buffer.from(hashPickupCode(orderId, code), "hex");
+  const b = Buffer.from(hashPickupCode(orderId, code, p.codeVersion === 2 ? str(order.vendorUid) : undefined), "hex");
   return a.length === b.length && timingSafeEqual(a, b);
 }
 

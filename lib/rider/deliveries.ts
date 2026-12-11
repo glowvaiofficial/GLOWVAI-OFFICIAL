@@ -40,7 +40,7 @@ import {
 } from "./rules";
 import { ORDER_ID_RE } from "./assignments";
 import { cleanPayout, resolveEarning, storedConfigured, storedEarning } from "./payout";
-import { PICKUP_MAX_ATTEMPTS, checkPickupCode, codeMatches } from "@/lib/vendor/pickup";
+import { PICKUP_MAX_ATTEMPTS, checkPickupCode, codeIssuedForThisStore, codeMatches } from "@/lib/vendor/pickup";
 
 const orders = () => db().collection("orders");
 const overlays = () => db().collection("admin_orders");
@@ -102,7 +102,7 @@ export async function startDelivery(partner: RiderPartner, orderId: string, now 
     // ready; checked with the vendor helper). Eight wrong codes lock it; staff or the store can reissue.
     if (verdict.transition && pickupCode !== undefined) {
       const pk = (order.pickup ?? {}) as Doc;
-      if (typeof pk.codeHash !== "string") throw new RiderError("PICKUP_CODE_PENDING", 409, "The store has not shown a pickup code yet. Ask the store to open this order and read you the code.");
+      if (!codeIssuedForThisStore(order)) throw new RiderError("PICKUP_CODE_PENDING", 409, "The store has not shown a pickup code yet. Ask the store to open this order and read you the code.");
       const check = checkPickupCode(order, orderId, pickupCode);
       if (check.kind === "refuse") {
         if (check.code === "ORDER_CANCELLED") throw new RiderError("ORDER_CANCELLED", 409, "This order was cancelled.");

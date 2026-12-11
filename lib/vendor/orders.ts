@@ -3,6 +3,7 @@
 // Privacy (PRD 3.3, 9.1): the projection is built from an allow-list. The customer's phone, address, landmark,
 // coordinates, email, userId, payment ids and tracking id are never copied. The customer's first name is added only
 // once this vendor has accepted the order.
+import { codeIssuedForThisStore } from "./pickup";
 import { lineKeyOf } from "../shop/variants";
 import { parseSubstitutionPreference, type SubstitutionPreference } from "../shop/preferences";
 import type { OperatingVendor } from "./state";
@@ -227,7 +228,7 @@ export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean;
   if (out.isOffer) out.offerExpiresAt = out.placedAt + OFFER_WINDOW_MS;
   if (mine) {
     const p = (order.pickup ?? {}) as Doc;
-    out.pickup = { issued: typeof p.codeHash === "string", verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };
+    out.pickup = { issued: codeIssuedForThisStore(order), verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };
   }
   if (cancelled) {
     const reason = str(opts.overlay?.cancellationReason) || str(order.cancellationReason);
