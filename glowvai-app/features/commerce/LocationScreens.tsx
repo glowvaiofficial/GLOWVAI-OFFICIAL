@@ -2,8 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Crosshair, MapPin, Pencil, Search } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import { VIJAYAWADA_AREAS } from '../../data/serviceability';
-import { locateDevice, reversePlace, searchPlaces, type PlaceResult } from './lib/geocode';
-import { SEARCH_DEBOUNCE_MS } from './lib/placeRules';
+import { locateDevice, reversePlace, searchPlaces, type PlaceResult } from './lib/places';
+import { NO_ADDRESS_TEXT, SEARCH_DEBOUNCE_MS, fillUntouched, type AddressFields } from './lib/placeRules';
 import { PinMap } from './components/PinMap';
 import { isServiceablePincode, useAddressStore } from './lib/addressStore';
 import { FlowHeader, useDeliveryAddress } from './components/shared';
@@ -77,6 +77,8 @@ export const LocationSetupScreen: React.FC = () => {
       latitude: place.latitude,
       longitude: place.longitude,
       pincode: place.pincode || '',
+      landmark: place.place.landmark,
+      city: place.place.city,
     });
   };
 
@@ -172,8 +174,9 @@ export const LocationSetupScreen: React.FC = () => {
   );
 };
 
-// Step 2: confirm the spot. A real map (OpenStreetMap tiles) with the pin at the centre: drag the map, search a place or use
-// the device location; the address and pincode are filled from the pin and can be edited.
+// Step 2: confirm the spot. A Google map with the pin at the centre: drag the map, search a place or use the device location;
+// the address, landmark, city and pincode are filled from the pin (only the ones the customer has not typed) and can be edited.
+// If the map cannot load, or no address is found, the same fields are simply typed in.
 const DEFAULT_CENTER = { latitude: 16.5062, longitude: 80.648 }; // Vijayawada
 type LatLng = { latitude: number; longitude: number };
 type GeoState = 'idle' | 'asking' | 'denied' | 'unavailable' | 'timeout' | 'insecure';
@@ -196,12 +199,15 @@ export const serviceMessage = (pincode: string): { ok: boolean; text: string } |
 export const LocationMapPickerScreen: React.FC = () => {
   const { activeParams, goBack, navigate, accountSignedIn, selectAddress } = useApp();
   const returnTo = readReturnTo(activeParams);
-  const params = (activeParams || {}) as { address?: string; latitude?: number; longitude?: number; pincode?: string };
+  const params = (activeParams || {}) as { address?: string; latitude?: number; longitude?: number; pincode?: string; landmark?: string; city?: string };
   const initialPin: LatLng | null = typeof params.latitude === 'number' && typeof params.longitude === 'number' ? { latitude: params.latitude, longitude: params.longitude } : null;
 
   const [address, setAddress] = useState(params.address || '');
   const [pin, setPin] = useState<LatLng | null>(initialPin);
   const [pincode, setPincode] = useState(params.pincode || '');
+  const [landmark, setLandmark] = useState(params.landmark || '');
+  const [city, setCity] = useState(params.city || '');
+  const [mapDown, setMapDown] = useState(false);
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<PlaceResult[]>([]);
   const [searchState, setSearchState] = useState<'idle' | 'searching' | 'empty' | 'error'>('idle');
@@ -209,6 +215,18 @@ export const LocationMapPickerScreen: React.FC = () => {
   const [lookup, setLookup] = useState<LatLng | null>(null);
   const [lookupState, setLookupState] = useState<'idle' | 'busy' | 'failed'>('idle');
   const [addressError, setAddressError] = useState<string | null>(null);
+  // Fields the customer has typed in: a lookup never replaces these.
+  const edited = useRef<Partial<Record<keyof AddressFields, boolean>>>({});
+  const fields = useRef<AddressFields>({ address: '', landmark: '', city: '', pincode: '' });
+  fields.current = { address, landmark, city, pincode };
+  const fillFrom = (place: PlaceResult) => {
+    const fill = fillUntouched(fields.current, edited.current, place.place);
+    if (fill.address !== undefined) setAddress(fill.address);
+    if (fill.landmark !== undefined) setLandmark(fill.landmark);
+    if (fill.city !== undefined) setCity(fill.city);
+    if (fill.pincode !== undefined) setPincode(fill.pincode);
+    setAddressError(null);
+  };
   const startedFromText = useRef(Boolean(!initialPin && params.address));
 
   // A pin moved by the customer (drag, double click, device location) looks its address up; a pin chosen from a search result already has one.
@@ -231,7 +249,7 @@ export const LocationMapPickerScreen: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Reverse lookup, 500 ms after the pin stops moving (and never faster than 1 request a second, see lib/geocode).
+  // Reverse lookup (the shop's own /api/shop/places/reverse, which asks Google), 500 ms after the pin stops moving.
   useEffect(() => {
     if (!lookup) return;
     const ctl = new AbortController();
@@ -241,9 +259,7 @@ export const LocationMapPickerScreen: React.FC = () => {
         const place = await reversePlace(lookup.latitude, lookup.longitude, ctl.signal);
         if (ctl.signal.aborted) return;
         if (place) {
-          setAddress(place.locality);
-          if (place.pincode) setPincode(place.pincode);
-          setAddressError(null);
+          fillFrom(place);
           setLookupState('idle');
         } else {
           setLookupState('failed');
@@ -288,9 +304,7 @@ export const LocationMapPickerScreen: React.FC = () => {
     movePin({ latitude: place.latitude, longitude: place.longitude }, false);
     setLookup(null);
     setLookupState('idle');
-    setAddress(place.locality);
-    if (place.pincode) setPincode(place.pincode);
-    setAddressError(null);
+    fillFrom(place);
     setResults([]);
     setQuery('');
     setSearchState('idle');
@@ -333,7 +347,7 @@ export const LocationMapPickerScreen: React.FC = () => {
       navigate((returnTo ?? 'shop-home') as Parameters<typeof navigate>[0]);
       return;
     }
-    navigate('address-add', { ...(returnTo ? { returnTo } : {}), address: address.trim(), latitude: pin?.latitude, longitude: pin?.longitude, pincode });
+    navigate('address-add', { ...(returnTo ? { returnTo } : {}), address: address.trim(), latitude: pin?.latitude, longitude: pin?.longitude, pincode, landmark: landmark.trim(), city: city.trim() });
   };
 
   const service = serviceMessage(pincode);
@@ -365,7 +379,7 @@ export const LocationMapPickerScreen: React.FC = () => {
             </label>
             {searchState === 'searching' && <p className="v7-note" role="status">Searching…</p>}
             {searchState === 'empty' && <p className="v7-note" role="status">No matching places found. Try a different search.</p>}
-            {searchState === 'error' && <p className="v7-note is-error" role="alert">Could not reach location search. Drag the map instead.</p>}
+            {searchState === 'error' && <p className="v7-note is-error" role="alert">Could not reach location search. {mapDown ? 'Type your address below instead.' : 'Drag the map instead.'}</p>}
             {results.length > 0 && (
               <ul className="v7-results" aria-label="Search results">
                 {results.map((place) => (
@@ -384,7 +398,7 @@ export const LocationMapPickerScreen: React.FC = () => {
           </div>
 
           <div className="v7-stage">
-            <PinMap center={pin || DEFAULT_CENTER} zoom={pin ? 17 : 13} pinned={Boolean(pin)} onMoveEnd={(c) => movePin(c, true)} />
+            <PinMap center={pin || DEFAULT_CENTER} zoom={pin ? 17 : 13} pinned={Boolean(pin)} onMoveEnd={(c) => movePin(c, true)} onUnavailable={() => setMapDown(true)} />
             <button type="button" className="v7-locate" onClick={useCurrent} disabled={geo === 'asking'}>
               <Crosshair size={18} />
               <span>{geo === 'asking' ? 'Finding your location…' : 'Use my current location'}</span>
@@ -406,7 +420,7 @@ export const LocationMapPickerScreen: React.FC = () => {
             <h2 id="pick-addr">Delivery address</h2>
             <p className="v7-coords" aria-live="polite">
               <MapPin size={14} />
-              {pin ? `Pinned ${pin.latitude.toFixed(4)}, ${pin.longitude.toFixed(4)}` : 'Not pinned yet. Drag the map, search, or type the address.'}
+              {pin ? `Pinned ${pin.latitude.toFixed(4)}, ${pin.longitude.toFixed(4)}` : (mapDown ? 'No map. Type your address below.' : 'Not pinned yet. Drag the map, search, or type the address.')}
             </p>
             <label>
               <span>Area and street</span>
@@ -414,17 +428,50 @@ export const LocationMapPickerScreen: React.FC = () => {
                 rows={3}
                 value={address}
                 onChange={(e) => {
+                  edited.current.address = true;
                   setAddress(e.target.value);
                   setAddressError(null);
                 }}
               />
               {lookupState === 'busy' && <em className="v7-hint">Finding the address for this pin…</em>}
-              {lookupState === 'failed' && <em className="v7-hint">Could not read an address for this pin. Type it in.</em>}
+              {lookupState === 'failed' && <em className="v7-hint">{NO_ADDRESS_TEXT}</em>}
               {addressError && <em className="commerce-error">{addressError}</em>}
             </label>
             <label>
+              <span>Landmark (optional)</span>
+              <input
+                maxLength={120}
+                value={landmark}
+                onChange={(e) => {
+                  edited.current.landmark = true;
+                  setLandmark(e.target.value);
+                }}
+              />
+            </label>
+            <label>
+              <span>City</span>
+              <input
+                maxLength={60}
+                value={city}
+                onChange={(e) => {
+                  edited.current.city = true;
+                  setCity(e.target.value);
+                }}
+                autoComplete="address-level2"
+              />
+            </label>
+            <label>
               <span>Pincode</span>
-              <input inputMode="numeric" maxLength={6} value={pincode} onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))} autoComplete="postal-code" />
+              <input
+                inputMode="numeric"
+                maxLength={6}
+                value={pincode}
+                onChange={(e) => {
+                  edited.current.pincode = true;
+                  setPincode(e.target.value.replace(/\D/g, ''));
+                }}
+                autoComplete="postal-code"
+              />
             </label>
             {service && (
               <p className={service.ok ? 'v7-serve is-ok' : 'v7-serve is-no'} role="status">

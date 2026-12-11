@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import type { LiveTracking } from '../../../core/services/shopTracking';
-import { MAP_NOT_SET_UP_TEXT, mapsKeyFrom, mapsScriptUrl } from '../trackingMapRules';
+import { BROWSER_MAPS_KEY, loadGoogleMaps } from '../../../core/maps/googleMapsLoader';
+import { MAP_NOT_SET_UP_TEXT } from '../trackingMapRules';
 
-// Google Maps is loaded only when the build has a key (NEXT_PUBLIC_GOOGLE_MAPS_API_KEY is read at build time). Without
+// Google Maps is loaded only when the build has a key (NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY, or the older NEXT_PUBLIC_GOOGLE_MAPS_API_KEY,
+// is read at build time; core/maps/googleMapsLoader.ts loads the script once for every map on the site). Without
 // a key this card shows one line of text and makes no request to Google.
 
 type GoogleMaps = any;
@@ -12,26 +14,6 @@ declare global {
   }
 }
 
-let loader: Promise<void> | null = null;
-
-function loadGoogleMaps(key: string): Promise<void> {
-  if (window.google?.maps) return Promise.resolve();
-  if (!loader) {
-    loader = new Promise<void>((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = mapsScriptUrl(key);
-      script.async = true;
-      script.onload = () => resolve();
-      script.onerror = () => {
-        loader = null;
-        reject(new Error('maps-script'));
-      };
-      document.head.appendChild(script);
-    });
-  }
-  return loader;
-}
-
 interface Props {
   map: LiveTracking['map'];
   // 'hero': the large map while the order is out for delivery. 'strip': a short band above the status card.
@@ -39,10 +21,10 @@ interface Props {
 }
 
 // True when this build can load Google Maps (a key was set at build time).
-export const TRACKING_MAP_SUPPORTED = mapsKeyFrom(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY) !== null;
+export const TRACKING_MAP_SUPPORTED = BROWSER_MAPS_KEY !== null;
 
 export const TrackingMap: React.FC<Props> = ({ map, variant = 'card' }) => {
-  const key = mapsKeyFrom(process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY);
+  const key = BROWSER_MAPS_KEY;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<GoogleMaps>(null);
   const markersRef = useRef<Record<'customer' | 'rider' | 'store', GoogleMaps>>({ customer: null, rider: null, store: null });

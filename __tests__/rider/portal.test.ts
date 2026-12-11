@@ -34,9 +34,10 @@ describe("delivery partner portal rules", () => {
   test("phone mask, map links, distance hint", () => {
     assert.equal(maskPhone("9876543210"), "98••••••10");
     const l = mapLinks("Shop, Vijayawada", { lat: 16.5, lng: 80.6 });
-    assert.match(l.geo, /^geo:16.5,80.6/);
-    assert.match(l.osm, /openstreetmap/);
-    assert.match(mapLinks("a b", null).google, /query=a%20b/);
+    assert.deepEqual(Object.keys(l), ["google"]);
+    assert.equal(l.google, "https://www.google.com/maps/dir/?api=1&destination=16.5,80.6");
+    assert.equal(mapLinks("a b", null).google, "https://www.google.com/maps/dir/?api=1&destination=a%20b");
+    for (const url of Object.values(mapLinks("Shop & Co", { lat: 16.5, lng: 80.6 }))) assert.match(url, /^https:\/\/www\.google\.com\/maps\//);
     const km = haversineKm({ lat: 16.5, lng: 80.6 }, { lat: 16.55, lng: 80.6 });
     assert.ok(km > 5 && km < 6);
     assert.ok(etaMinutes(km) >= 3);

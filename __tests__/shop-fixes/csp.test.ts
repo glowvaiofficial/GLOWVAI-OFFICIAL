@@ -65,23 +65,40 @@ const directiveSources = (policy: string, name: string): string[] => {
   return directive.split(/\s+/).slice(1);
 };
 
-describe("CSP for the delivery map (OpenStreetMap tiles and Nominatim)", () => {
+describe("CSP for the maps (Google Maps only)", () => {
+  const withKey = async (match: (s: string) => boolean) => {
+    const saved = process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY;
+    process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY = "AIzaSyD-test_key_1234567890abcdef";
+    try {
+      delete require.cache[require.resolve("../../next.config.js")];
+      const fresh = require("../../next.config.js") as typeof nextConfig;
+      const rules = await fresh.headers();
+      return rules.find((r) => match(r.source) && r.headers.some((h) => h.key === "Content-Security-Policy"))!.headers.find((h) => h.key === "Content-Security-Policy")!.value;
+    } finally {
+      if (saved === undefined) delete process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY;
+      else process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY = saved;
+      delete require.cache[require.resolve("../../next.config.js")];
+    }
+  };
+
   for (const [label, match] of [["/shop", (s: string) => s === "/shop"], ["site-wide", SITE_WIDE]] as const) {
-    test(`${label}: tiles load from the exact OSM tile host and search from Nominatim`, async () => {
+    test(`${label}: no OpenStreetMap, Nominatim or other geocoder host`, async () => {
       const policy = await policyFor(match);
-      assert.ok(directiveSources(policy, "img-src").includes("https://tile.openstreetmap.org"));
-      assert.ok(directiveSources(policy, "connect-src").includes("https://nominatim.openstreetmap.org"));
-    });
-    test(`${label}: no wildcard OSM host and no blanket image source`, async () => {
-      const img = directiveSources(await policyFor(match), "img-src");
-      for (const bad of ["*", "https:", "http:", "https://*.openstreetmap.org"]) assert.ok(!img.includes(bad), `img-src must not contain ${bad}`);
+      for (const bad of ["openstreetmap", "nominatim", "bigdatacloud", "mapbox", "maptiler"]) assert.ok(!policy.includes(bad), `policy must not mention ${bad}`);
     });
   }
 
-  test("/shop: nothing else (default-src, style-src) blocks tile images", async () => {
-    const policy = await policyFor((s) => s === "/shop");
-    // img-src is set explicitly, so default-src does not apply to images; tiles are plain <img>, not CSS backgrounds or workers.
-    assert.ok(policy.includes("img-src "));
-    assert.ok(!/img-src[^;]*'none'/.test(policy));
+  test("/shop with a browser key: Google Maps hosts for the script, tiles and requests", async () => {
+    const policy = await withKey((s) => s === "/shop");
+    assert.ok(directiveSources(policy, "script-src").includes("https://maps.googleapis.com"));
+    assert.ok(directiveSources(policy, "img-src").includes("https://maps.gstatic.com"));
+    assert.ok(directiveSources(policy, "img-src").includes("https://maps.googleapis.com"));
+    assert.ok(directiveSources(policy, "connect-src").includes("https://maps.googleapis.com"));
+    for (const bad of ["*", "https:", "http:"]) assert.ok(!directiveSources(policy, "img-src").includes(bad), `img-src must not contain ${bad}`);
+  });
+
+  test("the site-wide policy never gets map hosts", async () => {
+    const policy = await withKey(SITE_WIDE);
+    assert.ok(!directiveSources(policy, "script-src").includes("https://maps.googleapis.com"));
   });
 });

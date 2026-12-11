@@ -7,11 +7,11 @@ const csp = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images.unsplash.com https://api.qrserver.com https://www.google-analytics.com https://www.googletagmanager.com https://*.googleusercontent.com https://drive.google.com https://firebasestorage.googleapis.com https://*.gstatic.com https://*.nykaa.com https://*.cureka.com https://*.apollo247.in https://*.gumlet.io https://thedermaco.com https://beminimalist.co https://*.speedsize.com https://m.media-amazon.com https://cdn.shopify.com https://*.ppl-media.com https://rukminim2.flixcart.com https://*.flixcart.com https://tile.openstreetmap.org",
+  "img-src 'self' data: blob: https://images.unsplash.com https://api.qrserver.com https://www.google-analytics.com https://www.googletagmanager.com https://*.googleusercontent.com https://drive.google.com https://firebasestorage.googleapis.com https://*.gstatic.com https://*.nykaa.com https://*.cureka.com https://*.apollo247.in https://*.gumlet.io https://thedermaco.com https://beminimalist.co https://*.speedsize.com https://m.media-amazon.com https://cdn.shopify.com https://*.ppl-media.com https://rukminim2.flixcart.com https://*.flixcart.com",
   "font-src 'self' data:",
   // The shop bundle also runs on these pages after a client-side link to /shop (the document keeps this policy), so the
   // Firebase hosts it calls are listed here too. Firestore reads go over HTTPS and its listen channel over WSS.
-  "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://docs.google.com https://api.ipify.org https://ipapi.co https://nominatim.openstreetmap.org https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://firestore.googleapis.com wss://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
+  "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://docs.google.com https://api.ipify.org https://ipapi.co https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://firestore.googleapis.com wss://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com",
   "media-src 'self' blob:",
   "object-src 'none'",
   "frame-ancestors 'none'",
@@ -24,21 +24,29 @@ const devEval = process.env.NODE_ENV === 'production' ? '' : " 'unsafe-eval'";
 // Local backends (scan API on :4000, the CNN server on :10000) are reachable only from development builds.
 const devConnect = process.env.NODE_ENV === 'production' ? '' : ' http://localhost:4000 http://localhost:10000';
 
-// Google Maps (the order tracking map) is allowed on the shop only when the build has a key. The shop is one page, so the
-// hosts are added to its policy and nowhere else; without a key the policy is unchanged.
-const MAPS_ON = Boolean((process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '').trim());
+// Google Maps (the delivery pin map and the order tracking map) is the only map on the site. Its hosts are allowed on the
+// shop only when the build has a browser key. The shop is one page, so they are added to its policy and nowhere else; without
+// a key the policy is unchanged. Map images come from *.googleapis.com and *.gstatic.com; the map's own font from fonts.*.
+const MAPS_ON = Boolean((process.env.NEXT_PUBLIC_GOOGLE_MAPS_BROWSER_KEY || process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '').trim());
+const MAPS_HOSTS = {
+  'script-src': 'https://maps.googleapis.com https://maps.gstatic.com',
+  'img-src': 'https://maps.googleapis.com https://*.googleapis.com https://maps.gstatic.com',
+  'connect-src': 'https://maps.googleapis.com https://maps.gstatic.com',
+  'style-src': 'https://fonts.googleapis.com',
+  'font-src': 'https://fonts.gstatic.com',
+};
 const withMaps = (csp) =>
   MAPS_ON
-    ? ['script-src', 'img-src', 'connect-src'].reduce((acc, directive) => acc.replace(new RegExp(`(${directive} [^;]*)`), '$1 https://maps.googleapis.com https://maps.gstatic.com'), csp)
+    ? Object.entries(MAPS_HOSTS).reduce((acc, [directive, hosts]) => acc.replace(new RegExp(`(${directive} [^;]*)`), `$1 ${hosts}`), csp)
     : csp;
 
 const shopCsp = withMaps([
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${devEval} 'wasm-unsafe-eval' https://www.googletagmanager.com https://checkout.razorpay.com https://apis.google.com https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://images.unsplash.com https://firebasestorage.googleapis.com https://*.googleusercontent.com https://www.google-analytics.com https://www.googletagmanager.com https://*.gstatic.com https://*.nykaa.com https://*.cureka.com https://*.apollo247.in https://*.gumlet.io https://thedermaco.com https://beminimalist.co https://*.speedsize.com https://m.media-amazon.com https://cdn.shopify.com https://*.ppl-media.com https://rukminim2.flixcart.com https://*.flixcart.com https://tile.openstreetmap.org",
+  "img-src 'self' data: blob: https://images.unsplash.com https://firebasestorage.googleapis.com https://*.googleusercontent.com https://www.google-analytics.com https://www.googletagmanager.com https://*.gstatic.com https://*.nykaa.com https://*.cureka.com https://*.apollo247.in https://*.gumlet.io https://thedermaco.com https://beminimalist.co https://*.speedsize.com https://m.media-amazon.com https://cdn.shopify.com https://*.ppl-media.com https://rukminim2.flixcart.com https://*.flixcart.com",
   "font-src 'self' data:",
-  `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google.com/recaptcha/ https://glowvai-backend-r7u2.onrender.com https://api.razorpay.com https://lumberjack.razorpay.com https://script.google.com https://script.googleusercontent.com https://nominatim.openstreetmap.org https://api.bigdatacloud.net https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${devConnect}`,
+  `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.google.com/recaptcha/ https://glowvai-backend-r7u2.onrender.com https://api.razorpay.com https://lumberjack.razorpay.com https://script.google.com https://script.googleusercontent.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${devConnect}`,
   "frame-src 'self' https://api.razorpay.com https://checkout.razorpay.com https://*.firebaseapp.com https://apis.google.com https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/",
   "worker-src 'self' blob:",
   "media-src 'self' blob:",

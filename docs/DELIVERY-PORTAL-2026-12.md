@@ -43,7 +43,7 @@ partner hands in; the Finance module was not touched), and partner issue reports
 
 Sign-in, Jobs, Earnings (today, week, 7-day bars, recent), History, Profile (name, vehicle, masked phone, report a problem, sign
 out). Large tap targets (52 px buttons, 62 px nav), one step visible per job, Roboto, brand blue `#0057FB`, glow-ring cards.
-Maps: Google Maps, the phone's `geo:` app link and OpenStreetMap. Distance and ETA are a straight-line x 1.3 hint at 20 km/h, shown
+Maps: Google Maps only (one "Open in Maps" directions link). Distance and ETA are a straight-line x 1.3 hint at 20 km/h, shown
 only when both ends have coordinates.
 
 ## Security and limits
