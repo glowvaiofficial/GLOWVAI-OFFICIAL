@@ -9,7 +9,7 @@
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
 import { db, messaging } from "@/lib/shop/server";
-import { OFFER_FRESHNESS_MS } from "./orders";
+import { OFFER_PUSH_FRESHNESS_MS } from "./orders";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
 import { ordersWithStock } from "./offerStock";
@@ -92,7 +92,7 @@ export async function notifyOfferPool(store: Firestore, orderId: string, pincode
       if (!doc.id.startsWith("VAPP-")) continue;
       const uid = doc.id.slice(5);
       const vendor = operatorOf(await loadVendor(uid));
-      const fresh = vendor.lastSeenAt !== null && now - vendor.lastSeenAt <= OFFER_FRESHNESS_MS;
+      const fresh = vendor.lastSeenAt !== null && now - vendor.lastSeenAt <= OFFER_PUSH_FRESHNESS_MS;
       if (vendor.canOperate && vendor.isOnline && fresh) uids.push(uid);
     }
     // Only stores that have the items on their shelf: the others could not accept it.

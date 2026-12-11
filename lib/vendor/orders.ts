@@ -13,6 +13,8 @@ type Doc = Record<string, unknown>;
 
 /** An offer is visible only while the vendor was seen in the last 3 minutes (heartbeat every 60 s). */
 export const OFFER_FRESHNESS_MS = 3 * 60_000;
+/** An online store is still sent the offer push for this long after its app was last open: the push is what wakes a closed app. */
+export const OFFER_PUSH_FRESHNESS_MS = 30 * 60_000;
 
 export interface VendorOrderItem {
   productId: string;
