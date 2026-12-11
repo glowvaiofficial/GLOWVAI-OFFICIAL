@@ -92,6 +92,8 @@ function jobView(order: Doc, overlay: Doc | null, store: Doc | null, rates: Retu
       firstName: (str(order.customerName) || str(a.recipientName)).trim().split(/\s+/)[0] ?? "",
       address: dropText,
       landmark: str(a.landmark),
+      // The customer's note for the delivery partner ("leave at the gate"); shown after pickup like the address.
+      note: str(order.deliveryInstructions).slice(0, 200),
       phone: /^[6-9]\d{9}$/.test(phone) ? phone : null,
       maps: mapLinks(dropText, dropC),
       point: customerPoint(order),
