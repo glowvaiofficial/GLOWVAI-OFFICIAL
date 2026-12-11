@@ -80,6 +80,7 @@ const liveDeps: NotifyDeps = {
       failed += res.failureCount;
       res.responses.forEach((r, j) => {
         if (!r.success && r.error && INVALID_TOKEN_CODES.has(r.error.code)) invalidIndexes.push(fcmIndexes[j]);
+        if (!r.success && r.error) console.error("[fcm] not delivered", r.error.code);
       });
     }
 
@@ -95,6 +96,7 @@ const liveDeps: NotifyDeps = {
       failed += res.failureCount;
       res.responses.forEach((r, j) => {
         if (!r.success && r.error && INVALID_TOKEN_CODES.has(r.error.code)) invalidIndexes.push(appIndexes[j]);
+        if (!r.success && r.error) console.error("[fcm] not delivered", r.error.code);
       });
     }
 
