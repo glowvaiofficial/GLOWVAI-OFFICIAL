@@ -11,13 +11,13 @@ export const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
 /** A rider counts as present for this long after the last availability, heartbeat or sign-in write. */
-export const RIDER_FRESHNESS_MS = 3 * 60_000;
+export const RIDER_FRESHNESS_MS = 10 * 60_000;
 /** A heartbeat position older than this is not used for ranking. */
 export const LOCATION_FRESH_MS = 10 * 60_000;
 /** An accept just after the wave closed (a slow network) is still honoured. */
 export const ACCEPT_GRACE_MS = 5_000;
 /** A fully offered order nobody took is looked at again this often, in case a rider came online. */
-export const EXHAUSTED_RETRY_MS = 60_000;
+export const EXHAUSTED_RETRY_MS = 15_000;
 /** An exhausted order is offered again to riders who did not decline at most this many times (a rider may simply have missed the window). */
 export const MAX_REOFFERS = 5;
 export const TARGET_SECONDS_MAX = 600;
