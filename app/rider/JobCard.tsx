@@ -9,13 +9,11 @@ const FAIL: [string, string][] = [["CUSTOMER_UNREACHABLE", "Customer not reachab
 
 const STATUS: Record<string, string> = { READY_FOR_PICKUP: "Ready at store", PACKED: "Packed", OUT_FOR_DELIVERY: "Out for delivery" };
 
-function Links({ phone, maps, label }: { phone?: string | null; maps?: { google: string; osm: string; geo: string }; label: string }) {
+function Links({ phone, maps, label }: { phone?: string | null; maps?: { google: string }; label: string }) {
   return (
     <div className="rd-actions" style={{ marginTop: 10 }}>
       {phone ? <a className="rd-btn ghost small" href={`tel:${phone}`}>Call {label}</a> : <span />}
       {maps ? <a className="rd-btn ghost small" href={maps.google} target="_blank" rel="noopener noreferrer">Open in Maps</a> : null}
-      {maps ? <a className="rd-btn ghost small" href={maps.geo}>Maps app (geo)</a> : null}
-      {maps ? <a className="rd-btn ghost small" href={maps.osm} target="_blank" rel="noopener noreferrer">OpenStreetMap</a> : null}
     </div>
   );
 }

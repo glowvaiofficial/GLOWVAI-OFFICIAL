@@ -253,9 +253,6 @@
 
 /* Map picker chrome: rounded map, floating zoom and locate, the details card as a bottom sheet on phones */
 .glowvai-root.glowvai-root .app-viewport .v7-map { border-radius: 16px; overflow: hidden; border: 1px solid var(--v8-line-soft); box-shadow: var(--v8-shadow-card); }
-.glowvai-root.glowvai-root .app-viewport .v7-map-zoom { gap: 0; border-radius: 12px; overflow: hidden; background: var(--v8-card); box-shadow: var(--v8-shadow-lift); border: 1px solid var(--v8-line-soft); }
-.glowvai-root.glowvai-root .app-viewport .v7-map-zoom button { width: 40px; height: 40px; background: var(--v8-card); color: var(--v8-ink); border: 0; }
-.glowvai-root.glowvai-root .app-viewport .v7-map-zoom button + button { border-top: 1px solid var(--v8-line-soft); }
 .glowvai-root.glowvai-root .app-viewport .v7-locate { min-height: 40px; padding: 0 14px; border-radius: 999px; background: var(--v8-card); color: var(--v8-blue); font-size: 13px; font-weight: 700; border: 1px solid var(--v8-blue-line); box-shadow: var(--v8-shadow-lift); }
 .glowvai-root.glowvai-root .app-viewport .v7-coords { font-size: 11px; color: var(--v8-faint); }
 .glowvai-root.glowvai-root .app-viewport .commerce-pin-card { padding: 16px; }

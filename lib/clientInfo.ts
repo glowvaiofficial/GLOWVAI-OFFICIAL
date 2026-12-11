@@ -81,18 +81,14 @@ export async function requestLocationWithOSPermission(): Promise<string> {
       async (position) => {
         const { latitude, longitude } = position.coords;
         try {
-          const res = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}`
+          // The address comes from the shop's own route, which asks Google; the browser calls no geocoder itself.
+          const { apiFetch } = await import("@/glowvai-app/core/services/customerSession");
+          const res = await apiFetch<{ place?: { city?: string; state?: string } | null }>(
+            `/api/shop/places/reverse?lat=${latitude.toFixed(6)}&lng=${longitude.toFixed(6)}`
           );
-          const data = await res.json();
-          const city =
-            data.address?.city ||
-            data.address?.town ||
-            data.address?.village ||
-            data.address?.county ||
-            "Vijayawada";
-          const state = data.address?.state || "Andhra Pradesh";
-          resolve(`${city}, ${state}`);
+          const place = res.ok ? res.data?.place : null;
+          if (!place?.city) throw new Error("no place");
+          resolve(`${place.city}, ${place.state || "Andhra Pradesh"}`);
         } catch {
           resolveIPLocation().then(resolve);
         }

@@ -201,7 +201,7 @@ const LABELS: SavedAddressLabel[] = ['Home', 'Work', 'Other'];
 // Adds a new address, or edits one (addressId in the params). Saves to the server, then to the header.
 export const AddAddressScreen: React.FC = () => {
   const { activeParams, goBack, navigate, addAddress, showToast, customerDetails, user } = useApp();
-  const params = (activeParams || {}) as { addressId?: string; address?: string; pincode?: string };
+  const params = (activeParams || {}) as { addressId?: string; address?: string; pincode?: string; landmark?: string; city?: string };
   const returnTo = readReturnTo(activeParams);
   const addresses = useAddressStore((s) => s.addresses);
   const loaded = useAddressStore((s) => s.loaded);
@@ -215,9 +215,9 @@ export const AddAddressScreen: React.FC = () => {
     existing?.phone ?? (customerDetails?.phoneNumber || user?.phoneNumber || '').replace(/^\+91\s*/, '').replace(/\D/g, '').slice(-10)
   );
   const [fullAddress, setFullAddress] = useState(existing?.fullAddress ?? params.address ?? '');
-  const [city, setCity] = useState(existing?.city ?? 'Vijayawada');
+  const [city, setCity] = useState(existing?.city ?? params.city ?? 'Vijayawada');
   const [pincode, setPincode] = useState(existing?.pincode ?? params.pincode ?? '');
-  const [landmark, setLandmark] = useState(existing?.landmark ?? '');
+  const [landmark, setLandmark] = useState(existing?.landmark ?? params.landmark ?? '');
   // The first address is always the default. Later ones become the default only when the customer asks.
   const [makeDefault, setMakeDefault] = useState(existing ? existing.isDefault : addresses.length === 0);
   const [errors, setErrors] = useState<Record<string, string>>({});

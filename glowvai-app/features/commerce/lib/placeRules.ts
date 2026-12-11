@@ -1,58 +1,80 @@
-// Rules for turning Nominatim answers into an address a customer can read and a courier can use.
+// Rules for the delivery pin screens. The address text itself comes from the shop's own routes
+// (GET /api/shop/places/reverse and /api/shop/places/search), which ask Google; nothing here calls a map service.
 
-/** An Open Location Code (plus code such as FM87+H92), alone or inside a longer string. Useless as a delivery address. */
-const PLUS_CODE = /(^|[\s,])[23456789CFGHJMPQRVWX]{4,8}\+[23456789CFGHJMPQRVWX]{2,3}(?=$|[\s,])/i;
-export const isPlusCode = (text: string | null | undefined): boolean => typeof text === 'string' && PLUS_CODE.test(text.trim());
-
-type NominatimAddress = Record<string, string | undefined>;
-
-const clean = (v: string | undefined): string => (typeof v === 'string' ? v.trim() : '');
-
-/** Readable address lines from a Nominatim `address` object, most specific first, without duplicates or plus codes. */
-export function readableAddress(address: NominatimAddress | undefined, displayName?: string): string {
-  const a = address || {};
-  const pick = [
-    a.house_number && a.road ? `${clean(a.house_number)}, ${clean(a.road)}` : a.road,
-    a.neighbourhood || a.quarter,
-    a.suburb || a.city_district || a.residential,
-    a.village || a.town || a.city || a.municipality,
-    a.state_district && a.state_district !== (a.city || a.town) ? a.state_district : undefined,
-  ]
-    .map(clean)
-    .filter((p) => p && !isPlusCode(p));
-  const unique = pick.filter((p, i) => pick.findIndex((q) => q.toLowerCase() === p.toLowerCase()) === i);
-  if (unique.length > 0) return unique.join(', ');
-  // Fall back to the first parts of the display name, still skipping plus codes.
-  const parts = clean(displayName)
-    .split(',')
-    .map((p) => p.trim())
-    .filter((p) => p && !isPlusCode(p) && !/^\d{6}$/.test(p) && p.toLowerCase() !== 'india');
-  return parts.slice(0, 4).join(', ');
-}
-
-/** Six digit Indian pincode from a Nominatim postcode ("520 010" becomes "520010"), or ''. */
-export const cleanPincode = (postcode: string | undefined): string => {
-  const digits = clean(postcode).replace(/\s/g, '');
-  return /^\d{6}$/.test(digits) ? digits : '';
-};
-
-/** Minimum gap between two calls to nominatim.openstreetmap.org (its usage policy: at most 1 request per second). */
-export const NOMINATIM_GAP_MS = 1000;
-/** Wait before a search starts after the customer stops typing. */
+/** Wait this long after the customer stops typing or moving the pin before asking the server. */
 export const SEARCH_DEBOUNCE_MS = 500;
 
-/** Runs tasks one at a time with at least `gap` ms between their starts. */
-export function createThrottle(gap: number, now: () => number = Date.now) {
-  let chain: Promise<unknown> = Promise.resolve();
-  let last = 0;
-  return <T,>(task: () => Promise<T>): Promise<T> => {
-    const run = chain.then(async () => {
-      const wait = last + gap - now();
-      if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-      last = now();
-      return task();
-    });
-    chain = run.catch(() => undefined);
-    return run;
-  };
+/** One place as the shop routes return it (lib/shop/places/rules.ts Place). */
+export interface ServerPlace {
+  line1: string;
+  area: string;
+  landmark: string;
+  city: string;
+  state: string;
+  pincode: string;
+  lat: number;
+  lng: number;
+  formatted: string;
 }
+
+const text = (v: unknown): string => (typeof v === 'string' ? v.trim() : '');
+
+/** A server place, or null when the value is not one (missing or non-finite point, nothing to show). */
+export function parseServerPlace(raw: unknown): ServerPlace | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const p = raw as Record<string, unknown>;
+  const lat = Number(p.lat);
+  const lng = Number(p.lng);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+  const place: ServerPlace = {
+    line1: text(p.line1),
+    area: text(p.area),
+    landmark: text(p.landmark),
+    city: text(p.city),
+    state: text(p.state),
+    pincode: /^\d{6}$/.test(text(p.pincode)) ? text(p.pincode) : '',
+    lat,
+    lng,
+    formatted: text(p.formatted),
+  };
+  return place.formatted || place.line1 || place.area || place.city ? place : null;
+}
+
+/** The "Area and street" text for a place: its own one-line address, else the parts joined. */
+export function addressText(place: ServerPlace): string {
+  if (place.formatted) return place.formatted;
+  return [place.line1, place.area, place.city].filter(Boolean).join(', ');
+}
+
+export interface AddressFields {
+  address: string;
+  landmark: string;
+  city: string;
+  pincode: string;
+}
+
+/** Only the fields the customer has left empty (or has not edited since the last lookup). Typed values are kept. */
+export function fillUntouched(current: AddressFields, edited: Partial<Record<keyof AddressFields, boolean>>, place: ServerPlace): Partial<AddressFields> {
+  const out: Partial<AddressFields> = {};
+  const free = (k: keyof AddressFields) => !edited[k] || !current[k].trim();
+  if (free('address')) {
+    const a = addressText(place);
+    if (a) out.address = a;
+  }
+  if (free('landmark') && place.landmark) out.landmark = place.landmark;
+  if (free('city') && place.city) out.city = place.city;
+  if (free('pincode') && place.pincode) out.pincode = place.pincode;
+  return out;
+}
+
+/** Metres between two points. */
+export function metersBetween(a: { latitude: number; longitude: number }, b: { latitude: number; longitude: number }): number {
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const dLat = rad(b.latitude - a.latitude);
+  const dLng = rad(b.longitude - a.longitude);
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.latitude)) * Math.cos(rad(b.latitude)) * Math.sin(dLng / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
+}
+
+export const MAP_UNAVAILABLE_TEXT = 'The map could not load. Type your address and pincode below instead.';
+export const NO_ADDRESS_TEXT = 'We could not find an address for this pin. Type it in below.';

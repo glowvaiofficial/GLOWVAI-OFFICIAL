@@ -39,7 +39,7 @@ export async function api<T>(path: string, body?: Record<string, unknown>): Prom
 }
 
 export type Payment = { method: "COD" | "ONLINE"; amountToCollect: number | null; paid: boolean };
-export type Maps = { google: string; osm: string; geo: string };
+export type Maps = { google: string };
 export type Job = {
   orderId: string;
   status: string;

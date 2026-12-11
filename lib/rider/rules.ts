@@ -316,13 +316,10 @@ export function coordsOf(doc: Doc | null | undefined): { lat: number; lng: numbe
   return validCoords(lat, lng) ? { lat, lng } : null;
 }
 
+/** Google Maps directions to the point (or to the typed address when there is no point). Google Maps is the only map link. */
 export function mapLinks(query: string, c: { lat: number; lng: number } | null) {
-  const q = encodeURIComponent(query.slice(0, 200));
-  return {
-    google: c ? `https://www.google.com/maps/search/?api=1&query=${c.lat},${c.lng}` : `https://www.google.com/maps/search/?api=1&query=${q}`,
-    osm: c ? `https://www.openstreetmap.org/?mlat=${c.lat}&mlon=${c.lng}#map=17/${c.lat}/${c.lng}` : `https://www.openstreetmap.org/search?query=${q}`,
-    geo: c ? `geo:${c.lat},${c.lng}?q=${c.lat},${c.lng}` : `geo:0,0?q=${q}`,
-  };
+  const destination = c ? `${c.lat},${c.lng}` : encodeURIComponent(query.slice(0, 200));
+  return { google: `https://www.google.com/maps/dir/?api=1&destination=${destination}` };
 }
 
 /** Partner: accept the job. Only an order assigned to them that has not left the store. */

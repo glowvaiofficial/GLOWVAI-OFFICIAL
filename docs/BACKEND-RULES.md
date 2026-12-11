@@ -139,6 +139,8 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/profile` | GET, POST | customer |  GET IP 60/min, user 60/min (mem). POST IP 20/min, user 20/hour (mem) | validateProfileInput, indianMobile | Phone is recorded as typed until verified (phoneChangeAllowed locks a verified number). |
 | `/api/shop/profile/language` | POST | customer |  IP 20/min, user 30/min and 30/hour (mem) | language allow-list | None. |
 | `/api/shop/addresses` | GET, POST, PATCH, DELETE | customer |  GET IP 60/min, user 60/min. Writes IP 30/min, user 60/min and 60/hour (mem) | address rules, MAX_BODY_KEYS | None. |
+| `/api/shop/places/reverse` | GET | customer (a guest session is enough) |  IP 40/min, user 120/hour (shared with search) | lat, lng finite and inside India | None (read-only; asks Google Geocoding). `?lat=&lng=` -> `{ ok:true, place: { line1, area, landmark, city, state, pincode, lat, lng, formatted } \| null }`, or `{ ok:false, error }` (400 outside India, 401 no session, 503 Google unavailable). |
+| `/api/shop/places/search` | GET | customer (a guest session is enough) |  IP 40/min, user 120/hour (shared with reverse) | q trimmed to 120 chars, 3 or more | None (read-only; asks Google Geocoding). `?q=` -> `{ ok:true, places: Place[] }` (up to 6, India only; `[]` for a short q), or `{ ok:false, error }` (401, 503). Same Place shape as reverse. |
 | `/api/shop/wishlist` | GET, PUT, DELETE | customer |  IP 60/min, user 60/min (GET, PUT) or 120/min (DELETE), writes 300/hour (mem) | id rules | None. |
 | `/api/shop/notifications` | GET | customer |  IP 60/min, user 60/min (mem) | none | None. |
 | `/api/shop/notifications/read` | POST | customer |  IP 60/min, user 60/min (mem) | parseReadRequest | None. |
