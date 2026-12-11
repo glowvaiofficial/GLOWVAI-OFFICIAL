@@ -57,6 +57,8 @@ export interface VendorOrder extends OrderFlowView {
 
 /** How long a new order is shown as a fresh offer before the countdown reads "overdue". */
 export const OFFER_WINDOW_MS = 10 * 60_000;
+/** The server stops offering (and accepting) an order this long after it was placed: the window plus two minutes for a slow tap. */
+export const OFFER_CLOSE_MS = OFFER_WINDOW_MS + 2 * 60_000;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => {
@@ -75,7 +77,7 @@ export const isStaffCancelled = (overlay: Doc | null | undefined) => str(overlay
 
 export const isUnassigned = (order: Doc) => (order.vendorId === null || order.vendorId === undefined || order.vendorId === "") && !order.vendorUid;
 
-export type OfferBlock = "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "STALE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
+export type OfferBlock = "EXPIRED" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "STALE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
 
 /**
  * Why `order` is not in `vendor`'s offer pool, or null when it is. `ignoreFreshness` is used for accept/decline:
@@ -84,6 +86,11 @@ export type OfferBlock = "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE"
 export function offerBlock(order: Doc, vendor: OperatingVendor, now: number, opts: { ignoreFreshness?: boolean } = {}): OfferBlock | null {
   if (!isUnassigned(order)) return "ASSIGNED";
   if (str(order.status) !== "PLACED") return "NOT_PLACED";
+  // A new order is offered for OFFER_CLOSE_MS only. An old, never-accepted order must not turn up days later and be mixed up
+  // with a new one. Staff can still send it to one store on purpose (dispatch.targetVendorUid until targetUntil).
+  const placedAt = num(order.createdAt);
+  const staffTarget = str(((order.dispatch ?? {}) as Doc).targetVendorUid) === vendor.uid && num(((order.dispatch ?? {}) as Doc).targetUntil) > now;
+  if (placedAt > 0 && now - placedAt > OFFER_CLOSE_MS && !staffTarget) return "EXPIRED";
   if (!vendor.canOperate) return "NOT_OPERATING";
   if (!vendor.isOnline) return "OFFLINE";
   if (!opts.ignoreFreshness && (vendor.lastSeenAt === null || now - vendor.lastSeenAt > OFFER_FRESHNESS_MS)) return "STALE";

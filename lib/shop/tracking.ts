@@ -358,7 +358,11 @@ export function etaMinutes(rider: LatLng | null, customer: LatLng | null, update
 
 export type TrackingPhase =
   | "confirming" | "store_accepted" | "packing" | "finding_rider" | "rider_assigned" | "rider_at_store"
-  | "out_for_delivery" | "arriving" | "arrived" | "delivered" | "cancelled" | "unknown";
+  | "out_for_delivery" | "arriving" | "arrived" | "delivered" | "cancelled" | "no_store" | "unknown";
+
+/** How long a new order may wait for a store before the customer is told none has taken it. Stores stop being offered the
+ *  order at the same moment (lib/vendor/orders.ts OFFER_CLOSE_MS; a test keeps the two equal). */
+export const NO_STORE_AFTER_MS = 12 * 60_000;
 
 // The plain-words state the app's sheet shows. Driven by the stage plus the rider assignment.
 export function trackingPhase(stage: TrackingStage | null, cancelled: boolean, status: string, assigned: boolean, atStore: boolean): TrackingPhase {
@@ -390,6 +394,7 @@ export const PHASE_COPY: Readonly<Record<TrackingPhase, { title: string; body: s
   arrived: { title: "Your rider has arrived", body: "Share your delivery code to receive the order." },
   delivered: { title: "Delivered", body: "Enjoy your glow." },
   cancelled: { title: "Order cancelled", body: "This order will not be delivered." },
+  no_store: { title: "No store has accepted yet", body: "No store nearby took your order in time. You can cancel it (cash orders are not charged) and try again in a few minutes." },
   unknown: { title: "Order in progress", body: "The GlowVai team is working on this order." },
 };
 
@@ -486,12 +491,19 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   });
   const { cancelled, stage } = result;
   const riderFirstName = input.riderFirstName || null;
+  // Still waiting for any store long after the offer closed: say so plainly (the customer can cancel and try again).
+  const placedAt = toMillis(order.createdAt);
+  const storeSearchEnded =
+    !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && !(typeof order.vendorId === "string" && order.vendorId) && placedAt !== null && now - placedAt >= NO_STORE_AFTER_MS;
 
   let title: string;
   let subtitle: string;
   if (cancelled) {
     title = "Order cancelled";
     subtitle = status.toUpperCase() === "VENDOR_REJECTED" ? STATUS_TEXT.VENDOR_REJECTED : STATUS_TEXT.CANCELLED;
+  } else if (storeSearchEnded) {
+    title = PHASE_COPY.no_store.title;
+    subtitle = PHASE_COPY.no_store.body;
   } else if (stage === null) {
     title = "Order in progress";
     subtitle = statusText(status);
@@ -516,7 +528,7 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
       }));
 
   const assigned = typeof order.deliveryPartnerId === "string" && order.deliveryPartnerId !== "";
-  const phase = trackingPhase(stage, cancelled, status, assigned, Boolean(order.riderAtStoreAt));
+  const phase: TrackingPhase = storeSearchEnded ? "no_store" : trackingPhase(stage, cancelled, status, assigned, Boolean(order.riderAtStoreAt));
   const pc = phaseCopy(phase, riderFirstName);
   const riderPoint = input.rider ? roundPoint(input.rider) : null;
   const riderStale = input.rider ? isRiderStale(input.rider.updatedAt, now) : false;
