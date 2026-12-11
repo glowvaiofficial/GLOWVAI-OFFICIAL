@@ -10,5 +10,8 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   const ipLimited = limitByIp(req, "config-get", 120);
   if (ipLimited) return ipLimited;
-  return jsonPublic({ ok: true, payments: { emi: { available: emiAvailable(process.env) } } });
+  // MIN_APP_VERSION (optional, for example "2.1.0"): customer apps older than this ask the person to update. Unset means no minimum.
+  const raw = (process.env.MIN_APP_VERSION ?? "").trim();
+  const minAppVersion = /^\d+\.\d+(\.\d+)?$/.test(raw) ? raw : "";
+  return jsonPublic({ ok: true, payments: { emi: { available: emiAvailable(process.env) } }, ...(minAppVersion ? { minAppVersion } : {}) });
 }
