@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { customerFrom, json, limitByIp, limitByUser } from "@/lib/shop/server";
 import { walletSummaryLive, walletHistoryLive } from "@/lib/shop/wallet/live";
+import { topupsEnabled } from "@/lib/shop/wallet/recheck";
 
 export const dynamic = "force-dynamic";
 
@@ -15,5 +16,6 @@ export async function GET(req: NextRequest) {
   if (userLimited) return userLimited;
   const [summary, history] = await Promise.all([walletSummaryLive(customer.uid), walletHistoryLive(customer.uid, null)]);
   if (!history.ok) return json({ ok: false, error: "Your wallet could not be loaded." }, 500);
-  return json({ ok: true, wallet: summary, history: history.rows, nextCursor: history.nextCursor });
+  // topupEnabled tells the app whether to offer "Add coins" at all (it is off until the owner turns top-ups on).
+  return json({ ok: true, wallet: { ...summary, topupEnabled: topupsEnabled() }, history: history.rows, nextCursor: history.nextCursor });
 }
