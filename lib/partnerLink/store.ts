@@ -16,6 +16,17 @@ export async function linkedPartnerUid(role: PartnerRole, e164: string): Promise
   return typeof uid === "string" && uid ? uid : undefined;
 }
 
+/** The last four digits of the phone linked to this partner account, or "" when none is linked. */
+export async function linkedPhoneLast4(role: PartnerRole, partnerUid: string): Promise<string> {
+  try {
+    const snap = await db().collection(LINK_COLLECTION).where("partnerUid", "==", partnerUid).where("role", "==", role).limit(1).get();
+    const v = snap.empty ? "" : snap.docs[0].data().phoneLast4;
+    return typeof v === "string" && /^\d{4}$/.test(v) ? v : "";
+  } catch {
+    return ""; // a missing index or a brief outage must never break the account screen
+  }
+}
+
 export async function saveLink(role: PartnerRole, e164: string, partnerUid: string, phoneUid: string): Promise<void> {
   await db().collection(LINK_COLLECTION).doc(linkDocId(role, e164)).set({
     role,
