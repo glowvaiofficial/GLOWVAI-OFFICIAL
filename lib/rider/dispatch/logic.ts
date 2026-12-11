@@ -18,6 +18,8 @@ export const LOCATION_FRESH_MS = 10 * 60_000;
 export const ACCEPT_GRACE_MS = 5_000;
 /** A fully offered order nobody took is looked at again this often, in case a rider came online. */
 export const EXHAUSTED_RETRY_MS = 60_000;
+/** An exhausted order is offered again to riders who did not decline at most this many times (a rider may simply have missed the window). */
+export const MAX_REOFFERS = 5;
 export const TARGET_SECONDS_MAX = 600;
 /** Rate limits of the rider routes (per minute). Kept here so a test can pin them. */
 export const DISPATCH_LIMITS = {
@@ -65,6 +67,8 @@ export interface RiderState {
   declinedBy: string[];
   exhausted: boolean;
   exhaustedAt?: number;
+  /** How many times an exhausted order was offered again to riders who let an earlier offer run out. */
+  reoffers?: number;
   targetPartnerId?: string;
   targetUntil?: number;
 }
@@ -82,6 +86,7 @@ export function riderStateOf(order: Doc): RiderState {
     exhausted: r.exhausted === true,
   };
   if (num(r.exhaustedAt)) s.exhaustedAt = num(r.exhaustedAt);
+  if (num(r.reoffers)) s.reoffers = Math.floor(num(r.reoffers));
   if (str(r.targetPartnerId)) s.targetPartnerId = str(r.targetPartnerId);
   if (num(r.targetUntil)) s.targetUntil = num(r.targetUntil);
   return s;
@@ -188,6 +193,15 @@ export interface Advance {
 export function advance(s: RiderState, ranked: string[], settings: DispatchSettings, now: number): Advance {
   const fromWave = s.exhausted ? 2 : s.wave;
   const fresh = ranked.filter((id) => !s.offeredTo.includes(id) && !s.declinedBy.includes(id));
+  // Nobody new: riders who were asked but did not decline may have missed the window, so ask them again (a few times).
+  if (s.exhausted && fresh.length === 0 && (s.reoffers ?? 0) < MAX_REOFFERS) {
+    const again = ranked.filter((id) => !s.declinedBy.includes(id));
+    if (again.length > 0) {
+      const state: RiderState = { ...s, wave: 3, waveStartedAt: now, waveEndsAt: now + settings.waveSeconds * 1000, offeredTo: [...new Set([...s.offeredTo, ...again])], exhausted: false, reoffers: (s.reoffers ?? 0) + 1 };
+      delete state.exhaustedAt;
+      return { state, newlyOffered: again, newlyExhausted: false };
+    }
+  }
   const sizes = [settings.waveSizes[0], settings.waveSizes[1], Infinity];
   for (let n = fromWave + 1; n <= 3; n++) {
     const chosen = fresh.slice(0, sizes[n - 1]);
@@ -204,6 +218,7 @@ export function advance(s: RiderState, ranked: string[], settings: DispatchSetti
 export function stateDoc(s: RiderState): Doc {
   const out: Doc = { wave: s.wave, waveStartedAt: s.waveStartedAt, waveEndsAt: s.waveEndsAt, offeredTo: s.offeredTo, declinedBy: s.declinedBy, exhausted: s.exhausted };
   if (s.exhaustedAt) out.exhaustedAt = s.exhaustedAt;
+  if (s.reoffers) out.reoffers = s.reoffers;
   if (s.targetPartnerId) out.targetPartnerId = s.targetPartnerId;
   if (s.targetUntil) out.targetUntil = s.targetUntil;
   return out;

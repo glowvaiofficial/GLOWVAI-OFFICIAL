@@ -12,6 +12,7 @@ import { db, messaging } from "@/lib/shop/server";
 import { OFFER_FRESHNESS_MS } from "./orders";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
+import { ordersWithStock } from "./offerStock";
 import { loadVendor, operatorOf } from "./store";
 
 /** Most stores one order is offered to by push at once (the offer pool is capped the same way on the app side). */
@@ -94,6 +95,14 @@ export async function notifyOfferPool(store: Firestore, orderId: string, pincode
       const fresh = vendor.lastSeenAt !== null && now - vendor.lastSeenAt <= OFFER_FRESHNESS_MS;
       if (vendor.canOperate && vendor.isOnline && fresh) uids.push(uid);
     }
+    // Only stores that have the items on their shelf: the others could not accept it.
+    const orderDoc = await store.collection("orders").doc(orderId).get();
+    const stocked: string[] = [];
+    for (const uid of uids) {
+      if (!orderDoc.exists || (await ordersWithStock(uid, [{ order: orderDoc.data() as Record<string, unknown>, item: uid }])).length === 1) stocked.push(uid);
+    }
+    uids.length = 0;
+    uids.push(...stocked);
     await Promise.all(uids.map((uid) => notifyVendorOffer(uid, orderId)));
   } catch (err) {
     console.error("[vendor-notify] offer pool failed", (err as { code?: string })?.code ?? "UNKNOWN");
