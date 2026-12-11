@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   }
   const provider = decoded.firebase?.sign_in_provider;
   const linked = provider === "custom" && (decoded as { linkedVia?: unknown }).linkedVia === "phone";
-  if (!decoded.email || (provider !== "password" && !linked)) return json({ ok: false, error: "NOT_AN_EMAIL_ACCOUNT" }, 403);
+  if (!linked && (provider !== "password" || !decoded.email)) return json({ ok: false, error: "NOT_AN_EMAIL_ACCOUNT" }, 403);
 
   const user = await checkShared({ key: `partner-link-user:${decoded.uid}`, max: 10, windowMs: 3_600_000 });
   if (!user.allowed) return busy(user.retryAfterSeconds);

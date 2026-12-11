@@ -35,7 +35,7 @@ export function checkVendorToken(c: TokenClaims): IdentityCheck {
   const phone = phoneOf(c);
   // A custom token carrying linkedVia "phone" is minted only by /api/partner-link/session for an account that proved its phone
   // number by SMS; it is the same person as the email account it points to.
-  const linkedUser = provider === "custom" && c.linkedVia === "phone" && !!c.email;
+  const linkedUser = provider === "custom" && c.linkedVia === "phone";
   const passwordUser = (provider === "password" && !!c.email) || linkedUser;
   const phoneUser = (provider === "phone" || provider === "custom") && !!phone;
   if (!passwordUser && !phoneUser) return { ok: false, code: "NOT_A_VENDOR_ACCOUNT" };

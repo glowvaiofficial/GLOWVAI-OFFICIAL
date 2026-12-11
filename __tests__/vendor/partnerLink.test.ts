@@ -5,14 +5,15 @@ import { decideLink, decideSession, linkDocId, maskEmail, partnerRole } from "..
 
 const claims = (c: Record<string, unknown>) => ({ uid: "u1", ...c }) as Parameters<typeof checkVendorToken>[0];
 
-test("a custom token with linkedVia phone and an email is the email account, verified", () => {
-  const r = checkVendorToken(claims({ email: "A@B.in", linkedVia: "phone", firebase: { sign_in_provider: "custom" } }));
-  assert.deepEqual(r, { ok: true, uid: "u1", email: "a@b.in", emailVerified: false, phone: "", verified: true });
+test("a custom token with linkedVia phone is the linked account, verified, with or without an email claim", () => {
+  const withEmail = checkVendorToken(claims({ email: "A@B.in", linkedVia: "phone", firebase: { sign_in_provider: "custom" } }));
+  assert.deepEqual(withEmail, { ok: true, uid: "u1", email: "a@b.in", emailVerified: false, phone: "", verified: true });
+  const noEmail = checkVendorToken(claims({ linkedVia: "phone", firebase: { sign_in_provider: "custom" } }));
+  assert.deepEqual(noEmail, { ok: true, uid: "u1", email: "", emailVerified: false, phone: "", verified: true });
 });
 
-test("a custom token without the linkedVia claim, or without an email, is still refused", () => {
+test("a custom token without the linkedVia claim is still refused", () => {
   assert.equal(checkVendorToken(claims({ email: "a@b.in", firebase: { sign_in_provider: "custom" } })).ok, false);
-  assert.equal(checkVendorToken(claims({ linkedVia: "phone", firebase: { sign_in_provider: "custom" } })).ok, false);
   assert.equal(checkVendorToken(claims({ email: "a@b.in", linkedVia: "other", firebase: { sign_in_provider: "custom" } })).ok, false);
 });
 
