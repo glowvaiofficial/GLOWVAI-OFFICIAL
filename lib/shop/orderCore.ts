@@ -107,6 +107,13 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
 
   // Staff can restrict a customer in the admin console (admin_customers overlay, or users.restricted). A restricted
   // account cannot place orders, from the app, the website or the subscription run.
+  // The reads below do not depend on each other (restriction, saved address, products), so they run together. Their results
+  // are checked in the original order, so every refusal and message stays the same; nothing is written by a read.
+  const productIds = [...new Set(lines.map((l) => l.productId))];
+  const productsRead = store.getAll(...productIds.map((id) => store.collection("products").doc(id)));
+  productsRead.catch(() => undefined); // an early refusal below must not leave an unhandled rejection
+  const savedRead = input.addressId && ADDRESS_ID_PATTERN.test(input.addressId) ? savedAddressForOrder(input.uid, input.addressId) : null;
+  savedRead?.catch(() => undefined);
   const [userSnap, restrictionSnap] = await store.getAll(store.collection("users").doc(input.uid), store.collection(RESTRICTED_COLLECTION).doc(input.uid));
   if (isCustomerRestricted(userSnap.data(), restrictionSnap.data())) return fail(403, "ACCOUNT_RESTRICTED", RESTRICTED_MESSAGE);
 
@@ -116,7 +123,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   // The drop pin comes from the stored address only (server side). A client-sent customerLocation is used only when the address has no pin.
   let savedPin: { lat: number; lng: number } | null = null;
   if (input.addressId) {
-    const saved = ADDRESS_ID_PATTERN.test(input.addressId) ? await savedAddressForOrder(input.uid, input.addressId) : { ok: false as const };
+    const saved = savedRead ? await savedRead : { ok: false as const };
     if (!saved.ok) return fail(409, "ADDRESS_NOT_SAVED", "That address is no longer saved. Choose a delivery address again.");
     const checked = parseDeliveryAddress({ name: saved.name, phone: saved.phone, fullAddress: saved.fullAddress, city: saved.city, pincode: saved.pincode, landmark: saved.landmark, area: saved.area });
     if (!checked.ok) return fail(checked.status, "VALIDATION", checked.error);
@@ -141,8 +148,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     if (!deliverySlot) return fail(409, "SLOT_NOT_OFFERED", "That delivery time is no longer available. Choose another time.");
   }
 
-  const productIds = [...new Set(lines.map((l) => l.productId))];
-  const productSnaps = await store.getAll(...productIds.map((id) => store.collection("products").doc(id)));
+  const productSnaps = await productsRead;
   const items: Record<string, unknown>[] = [];
   for (const line of lines) {
     const snap = productSnaps.find((s) => s.id === line.productId);

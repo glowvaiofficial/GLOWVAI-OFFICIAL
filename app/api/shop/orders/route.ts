@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { requirePhoneAccount, customerFrom, db, json, limitByIp, limitByIpShared, limitByUser, limitByUserShared } from "@/lib/shop/server";
 import { createRazorpayOrder, razorpayConfigured } from "@/lib/shop/razorpay";
 import { placeOrderCore } from "@/lib/shop/orderCore";
+import { timed } from "@/lib/shop/timing";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { clientSourceOf } from "@/lib/shop/clientSource";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
@@ -196,9 +197,12 @@ async function withReviewState<T extends { items: { productId: unknown }[]; orde
 // Places an order. The checks, pricing and transaction live in lib/shop/orderCore.ts (shared with the subscription cron).
 // Only cash on delivery is offered until online payment is connected; online orders need RAZORPAY_KEY_ID and secret.
 export async function POST(req: NextRequest) {
-  const ipLimited = await limitByIpShared(req, "orders-post", 60, 60 * 60 * 1000, "Too many orders in a short time. Try again later.");
+  // The shared ip limit and the sign-in check do not depend on each other: run them together (a refused ip still wins).
+  const [ipLimited, customer] = await Promise.all([
+    limitByIpShared(req, "orders-post", 60, 60 * 60 * 1000, "Too many orders in a short time. Try again later."),
+    customerFrom(req),
+  ]);
   if (ipLimited) return ipLimited;
-  const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to place your order." }, 401);
   const phoneGate = requirePhoneAccount(customer);
   if (phoneGate) return phoneGate;
@@ -210,16 +214,24 @@ export async function POST(req: NextRequest) {
   if (idemDocId) {
     const replayLimited = limitByUser(customer.uid, "orders-post-replay", 30);
     if (replayLimited) return replayLimited;
-    const replay = await idempotentReplay(db(), customer.uid, idemDocId);
-    if (replay) return json(replay);
   }
-  // Maintenance mode (saved by the admin console): no new orders while it is on. A replay above still returns its order.
-  const paused = await maintenanceRefusal(db());
+  // The replay lookup and the maintenance switch are only reads: ask for both at once. A replay still wins, and counts
+  // against no per-customer limit below.
+  const [replay, paused] = await timed("order placing: replay and maintenance", () => Promise.all([
+    idemDocId ? idempotentReplay(db(), customer.uid, idemDocId) : Promise.resolve(null),
+    // Maintenance mode (saved by the admin console): no new orders while it is on.
+    maintenanceRefusal(db()),
+  ]));
+  if (replay) return json(replay);
   if (paused) return json(paused.body, paused.status);
-  // Customer limits: at most 10 order attempts a day, and at most 3 in any 10 minutes (a burst guard).
-  const userBurst = await limitByUserShared(customer.uid, "orders-post-burst", 3, 10 * 60 * 1000, "You are placing orders too quickly. Wait a few minutes and try again.");
+  // Customer limits: at most 10 order attempts a day, and at most 3 in any 10 minutes (a burst guard). The two counters and
+  // the affiliate lookup (a read from the signed cookie; a failure never blocks the order) are independent: run them together.
+  const [userBurst, userDaily, affiliateCode] = await timed("order placing: limits and affiliate", () => Promise.all([
+    limitByUserShared(customer.uid, "orders-post-burst", 3, 10 * 60 * 1000, "You are placing orders too quickly. Wait a few minutes and try again."),
+    limitByUserShared(customer.uid, "orders-post-daily", 10, 24 * 60 * 60 * 1000, "You have reached 10 orders for today. Try again tomorrow."),
+    affiliateCodeForOrder(firestoreRepo(db()), { uid: customer.uid, cookie: req.cookies.get(AFFILIATE_CONFIG.cookies.attribution)?.value, secret: process.env.AFFILIATE_COOKIE_SECRET, now: Date.now() }).catch(() => null),
+  ]));
   if (userBurst) return userBurst;
-  const userDaily = await limitByUserShared(customer.uid, "orders-post-daily", 10, 24 * 60 * 60 * 1000, "You have reached 10 orders for today. Try again tomorrow.");
   if (userDaily) return userDaily;
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
@@ -228,9 +240,7 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return json({ ok: false, code: "VALIDATION", error: parsed.error }, parsed.status);
 
   const online = parsed.value.paymentMethod === "ONLINE";
-  // Affiliate attribution from the signed cookie set on the affiliate link visit. A failure here never blocks the order.
-  const affiliateCode = await affiliateCodeForOrder(firestoreRepo(db()), { uid: customer.uid, cookie: req.cookies.get(AFFILIATE_CONFIG.cookies.attribution)?.value, secret: process.env.AFFILIATE_COOKIE_SECRET, now: Date.now() }).catch(() => null);
-  const result = await placeOrderCore(db(), {
+  const result = await timed("order placing: core", () => placeOrderCore(db(), {
     uid: customer.uid,
     ...parsed.value,
     affiliateCode,
@@ -238,7 +248,7 @@ export async function POST(req: NextRequest) {
     source: clientSourceOf(req.headers),
     defer: deferAfterResponse,
     startPayment: online ? (amount, orderId) => createRazorpayOrder(amount, orderId) : undefined,
-  });
+  }));
   // The app reads `code` (orderCore's OrderFailure) to decide what to show; `error` is the customer message.
   if (!result.ok) return json({ ok: false, code: result.code, error: result.error }, result.status);
   invalidateOrdersCache(customer.uid);
