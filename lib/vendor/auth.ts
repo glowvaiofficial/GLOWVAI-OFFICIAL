@@ -1,6 +1,7 @@
 // Who is calling the vendor API: a Firebase Auth account (email + password, or phone SMS code), from the ID token in the
 // Authorization header. The Firebase uid is the vendor id on the app and on the site. Revoked tokens are refused.
 // Anonymous shop customers and Google accounts are not vendor accounts (rules: identityRules.ts).
+import { markRevocationChecked, needsRevocationCheck } from "@/lib/shop/revocationCache";
 import "server-only";
 import { adminAuth } from "@/lib/shop/server";
 import { VendorError } from "./errors";
@@ -29,7 +30,9 @@ export async function vendorIdentity(authorization: string | null, opts: { allow
   const auth = adminAuth();
   let decoded: Awaited<ReturnType<typeof auth.verifyIdToken>>;
   try {
-    decoded = await auth.verifyIdToken(token, true);
+    const full = needsRevocationCheck(token);
+    decoded = await auth.verifyIdToken(token, full);
+    if (full) markRevocationChecked(token);
   } catch (err) {
     const code = (err as { code?: string })?.code ?? "";
     if (isTokenProblem(code)) throw new VendorError("UNAUTHENTICATED", 401);

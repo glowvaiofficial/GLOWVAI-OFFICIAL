@@ -74,8 +74,13 @@ export function vendorRoute<P extends Record<string, string> = Record<string, ne
     let retryAfter = 60;
     try {
       if (origin.kind === "denied") throw new VendorError("ORIGIN_NOT_ALLOWED", 403);
-      if (await overLimit(`ip:vendor-${opts.route}:${clientIp(req)}`, opts.ip.max, opts.ip.windowMs, opts.shared === true)) { retryAfter = Math.ceil(opts.ip.windowMs / 1000); throw new VendorError("RATE_LIMITED", 429); }
-      const me = await vendorIdentity(req.headers.get("authorization"), { allowUnverified: opts.allowUnverified });
+      // The ip limit and the sign-in check do not depend on each other: run them side by side (a refused ip still wins).
+      const ipCheck = overLimit(`ip:vendor-${opts.route}:${clientIp(req)}`, opts.ip.max, opts.ip.windowMs, opts.shared === true);
+      const identity = vendorIdentity(req.headers.get("authorization"), { allowUnverified: opts.allowUnverified }).then((v) => ({ v }), (e: unknown) => ({ e }));
+      if (await ipCheck) { retryAfter = Math.ceil(opts.ip.windowMs / 1000); throw new VendorError("RATE_LIMITED", 429); }
+      const who = await identity;
+      if ("e" in who) throw who.e;
+      const me = who.v;
       if (await overLimit(`user:vendor-${opts.route}:${me.uid}`, opts.user.max, opts.user.windowMs, opts.shared === true)) { retryAfter = Math.ceil(opts.user.windowMs / 1000); throw new VendorError("RATE_LIMITED", 429); }
       // Label only (X-Glowvai-Client): lets server logs tell the vendor app from the vendor site.
       if (process.env.VENDOR_LOG_CLIENT === "1") console.info(`[vendor-api] ${opts.route} client=${vendorClientOf(req.headers)}`);
