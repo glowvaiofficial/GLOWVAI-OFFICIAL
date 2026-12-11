@@ -2,6 +2,7 @@ import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, vendorRoute } from "@/lib/vendor/http";
 import { isMine, isOfferFor, toVendorOrder, type VendorOrder } from "@/lib/vendor/orders";
+import { ordersWithStock } from "@/lib/vendor/offerStock";
 import { flowContextFor } from "@/lib/vendor/orderContext";
 import { applicationRef, loadVendor, operatorOf, patchCachedApplication } from "@/lib/vendor/store";
 import { needsPresenceRefresh } from "@/lib/vendor/presence";
@@ -54,16 +55,24 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perM
       const result = { serverTime, offers: [] as VendorOrder[], orders: [] as VendorOrder[], removed: [] as string[], full: false };
       const seen = new Set<string>();
       const ctx = await flowContextFor(record, snap.docs.map((d) => d.data() as Doc));
+      const changedOffers: typeof snap.docs = [];
       for (const d of snap.docs) {
         const o = d.data() as Doc;
         seen.add(d.id);
         if (isMine(o, me.uid)) result.orders.push(toVendorOrder(o, { uid: me.uid, isOffer: false, orderId: d.id, context: ctx(o) }));
-        else if (offersOn && isOfferFor(o, vendor, serverTime)) result.offers.push(toVendorOrder(o, { uid: me.uid, isOffer: true, orderId: d.id, context: ctx(o) }));
+        else if (offersOn && isOfferFor(o, vendor, serverTime)) changedOffers.push(d);
         else result.removed.push(d.id);
       }
-      for (const d of poolSnap?.docs ?? []) {
-        if (seen.has(d.id) || !isOfferFor(d.data() as Doc, vendor, serverTime)) continue;
-        { const o = d.data() as Doc; result.offers.push(toVendorOrder(o, { uid: me.uid, isOffer: true, orderId: d.id, context: ctx(o) })); }
+      const inStock = new Set((await ordersWithStock(me.uid, changedOffers.map((x) => ({ order: x.data() as Doc, item: x.id })))));
+      for (const d of changedOffers) {
+        const o = d.data() as Doc;
+        if (inStock.has(d.id)) result.offers.push(toVendorOrder(o, { uid: me.uid, isOffer: true, orderId: d.id, context: ctx(o) }));
+        else result.removed.push(d.id);
+      }
+      const pool = (poolSnap?.docs ?? []).filter((d) => !seen.has(d.id) && isOfferFor(d.data() as Doc, vendor, serverTime));
+      for (const d of await ordersWithStock(me.uid, pool.map((x) => ({ order: x.data() as Doc, item: x })))) {
+        const o = d.data() as Doc;
+        result.offers.push(toVendorOrder(o, { uid: me.uid, isOffer: true, orderId: d.id, context: ctx(o) }));
       }
       result.offers.sort(byNewest);
       result.orders.sort(byNewest);
@@ -86,8 +95,8 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perM
 
   const ctx = await flowContextFor(record, mineSnap.docs.map((d) => d.data() as Doc));
   const mine = mineSnap.docs.map((d) => toVendorOrder(d.data() as Doc, { uid: me.uid, isOffer: false, overlay: overlays.get(d.id), orderId: d.id, context: ctx(d.data() as Doc) }));
-  const offers = (poolSnap?.docs ?? [])
-    .filter((d) => isOfferFor(d.data() as Doc, vendor, serverTime))
+  const open2 = (poolSnap?.docs ?? []).filter((d) => isOfferFor(d.data() as Doc, vendor, serverTime));
+  const offers = (await ordersWithStock(me.uid, open2.map((x) => ({ order: x.data() as Doc, item: x }))))
     .map((d) => toVendorOrder(d.data() as Doc, { uid: me.uid, isOffer: true, orderId: d.id, context: ctx(d.data() as Doc) }));
   return { serverTime, offers: offers.sort(byNewest), orders: mine.sort(byNewest), removed: [], full: true };
 });

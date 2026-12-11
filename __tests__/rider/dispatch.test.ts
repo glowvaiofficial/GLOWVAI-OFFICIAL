@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, needsEvaluation,
+  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, MAX_REOFFERS, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, needsEvaluation,
   offerStatus, offerView, pushText, rankRiders, riderBlock, riderStateOf, stateDoc, type OrderCtx, type RiderRec, type RiderState,
 } from "../../lib/rider/dispatch/logic";
 import { buildOfferMessage, notifyRiderOfferWith, type RiderPushDeps } from "../../lib/rider/dispatch/push";
@@ -101,6 +101,21 @@ describe("waves", () => {
     const retry = advance(ex, ["r9"], S, NOW + EXHAUSTED_RETRY_MS);
     assert.deepEqual(retry.newlyOffered, ["r9"]);
     assert.equal(retry.state.exhausted, false);
+  });
+  test("an exhausted order is offered again to a rider who missed the window, never to one who declined, and only a few times", () => {
+    let st = advance(EMPTY_STATE, ["r1"], S, NOW).state;
+    const ex = advance(st, ["r1"], S, NOW + 50_000);
+    assert.equal(ex.newlyExhausted, true);
+    const again = advance(ex.state, ["r1"], S, NOW + 50_000 + EXHAUSTED_RETRY_MS);
+    assert.deepEqual(again.newlyOffered, ["r1"]);
+    assert.equal(again.state.exhausted, false);
+    assert.equal(again.state.reoffers, 1);
+    assert.deepEqual(again.state.offeredTo, ["r1"]);
+    const declined = { ...ex.state, declinedBy: ["r1"] };
+    assert.deepEqual(advance(declined, ["r1"], S, NOW + 200_000).newlyOffered, []);
+    const spent = { ...ex.state, reoffers: MAX_REOFFERS };
+    assert.deepEqual(advance(spent, ["r1"], S, NOW + 200_000).newlyOffered, []);
+    assert.equal(stateDoc(again.state).reoffers, 1);
   });
   test("settings: defaults and bounds", () => {
     assert.deepEqual(cleanDispatchSettings(null), S);
