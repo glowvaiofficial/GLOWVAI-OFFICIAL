@@ -1,6 +1,7 @@
 // Who is calling the rider API with a Firebase account: the ID token in the Authorization header (email + password account,
 // same model as the vendor portal). Revoked tokens are refused; if the revocation check itself is unavailable the token's
 // signature and expiry are still verified (the same fallback as lib/vendor/auth.ts).
+import { markRevocationChecked, needsRevocationCheck } from "@/lib/shop/revocationCache";
 import "server-only";
 import { adminAuth } from "@/lib/shop/server";
 import { isTokenProblem } from "@/lib/vendor/tokenCodes";
@@ -27,7 +28,9 @@ export async function riderIdentity(authorization: string | null, opts: { allowU
   const auth = adminAuth();
   let decoded: Awaited<ReturnType<typeof auth.verifyIdToken>>;
   try {
-    decoded = await auth.verifyIdToken(token, true);
+    const full = needsRevocationCheck(token);
+    decoded = await auth.verifyIdToken(token, full);
+    if (full) markRevocationChecked(token);
   } catch (err) {
     const code = (err as { code?: string })?.code ?? "";
     if (isTokenProblem(code)) throw new RiderError("UNAUTHENTICATED", 401, "Your session has ended. Please sign in again.");

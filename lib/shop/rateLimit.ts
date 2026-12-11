@@ -25,7 +25,7 @@ import { createHash } from "node:crypto";
 import { Timestamp, type Firestore, type Transaction } from "firebase-admin/firestore";
 
 export const RATE_LIMIT_COLLECTION = "rateLimits";
-export const STORE_TIMEOUT_MS = 2000;
+export const STORE_TIMEOUT_MS = 800;
 
 export interface RateLimitInput {
   key: string;
