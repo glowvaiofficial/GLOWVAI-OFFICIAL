@@ -40,13 +40,15 @@ export async function riderIdentity(authorization: string | null, opts: { allowU
   }
   const provider = decoded.firebase?.sign_in_provider;
   const phone = phoneOf(decoded as Parameters<typeof phoneOf>[0]);
-  const passwordUser = provider === "password" && !!decoded.email;
+  // linkedVia "phone" is set only by /api/partner-link/session (the partner proved their phone number by SMS).
+  const linkedUser = provider === "custom" && (decoded as { linkedVia?: unknown }).linkedVia === "phone" && !!decoded.email;
+  const passwordUser = (provider === "password" && !!decoded.email) || linkedUser;
   const phoneUser = (provider === "phone" || provider === "custom") && !!phone;
   if (!passwordUser && !phoneUser) {
     throw new RiderError("NOT_A_RIDER_ACCOUNT", 403, "This is not a GlowVai delivery account. Sign in with your mobile number.");
   }
   // A phone that passed the SMS check is as good as a verified email.
-  const emailVerified = (decoded.email_verified === true && !!decoded.email) || !!phone;
+  const emailVerified = (decoded.email_verified === true && !!decoded.email) || !!phone || linkedUser;
   if (!emailVerified && !opts.allowUnverified) throw new RiderError("EMAIL_NOT_VERIFIED", 403, "Verify your email address first, then try again.");
   return { uid: decoded.uid, email: (decoded.email ?? "").toLowerCase(), emailVerified, phone, applicationId: applicationIdFor(decoded.uid) };
 }

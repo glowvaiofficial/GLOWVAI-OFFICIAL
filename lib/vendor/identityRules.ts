@@ -11,6 +11,8 @@ export interface TokenClaims {
   phone_number?: string;
   otpPhone?: unknown;
   otpVia?: unknown;
+  /** Set only by our own partner-link route when it signs a partner back into their email account after a phone check. */
+  linkedVia?: unknown;
   firebase?: { sign_in_provider?: string };
 }
 
@@ -31,11 +33,14 @@ export function phoneOf(c: TokenClaims): string {
 export function checkVendorToken(c: TokenClaims): IdentityCheck {
   const provider = c.firebase?.sign_in_provider;
   const phone = phoneOf(c);
-  const passwordUser = provider === "password" && !!c.email;
+  // A custom token carrying linkedVia "phone" is minted only by /api/partner-link/session for an account that proved its phone
+  // number by SMS; it is the same person as the email account it points to.
+  const linkedUser = provider === "custom" && c.linkedVia === "phone" && !!c.email;
+  const passwordUser = (provider === "password" && !!c.email) || linkedUser;
   const phoneUser = (provider === "phone" || provider === "custom") && !!phone;
   if (!passwordUser && !phoneUser) return { ok: false, code: "NOT_A_VENDOR_ACCOUNT" };
   const emailVerified = c.email_verified === true && !!c.email;
   // A phone that passed the SMS check is as good as a verified email.
-  const verified = emailVerified || !!phone;
+  const verified = emailVerified || !!phone || linkedUser;
   return { ok: true, uid: c.uid, email: (c.email ?? "").toLowerCase(), emailVerified, phone, verified };
 }
