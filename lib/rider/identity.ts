@@ -41,7 +41,7 @@ export async function riderIdentity(authorization: string | null, opts: { allowU
   const provider = decoded.firebase?.sign_in_provider;
   const phone = phoneOf(decoded as Parameters<typeof phoneOf>[0]);
   // linkedVia "phone" is set only by /api/partner-link/session (the partner proved their phone number by SMS).
-  const linkedUser = provider === "custom" && (decoded as { linkedVia?: unknown }).linkedVia === "phone" && !!decoded.email;
+  const linkedUser = provider === "custom" && (decoded as { linkedVia?: unknown }).linkedVia === "phone";
   const passwordUser = (provider === "password" && !!decoded.email) || linkedUser;
   const phoneUser = (provider === "phone" || provider === "custom") && !!phone;
   if (!passwordUser && !phoneUser) {
