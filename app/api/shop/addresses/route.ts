@@ -4,6 +4,19 @@ import { ADDRESS_ID, MAX_ADDRESSES, sortAddresses, type StoredAddress } from "@/
 import { listAddresses, runAddressOp } from "@/lib/shop/addressService";
 import { addressRepo, newAddressId } from "@/lib/shop/addressRepo";
 import { recordActivity } from "@/lib/shop/activity";
+import { reverseGeocode } from "@/lib/shop/places/google";
+import { pinMatchesPincode } from "@/lib/shop/places/rules";
+import { parseCoordinates } from "@/lib/shop/addressRules";
+
+// A map pin must sit in the pincode the customer typed. If Google cannot answer, the address is accepted unchecked.
+async function pinProblem(body: Record<string, unknown>): Promise<string | null> {
+  const c = parseCoordinates(body.coordinates);
+  const typed = typeof body.pincode === "string" ? body.pincode.trim() : "";
+  if (!c || !/^\d{6}$/.test(typed)) return null;
+  const place = await reverseGeocode(c.latitude, c.longitude);
+  const verdict = pinMatchesPincode(place ? place.pincode : null, typed);
+  return verdict.ok ? null : verdict.error;
+}
 
 export const dynamic = "force-dynamic";
 
@@ -57,6 +70,8 @@ export async function POST(req: NextRequest) {
 
   const body = await readBody(req);
   if (!body) return json({ ok: false, error: "Invalid request." }, 400);
+  const pinIssue = await pinProblem(body);
+  if (pinIssue) return json({ ok: false, error: pinIssue, code: "PIN_MISMATCH" }, 422);
   const outcome = await runAddressOp(addressRepo, customer.uid, { kind: "create", input: body, makeDefault: body.makeDefault === true }, Date.now(), newAddressId());
   if (!outcome.ok) return json({ ok: false, error: outcome.error }, outcome.status);
   await recordActivity(customer.uid, "address_added", Date.now());
@@ -79,6 +94,8 @@ export async function PATCH(req: NextRequest) {
   if (!body) return json({ ok: false, error: "Invalid request." }, 400);
   const id = typeof body.id === "string" ? body.id : "";
   if (!ADDRESS_ID.test(id)) return json({ ok: false, error: "That address is not on your account." }, 404);
+  const pinIssue = await pinProblem(body);
+  if (pinIssue) return json({ ok: false, error: pinIssue, code: "PIN_MISMATCH" }, 422);
   const { id: _id, makeDefault, ...fields } = body;
   const outcome = await runAddressOp(
     addressRepo,

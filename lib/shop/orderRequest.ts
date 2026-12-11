@@ -1,5 +1,6 @@
 // Order request checks: the bag, the delivery address and the payment method, in the order the shop has always
 // checked them. Pure (no server imports) so the node tests can run them. The order route and the subscription cron use these.
+import { plausibleName, plausiblePhone } from "./places/rules";
 import { text, indianMobile } from "./text";
 import { parseCoinsRequested } from "./growth/coins";
 import { parseCartLines, type CartLine } from "./variants";
@@ -106,8 +107,8 @@ export function parseDeliveryAddress(raw: unknown): ParseResult<DeliveryAddress>
     area: text(addr.area, 80),
     landmark: text(addr.landmark, 120),
   };
-  if (value.name.length < 2) return { ok: false, status: 400, error: "Enter the name for delivery." };
-  if (!value.phone) return { ok: false, status: 400, error: "Enter a 10-digit Indian mobile number for delivery." };
+  if (value.name.length < 2 || !plausibleName(value.name)) return { ok: false, status: 400, error: "Enter the name for delivery." };
+  if (!value.phone || !plausiblePhone(value.phone)) return { ok: false, status: 400, error: "Enter a 10-digit Indian mobile number for delivery." };
   if (value.fullAddress.length < 8) return { ok: false, status: 400, error: "Enter the full delivery address." };
   if (!value.city) return { ok: false, status: 400, error: "Enter the city." };
   if (!/^\d{6}$/.test(value.pincode)) return { ok: false, status: 400, error: "Enter a 6-digit pincode." };

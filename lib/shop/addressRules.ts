@@ -2,6 +2,7 @@
 // address route reads the customer's addresses inside a transaction, calls applyAddressOp, and writes exactly the
 // changes it returns, plus the default address into users.address (the field the GlowVai admin panel reads).
 import { indianMobile, text } from "./text";
+import { plausibleName, plausiblePhone } from "./places/rules";
 
 export const MAX_ADDRESSES = 5;
 export const ADDRESS_LABELS = ["Home", "Work", "Other"] as const;
@@ -73,9 +74,9 @@ export function validateAddressFields(input: unknown, base?: AddressFields): { o
   const label = String(pick("label", base?.label ?? "Home")).trim();
   if (!(ADDRESS_LABELS as readonly string[]).includes(label)) return { ok: false, error: "Choose Home, Work or Other." };
   const recipientName = text(pick("recipientName", base?.recipientName ?? ""), 80);
-  if (recipientName.length < 2) return { ok: false, error: "Enter the name for delivery." };
+  if (recipientName.length < 2 || !plausibleName(recipientName)) return { ok: false, error: "Enter the name of the person who will receive the order." };
   const phone = indianMobile(pick("phone", base?.phone ?? ""));
-  if (!phone) return { ok: false, error: "Enter a 10-digit Indian mobile number." };
+  if (!phone || !plausiblePhone(phone)) return { ok: false, error: "Enter the receiver's real 10-digit mobile number." };
   const fullAddress = text(pick("fullAddress", base?.fullAddress ?? ""), 300);
   if (fullAddress.length < 8) return { ok: false, error: "Enter the full address (at least 8 characters)." };
   const city = text(pick("city", base?.city ?? ""), 60);
