@@ -35,6 +35,8 @@ export interface ParsedOrderRequest {
   coinsRequested: number;
   // The customer's own location, only when they chose to share it at checkout. Optional; never required.
   customerLocation?: LatLng;
+  // A short note for the delivery partner ("leave at the gate"): plain text, one line, at most 200 characters, "" when none.
+  deliveryInstructions?: string;
 }
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
@@ -76,6 +78,7 @@ export function parseOrderRequest(body: Record<string, unknown>, options: { onli
       couponCode,
       tipRaw: body.tip,
       coinsRequested: coins.value,
+      deliveryInstructions: cleanDeliveryInstructions(body.deliveryInstructions),
       ...(sharedLocation ? { customerLocation: sharedLocation } : {}),
     },
   };
@@ -109,4 +112,15 @@ export function parseDeliveryAddress(raw: unknown): ParseResult<DeliveryAddress>
   if (!value.city) return { ok: false, status: 400, error: "Enter the city." };
   if (!/^\d{6}$/.test(value.pincode)) return { ok: false, status: 400, error: "Enter a 6-digit pincode." };
   return { ok: true, value };
+}
+
+/** The customer's note for the delivery partner: text only, control characters and markup removed, one line, at most 200 characters. */
+export function cleanDeliveryInstructions(v: unknown): string {
+  if (typeof v !== "string") return "";
+  return v
+    .replace(/<[^>]*>/g, " ")
+    .replace(/[\u0000-\u001f\u007f]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 200);
 }
