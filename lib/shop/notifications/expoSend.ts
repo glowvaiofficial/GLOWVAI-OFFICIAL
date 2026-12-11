@@ -28,6 +28,7 @@ export async function sendExpoBatch(
         signal: AbortSignal.timeout(10_000),
       });
       const report = expoReport(await res.json().catch(() => null), positions.length);
+      if (report.codes.length) console.error("[expo-push] not delivered", [...new Set(report.codes)].join(","));
       sent += report.sent;
       failed += report.failed;
       report.invalidIndexes.forEach((j) => invalidIndexes.push(positions[j]));
