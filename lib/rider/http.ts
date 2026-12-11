@@ -5,6 +5,7 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { clientIp, overLimit } from "@/lib/shop/server";
+import { timed } from "@/lib/shop/timing";
 import { SITE_URL } from "@/lib/site-url";
 import { RiderError } from "./errors";
 import { riderFrom, type RiderPartner } from "./auth";
@@ -120,7 +121,7 @@ export function riderRoute<P extends Record<string, string> = Record<string, nev
       }
       const body = opts.write ? await readBody(req, opts.maxBody) : {};
       const params = ((await context?.params) ?? {}) as P;
-      const out = await work({ req, partner, me, params, body });
+      const out = await timed(`rider ${opts.route}`, () => work({ req, partner, me, params, body }));
       const res = NextResponse.json({ ok: true, ...out.body }, { status: out.status ?? 200, headers: NO_STORE });
       applyCookie(res, out.cookie);
       return res;

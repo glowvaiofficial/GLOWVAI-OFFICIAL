@@ -6,7 +6,8 @@ import { randomInt } from "node:crypto";
 import type { Transaction } from "firebase-admin/firestore";
 import { db } from "@/lib/shop/server";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
-import { notifyOrderEventById } from "@/lib/shop/orderEvents";
+import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
+import { runAfter, timed } from "@/lib/shop/timing";
 import { grantOnDelivered } from "@/lib/shop/growth/referrals";
 import { RiderError, NOT_FOUND_MESSAGE } from "./errors";
 import type { RiderPartner } from "./auth";
@@ -89,7 +90,7 @@ export type StartOutcome = { order: ReturnType<typeof deliveryDetailsView>; wron
 
 export async function startDelivery(partner: RiderPartner, orderId: string, now = Date.now(), pickupCode?: string): Promise<StartOutcome> {
   const store = db();
-  const result = await store.runTransaction(async (tx): Promise<StartOutcome> => {
+  const result = await timed("rider start: transaction", () => store.runTransaction(async (tx): Promise<StartOutcome> => {
     const { ref, order, overlay } = await readOrder(tx, orderId);
     if (!order) notFound();
     const verdict = planStart(order, overlay, partner.id);
@@ -121,8 +122,8 @@ export async function startDelivery(partner: RiderPartner, orderId: string, now 
     const patch: Doc = { updatedAt: now, events: [...eventsOf(order)] };
     if (needsCode) {
       const code = String(randomInt(0, 10000)).padStart(4, "0");
-      const hash = await hashSecret(code);
-      const sealed = await sealCode(code, orderId);
+      const hash = await timed("rider start: hash", () => hashSecret(code));
+      const sealed = await timed("rider start: seal", () => sealCode(code, orderId));
       tx.set(codes().doc(orderId), { ...sealed, createdAt: now });
       patch.deliveryCode = { hash, createdAt: now, wrong: 0, lockedUntil: 0 };
     }
@@ -141,9 +142,9 @@ export async function startDelivery(partner: RiderPartner, orderId: string, now 
     }
     tx.update(ref, patch);
     return { order: deliveryDetailsView({ ...order, ...patch }) };
-  });
+  }));
   // Out for delivery, once per order (a repeat start sends nothing). Never throws.
-  if (!result.wrong) await notifyOrderEventById(orderId, "out_for_delivery");
+  if (!result.wrong) await notifyOrderEventDeferred(orderId, "out_for_delivery");
   return result;
 }
 
@@ -164,7 +165,7 @@ export async function markArrived(partner: RiderPartner, orderId: string, now = 
     auditEntry(tx, { orderId, partnerId: partner.id, action: "ARRIVED", from: OUT, to: OUT, now });
     return { arrived: true, arrivedAt: now, changed: true };
   }).then(async (outcome) => {
-    if (outcome.changed) await notifyOrderEventById(orderId, "arrived");
+    if (outcome.changed) await notifyOrderEventDeferred(orderId, "arrived");
     return outcome;
   });
 }
@@ -186,7 +187,7 @@ export async function markDeparted(partner: RiderPartner, orderId: string, now =
     auditEntry(tx, { orderId, partnerId: partner.id, action: "DEPARTED", from: OUT, to: OUT, now });
     return { departed: true, departedAt: now, changed: true };
   }).then(async (outcome) => {
-    if (outcome.changed) await notifyOrderEventById(orderId, "departed");
+    if (outcome.changed) await notifyOrderEventDeferred(orderId, "departed");
     return outcome;
   });
 }
@@ -219,7 +220,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     if (typeof dc.hash !== "string") throw new RiderError("NO_CODE", 409, "This delivery has no code yet. Ask staff or use the exception path.");
 
     if (cashPending(order)) throw new RiderError("CASH_NOT_RECORDED", 409, "Collect the cash and record it before you complete this delivery.");
-    const correct = await verifySecret(code, dc.hash);
+    const correct = await timed("rider code: verify", () => verifySecret(code, dc.hash));
     if (!correct) {
       const prev: CodeState = { wrong: Number(dc.wrong) || 0, lockedUntil: Number(dc.lockedUntil) || 0 };
       const next = afterWrongCode(prev, now);
@@ -253,10 +254,13 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     return { delivered: true, order: deliveryDetailsView({ ...order, ...patch }), earning: earn.amount, earningConfigured: earn.configured, cashAmount: order.cashCollectedAt && paymentView(order).method === "COD" ? cashTotal(order) : null };
   }).then(async (outcome) => {
     if (outcome.delivered) {
-      await locations().doc(partner.id).delete().catch(() => undefined);
-      // A friend's first delivered order earns the referral reward (once per friend; never fails the delivery).
-      await grantOnDelivered(firestoreRepo(store), orderId, `Delivery partner ${partner.id}`, Date.now());
-      await notifyOrderEventById(orderId, "delivered");
+      // Follow-up work runs after the answer has gone back to the app: the delivery is already recorded.
+      await runAfter("rider delivered: follow-up", async () => {
+        await locations().doc(partner.id).delete().catch(() => undefined);
+        // A friend's first delivered order earns the referral reward (once per friend; never fails the delivery).
+        await grantOnDelivered(firestoreRepo(store), orderId, `Delivery partner ${partner.id}`, Date.now());
+      });
+      await notifyOrderEventDeferred(orderId, "delivered");
     }
     return outcome;
   });

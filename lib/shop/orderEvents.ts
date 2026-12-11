@@ -37,3 +37,14 @@ export async function notifyOrderEventById(orderId: string, event: OrderEvent): 
 export async function syncOrderNotifications(orderId: string, order: Doc, overlay: Doc | null | undefined): Promise<void> {
   for (const event of eventsForOrder(order, overlay, Date.now())) await notifyOrderEvent(order.userId, event, orderId);
 }
+
+// Sends the order notification after the answer has gone back to the app, so a slow push never holds up the vendor or the
+// rider. Outside a request (tests, scripts) it simply waits for the send. Never throws.
+export async function notifyOrderEventDeferred(orderId: string, event: OrderEvent): Promise<void> {
+  try {
+    const { after } = await import("next/server");
+    after(() => notifyOrderEventById(orderId, event));
+  } catch {
+    await notifyOrderEventById(orderId, event);
+  }
+}
