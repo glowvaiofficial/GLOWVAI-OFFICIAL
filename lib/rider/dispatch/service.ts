@@ -15,7 +15,7 @@ import { resolveEarning } from "../payout";
 import { readPayoutRule } from "../payoutStore";
 import { cashSummary, coordsOf, haversineKm, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
 import {
-  advance, cleanDispatchSettings, EMPTY_STATE, needsEvaluation, offerStatus, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
+  advance, cleanDispatchSettings, DISPATCHABLE_STATUSES, EMPTY_STATE, needsEvaluation, offerStatus, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
   RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec,
 } from "./logic";
 import { notifyRiderOffer } from "./notify";
@@ -233,7 +233,7 @@ export async function lazyAdvance(now = Date.now(), force = false): Promise<void
   if (!force && now - lastLazy < 5000) return;
   lastLazy = now;
   try {
-    const snap = await orders().where("status", "==", "READY_FOR_PICKUP").limit(50).get();
+    const snap = await orders().where("status", "in", [...DISPATCHABLE_STATUSES]).limit(50).get();
     const due = snap.docs.filter((d) => !str(d.get("deliveryPartnerId")) && needsEvaluation(riderStateOf(d.data() as Doc), now)).slice(0, 10);
     if (due.length === 0) return;
     const riders = await loadOnlineRiders();
@@ -243,7 +243,7 @@ export async function lazyAdvance(now = Date.now(), force = false): Promise<void
   }
 }
 
-/** Called when an order becomes READY_FOR_PICKUP. Never throws. */
+/** Called when an order becomes PACKED (a rider is sought at once) and again when it is marked ready. Never throws. */
 export async function dispatchReadyOrder(orderId: string): Promise<void> {
   try {
     await runDispatch(orderId);
@@ -256,7 +256,7 @@ export async function dispatchReadyOrder(orderId: string): Promise<void> {
 /** The offers addressed to this rider right now, in the rider-safe view. */
 export async function listOffers(partner: RiderPartner, now = Date.now()): Promise<OfferView[]> {
   await lazyAdvance(now);
-  const [snap, mine] = await Promise.all([orders().where("status", "==", "READY_FOR_PICKUP").limit(50).get(), partners().doc(partner.id).get()]);
+  const [snap, mine] = await Promise.all([orders().where("status", "in", [...DISPATCHABLE_STATUSES]).limit(50).get(), partners().doc(partner.id).get()]);
   const me = mine.exists ? (mine.data() as Doc) : null;
   if (!me || me.active !== true || me.online !== true) return [];
   const mine1 = snap.docs.filter((d) => offerStatus(d.data() as Doc, null, partner.id, now).ok);

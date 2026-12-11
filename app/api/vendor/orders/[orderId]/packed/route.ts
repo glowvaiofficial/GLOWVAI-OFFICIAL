@@ -1,4 +1,6 @@
 import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
+import { runAfter } from "@/lib/shop/timing";
+import { dispatchReadyOrder } from "@/lib/rider/dispatch/service";
 import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
@@ -50,6 +52,8 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "packed", ip: perM
   });
 
   await notifyOrderEventDeferred(orderId, "packed"); // once per order; never throws
+  // Look for a rider now, so one is already on the way when the store marks the order ready. Never throws.
+  await runAfter("dispatch", () => dispatchReadyOrder(orderId));
   const context = await flowContextFor(await loadVendor(me.uid), [result.order]);
   return { order: toVendorOrder(result.order, { uid: me.uid, isOffer: false, overlay: result.overlay, orderId, context: context(result.order) }) };
 });
