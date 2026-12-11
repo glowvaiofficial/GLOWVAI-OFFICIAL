@@ -246,6 +246,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     zoneId: null,
     items,
     flashSaleIds,
+    deliveryInstructions: input.deliveryInstructions ?? "",
     deliverySlot: deliverySlot
       ? { id: deliverySlot.id, kind: deliverySlot.kind, day: deliverySlot.day, label: deliverySlot.label, estimate: deliverySlot.estimate, startsAt: deliverySlot.startsAt, endsAt: deliverySlot.endsAt }
       : null,

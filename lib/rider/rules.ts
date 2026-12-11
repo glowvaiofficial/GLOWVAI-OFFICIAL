@@ -179,6 +179,8 @@ export function deliveryDetailsView(order: Doc) {
     customerFirstName: fullName.trim().split(/\s+/)[0] ?? "",
     fullAddress: str(address.fullAddress) || str(address.streetAddress),
     landmark: str(address.landmark),
+    // The customer's note for the delivery partner ("leave at the gate"), "" when there is none.
+    deliveryInstructions: str(order.deliveryInstructions).slice(0, 200),
     area: str(address.area),
     city: str(address.city),
     pincode: str(address.pincode),
