@@ -48,21 +48,27 @@ export interface ExpoReport {
   failed: number;
   // Positions (0-based, within the request) whose token Expo says no longer exists.
   invalidIndexes: number[];
+  /** Expo's error codes for the failed messages (never tokens), for the log. */
+  codes: string[];
 }
 
 // Reads Expo's answer: one ticket per message, in order. A malformed answer counts every message as failed.
 export function expoReport(answer: unknown, count: number): ExpoReport {
   const tickets = (answer as { data?: unknown } | null)?.data;
   if (!Array.isArray(tickets) || tickets.length !== count) {
-    return { sent: 0, failed: count, invalidIndexes: [] };
+    return { sent: 0, failed: count, invalidIndexes: [], codes: ["BadAnswer"] };
   }
-  const report: ExpoReport = { sent: 0, failed: 0, invalidIndexes: [] };
+  const report: ExpoReport = { sent: 0, failed: 0, invalidIndexes: [], codes: [] };
   tickets.forEach((ticket, i) => {
     const t = ticket as { status?: unknown; details?: { error?: unknown } } | null;
     if (t?.status === "ok") report.sent += 1;
     else {
       report.failed += 1;
-      if (t?.details?.error === "DeviceNotRegistered") report.invalidIndexes.push(i);
+      // DeviceNotRegistered: the phone is gone. InvalidCredentials: Expo has no push key for this app, so this Expo token can
+      // never be delivered; drop it so the app saves its own Firebase token on its next start.
+      const code = t?.details?.error;
+      if (code === "DeviceNotRegistered" || code === "InvalidCredentials") report.invalidIndexes.push(i);
+      if (typeof code === "string") report.codes.push(code);
     }
   });
   return report;

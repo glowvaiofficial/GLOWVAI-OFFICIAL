@@ -66,24 +66,25 @@ describe("the Expo sender", () => {
     assert.equal(chunks[2][0], 200);
   });
 
-  test("Expo tickets count sent and failed, and only DeviceNotRegistered drops a token", () => {
+  test("Expo tickets count sent and failed, and DeviceNotRegistered and InvalidCredentials drop a token", () => {
     const report = expoReport(
       {
         data: [
           { status: "ok", id: "t1" },
           { status: "error", message: "gone", details: { error: "DeviceNotRegistered" } },
           { status: "error", message: "rate", details: { error: "MessageRateExceeded" } },
+          { status: "error", message: "no key", details: { error: "InvalidCredentials" } },
         ],
       },
-      3,
+      4,
     );
-    assert.deepEqual(report, { sent: 1, failed: 2, invalidIndexes: [1] });
+    assert.deepEqual(report, { sent: 1, failed: 3, invalidIndexes: [1, 3], codes: ["DeviceNotRegistered", "MessageRateExceeded", "InvalidCredentials"] });
   });
 
   test("a malformed or short answer counts every message as failed and drops nothing", () => {
-    assert.deepEqual(expoReport(null, 2), { sent: 0, failed: 2, invalidIndexes: [] });
-    assert.deepEqual(expoReport({ errors: [] }, 2), { sent: 0, failed: 2, invalidIndexes: [] });
-    assert.deepEqual(expoReport({ data: [{ status: "ok" }] }, 2), { sent: 0, failed: 2, invalidIndexes: [] });
+    assert.deepEqual(expoReport(null, 2), { sent: 0, failed: 2, invalidIndexes: [], codes: ["BadAnswer"] });
+    assert.deepEqual(expoReport({ errors: [] }, 2), { sent: 0, failed: 2, invalidIndexes: [], codes: ["BadAnswer"] });
+    assert.deepEqual(expoReport({ data: [{ status: "ok" }] }, 2), { sent: 0, failed: 2, invalidIndexes: [], codes: ["BadAnswer"] });
   });
 });
 
