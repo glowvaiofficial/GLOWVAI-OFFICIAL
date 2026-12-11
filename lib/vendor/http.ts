@@ -1,6 +1,7 @@
 // The one wrapper every /api/vendor route uses, so each route runs the same checks in the same order:
 // origin (CORS) -> IP rate limit -> Firebase token -> per-user rate limit -> the route's own validation and work.
 // Responses are JSON with Cache-Control: no-store. Unexpected errors are logged and answered with a friendly message.
+import { timed } from "@/lib/shop/timing";
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { clientIp, overLimit } from "@/lib/shop/server";
@@ -85,7 +86,7 @@ export function vendorRoute<P extends Record<string, string> = Record<string, ne
       // Label only (X-Glowvai-Client): lets server logs tell the vendor app from the vendor site.
       if (process.env.VENDOR_LOG_CLIENT === "1") console.info(`[vendor-api] ${opts.route} client=${vendorClientOf(req.headers)}`);
       const params = ((await context?.params) ?? {}) as P;
-      const body = await work({ req, me, params });
+      const body = await timed(`vendor ${opts.route}`, () => work({ req, me, params }));
       return respond({ ...body, ok: true }, 200, origin);
     } catch (err) {
       if (err instanceof VendorError) return respond(errorBody(err), err.status, origin, retryAfter);
