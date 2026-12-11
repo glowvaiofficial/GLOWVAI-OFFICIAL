@@ -3,6 +3,7 @@
 // Privacy (PRD 3.3, 9.1): the projection is built from an allow-list. The customer's phone, address, landmark,
 // coordinates, email, userId, payment ids and tracking id are never copied. The customer's first name is added only
 // once this vendor has accepted the order.
+import { codeIssuedForThisStore } from "./pickup";
 import { lineKeyOf } from "../shop/variants";
 import { parseSubstitutionPreference, type SubstitutionPreference } from "../shop/preferences";
 import type { OperatingVendor } from "./state";
@@ -57,6 +58,8 @@ export interface VendorOrder extends OrderFlowView {
 
 /** How long a new order is shown as a fresh offer before the countdown reads "overdue". */
 export const OFFER_WINDOW_MS = 10 * 60_000;
+/** The server stops offering (and accepting) an order this long after it was placed: the window plus two minutes for a slow tap. */
+export const OFFER_CLOSE_MS = OFFER_WINDOW_MS + 2 * 60_000;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => {
@@ -75,7 +78,7 @@ export const isStaffCancelled = (overlay: Doc | null | undefined) => str(overlay
 
 export const isUnassigned = (order: Doc) => (order.vendorId === null || order.vendorId === undefined || order.vendorId === "") && !order.vendorUid;
 
-export type OfferBlock = "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "STALE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
+export type OfferBlock = "EXPIRED" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "STALE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
 
 /**
  * Why `order` is not in `vendor`'s offer pool, or null when it is. `ignoreFreshness` is used for accept/decline:
@@ -84,6 +87,11 @@ export type OfferBlock = "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE"
 export function offerBlock(order: Doc, vendor: OperatingVendor, now: number, opts: { ignoreFreshness?: boolean } = {}): OfferBlock | null {
   if (!isUnassigned(order)) return "ASSIGNED";
   if (str(order.status) !== "PLACED") return "NOT_PLACED";
+  // A new order is offered for OFFER_CLOSE_MS only. An old, never-accepted order must not turn up days later and be mixed up
+  // with a new one. Staff can still send it to one store on purpose (dispatch.targetVendorUid until targetUntil).
+  const placedAt = num(order.createdAt);
+  const staffTarget = str(((order.dispatch ?? {}) as Doc).targetVendorUid) === vendor.uid && num(((order.dispatch ?? {}) as Doc).targetUntil) > now;
+  if (placedAt > 0 && now - placedAt > OFFER_CLOSE_MS && !staffTarget) return "EXPIRED";
   if (!vendor.canOperate) return "NOT_OPERATING";
   if (!vendor.isOnline) return "OFFLINE";
   if (!opts.ignoreFreshness && (vendor.lastSeenAt === null || now - vendor.lastSeenAt > OFFER_FRESHNESS_MS)) return "STALE";
@@ -220,7 +228,7 @@ export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean;
   if (out.isOffer) out.offerExpiresAt = out.placedAt + OFFER_WINDOW_MS;
   if (mine) {
     const p = (order.pickup ?? {}) as Doc;
-    out.pickup = { issued: typeof p.codeHash === "string", verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };
+    out.pickup = { issued: codeIssuedForThisStore(order), verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };
   }
   if (cancelled) {
     const reason = str(opts.overlay?.cancellationReason) || str(order.cancellationReason);
