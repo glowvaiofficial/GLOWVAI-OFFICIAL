@@ -1,14 +1,15 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, MAX_REOFFERS, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, needsEvaluation,
+  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, MAX_REOFFERS, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, isReadyUnassigned, needsEvaluation,
   offerStatus, offerView, pushText, rankRiders, riderBlock, riderStateOf, stateDoc, type OrderCtx, type RiderRec, type RiderState,
 } from "../../lib/rider/dispatch/logic";
 import { buildOfferMessage, notifyRiderOfferWith, type RiderPushDeps } from "../../lib/rider/dispatch/push";
 import type { Doc } from "../../lib/rider/rules";
 
 const NOW = 1_800_000_000_000;
-const S = DEFAULT_DISPATCH_SETTINGS;
+// The wave tests use a 3 + 5 split; the shipped default asks everyone (up to 20) in the first wave (tested below).
+const S = { ...DEFAULT_DISPATCH_SETTINGS, waveSizes: [3, 5] as [number, number] };
 const rider = (id: string, over: Partial<RiderRec> = {}): RiderRec => ({
   id, name: id, active: true, source: "rider-signup", approved: true, online: true, lastSeenAt: NOW - 1000, servicePincodes: ["520001"],
   lat: null, lng: null, locAt: null, idleSince: 100, openCount: 0, cashBalance: 0, ...over,
@@ -117,8 +118,19 @@ describe("waves", () => {
     assert.deepEqual(advance(spent, ["r1"], S, NOW + 200_000).newlyOffered, []);
     assert.equal(stateDoc(again.state).reoffers, 1);
   });
+  test("a small team: the default first wave asks every rider at once", () => {
+    const five = ["r1", "r2", "r3", "r4", "r5"];
+    const first = advance(EMPTY_STATE, five, DEFAULT_DISPATCH_SETTINGS, NOW);
+    assert.deepEqual(first.newlyOffered, five);
+  });
+  test("an order is looked at for a rider once it is packed, not only when it is ready", () => {
+    assert.equal(isReadyUnassigned({ status: "PACKED" }, null), true);
+    assert.equal(isReadyUnassigned({ status: "READY_FOR_PICKUP" }, null), true);
+    assert.equal(isReadyUnassigned({ status: "VENDOR_ACCEPTED" }, null), false);
+    assert.equal(isReadyUnassigned({ status: "PACKED", deliveryPartnerId: "r1" }, null), false);
+  });
   test("settings: defaults and bounds", () => {
-    assert.deepEqual(cleanDispatchSettings(null), S);
+    assert.deepEqual(cleanDispatchSettings(null), DEFAULT_DISPATCH_SETTINGS);
     assert.equal(cleanDispatchSettings({ waveSeconds: 5 }).waveSeconds, 45);
     assert.deepEqual(cleanDispatchSettings({ wave1Size: 2, wave2Size: 4, waveSeconds: 60, maxOpenDeliveries: 3, cashLimit: 8000 }), { waveSizes: [2, 4], waveSeconds: 60, maxOpenDeliveries: 3, cashLimit: 8000 });
   });

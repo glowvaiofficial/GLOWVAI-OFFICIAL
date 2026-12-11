@@ -40,7 +40,7 @@ export interface DispatchSettings {
   cashLimit: number;
 }
 
-export const DEFAULT_DISPATCH_SETTINGS: DispatchSettings = { waveSizes: [3, 5], waveSeconds: 45, maxOpenDeliveries: 2, cashLimit: 5000 };
+export const DEFAULT_DISPATCH_SETTINGS: DispatchSettings = { waveSizes: [20, 50], waveSeconds: 45, maxOpenDeliveries: 2, cashLimit: 5000 };
 
 const within = (v: unknown, min: number, max: number, fallback: number) => {
   const n = typeof v === "number" ? v : Number(v);
@@ -224,8 +224,13 @@ export function stateDoc(s: RiderState): Doc {
   return out;
 }
 
+/** Statuses in which an order is looked at for a rider: a rider is sought as soon as the store has packed it, so one is
+ *  already on the way when the store marks it ready. The pickup itself still needs the ready code. */
+export const DISPATCHABLE_STATUSES = ["PACKED", "READY_FOR_PICKUP"] as const;
+const dispatchable = (status: unknown) => (DISPATCHABLE_STATUSES as readonly string[]).includes(str(status));
+
 export function isReadyUnassigned(order: Doc, overlay: Doc | null | undefined): boolean {
-  return str(order.status) === "READY_FOR_PICKUP" && !str(order.deliveryPartnerId) && !isCancelled(order, overlay);
+  return dispatchable(order.status) && !str(order.deliveryPartnerId) && !isCancelled(order, overlay);
 }
 
 export type OfferRefusal = "NOT_OFFERED" | "TAKEN" | "EXPIRED" | "UNAVAILABLE";
@@ -242,7 +247,7 @@ export function offerStatus(order: Doc, overlay: Doc | null | undefined, partner
   const wasOffered = mine || s.offeredTo.includes(partnerId) || s.targetPartnerId === partnerId;
   if (!wasOffered || s.declinedBy.includes(partnerId)) return { ok: false, reason: "NOT_OFFERED" };
   if (str(order.deliveryPartnerId)) return { ok: false, reason: "TAKEN" };
-  if (isCancelled(order, overlay) || str(order.status) !== "READY_FOR_PICKUP") return { ok: false, reason: "UNAVAILABLE" };
+  if (isCancelled(order, overlay) || !dispatchable(order.status)) return { ok: false, reason: "UNAVAILABLE" };
   if (!mine) return { ok: false, reason: "EXPIRED" };
   const until = target ? (s.targetUntil ?? 0) : s.waveEndsAt;
   if (s.exhausted || now > until + ACCEPT_GRACE_MS) return { ok: false, reason: "EXPIRED" };
