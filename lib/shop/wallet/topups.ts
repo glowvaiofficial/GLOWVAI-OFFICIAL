@@ -296,9 +296,9 @@ export async function topupStatus(
 
 // The wallet screen's summary: balance, the rate and the limits, all from config.
 export async function walletSummary(deps: { repo: GrowthRepo; now: number }, uid: string) {
-  const wallet = await deps.repo.get(deps.repo.ref(walletPath(uid)));
+  // The balance and today's top-ups do not depend on each other: read them together.
+  const [wallet, used] = await Promise.all([deps.repo.get(deps.repo.ref(walletPath(uid))), usedTodayRupees(deps.repo, uid, deps.now)]);
   const balance = numberOr0(wallet.data()?.balance);
-  const used = await usedTodayRupees(deps.repo, uid, deps.now);
   return {
     balance,
     rupeesValue: Math.floor(balance / COINS_PER_RUPEE),
