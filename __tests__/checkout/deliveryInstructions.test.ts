@@ -15,7 +15,7 @@ test("an order request carries the cleaned note, and a missing note is an empty 
   const base = {
     paymentMethod: "COD",
     items: [{ productId: "p1", quantity: 1 }],
-    address: { name: "Asha", phone: "9876543210", fullAddress: "12 Main Road, Vizag", city: "Visakhapatnam", pincode: "530017" },
+    address: { name: "Asha", phone: "9441782469", fullAddress: "12 Main Road, Vizag", city: "Visakhapatnam", pincode: "530017" },
   };
   const withNote = parseOrderRequest({ ...base, deliveryInstructions: " Leave at gate " }, { onlineAvailable: true });
   assert.ok(withNote.ok);
