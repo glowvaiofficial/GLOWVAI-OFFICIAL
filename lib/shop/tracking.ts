@@ -357,6 +357,11 @@ export function etaMinutes(rider: LatLng | null, customer: LatLng | null, update
   return Math.min(ETA_MAX, Math.max(ETA_MIN, minutes));
 }
 
+/** The arrival estimate from a road route: its driving minutes plus the handover, kept inside the same limits as the formula. */
+export function routedEtaMinutes(drivingMinutes: number): number {
+  return Math.min(ETA_MAX, Math.max(ETA_MIN, Math.ceil(drivingMinutes + ETA_HANDOVER_MIN)));
+}
+
 export type TrackingPhase =
   | "confirming" | "store_accepted" | "packing" | "finding_rider" | "rider_assigned" | "rider_at_store"
   | "out_for_delivery" | "arriving" | "arrived" | "delivered" | "cancelled" | "no_store" | "unknown";

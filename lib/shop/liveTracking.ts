@@ -1,12 +1,14 @@
 // The customer's live tracking for one of their own orders, and the delivery code at stage 8. Reads only: the order, the
 // admin overlay, the rider's last point, the assigned partner's first name and the store's public address. Stage
 // notifications are sent once per stage, claimed in a transaction on the order.
+import { cachedRoute, routeBetween } from "./routing";
+import { runAfter } from "./timing";
 import "server-only";
 import { db } from "./server";
 import { notifyCustomer } from "./notify";
 import { notifyOrderEvent } from "./orderEvents";
 import { customerStatus, type Doc } from "./orderState";
-import { liveTrackingView, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, vendorLocation, type LiveTracking } from "./tracking";
+import { liveTrackingView, routedEtaMinutes, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, vendorLocation, type LiveTracking } from "./tracking";
 import { customerLocation, OUT, type Doc as RiderDoc } from "../rider/rules";
 import { customerCode } from "../rider/deliveries";
 import { ORDER_ID_RE } from "../rider/assignments";
@@ -65,7 +67,7 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
       }
     : null;
 
-  return liveTrackingView({
+  const view = liveTrackingView({
     order,
     overlay,
     orderId,
@@ -76,6 +78,20 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
     store: storeInfo && storeInfo.address ? storeInfo : null,
     storePhone: siteConfig.storePhone || null,
   });
+  return withRoutedEta(view, now);
+}
+
+// The arrival estimate from the road route when one is already known for this trip (the map's route lookup fills the
+// cache); otherwise the distance formula stands. A lookup is started after the answer so the next poll can use it.
+// Never slows or breaks the tracking answer.
+function withRoutedEta(view: LiveTracking, now: number): LiveTracking {
+  const rider = view.map.rider;
+  const home = view.map.customer;
+  if (view.etaMinutes === null || !rider || !home) return view;
+  const known = cachedRoute(rider, home, now);
+  if (known) return { ...view, etaMinutes: routedEtaMinutes(known.durationMin) };
+  void runAfter("eta route", () => routeBetween(rider, home));
+  return view;
 }
 
 /**
