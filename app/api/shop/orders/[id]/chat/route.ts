@@ -1,7 +1,9 @@
 import { NextRequest } from "next/server";
 import { customerFrom, db, json, limitByIp, limitByUser, requirePhoneAccount } from "@/lib/shop/server";
 import { CHAT_CLOSED_TEXT, chatWindow, cleanChatText } from "@/lib/shop/orderChat";
-import { addChat, listChat } from "@/lib/shop/orderChatStore";
+import { addChat, claimChatPush, listChat } from "@/lib/shop/orderChatStore";
+import { runAfter } from "@/lib/shop/timing";
+import { notifyRiderChat } from "@/lib/rider/dispatch/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -60,5 +62,11 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!cleaned.ok) return json({ ok: false, error: cleaned.error }, 400);
   const message = await addChat(id, "customer", cleaned.text);
   if (!message) return json({ ok: false, code: "CHAT_FULL", error: "This chat has reached its limit." }, 409);
+  const partnerId = typeof got.order.deliveryPartnerId === "string" ? got.order.deliveryPartnerId : "";
+  if (partnerId) {
+    await runAfter("chat push to rider", async () => {
+      if (await claimChatPush(id, "rider")) await notifyRiderChat(partnerId, id);
+    });
+  }
   return json({ ok: true, message });
 }

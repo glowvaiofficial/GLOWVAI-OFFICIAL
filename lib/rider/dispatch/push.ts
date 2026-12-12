@@ -30,7 +30,7 @@ export interface RiderPushResult {
 }
 
 /** Pushes one offer to every device of one rider. Never throws; invalid tokens are removed; failures log a short code only. */
-export async function notifyRiderOfferWith(deps: RiderPushDeps, partnerId: string, view: Pick<OfferView, "payment" | "distanceKm" | "orderId" | "expiresAt">): Promise<RiderPushResult> {
+export async function notifyRiderOfferWith(deps: RiderPushDeps, partnerId: string, view: Pick<OfferView, "payment" | "distanceKm" | "orderId" | "expiresAt">, override?: OfferMessage): Promise<RiderPushResult> {
   const none: RiderPushResult = { sent: 0, failed: 0, removed: 0 };
   try {
     if (!partnerId || !view.orderId) return none;
@@ -38,7 +38,7 @@ export async function notifyRiderOfferWith(deps: RiderPushDeps, partnerId: strin
     if (tokens.length === 0) return none;
     const report = await deps.send(
       tokens.map((t) => t.token),
-      buildOfferMessage(view),
+      override ?? buildOfferMessage(view),
       tokens.map((t) => (t.tokenType === "EXPO" ? "EXPO" : t.tokenType === "FCM_APP" ? "FCM_APP" : "FCM")),
     );
     const dead = report.invalidIndexes.map((i) => tokens[i]?.id).filter((id): id is string => Boolean(id));

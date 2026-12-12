@@ -55,6 +55,19 @@ const liveDeps: RiderPushDeps = {
   },
 };
 
+/** Tells one rider the customer wrote in the delivery chat. Fixed text, no message content. Never throws. */
+export async function notifyRiderChat(partnerId: string, orderId: string): Promise<RiderPushResult> {
+  try {
+    return await notifyRiderOfferWith(liveDeps, partnerId, { payment: { method: "COD", amountToCollect: null }, distanceKm: 0, orderId, expiresAt: 0 }, {
+      title: "New message",
+      body: "The customer sent you a message about this delivery.",
+      data: { type: "rider_chat", orderId, channelId: "delivery-offers" },
+    });
+  } catch {
+    return { sent: 0, failed: 0, removed: 0 };
+  }
+}
+
 /** Pushes "new delivery nearby" to one rider's devices. Never throws. */
 export async function notifyRiderOffer(partnerId: string, view: Pick<OfferView, "payment" | "distanceKm" | "orderId" | "expiresAt">): Promise<RiderPushResult> {
   try {
