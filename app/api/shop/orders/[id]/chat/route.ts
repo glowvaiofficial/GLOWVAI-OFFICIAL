@@ -35,7 +35,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   if (userLimited) return userLimited;
   const since = Number(req.nextUrl.searchParams.get("since")) || 0;
   const window = chatWindow(got.order);
-  const rawName = (got.order.rider as { name?: unknown } | null | undefined)?.name ?? got.order.riderName;
+  const rawName = (got.order.rider as { name?: unknown } | null | undefined)?.name ?? got.order.deliveryPartnerName ?? got.order.riderName;
   const partnerName = typeof rawName === "string" ? rawName.trim().split(/\s+/)[0] : "";
   return json({ ok: true, open: window.open, closedText: closedText(window), partnerName: partnerName || null, messages: await listChat(id, since) });
 }
