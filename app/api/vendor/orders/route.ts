@@ -2,7 +2,7 @@ import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, vendorRoute } from "@/lib/vendor/http";
 import { isMine, isOfferFor, toVendorOrder, type VendorOrder } from "@/lib/vendor/orders";
-import { ordersWithStock } from "@/lib/vendor/offerStock";
+import { ordersWithStock, splitByStock, type MissingLine } from "@/lib/vendor/offerStock";
 import { flowContextFor } from "@/lib/vendor/orderContext";
 import { applicationRef, loadVendor, operatorOf, patchCachedApplication } from "@/lib/vendor/store";
 import { needsPresenceRefresh } from "@/lib/vendor/presence";
@@ -20,6 +20,17 @@ const OVERLAY_CHECK_LIMIT = 10;
 const OPEN_STATUSES = new Set(["VENDOR_ACCEPTED", "PACKED", "READY_FOR_PICKUP"]);
 
 const byNewest = (a: VendorOrder, b: VendorOrder) => b.updatedAt - a.updatedAt;
+
+/** Orders waiting in this store's area that it cannot fill from its own stock: the reference, the age and what is missing.
+ *  Never the customer, the address or the contact. At most UNFILLABLE_LIMIT, newest first. */
+const UNFILLABLE_LIMIT = 5;
+type Unfillable = { orderId: string; reference: string; placedAt: number; missing: MissingLine[] };
+function unfillableOf(blocked: { item: { id: string; data: () => unknown }; missing: MissingLine[] }[]): Unfillable[] {
+  return blocked
+    .map((b) => ({ orderId: b.item.id, reference: b.item.id, placedAt: Number((b.item.data() as Doc).createdAt) || 0, missing: b.missing }))
+    .sort((a, b) => b.placedAt - a.placedAt)
+    .slice(0, UNFILLABLE_LIMIT);
+}
 
 // The vendor's orders and current offers. since=0 (or absent): full lists, the client replaces its own.
 // since>0: only orders changed after `since`; the client merges them and drops the ids in `removed`.
@@ -69,14 +80,17 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perM
         if (inStock.has(d.id)) result.offers.push(toVendorOrder(o, { uid: me.uid, isOffer: true, orderId: d.id, context: ctx(o) }));
         else result.removed.push(d.id);
       }
-      const pool = (poolSnap?.docs ?? []).filter((d) => !seen.has(d.id) && isOfferFor(d.data() as Doc, vendor, serverTime));
-      for (const d of await ordersWithStock(me.uid, pool.map((x) => ({ order: x.data() as Doc, item: x })))) {
+      // The whole waiting pool decides the "cannot fill" list (it is a current snapshot, not a change list).
+      const waiting = (poolSnap?.docs ?? []).filter((d) => isOfferFor(d.data() as Doc, vendor, serverTime));
+      const split = await splitByStock(me.uid, waiting.map((x) => ({ order: x.data() as Doc, item: x })));
+      for (const d of split.fillable) {
+        if (seen.has(d.id)) continue;
         const o = d.data() as Doc;
         result.offers.push(toVendorOrder(o, { uid: me.uid, isOffer: true, orderId: d.id, context: ctx(o) }));
       }
       result.offers.sort(byNewest);
       result.orders.sort(byNewest);
-      return result;
+      return { ...result, unfillable: unfillableOf(split.blocked) };
     }
   }
 
@@ -96,9 +110,10 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perM
   const ctx = await flowContextFor(record, mineSnap.docs.map((d) => d.data() as Doc));
   const mine = mineSnap.docs.map((d) => toVendorOrder(d.data() as Doc, { uid: me.uid, isOffer: false, overlay: overlays.get(d.id), orderId: d.id, context: ctx(d.data() as Doc) }));
   const open2 = (poolSnap?.docs ?? []).filter((d) => isOfferFor(d.data() as Doc, vendor, serverTime));
-  const offers = (await ordersWithStock(me.uid, open2.map((x) => ({ order: x.data() as Doc, item: x }))))
+  const split = await splitByStock(me.uid, open2.map((x) => ({ order: x.data() as Doc, item: x })));
+  const offers = split.fillable
     .map((d) => toVendorOrder(d.data() as Doc, { uid: me.uid, isOffer: true, orderId: d.id, context: ctx(d.data() as Doc) }));
-  return { serverTime, offers: offers.sort(byNewest), orders: mine.sort(byNewest), removed: [], full: true };
+  return { serverTime, offers: offers.sort(byNewest), orders: mine.sort(byNewest), removed: [], full: true, unfillable: unfillableOf(split.blocked) };
 });
 
 export const OPTIONS = preflight;
