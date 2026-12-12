@@ -13,6 +13,10 @@ import { OFFER_PUSH_FRESHNESS_MS } from "./orders";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
 import { ordersWithStock } from "./offerStock";
+import { rankStores, RANKED_PUSH_COUNT, type RankCandidate } from "./ranking";
+import { readVendorRouting } from "./offerWindowStore";
+import { vendorLocation } from "@/lib/shop/tracking";
+import { metersBetween } from "@/lib/shop/routingRules";
 import { loadVendor, operatorOf } from "./store";
 
 /** Most stores one order is offered to by push at once (the offer pool is capped the same way on the app side). */
@@ -89,6 +93,28 @@ export async function notifyVendorOffer(vendorUid: string, orderId: string): Pro
   }
 }
 
+type RoutingDoc = Record<string, unknown>;
+
+async function rankAndRecord(store: Firestore, orderId: string, order: RoutingDoc, uids: string[], now: number): Promise<string[]> {
+  try {
+    const routing = await readVendorRouting(store, now);
+    const pin = (order.customerLocation ?? null) as { lat?: number; lng?: number } | null;
+    const candidates: RankCandidate[] = [];
+    for (const uid of uids) {
+      const rec = await loadVendor(uid);
+      const at = rec.app ? vendorLocation(rec.app, rec.overlay) : null;
+      const distanceKm = at && pin && Number.isFinite(pin.lat) && Number.isFinite(pin.lng) ? metersBetween(at, { lat: Number(pin.lat), lng: Number(pin.lng) }) / 1000 : null;
+      const seen = operatorOf(rec).lastSeenAt;
+      candidates.push({ uid, distanceKm, stockCoverage: 1, seenAgoSec: seen === null ? 1800 : Math.max(0, (now - seen) / 1000), acceptRate: null });
+    }
+    const ranked = rankStores(candidates);
+    await store.collection("routingShadow").doc(orderId).set({ orderId, at: now, enabled: routing.rankingEnabled, ranked, pushedTo: routing.rankingEnabled ? ranked.slice(0, RANKED_PUSH_COUNT).map((r) => r.uid) : ranked.map((r) => r.uid) });
+    return routing.rankingEnabled ? ranked.slice(0, RANKED_PUSH_COUNT).map((r) => r.uid) : uids;
+  } catch {
+    return uids; // ranking must never stop the push
+  }
+}
+
 /**
  * Pushes an offer to the stores that can take an order to this pincode right now: approved, active, online and seen in
  * the last few minutes. At most OFFER_POOL_PUSH_LIMIT stores. Never throws.
@@ -118,7 +144,9 @@ export async function notifyOfferPool(store: Firestore, orderId: string, pincode
     }
     uids.length = 0;
     uids.push(...stocked);
-    await Promise.all(uids.map((uid) => notifyVendorOffer(uid, orderId)));
+    // Ranking (Phase 3): always worked out and written for review; it changes who is pushed only when the owner switches it on.
+    const ordered = await rankAndRecord(store, orderId, orderDoc.exists ? (orderDoc.data() as Record<string, unknown>) : {}, uids, now);
+    await Promise.all(ordered.map((uid) => notifyVendorOffer(uid, orderId)));
   } catch (err) {
     console.error("[vendor-notify] offer pool failed", (err as { code?: string })?.code ?? "UNKNOWN");
   }

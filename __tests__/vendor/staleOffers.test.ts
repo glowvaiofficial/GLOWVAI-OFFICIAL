@@ -77,9 +77,9 @@ test("offer window: 5 minutes by default, 3 to 5 allowed, per order", () => {
   assert.equal(offerWindowOf({ offerWindowMs: 3 * 60_000 }), 3 * 60_000);
   assert.equal(offerWindowOf({ offerWindowMs: 10 * 60_000 }), 5 * 60_000, "out of range falls back to the default");
   assert.equal(offerCloseOf({ offerWindowMs: 3 * 60_000 }), 4 * 60_000);
-  assert.deepEqual(cleanVendorRouting({ responseSeconds: 60 }), { responseSeconds: 180 });
-  assert.deepEqual(cleanVendorRouting({ responseSeconds: 900 }), { responseSeconds: 300 });
-  assert.deepEqual(cleanVendorRouting(null), { responseSeconds: 300 });
+  assert.deepEqual(cleanVendorRouting({ responseSeconds: 60 }), { responseSeconds: 180, rankingEnabled: false });
+  assert.deepEqual(cleanVendorRouting({ responseSeconds: 900 }), { responseSeconds: 300, rankingEnabled: false });
+  assert.deepEqual(cleanVendorRouting(null), { responseSeconds: 300, rankingEnabled: false });
 });
 
 test("only an unaccepted cash-on-delivery order past its window is closed by the system", () => {
