@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { db, jsonPublic, limitByIp } from "@/lib/shop/server";
 import { emiAvailable } from "@/glowvai-app/shared/payment-options.mjs";
 import { readOrderRules } from "@/lib/shop/orderRulesStore";
+import { readCategories } from "@/lib/shop/categoriesStore";
 
 export const dynamic = "force-dynamic";
 
@@ -16,5 +17,7 @@ export async function GET(req: NextRequest) {
   const minAppVersion = /^\d+\.\d+(\.\d+)?$/.test(raw) ? raw : "";
   // The owner's order rules (minimum order value, packaging and handling fee), so the app can show them before checkout.
   const orderRules = await readOrderRules(db());
-  return jsonPublic({ ok: true, payments: { emi: { available: emiAvailable(process.env) } }, orderRules, ...(minAppVersion ? { minAppVersion } : {}) });
+  // The category tree (categories and subcategories), so the app and site show what the admin set up.
+  const categories = await readCategories(db());
+  return jsonPublic({ ok: true, payments: { emi: { available: emiAvailable(process.env) } }, orderRules, categories, ...(minAppVersion ? { minAppVersion } : {}) });
 }
