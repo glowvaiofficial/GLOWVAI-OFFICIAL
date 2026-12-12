@@ -4,9 +4,12 @@ import "server-only";
 import { db } from "./server";
 import { notifyVendorMessage } from "@/lib/vendor/notify";
 import { notifyRiderMessage } from "@/lib/rider/dispatch/notify";
+import { RIDER_PUSH_CHANNEL } from "@/lib/rider/dispatch/push";
 
-const STORE_CHANNEL = "order-updates";
-const RIDER_CHANNEL = "delivery-offers";
+// The vendor app creates both channels on start; the loud one is for orders that need action now.
+const STORE_LOUD_CHANNEL = "new-orders";
+const STORE_QUIET_CHANNEL = "order-updates";
+const RIDER_CHANNEL = RIDER_PUSH_CHANNEL;
 
 export const STORE_TEXT = {
   cancelled: { title: "Order cancelled", body: "The customer cancelled an order your store had accepted. Open the app to see it." },
@@ -36,7 +39,7 @@ export async function notifyStoreOfOrder(orderId: string, kind: StoreKind): Prom
   const uid = typeof o?.vendorUid === "string" ? o.vendorUid : "";
   if (!uid) return;
   const t = STORE_TEXT[kind];
-  await notifyVendorMessage(uid, orderId, { title: t.title, body: t.body, data: { type: `vendor_${kind}`, orderId, channelId: STORE_CHANNEL } });
+  await notifyVendorMessage(uid, orderId, { title: t.title, body: t.body, data: { type: `vendor_${kind}`, orderId, channelId: kind === "delivered" ? STORE_QUIET_CHANNEL : STORE_LOUD_CHANNEL } });
 }
 
 export async function notifyRiderOfOrder(orderId: string, kind: RiderKind): Promise<void> {

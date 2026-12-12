@@ -4,7 +4,8 @@ import type { OfferMessage, OfferSendReport, StoredToken } from "../../vendor/pu
 import type { PushTokenType } from "../../shop/notifications/policy";
 import { pushText, RIDER_PUSH_TOKEN_MAX, type OfferView } from "./logic";
 
-export const RIDER_PUSH_CHANNEL = "delivery-offers";
+// The louder channel (max importance, long vibration). The rider app creates it on start; older builds fall back to the default channel.
+export const RIDER_PUSH_CHANNEL = "delivery-offers-v2";
 export const RIDER_PUSH_TITLE = "New delivery";
 
 /** Title, body and data of one offer push. The data carries only the order id, the type and the channel: no customer details. */

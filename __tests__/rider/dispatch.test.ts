@@ -196,7 +196,7 @@ describe("privacy: the offer view and the push carry no customer details", () =>
     assert.match(msg.body, /^New delivery nearby · Rs 450 COD · [\d.]+ km$/);
     assert.equal(pushText({ payment: { method: "ONLINE", amountToCollect: null }, distanceKm: null }), "New delivery nearby · Prepaid");
     assert.equal(msg.data.type, "rider_offer");
-    assert.equal(msg.data.channelId, "delivery-offers");
+    assert.equal(msg.data.channelId, "delivery-offers-v2");
     const all = JSON.stringify(msg);
     for (const secret of ["Anita", "9876543210", "Secret", "Benz", "Glow Store"]) assert.equal(all.includes(secret), false, secret);
   });
