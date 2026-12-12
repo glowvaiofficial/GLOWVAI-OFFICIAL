@@ -5,6 +5,7 @@ import { applyRefundEvent, refundNotes, type RazorpayRefundEntity } from "@/lib/
 import { paymentArrivalTx, paymentFailedTx, refundLatePaymentLive } from "@/lib/shop/pendingOrders";
 import { isClosedUnpaid, lateRefundDue, latePaymentPatch } from "@/lib/shop/latePayment";
 import { notifyCustomer } from "@/lib/shop/notify";
+import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 import { topupWebhookLive } from "@/lib/shop/wallet/live";
@@ -114,6 +115,7 @@ export async function POST(req: NextRequest) {
   if (lateRefund && entity.id) await refundLatePaymentLive(store, doc.id, entity.id);
   // Customer notification after the transaction. notifyCustomer never throws, so the webhook still answers Razorpay.
   if (notice?.uid) await notifyCustomer(notice.uid, { type: notice.type, relatedId: doc.id });
+  if (notice) await logOrderEvent(doc.id, notice.type === "payment_failed" ? "payment_failed" : "payment_success", "Payment provider");
   const pool = offerPool as { orderId: string; pincode: string } | null;
   if (pool) await notifyOfferPool(store, pool.orderId, pool.pincode);
   return json({ ok: true });

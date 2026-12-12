@@ -15,11 +15,14 @@ export async function logOrderEvent(orderId: string, event: string, actor = "Sys
     const store = db();
     const headRef = store.collection("orderEventHeads").doc(orderId);
     const evRef = store.collection("orderEvents").doc(eventIdOf(orderId, meta.type));
+    const orderRef = store.collection("orders").doc(orderId);
     await store.runTransaction(async (tx) => {
-      const [headSnap, evSnap] = await Promise.all([tx.get(headRef), tx.get(evRef)]);
+      const [headSnap, evSnap, orderSnap] = await Promise.all([tx.get(headRef), tx.get(evRef), tx.get(orderRef)]);
       if (evSnap.exists) return; // already logged
       const head = typeof headSnap.data()?.state === "string" ? (headSnap.data()!.state as string) : null;
-      const record = buildRecord(orderId, meta.type, meta.to, head, actor, at);
+      const od = (orderSnap.data() ?? {}) as Record<string, unknown>;
+      const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+      const record = buildRecord(orderId, meta.type, meta.to, head, actor, at, { customerId: str(od.userId), vendorId: str(od.vendorUid), partnerId: str(od.deliveryPartnerId) });
       tx.set(evRef, record);
       if (meta.to) tx.set(headRef, { state: meta.to, at }, { merge: true });
       if (!record.legal) tx.set(store.collection("orderGuardViolations").doc(eventIdOf(orderId, meta.type)), { ...record, seenAt: at });

@@ -18,6 +18,7 @@ import { notifyOfferPool } from "@/lib/vendor/notify";
 import { belowMinimumMessage, feesFor, shortOfMinimum } from "./orderRules";
 import { readOrderRules } from "./orderRulesStore";
 import { readVendorRouting } from "../vendor/offerWindowStore";
+import { logOrderEvent } from "./orderEventLogStore";
 import { runOrderSideEffects, type DeferFn } from "./orderSideEffects";
 import { applyCoins, maxRedeemable } from "./growth/coins";
 import { wrapTx, firestoreRepo } from "./growth/firestoreRepo";
@@ -344,6 +345,10 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     if (err instanceof OrderReplay) return replayOf(store, err.orderId);
     throw err;
   }
+
+  // The order log: stock was reserved with the order, and an online order now waits for its payment.
+  await logOrderEvent(orderId, "inventory_reserved", "System");
+  if (online) await logOrderEvent(orderId, "payment_pending", "Customer");
 
   // Cash on delivery is placed now (online orders are notified when the payment is confirmed). The pushes are not part of
   // the order: with `defer` the answer goes out first and they run after it (they used to add several seconds).
