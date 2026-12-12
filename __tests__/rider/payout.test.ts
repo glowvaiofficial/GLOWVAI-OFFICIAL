@@ -94,7 +94,7 @@ describe("response shapes (additive)", () => {
     assert.equal(v.earningConfigured, false);
   });
   test("dispatch settings are unchanged by the payout field", () => {
-    assert.deepEqual(Object.keys(cleanDispatchSettings({ payout: { base: 5 } })).sort(), ["cashLimit", "maxOpenDeliveries", "waveSeconds", "waveSizes"]);
+    assert.deepEqual(Object.keys(cleanDispatchSettings({ payout: { base: 5 } })).sort(), ["cashLimit", "maxOpenDeliveries", "rankingEnabled", "waveSeconds", "waveSizes"]);
   });
   test("rider routes keep their per-minute limits", () => {
     assert.equal(DISPATCH_LIMITS.offers.partner, 60);

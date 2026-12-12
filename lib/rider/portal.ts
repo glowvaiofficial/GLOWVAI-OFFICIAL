@@ -11,6 +11,7 @@ import { earningOfOrder, resolveEarning, storedConfigured, storedEarning, type P
 import { readPayoutRule } from "./payoutStore";
 import { failureEventText } from "./failedRules";
 import { notifyOrderEventById } from "@/lib/shop/orderEvents";
+import { recordPartnerEvent } from "./dispatch/statsStore";
 import {
   OPEN_STATUSES, OUT, DELIVERED, DELIVERY_FAILED, DECLINE_REASONS, FAILURE_REASONS, ISSUE_TYPES, cleanNote, cleanRates, coordsOf, etaMinutes,
   haversineKm, istDay, mapLinks, maskPhone, maskPhoneLast4, paymentView, planAccept, planDecline, planException, validProof, weekKey, itemsCount,
@@ -148,7 +149,8 @@ export async function listJobs(partnerId: string) {
 export async function acceptJob(partner: RiderPartner, orderIdIn: unknown, now = Date.now()) {
   const orderId = checkId(orderIdIn);
   const [payout, rates] = await Promise.all([readPayoutRule(now), readRates()]);
-  return db().runTransaction(async (tx) => {
+  let counted = false;
+  const result = await db().runTransaction(async (tx) => {
     const [snap, ov] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId));
     if (!snap.exists) return notFound();
     const order = snap.data() as Doc;
@@ -157,6 +159,7 @@ export async function acceptJob(partner: RiderPartner, orderIdIn: unknown, now =
     const vendorUid = str(order.vendorUid);
     const needsEarning = v.transition && storedEarning(order) === null;
     const storeSnap = needsEarning && vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
+    counted = v.transition === true;
     if (v.transition) {
       // Written once, here: a later rate change never alters an accepted order.
       const earn = needsEarning ? resolveEarning(payout, rates, tripKm(order, storeSnap?.exists ? (storeSnap.data() as Doc) : null)) : null;
@@ -165,13 +168,15 @@ export async function acceptJob(partner: RiderPartner, orderIdIn: unknown, now =
     }
     return { accepted: true };
   });
+  if (counted) await recordPartnerEvent([partner.id], "accepted");
+  return result;
 }
 
 /** Decline: the order goes back to "unassigned" for staff, with the reason kept in riderDeclines and the audit. */
 export async function declineJob(partner: RiderPartner, orderIdIn: unknown, reason: unknown, note: unknown, now = Date.now()) {
   const orderId = checkId(orderIdIn);
   if (typeof reason !== "string" || !(DECLINE_REASONS as readonly string[]).includes(reason)) throw new RiderError("INVALID_INPUT", 400, "Choose a reason for declining.");
-  return db().runTransaction(async (tx) => {
+  const result = await db().runTransaction(async (tx) => {
     const [snap, ov] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId));
     if (!snap.exists) return notFound();
     const order = snap.data() as Doc;
@@ -190,6 +195,8 @@ export async function declineJob(partner: RiderPartner, orderIdIn: unknown, reas
     audit(tx, { orderId, partnerId: partner.id, action: "DECLINED", now, extra: { reason } });
     return { declined: true };
   });
+  await recordPartnerEvent([partner.id], "declined");
+  return result;
 }
 
 /** Failed delivery with a reason: the order stays out for delivery with an OPEN exception staff must review. */
@@ -217,6 +224,7 @@ export async function failDelivery(partner: RiderPartner, orderIdIn: unknown, re
     return { failed: true };
   }).then(async (out) => {
     await db().collection("riderLocations").doc(partner.id).delete().catch(() => undefined);
+    await recordPartnerEvent([partner.id], "failed");
     await notifyOrderEventById(orderId, "delivery_failed");
     return out;
   });

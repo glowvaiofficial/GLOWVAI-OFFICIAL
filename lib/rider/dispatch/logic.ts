@@ -39,9 +39,11 @@ export interface DispatchSettings {
   maxOpenDeliveries: number;
   /** A rider holding this much undeposited COD cash or more is offered prepaid orders only. */
   cashLimit: number;
+  /** Phase 5: offer waves use the delivery-partner score (best first). Off by default; the score is recorded either way. */
+  rankingEnabled: boolean;
 }
 
-export const DEFAULT_DISPATCH_SETTINGS: DispatchSettings = { waveSizes: [20, 50], waveSeconds: 45, maxOpenDeliveries: 2, cashLimit: 5000 };
+export const DEFAULT_DISPATCH_SETTINGS: DispatchSettings = { waveSizes: [20, 50], waveSeconds: 45, maxOpenDeliveries: 2, cashLimit: 5000, rankingEnabled: false };
 
 const within = (v: unknown, min: number, max: number, fallback: number) => {
   const n = typeof v === "number" ? v : Number(v);
@@ -57,6 +59,7 @@ export function cleanDispatchSettings(doc: Doc | null | undefined): DispatchSett
     waveSeconds: within(x.waveSeconds, 15, 300, d.waveSeconds),
     maxOpenDeliveries: within(x.maxOpenDeliveries, 1, 10, d.maxOpenDeliveries),
     cashLimit: within(x.cashLimit, 100, 1_000_000, d.cashLimit),
+    rankingEnabled: x.rankingEnabled === true,
   };
 }
 

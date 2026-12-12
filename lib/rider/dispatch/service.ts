@@ -20,6 +20,9 @@ import {
   RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec,
 } from "./logic";
 import { notifyRiderOffer } from "./notify";
+import { candidateOf, rankPartners, waveOrder, type RankedPartner } from "./score";
+import { readPartnerRates, recordPartnerEvent } from "./statsStore";
+import { runAfter } from "@/lib/shop/timing";
 
 const orders = () => db().collection("orders");
 const overlays = () => db().collection("admin_orders");
@@ -179,6 +182,19 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
   const withCash = ctx.cod ? await Promise.all(pool.map(async (r) => ({ ...r, cashBalance: await cashBalanceOf(r.id, now) }))) : pool;
   const ranked = rankRiders(withCash.filter((r) => riderBlock(r, ctx, settings, s0.declinedBy, now) === null), coordsOf(store), now);
   const byId = new Map(riders.map((r) => [r.id, r]));
+  // Phase 5: the score is always worked out (and recorded below); it only decides the wave order when the flag is on.
+  let scored: RankedPartner[] = [];
+  let waveIds = ranked.map((r) => r.id);
+  if (!opts.target && ranked.length > 0) {
+    try {
+      const rates = await readPartnerRates(ranked.map((r) => r.id));
+      scored = rankPartners(ranked.map((r) => candidateOf(r, coordsOf(store), now, settings.cashLimit, rates.get(r.id) ?? null)));
+      waveIds = waveOrder(waveIds, scored, settings.rankingEnabled);
+    } catch {
+      scored = [];
+      waveIds = ranked.map((r) => r.id); // scoring must never stop dispatch
+    }
+  }
 
   const out = await db().runTransaction(async (tx) => {
     const [o, over] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId));
@@ -197,7 +213,7 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
       state = { ...state, waveEndsAt: state.targetUntil ?? now, waveStartedAt: now, wave: Math.max(state.wave, 0) };
     } else {
       if (!opts.reset && !needsEvaluation(s, now)) return null;
-      const adv = advance(s, ranked.map((r) => r.id), settings, now);
+      const adv = advance(s, waveIds, settings, now);
       state = adv.state;
       newly = adv.newlyOffered;
       newlyExhausted = adv.newlyExhausted;
@@ -221,6 +237,11 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
   });
   if (!out) return NOOP;
 
+  if (!opts.target && scored.length > 0) {
+    const shadow = { orderId, at: now, enabled: settings.rankingEnabled, wave: out.state.wave, ranked: scored, offeredTo: out.newly };
+    await runAfter("dispatch shadow", () => db().collection("dispatchShadow").doc(orderId).set(shadow));
+  }
+  if (out.newly.length) await recordPartnerEvent(out.newly, "offered");
   if (out.newly.length) {
     const [rates, payout] = await Promise.all([readRates(), readPayoutRule(now)]);
     await Promise.all(out.newly.map((id) => notifyRiderOffer(id, offerView(out.order, store, rates, byId.get(id) ?? null, orderId, now, payout))));
@@ -295,7 +316,7 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
   // Cash in hand is read before the transaction (it is a large read); it only matters for COD orders.
   const cash = await cashBalanceOf(partner.id, now);
   const [payout, rates] = await Promise.all([readPayoutRule(now), readRates()]);
-  return db().runTransaction(async (tx) => {
+  const accepted = await db().runTransaction(async (tx) => {
     const [o, ov, p, review] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId), partners().doc(partner.id), db().collection("admin_riders").doc(applicationIdFor(partner.id)));
     if (!o.exists) return refuse("NOT_OFFERED");
     const order = o.data() as Doc;
@@ -331,12 +352,15 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
     tx.set(db().collection("riderAudit").doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "OFFER_ACCEPTED", wave: riderStateOf(order).wave });
     return { orderId, accepted: true };
   });
+  await recordPartnerEvent([partner.id], "accepted");
+  return accepted;
 }
 
 /** The rider passes on an offer. It is not offered to them again; when everyone offered has declined the next wave starts at once. */
 export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, reasonIn: unknown, now = Date.now()) {
   const orderId = typeof orderIdIn === "string" && ORDER_ID_RE.test(orderIdIn) ? orderIdIn : refuse("NOT_OFFERED");
   const reason = typeof reasonIn === "string" && (DECLINE_REASONS as readonly string[]).includes(reasonIn) ? reasonIn : "OTHER";
+  let counted = false;
   await db().runTransaction(async (tx) => {
     const [o, ov] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId));
     if (!o.exists) return refuse("NOT_OFFERED");
@@ -344,9 +368,11 @@ export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, re
     const v = offerStatus(order, ov.exists ? (ov.data() as Doc) : null, partner.id, now);
     if (!v.ok && v.reason !== "EXPIRED") return refuse(v.reason);
     const s = riderStateOf(order);
+    counted = !s.declinedBy.includes(partner.id);
     if (!s.declinedBy.includes(partner.id)) tx.update(o.ref, { "dispatch.rider.declinedBy": [...s.declinedBy, partner.id] });
     tx.set(db().collection("riderAudit").doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "OFFER_DECLINED", reason });
   });
+  if (counted) await recordPartnerEvent([partner.id], "declined");
   await lazyAdvance(now, true); // everyone declined: move on straight away
   return { orderId, declined: true };
 }
