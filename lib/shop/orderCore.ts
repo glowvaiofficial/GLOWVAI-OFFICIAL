@@ -17,6 +17,7 @@ import { notifyOrderEvent } from "./orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 import { belowMinimumMessage, feesFor, shortOfMinimum } from "./orderRules";
 import { readOrderRules } from "./orderRulesStore";
+import { readVendorRouting } from "../vendor/offerWindowStore";
 import { runOrderSideEffects, type DeferFn } from "./orderSideEffects";
 import { applyCoins, maxRedeemable } from "./growth/coins";
 import { wrapTx, firestoreRepo } from "./growth/firestoreRepo";
@@ -259,6 +260,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     vendorId: null,
     vendorName: null,
     vendorStatus: "PENDING",
+    // How long stores have to accept this order (the admin setting at the moment it was placed).
+    offerWindowMs: (await readVendorRouting(store, now)).responseSeconds * 1000,
     zoneId: null,
     items,
     flashSaleIds,

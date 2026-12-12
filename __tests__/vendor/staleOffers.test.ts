@@ -68,3 +68,26 @@ describe("a store is told which waiting orders it cannot fill", () => {
     assert.deepEqual(out, { fillable: ["A"], blocked: [] });
   });
 });
+
+import { cleanVendorRouting, offerCloseOf, offerWindowOf } from "../../lib/vendor/offerWindow";
+import { isExpiredUnaccepted } from "../../lib/shop/expireRules";
+
+test("offer window: 5 minutes by default, 3 to 5 allowed, per order", () => {
+  assert.equal(offerWindowOf({}), 5 * 60_000);
+  assert.equal(offerWindowOf({ offerWindowMs: 3 * 60_000 }), 3 * 60_000);
+  assert.equal(offerWindowOf({ offerWindowMs: 10 * 60_000 }), 5 * 60_000, "out of range falls back to the default");
+  assert.equal(offerCloseOf({ offerWindowMs: 3 * 60_000 }), 4 * 60_000);
+  assert.deepEqual(cleanVendorRouting({ responseSeconds: 60 }), { responseSeconds: 180 });
+  assert.deepEqual(cleanVendorRouting({ responseSeconds: 900 }), { responseSeconds: 300 });
+  assert.deepEqual(cleanVendorRouting(null), { responseSeconds: 300 });
+});
+
+test("only an unaccepted cash-on-delivery order past its window is closed by the system", () => {
+  const base = { status: "PLACED", payment: { method: "COD" }, createdAt: NOW - 10 * 60_000 };
+  assert.equal(isExpiredUnaccepted(base, NOW), true);
+  assert.equal(isExpiredUnaccepted({ ...base, createdAt: NOW - 2 * 60_000 }, NOW), false);
+  assert.equal(isExpiredUnaccepted({ ...base, vendorId: "VAPP-x" }, NOW), false);
+  assert.equal(isExpiredUnaccepted({ ...base, payment: { method: "ONLINE" } }, NOW), false);
+  assert.equal(isExpiredUnaccepted({ ...base, status: "VENDOR_ACCEPTED" }, NOW), false);
+  assert.equal(isExpiredUnaccepted({ ...base, subscriptionId: "s1" }, NOW), false);
+});
