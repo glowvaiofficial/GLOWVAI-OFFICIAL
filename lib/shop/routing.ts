@@ -20,7 +20,10 @@ export async function routeBetween(from: Point, to: Point, now = Date.now()): Pr
   const hit = cache.get(key);
   if (hit && now - hit.at < TTL_MS) return hit.value;
   const apiKey = process.env.GOOGLE_MAPS_SERVER_KEY;
-  if (!apiKey) return null;
+  if (!apiKey) {
+    console.error("[route] no server key configured");
+    return null;
+  }
   // A daily ceiling on real lookups across all servers, so a bug or abuse cannot run up the bill.
   if (await overLimit("routes-lookups-day", DAILY_CAP, 86_400_000, true)) return null;
   let value: RouteResult | null = null;
@@ -36,8 +39,16 @@ export async function routeBetween(from: Point, to: Point, now = Date.now()): Pr
       }),
       signal: AbortSignal.timeout(4000),
     });
-    value = res.ok ? parseRoutesBody(await res.json().catch(() => null)) : null;
-  } catch {
+    if (res.ok) {
+      value = parseRoutesBody(await res.json().catch(() => null));
+      if (!value) console.warn("[route] no usable route in the answer");
+    } else {
+      // Only the status and Google's short reason are logged (never the key, the points or the order).
+      const body = (await res.json().catch(() => null)) as { error?: { status?: unknown; message?: unknown } } | null;
+      console.error("[route] lookup refused", res.status, String(body?.error?.status ?? "").slice(0, 40), String(body?.error?.message ?? "").slice(0, 80));
+    }
+  } catch (err) {
+    console.error("[route] lookup failed", (err as Error)?.name ?? "error");
     value = null;
   }
   if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
