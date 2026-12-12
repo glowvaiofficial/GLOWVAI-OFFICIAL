@@ -70,7 +70,7 @@ export async function notifyRiderChat(partnerId: string, orderId: string): Promi
     return await notifyRiderOfferWith(liveDeps, partnerId, { payment: { method: "COD", amountToCollect: null }, distanceKm: 0, orderId, expiresAt: 0 }, {
       title: "New message",
       body: "The customer sent you a message about this delivery.",
-      data: { type: "rider_chat", orderId, channelId: "delivery-offers" },
+      data: { type: "rider_chat", orderId, channelId: RIDER_PUSH_CHANNEL },
     });
   } catch {
     return { sent: 0, failed: 0, removed: 0 };

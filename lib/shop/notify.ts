@@ -90,7 +90,7 @@ const liveDeps: NotifyDeps = {
         tokens: appIndexes.map((i) => tokens[i]),
         notification: { title: data.title ?? "", body: data.body ?? "" },
         data,
-        android: { priority: "high", notification: { channelId: "order-updates" } },
+        android: { priority: "high", notification: { channelId: "order-alerts" } },
       });
       sent += res.successCount;
       failed += res.failureCount;

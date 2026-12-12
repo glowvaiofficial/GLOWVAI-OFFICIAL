@@ -18,8 +18,8 @@ import { loadVendor, operatorOf } from "./store";
 /** Most stores one order is offered to by push at once (the offer pool is capped the same way on the app side). */
 export const OFFER_POOL_PUSH_LIMIT = 10;
 
-/** The Android channel vendor pushes are sent to. 'order-updates' is created by the vendor app (high importance). */
-export const VENDOR_PUSH_CHANNEL = "order-updates";
+/** The Android channel a new-order push is sent to: 'new-orders' (max importance, strong vibration) is created by the vendor app on start; older builds fall back. */
+export const VENDOR_PUSH_CHANNEL = "new-orders";
 
 const INVALID_TOKEN_CODES = new Set(["messaging/invalid-registration-token", "messaging/registration-token-not-registered"]);
 
@@ -31,7 +31,7 @@ async function sendFcmOffer(tokens: string[], message: OfferMessage): Promise<Of
     data: message.data,
     // High priority and a high-importance channel, so a new order pops up on the screen even when the app is closed.
     // (Without a channel Android files it under the quiet default one and nothing shows.)
-    android: { priority: "high", notification: { channelId: VENDOR_PUSH_CHANNEL, sound: "default" } },
+    android: { priority: "high", notification: { channelId: message.data.channelId || VENDOR_PUSH_CHANNEL, sound: "default" } },
   });
   const invalidIndexes: number[] = [];
   res.responses.forEach((r, i) => {
