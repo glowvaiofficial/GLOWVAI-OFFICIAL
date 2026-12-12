@@ -1,3 +1,5 @@
+import { runAfter } from "@/lib/shop/timing";
+import { notifyRiderOfOrder, notifyStoreOfOrder } from "@/lib/shop/roleNotify";
 import { NextRequest } from "next/server";
 import { FieldValue, type DocumentReference } from "firebase-admin/firestore";
 import { customerFrom, db, json, limitByIp, limitByUser, text } from "@/lib/shop/server";
@@ -117,5 +119,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   // Customer notification. notifyCustomer never throws, so the cancellation stands even if it fails.
   await notifyOrderEvent(customer.uid, "cancelled", id);
+  // The store that accepted it and the rider who holds it are told, after the answer.
+  await runAfter("cancel: tell store and rider", async () => {
+    await Promise.all([notifyStoreOfOrder(id, "cancelled"), notifyRiderOfOrder(id, "cancelled")]);
+  });
   return json({ ok: true });
 }

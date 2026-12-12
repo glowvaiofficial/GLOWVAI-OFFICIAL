@@ -7,6 +7,7 @@ import type { Transaction } from "firebase-admin/firestore";
 import { db } from "@/lib/shop/server";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
 import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
+import { notifyStoreOfOrder } from "@/lib/shop/roleNotify";
 import { runAfter, timed } from "@/lib/shop/timing";
 import { grantOnDelivered } from "@/lib/shop/growth/referrals";
 import { RiderError, NOT_FOUND_MESSAGE } from "./errors";
@@ -261,6 +262,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
         await grantOnDelivered(firestoreRepo(store), orderId, `Delivery partner ${partner.id}`, Date.now());
       });
       await notifyOrderEventDeferred(orderId, "delivered");
+      await runAfter("store: delivered", () => notifyStoreOfOrder(orderId, "delivered"));
     }
     return outcome;
   });
