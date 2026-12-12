@@ -1,4 +1,3 @@
-import { notifyRiderOfOrder } from "@/lib/shop/roleNotify";
 import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
 import { db } from "@/lib/shop/server";
 import { runAfter } from "@/lib/shop/timing";
@@ -58,7 +57,6 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "ready", ip: perMi
   });
 
   await notifyOrderEventDeferred(orderId, "packed"); // once per order; never throws
-  await runAfter("rider ready push", () => notifyRiderOfOrder(orderId, "ready")); // a rider who already has it is told it is ready (none: nothing)
   await runAfter("dispatch", () => dispatchReadyOrder(orderId)); // offers the order to riders (a no-op when a rider already has it); never throws
   const context = await flowContextFor(await loadVendor(me.uid), [result.order]);
   return { order: toVendorOrder(result.order, { uid: me.uid, isOffer: false, overlay: result.overlay, orderId, context: context(result.order) }) };
