@@ -1,0 +1,74 @@
+import "server-only";
+import type { Firestore } from "firebase-admin/firestore";
+import { deliveryFeeFor } from "@/glowvai-app/shared/pricing-rules.mjs";
+import { readProductStock, writeStockChanges } from "./platformStockTx";
+import { writeVariantStockChanges } from "./variantStockTx";
+import { currentUnitPrice, orderItemFor, orderReservationFor, planOrderStock, type CartLine, type ProductDoc } from "./variants";
+import { canAddItems, mergeItems, mergeReservation, repriced, type Pricing } from "./addItems";
+import { OrderBlocked } from "./orderCore";
+
+export type AddItemsResult =
+  | { ok: true; pricing: Pricing; items: Record<string, unknown>[]; replay: boolean }
+  | { ok: false; status: number; code: string; error: string };
+
+const KEEP_REQUESTS = 5;
+
+/**
+ * Adds lines to the customer's own order, in one transaction: the order is read again (it must still be open), the new
+ * lines are priced and stocked from fresh product reads, stock is taken, and items, totals and reservation are updated
+ * together. `requestId` makes a retry harmless: a request already applied returns the order as it is.
+ */
+export async function addItemsCore(store: Firestore, input: { uid: string; orderId: string; lines: CartLine[]; requestId: string; now?: number }): Promise<AddItemsResult> {
+  const now = input.now ?? Date.now();
+  const fail = (status: number, code: string, error: string): AddItemsResult => ({ ok: false, status, code, error });
+  const productIds = [...new Set(input.lines.map((l) => l.productId))];
+  const ref = store.collection("orders").doc(input.orderId);
+  try {
+    return await store.runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const order = snap.data() as Record<string, unknown> | undefined;
+      if (!snap.exists || !order || order.userId !== input.uid) return fail(404, "NOT_FOUND", "Order not found.");
+      const done = Array.isArray(order.addItemRequests) ? (order.addItemRequests as string[]) : [];
+      if (done.includes(input.requestId)) return { ok: true as const, pricing: order.pricing as Pricing, items: order.items as Record<string, unknown>[], replay: true };
+      const verdict = canAddItems(order);
+      if (!verdict.ok) return fail(409, verdict.code, verdict.error);
+
+      const fresh = await readProductStock(tx, store, productIds);
+      const added: Record<string, unknown>[] = [];
+      for (const line of input.lines) {
+        const built = orderItemFor(fresh.get(line.productId) as ProductDoc | undefined, line);
+        if (!built.ok) return fail(409, "UNAVAILABLE", built.error);
+        const price = currentUnitPrice(fresh.get(line.productId) as ProductDoc | undefined, line.variantId ?? null);
+        if (price === null || price !== Number(built.item.unitPrice)) throw new OrderBlocked(409, "The price of an item has changed. Try again.", "PRICE_CHANGED");
+        added.push(built.item);
+      }
+      const plan = planOrderStock(input.lines, fresh);
+      if (!plan.ok) return fail(409, "OUT_OF_STOCK", plan.message);
+      const merged = mergeItems((order.items as Record<string, unknown>[]) ?? [], added);
+      if (!merged.ok) return fail(409, "TOO_MANY", merged.error);
+
+      const addedTotal = added.reduce((s, it) => s + Number(it.totalPrice), 0);
+      const shipping = order.shippingAddress as { area?: string; city?: string } | undefined;
+      const pricing = repriced(order.pricing as Pricing, addedTotal, (itemTotal) => deliveryFeeFor({ itemTotal, area: shipping?.area || shipping?.city || "" }));
+      const addedReservation = orderReservationFor(plan);
+      const reservation = mergeReservation(order.stockReservation, { platform: addedReservation.platform, variants: addedReservation.variants });
+
+      writeStockChanges(tx, store, plan.decrements, now);
+      writeVariantStockChanges(tx, store, plan.variantWrites, now);
+      const events = Array.isArray(order.events) ? (order.events as unknown[]) : [];
+      tx.update(ref, {
+        items: merged.items,
+        pricing,
+        stockReservation: reservation,
+        addItemRequests: [...done, input.requestId].slice(-KEEP_REQUESTS),
+        itemsAddedAt: now,
+        events: [...events, { at: now, actor: "Customer", event: `Added ${added.length === 1 ? "an item" : `${added.length} items`} to the order` }],
+        updatedAt: now,
+      });
+      return { ok: true as const, pricing, items: merged.items, replay: false };
+    });
+  } catch (err) {
+    if (err instanceof OrderBlocked) return fail(err.status, err.code, err.message);
+    throw err;
+  }
+}
