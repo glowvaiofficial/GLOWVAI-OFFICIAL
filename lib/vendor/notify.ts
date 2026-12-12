@@ -13,6 +13,7 @@ import { OFFER_PUSH_FRESHNESS_MS } from "./orders";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
 import { ordersWithStock } from "./offerStock";
+import { enqueueFailedPush } from "@/lib/shop/pushOutbox";
 import { rankStores, RANKED_PUSH_COUNT, type RankCandidate } from "./ranking";
 import { readVendorRouting } from "./offerWindowStore";
 import { vendorLocation } from "@/lib/shop/tracking";
@@ -77,6 +78,13 @@ const liveDeps: OfferPushDeps = {
 
 /** Sends a fixed-text message about one order to a store (cancelled, rider coming, delivered). Never throws. */
 export async function notifyVendorMessage(vendorUid: string, orderId: string, message: OfferMessage): Promise<OfferPushResult> {
+  const r = await notifyVendorMessageRetry(vendorUid, orderId, message);
+  await enqueueFailedPush(r, { kind: "vendor_message", targetId: vendorUid, orderId, message, view: null });
+  return r;
+}
+
+/** The same send without queueing (used by the retry queue itself). */
+export async function notifyVendorMessageRetry(vendorUid: string, orderId: string, message: OfferMessage): Promise<OfferPushResult> {
   try {
     return await notifyVendorOfferWith(liveDeps, vendorUid, orderId, message);
   } catch {
@@ -86,6 +94,13 @@ export async function notifyVendorMessage(vendorUid: string, orderId: string, me
 
 /** Pushes "new order" to every registered device of one store. Never throws. */
 export async function notifyVendorOffer(vendorUid: string, orderId: string): Promise<OfferPushResult> {
+  const r = await notifyVendorOfferRetry(vendorUid, orderId);
+  await enqueueFailedPush(r, { kind: "vendor_offer", targetId: vendorUid, orderId, message: null, view: null });
+  return r;
+}
+
+/** The same send without queueing (used by the retry queue itself). */
+export async function notifyVendorOfferRetry(vendorUid: string, orderId: string): Promise<OfferPushResult> {
   try {
     return await notifyVendorOfferWith(liveDeps, vendorUid, orderId);
   } catch {

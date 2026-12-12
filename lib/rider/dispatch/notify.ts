@@ -4,6 +4,7 @@ import "server-only";
 import { db, messaging } from "@/lib/shop/server";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { sendOfferBySender, type OfferMessage, type OfferSendReport } from "@/lib/vendor/push";
+import { enqueueFailedPush } from "@/lib/shop/pushOutbox";
 import { notifyRiderOfferWith, RIDER_PUSH_CHANNEL, type RiderPushDeps, type RiderPushResult } from "./push";
 import { RIDER_PUSH_TOKEN_MAX, type OfferView } from "./logic";
 
@@ -57,6 +58,13 @@ const liveDeps: RiderPushDeps = {
 
 /** Sends a fixed-text message about one delivery to a rider (order ready, delivery cancelled). Never throws. */
 export async function notifyRiderMessage(partnerId: string, orderId: string, message: { title: string; body: string; data: Record<string, string> }): Promise<RiderPushResult> {
+  const r = await notifyRiderMessageRetry(partnerId, orderId, message);
+  await enqueueFailedPush(r, { kind: "rider_message", targetId: partnerId, orderId, message, view: null });
+  return r;
+}
+
+/** The same send without queueing (used by the retry queue itself). */
+export async function notifyRiderMessageRetry(partnerId: string, orderId: string, message: { title: string; body: string; data: Record<string, string> }): Promise<RiderPushResult> {
   try {
     return await notifyRiderOfferWith(liveDeps, partnerId, { payment: { method: "COD", amountToCollect: null }, distanceKm: 0, orderId, expiresAt: 0 }, message);
   } catch {
@@ -79,6 +87,13 @@ export async function notifyRiderChat(partnerId: string, orderId: string): Promi
 
 /** Pushes "new delivery nearby" to one rider's devices. Never throws. */
 export async function notifyRiderOffer(partnerId: string, view: Pick<OfferView, "payment" | "distanceKm" | "orderId" | "expiresAt">): Promise<RiderPushResult> {
+  const r = await notifyRiderOfferRetry(partnerId, view);
+  await enqueueFailedPush(r, { kind: "rider_offer", targetId: partnerId, orderId: view.orderId, message: null, view: { payment: view.payment, distanceKm: view.distanceKm, orderId: view.orderId, expiresAt: view.expiresAt } });
+  return r;
+}
+
+/** The same send without queueing (used by the retry queue itself). */
+export async function notifyRiderOfferRetry(partnerId: string, view: Pick<OfferView, "payment" | "distanceKm" | "orderId" | "expiresAt">): Promise<RiderPushResult> {
   try {
     return await notifyRiderOfferWith(liveDeps, partnerId, view);
   } catch {
