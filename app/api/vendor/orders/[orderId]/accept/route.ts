@@ -37,6 +37,8 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "accept", ip: perM
     const block = offerBlock(order, vendor, now, { ignoreFreshness: true });
     if (block === "ASSIGNED") throw new VendorError("ORDER_ALREADY_ASSIGNED", 409);
     if (block === "OFFLINE") throw new VendorError("NOT_ELIGIBLE", 403, "Go online to accept orders.");
+    // The offer window has closed (nobody accepted in time): say so plainly instead of a generic refusal.
+    if (block === "EXPIRED") throw new VendorError("NOT_ELIGIBLE", 409, "This order was not accepted in time, so it is closed. Turn on notifications and keep the app open to catch new orders.");
     if (block) throw new VendorError("NOT_ELIGIBLE", 403);
 
     const need = neededStock(order);
