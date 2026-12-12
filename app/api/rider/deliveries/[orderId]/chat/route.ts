@@ -2,7 +2,9 @@ import { riderRoute } from "@/lib/rider/http";
 import { RiderError } from "@/lib/rider/errors";
 import { db } from "@/lib/shop/server";
 import { CHAT_CLOSED_TEXT, chatWindow, cleanChatText } from "@/lib/shop/orderChat";
-import { addChat, listChat } from "@/lib/shop/orderChatStore";
+import { addChat, claimChatPush, listChat } from "@/lib/shop/orderChatStore";
+import { runAfter } from "@/lib/shop/timing";
+import { notifyCustomer } from "@/lib/shop/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -34,5 +36,12 @@ export const POST = riderRoute<{ orderId: string }>({ route: "chat-post", write:
   if (!cleaned.ok) throw new RiderError("INVALID_INPUT", 400, cleaned.error);
   const message = await addChat(params.orderId, "rider", cleaned.text);
   if (!message) throw new RiderError("CHAT_FULL", 409, "This chat has reached its limit.");
+  // The customer is told after the answer has gone back, at most once a minute per order.
+  const uid = typeof order.userId === "string" ? order.userId : "";
+  if (uid) {
+    await runAfter("chat push to customer", async () => {
+      if (await claimChatPush(params.orderId, "customer")) await notifyCustomer(uid, { type: "chat_message", relatedId: params.orderId });
+    });
+  }
   return { body: { message } };
 });
