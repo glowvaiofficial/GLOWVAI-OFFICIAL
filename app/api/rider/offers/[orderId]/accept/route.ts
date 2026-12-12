@@ -12,6 +12,7 @@ export const POST = riderRoute<{ orderId: string }>(
   { route: "offer-accept", write: true, auth: true, ip: { max: DISPATCH_LIMITS.offerAction.ip, windowMs: 60_000 }, partner: { max: DISPATCH_LIMITS.offerAction.partner, windowMs: 60_000 } },
   async ({ partner, params }) => {
     const out = await acceptOffer(partner!, params.orderId);
+    if ((out as { alreadyYours?: boolean }).alreadyYours) return { body: { orderId: params.orderId, accepted: true } };
     // The order log records the assignment, and the store is told a delivery partner is coming (both after the answer).
     await runAfter("order log: partner assigned", () => logOrderEvent(params.orderId, "rider_assigned", "Delivery partner"));
     await runAfter("store: rider coming", () => notifyStoreOfOrder(params.orderId, "rider_coming"));

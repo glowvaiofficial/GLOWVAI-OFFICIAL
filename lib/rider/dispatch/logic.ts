@@ -244,6 +244,9 @@ export type OfferRefusal = "NOT_OFFERED" | "TAKEN" | "EXPIRED" | "UNAVAILABLE";
  * so nothing about the order leaks). TAKEN: someone else has it (only said to a rider it was offered to). EXPIRED: the wave and
  * the grace are over. UNAVAILABLE: cancelled or no longer waiting at the store.
  */
+/** True when this very partner already holds the order: a repeated accept (a retry after a slow or lost answer) is then a success, not "taken". */
+export const alreadyAcceptedBy = (order: Doc, partnerId: string): boolean => str(order.deliveryPartnerId) !== "" && str(order.deliveryPartnerId) === partnerId;
+
 export function offerStatus(order: Doc, overlay: Doc | null | undefined, partnerId: string, now: number): { ok: true } | { ok: false; reason: OfferRefusal } {
   const s = riderStateOf(order);
   const target = targetActive(s, now);

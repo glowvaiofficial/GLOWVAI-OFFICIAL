@@ -16,7 +16,7 @@ import { resolveEarning } from "../payout";
 import { readPayoutRule } from "../payoutStore";
 import { cashSummary, coordsOf, haversineKm, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
 import {
-  advance, cleanDispatchSettings, DISPATCHABLE_STATUSES, EMPTY_STATE, needsEvaluation, offerStatus, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
+  advance, cleanDispatchSettings, DISPATCHABLE_STATUSES, EMPTY_STATE, needsEvaluation, offerStatus, alreadyAcceptedBy, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
   RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec,
 } from "./logic";
 import { notifyRiderOffer } from "./notify";
@@ -320,6 +320,8 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
     const [o, ov, p, review] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId), partners().doc(partner.id), db().collection("admin_riders").doc(applicationIdFor(partner.id)));
     if (!o.exists) return refuse("NOT_OFFERED");
     const order = o.data() as Doc;
+    // A repeat of an accept that already worked (a retry after a slow answer) is a success and changes nothing.
+    if (alreadyAcceptedBy(order, partner.id)) return { orderId, accepted: true, alreadyYours: true };
     const v = offerStatus(order, ov.exists ? (ov.data() as Doc) : null, partner.id, now);
     if (!v.ok) return refuse(v.reason);
     const vendorUid = str(order.vendorUid);
@@ -352,7 +354,7 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
     tx.set(db().collection("riderAudit").doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "OFFER_ACCEPTED", wave: riderStateOf(order).wave });
     return { orderId, accepted: true };
   });
-  await recordPartnerEvent([partner.id], "accepted");
+  if (!(accepted as { alreadyYours?: boolean }).alreadyYours) await recordPartnerEvent([partner.id], "accepted"); // a repeat is not counted twice
   return accepted;
 }
 

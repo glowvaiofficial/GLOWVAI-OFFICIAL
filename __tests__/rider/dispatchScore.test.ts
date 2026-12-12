@@ -88,3 +88,10 @@ describe("settings flag and stats rules", () => {
     assert.deepEqual(cleanStats({ offered: -2, accepted: "x", declined: 1.9 }), { offered: 0, accepted: 0, declined: 1, delivered: 0, failed: 0 });
   });
 });
+
+import { alreadyAcceptedBy } from "../../lib/rider/dispatch/logic";
+test("a repeated accept by the partner who already holds the order is recognised (retry-safe); anyone else is not", () => {
+  assert.equal(alreadyAcceptedBy({ deliveryPartnerId: "p1" }, "p1"), true);
+  assert.equal(alreadyAcceptedBy({ deliveryPartnerId: "p1" }, "p2"), false);
+  assert.equal(alreadyAcceptedBy({}, "p1"), false);
+});
