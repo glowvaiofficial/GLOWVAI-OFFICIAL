@@ -30,6 +30,12 @@ export const EVENT_LOG: Readonly<Record<string, { type: string; to: OrderState |
   packed: { type: "ORDER_PACKED", to: "PACKED" },
   out_for_delivery: { type: "OUT_FOR_DELIVERY", to: "OUT_FOR_DELIVERY" },
   rider_assigned: { type: "DELIVERY_PARTNER_ASSIGNED", to: null },
+  inventory_reserved: { type: "INVENTORY_RESERVED", to: null },
+  payment_pending: { type: "PAYMENT_PENDING", to: "PAYMENT_PENDING" },
+  payment_success: { type: "PAYMENT_SUCCESS", to: null },
+  payment_failed: { type: "PAYMENT_FAILED", to: null },
+  vendor_notified: { type: "VENDOR_NOTIFICATION_SENT", to: null },
+  assignment_requested: { type: "DELIVERY_ASSIGNMENT_REQUESTED", to: null },
   departed: { type: "RIDER_DEPARTED", to: null },
   arrived: { type: "RIDER_ARRIVED", to: null },
   delivered: { type: "DELIVERY_COMPLETED", to: "DELIVERED" },
@@ -40,8 +46,25 @@ export const EVENT_LOG: Readonly<Record<string, { type: string; to: OrderState |
   refund_completed: { type: "REFUND_COMPLETED", to: null },
 };
 
+/** Which application caused the event, from the actor name the shop already uses. */
+export type EventSource = "customer_app" | "vendor_app" | "rider_app" | "admin" | "payment_provider" | "system";
+export function sourceOf(actor: string): EventSource {
+  const a = actor.toLowerCase();
+  if (a.startsWith("customer")) return "customer_app";
+  if (a.startsWith("vendor") || a.startsWith("store")) return "vendor_app";
+  if (a.startsWith("delivery") || a.startsWith("rider")) return "rider_app";
+  if (a.startsWith("staff") || a.startsWith("admin")) return "admin";
+  if (a.startsWith("payment")) return "payment_provider";
+  return "system";
+}
+
 export interface OrderEventRecord {
   orderId: string;
+  /** Who the order belongs to, and the store and partner on it when the event happened (ids only, no names or contacts). */
+  customerId?: string | null;
+  vendorId?: string | null;
+  partnerId?: string | null;
+  source?: EventSource;
   type: string;
   /** The state after this event, or null for a moment that does not change the state. */
   to: string | null;
@@ -55,6 +78,6 @@ export interface OrderEventRecord {
 /** One record per (order, type): a repeat gets the same id and overwrites itself, so the log never doubles. */
 export const eventIdOf = (orderId: string, type: string): string => `${orderId}__${type}`;
 
-export function buildRecord(orderId: string, type: string, to: string | null, head: string | null, actor: string, at: number): OrderEventRecord {
-  return { orderId, type, to, from: head, actor, at, legal: to === null ? true : isLegalTransition(head, to) };
+export function buildRecord(orderId: string, type: string, to: string | null, head: string | null, actor: string, at: number, ids: { customerId?: string | null; vendorId?: string | null; partnerId?: string | null } = {}): OrderEventRecord {
+  return { orderId, customerId: ids.customerId ?? null, vendorId: ids.vendorId ?? null, partnerId: ids.partnerId ?? null, source: sourceOf(actor), type, to, from: head, actor, at, legal: to === null ? true : isLegalTransition(head, to) };
 }

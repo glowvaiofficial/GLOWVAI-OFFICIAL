@@ -13,6 +13,7 @@ import { OFFER_PUSH_FRESHNESS_MS } from "./orders";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
 import { ordersWithStock } from "./offerStock";
+import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { enqueueFailedPush } from "@/lib/shop/pushOutbox";
 import { rankStores, RANKED_PUSH_COUNT, type RankCandidate } from "./ranking";
 import { readVendorRouting } from "./offerWindowStore";
@@ -162,6 +163,7 @@ export async function notifyOfferPool(store: Firestore, orderId: string, pincode
     // Ranking (Phase 3): always worked out and written for review; it changes who is pushed only when the owner switches it on.
     const ordered = await rankAndRecord(store, orderId, orderDoc.exists ? (orderDoc.data() as Record<string, unknown>) : {}, uids, now);
     await Promise.all(ordered.map((uid) => notifyVendorOffer(uid, orderId)));
+    if (ordered.length > 0) await logOrderEvent(orderId, "vendor_notified", "System");
   } catch (err) {
     console.error("[vendor-notify] offer pool failed", (err as { code?: string })?.code ?? "UNKNOWN");
   }

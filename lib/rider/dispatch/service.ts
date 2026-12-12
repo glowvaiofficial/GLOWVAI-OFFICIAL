@@ -1,6 +1,7 @@
 // Automatic dispatch, wired to Firestore. Offers a ready order to riders in waves, lets the first accept win, and advances the
 // waves lazily (on rider polls and offers reads: there is no cron). Staff keep full manual control (assign, target, re-run).
 // Writes are transactions with a riderAudit entry. Nothing here logs a name, phone, address or token.
+import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { notifyRiderOfOrder } from "@/lib/shop/roleNotify";
 import "server-only";
 import type { Transaction } from "firebase-admin/firestore";
@@ -242,6 +243,7 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
     await runAfter("dispatch shadow", () => db().collection("dispatchShadow").doc(orderId).set(shadow));
   }
   if (out.newly.length) await recordPartnerEvent(out.newly, "offered");
+  if (out.newly.length) await logOrderEvent(orderId, "assignment_requested", "System");
   if (out.newly.length) {
     const [rates, payout] = await Promise.all([readRates(), readPayoutRule(now)]);
     await Promise.all(out.newly.map((id) => notifyRiderOffer(id, offerView(out.order, store, rates, byId.get(id) ?? null, orderId, now, payout))));
