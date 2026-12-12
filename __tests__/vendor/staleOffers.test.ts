@@ -38,3 +38,33 @@ describe("an order nobody accepts stops being offered, and the customer is told"
     assert.notEqual(view(order(NO_STORE_AFTER_MS + 1000, { status: "CANCELLED" })).phase, "no_store");
   });
 });
+
+import { splitByStock } from "../../lib/vendor/stockSplit";
+
+describe("a store is told which waiting orders it cannot fill", () => {
+  const orderOf = (productId: string, quantity: number, title: string) => ({ items: [{ productId, quantity, title, unitPrice: 100, totalPrice: 100 * quantity }] });
+  const shelf = async () => [
+    { productId: "have-it", exists: true, stock: 5, isAvailable: true },
+    { productId: "low", exists: true, stock: 1, isAvailable: true },
+    { productId: "off", exists: true, stock: 9, isAvailable: false },
+  ];
+  test("fillable orders pass, the others come back with what is missing and no customer data", async () => {
+    const rows = [
+      { order: orderOf("have-it", 2, "Serum"), item: "A" },
+      { order: orderOf("low", 3, "Cream"), item: "B" },
+      { order: orderOf("never-stocked", 1, "Toner"), item: "C" },
+      { order: orderOf("off", 1, "Mist"), item: "D" },
+    ];
+    const out = await splitByStock("v1", rows, shelf);
+    assert.deepEqual(out.fillable, ["A"]);
+    assert.deepEqual(out.blocked.map((b) => b.item), ["B", "C", "D"]);
+    assert.deepEqual(out.blocked[0].missing, [{ title: "Cream", need: 3, have: 1 }]);
+    assert.deepEqual(out.blocked[1].missing, [{ title: "Toner", need: 1, have: 0 }]);
+    assert.deepEqual(out.blocked[2].missing, [{ title: "Mist", need: 1, have: 0 }]);
+    assert.equal(JSON.stringify(out.blocked).includes("unitPrice"), false);
+  });
+  test("when the shelf cannot be read nothing is hidden and nothing is reported", async () => {
+    const out = await splitByStock("v1", [{ order: orderOf("x", 1, "X"), item: "A" }], async () => { throw new Error("down"); });
+    assert.deepEqual(out, { fillable: ["A"], blocked: [] });
+  });
+});

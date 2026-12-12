@@ -10,8 +10,9 @@ import { coordsOf, etaMinutes, haversineKm, isCancelled, itemsCount, paymentView
 export const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
-/** A rider counts as present for this long after the last availability, heartbeat or sign-in write. */
-export const RIDER_FRESHNESS_MS = 10 * 60_000;
+/** A rider who set themselves Online is offered orders for this long after the last availability, heartbeat or sign-in
+ *  write, even with the app closed: the offer push reaches them. Longer than a shift, so "Online" alone decides. */
+export const RIDER_FRESHNESS_MS = 12 * 60 * 60_000;
 /** A heartbeat position older than this is not used for ranking. */
 export const LOCATION_FRESH_MS = 10 * 60_000;
 /** An accept just after the wave closed (a slow network) is still honoured. */
