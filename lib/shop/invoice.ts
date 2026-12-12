@@ -58,6 +58,8 @@ export interface InvoiceModel {
     // Only when the order carries a tax amount; null otherwise.
     taxes: number | null;
     beautyProtection: number;
+    packagingFee: number;
+    handlingFee: number;
     coinsRedeemed: number;
     grandTotal: number;
   };
@@ -101,11 +103,13 @@ export function buildInvoice(order: Doc, overlay: Doc | null | undefined, seller
   const deliveryFee = num(pricing.deliveryFee);
   const tip = num(pricing.tip);
   const beautyProtection = num(pricing.beautyProtectionTotal);
+  const packagingFee = num(pricing.packagingFee);
+  const handlingFee = num(pricing.handlingFee);
   const coinsRedeemed = num(pricing.coinsRedeemed);
   const taxRaw = pricing.taxAmount ?? pricing.tax;
   const taxes = typeof taxRaw === "number" && Number.isFinite(taxRaw) && taxRaw >= 0 ? num(taxRaw) : null;
   const grandTotal = num(pricing.grandTotal);
-  const expected = subtotal - discount - coinsRedeemed + deliveryFee + tip + beautyProtection + (taxes ?? 0);
+  const expected = subtotal - discount - coinsRedeemed + deliveryFee + tip + beautyProtection + packagingFee + handlingFee + (taxes ?? 0);
   const totalsAddUp = Math.abs(expected - grandTotal) < 1;
 
   const gstRaw = String(order.gstin ?? order.gstNumber ?? (order.billing as Doc | undefined)?.gstin ?? "").trim().toUpperCase();
@@ -125,7 +129,7 @@ export function buildInvoice(order: Doc, overlay: Doc | null | undefined, seller
     buyer: buyerName || buyerAddress ? { name: buyerName, address: buyerAddress } : null,
     buyerGstin: GSTIN.test(gstRaw) ? gstRaw : null,
     lines,
-    totals: { subtotal, discount, deliveryFee, tip, taxes, beautyProtection, coinsRedeemed, grandTotal },
+    totals: { subtotal, discount, deliveryFee, tip, taxes, beautyProtection, packagingFee, handlingFee, coinsRedeemed, grandTotal },
     totalsAddUp,
     payment: { method: method === "ONLINE" ? "Online payment" : "Cash on delivery", transactionId },
   };
@@ -166,6 +170,8 @@ export function renderInvoiceHtml(inv: InvoiceModel): string {
     : "";
   const taxRow = t.taxes === null ? "" : row("Taxes (as recorded on the order)", money(t.taxes));
   const beautyRow = t.beautyProtection > 0 ? row("Beauty protection", money(t.beautyProtection)) : "";
+  const packagingRow = t.packagingFee > 0 ? row("Packaging fee", money(t.packagingFee)) : "";
+  const handlingRow = t.handlingFee > 0 ? row("Handling fee", money(t.handlingFee)) : "";
   const coinRow = t.coinsRedeemed > 0 ? row("Coins redeemed", `−${money(t.coinsRedeemed)}`) : "";
   const discountRow = t.discount > 0 ? row("Discount", `−${money(t.discount)}`) : "";
   const tipRow = t.tip > 0 ? row("Tip for the delivery partner (not a tax)", money(t.tip)) : "";
@@ -233,6 +239,8 @@ export function renderInvoiceHtml(inv: InvoiceModel): string {
       ${discountRow}
       ${coinRow}
       ${row("Delivery fee", money(t.deliveryFee))}
+      ${packagingRow}
+      ${handlingRow}
       ${tipRow}
       ${beautyRow}
       ${taxRow}
