@@ -55,6 +55,15 @@ const liveDeps: RiderPushDeps = {
   },
 };
 
+/** Sends a fixed-text message about one delivery to a rider (order ready, delivery cancelled). Never throws. */
+export async function notifyRiderMessage(partnerId: string, orderId: string, message: { title: string; body: string; data: Record<string, string> }): Promise<RiderPushResult> {
+  try {
+    return await notifyRiderOfferWith(liveDeps, partnerId, { payment: { method: "COD", amountToCollect: null }, distanceKm: 0, orderId, expiresAt: 0 }, message);
+  } catch {
+    return { sent: 0, failed: 0, removed: 0 };
+  }
+}
+
 /** Tells one rider the customer wrote in the delivery chat. Fixed text, no message content. Never throws. */
 export async function notifyRiderChat(partnerId: string, orderId: string): Promise<RiderPushResult> {
   try {

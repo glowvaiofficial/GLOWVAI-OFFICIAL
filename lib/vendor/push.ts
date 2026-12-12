@@ -78,7 +78,7 @@ export interface OfferPushResult {
  * Pushes "new order" to every registered device of one vendor. Never throws and never rejects: any failure is logged with
  * a short code only (no uid, token, name or address) and reported as a zero result.
  */
-export async function notifyVendorOfferWith(deps: OfferPushDeps, vendorUid: string, orderId: string): Promise<OfferPushResult> {
+export async function notifyVendorOfferWith(deps: OfferPushDeps, vendorUid: string, orderId: string, override?: OfferMessage): Promise<OfferPushResult> {
   const none: OfferPushResult = { sent: 0, failed: 0, removed: 0 };
   try {
     if (!vendorUid || !orderId) return none;
@@ -86,7 +86,7 @@ export async function notifyVendorOfferWith(deps: OfferPushDeps, vendorUid: stri
     if (tokens.length === 0) return none;
     const report = await deps.send(
       tokens.map((t) => t.token),
-      { title: OFFER_PUSH_TITLE, body: OFFER_PUSH_BODY, data: { type: "vendor_offer", orderId } },
+      override ?? { title: OFFER_PUSH_TITLE, body: OFFER_PUSH_BODY, data: { type: "vendor_offer", orderId } },
       tokens.map((t) => (t.tokenType === "EXPO" ? "EXPO" : "FCM")),
     );
     const dead = report.invalidIndexes.map((i) => tokens[i]?.id).filter((id): id is string => Boolean(id));

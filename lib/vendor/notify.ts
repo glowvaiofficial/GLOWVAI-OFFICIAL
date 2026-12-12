@@ -71,6 +71,15 @@ const liveDeps: OfferPushDeps = {
   },
 };
 
+/** Sends a fixed-text message about one order to a store (cancelled, rider coming, delivered). Never throws. */
+export async function notifyVendorMessage(vendorUid: string, orderId: string, message: OfferMessage): Promise<OfferPushResult> {
+  try {
+    return await notifyVendorOfferWith(liveDeps, vendorUid, orderId, message);
+  } catch {
+    return { sent: 0, failed: 0, removed: 0 };
+  }
+}
+
 /** Pushes "new order" to every registered device of one store. Never throws. */
 export async function notifyVendorOffer(vendorUid: string, orderId: string): Promise<OfferPushResult> {
   try {
