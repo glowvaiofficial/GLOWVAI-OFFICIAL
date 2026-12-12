@@ -46,6 +46,12 @@ export async function routeBetween(from: Point, to: Point, now = Date.now()): Pr
   return value;
 }
 
+/** A route already looked up (and still fresh) for these points, without making a new call. Null when there is none. */
+export function cachedRoute(from: Point, to: Point, now = Date.now()): RouteResult | null {
+  const hit = cache.get(cacheKey(from, to));
+  return hit && now - hit.at < TTL_MS ? hit.value : null;
+}
+
 export function resetRouteCacheForTests(): void {
   cache.clear();
 }

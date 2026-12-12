@@ -23,3 +23,10 @@ test("routes body", () => {
   assert.equal(parseRoutesBody(null), null);
   assert.equal(parseRoutesBody({ routes: [{ duration: "x", distanceMeters: 1, polyline: { encodedPolyline: "abcdefgh" } }] }), null);
 });
+
+import { routedEtaMinutes } from "../../lib/shop/tracking";
+test("routed arrival estimate: road minutes plus handover, inside the usual limits", () => {
+  assert.equal(routedEtaMinutes(12), 14);
+  assert.equal(routedEtaMinutes(0.2), 3);
+  assert.equal(routedEtaMinutes(500), 90);
+});
