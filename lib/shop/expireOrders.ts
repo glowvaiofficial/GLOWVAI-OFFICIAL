@@ -2,6 +2,7 @@
 // stock and coins they held go back, and the customer is told. Online-paid orders are left for the customer or staff (a
 // refund is involved). Runs from the vendor order list (every poll, throttled) and the customer's own tracking read, so no
 // scheduler is needed. Every step is idempotent: a second run finds the order already cancelled and does nothing.
+import { logOrderEvent } from "./orderEventLogStore";
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
 import { planRelease } from "./platformStock";
@@ -59,6 +60,7 @@ export async function expireUnacceptedOrder(store: Firestore, orderId: string, n
     if (done && uid) {
       invalidateOrdersCache(uid);
       await notifyCustomer(uid, { type: "no_store_available", relatedId: orderId });
+      await logOrderEvent(orderId, "cancelled", "System");
     }
     return done;
   } catch (err) {

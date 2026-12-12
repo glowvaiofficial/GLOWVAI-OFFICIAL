@@ -1,6 +1,7 @@
 // Writes order notifications to the customer's inbox, once per (customer, event, order). Every path that changes an
 // order calls notifyOrderEvent, so the wording is the same everywhere (the copy lives in notifications/templates.ts).
 // Nothing here throws: a notification must never decide the outcome of the order action around it.
+import { logOrderEvent } from "./orderEventLogStore";
 import "server-only";
 import { db } from "./server";
 import { notifyCustomer } from "./notify";
@@ -11,6 +12,7 @@ import type { Doc } from "./orderState";
 
 export async function notifyOrderEvent(uid: unknown, event: OrderEvent, orderId: string): Promise<void> {
   if (typeof uid !== "string" || !uid || !orderId) return;
+  await logOrderEvent(orderId, event); // the order event log (never throws, never blocks)
   try {
     await notifyOnce(
       { claim: (u, id) => claimNotification(u, id, Date.now()), release: releaseNotificationClaim },

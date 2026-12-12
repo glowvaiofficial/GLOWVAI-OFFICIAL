@@ -1,3 +1,4 @@
+import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { runAfter } from "@/lib/shop/timing";
 import { notifyStoreOfOrder } from "@/lib/shop/roleNotify";
 import { riderRoute } from "@/lib/rider/http";
@@ -12,6 +13,7 @@ export const POST = riderRoute<{ orderId: string }>(
     const out = await acceptJob(partner!, orderId);
     // The store is told a delivery partner is coming for the pickup (after the answer).
     await runAfter("store: rider coming", () => notifyStoreOfOrder(orderId, "rider_coming"));
+    await logOrderEvent(orderId, "rider_assigned", "Delivery partner");
     return { body: out };
   },
 );

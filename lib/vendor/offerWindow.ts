@@ -10,14 +10,18 @@ export const OFFER_GRACE_MS = 60_000;
 export interface VendorRouting {
   /** The response time in seconds (180 to 300). */
   responseSeconds: number;
+  /** Vendor ranking (lib/vendor/ranking.ts): when true a new order is pushed to the best-ranked stores first. Off by default. */
+  rankingEnabled: boolean;
 }
-export const DEFAULT_VENDOR_ROUTING: VendorRouting = { responseSeconds: OFFER_WINDOW_DEFAULT_MS / 1000 };
+export const DEFAULT_VENDOR_ROUTING: VendorRouting = { responseSeconds: OFFER_WINDOW_DEFAULT_MS / 1000, rankingEnabled: false };
 
 /** Reads the stored setting; anything missing or out of range falls back to the nearest allowed value. */
 export function cleanVendorRouting(raw: unknown): VendorRouting {
-  const n = Number((raw as { responseSeconds?: unknown } | null | undefined)?.responseSeconds);
-  if (!Number.isFinite(n)) return DEFAULT_VENDOR_ROUTING;
-  return { responseSeconds: Math.min(OFFER_WINDOW_MAX_MS / 1000, Math.max(OFFER_WINDOW_MIN_MS / 1000, Math.round(n))) };
+  const r = (raw ?? {}) as { responseSeconds?: unknown; rankingEnabled?: unknown };
+  const n = Number(r.responseSeconds);
+  const rankingEnabled = r.rankingEnabled === true;
+  if (!Number.isFinite(n)) return { ...DEFAULT_VENDOR_ROUTING, rankingEnabled };
+  return { responseSeconds: Math.min(OFFER_WINDOW_MAX_MS / 1000, Math.max(OFFER_WINDOW_MIN_MS / 1000, Math.round(n))), rankingEnabled };
 }
 
 /** The window this order was promised (its own stored value, else the default). */
