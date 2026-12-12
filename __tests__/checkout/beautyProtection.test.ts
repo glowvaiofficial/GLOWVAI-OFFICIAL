@@ -29,7 +29,7 @@ test("eligible inside the window, item in order, no open claim", () => {
   if (v.ok) assert.equal(v.productName, "Serum");
 });
 test("refuses undelivered, expired, foreign item and duplicate open claim", () => {
-  const f = (o: object, p = "p1", open: string[] = []) => evaluateClaim({ order: o, now: NOW, productId: p, openProductIds: new Set(open) });
+  const f = (o: Record<string, unknown>, p = "p1", open: string[] = []) => evaluateClaim({ order: o, now: NOW, productId: p, openProductIds: new Set(open) });
   const a = f({ ...order, status: "PLACED", deliveredAt: undefined });
   assert.ok(!a.ok && a.code === "NOT_DELIVERED");
   const b = f({ ...order, deliveredAt: NOW - CLAIM_WINDOW_MS - 1000 });
