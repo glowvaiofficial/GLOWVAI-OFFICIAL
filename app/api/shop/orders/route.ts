@@ -5,6 +5,7 @@ import { placeOrderCore } from "@/lib/shop/orderCore";
 import { timed } from "@/lib/shop/timing";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { clientSourceOf } from "@/lib/shop/clientSource";
+import { clientShowsFees } from "@/lib/shop/orderRules";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
 import { parseOrderRequest } from "@/lib/shop/orderRequest";
 import { compareNewestFirst, customerStatus, decodeOrderCursor, parseOrderFilter, parsePageLimit, toneOfStatus } from "@/lib/shop/orderHistory";
@@ -246,6 +247,7 @@ export async function POST(req: NextRequest) {
     affiliateCode,
     idempotencyDocId: idemDocId,
     source: clientSourceOf(req.headers),
+    showsFees: clientShowsFees(req.headers),
     defer: deferAfterResponse,
     startPayment: online ? (amount, orderId) => createRazorpayOrder(amount, orderId) : undefined,
   }));

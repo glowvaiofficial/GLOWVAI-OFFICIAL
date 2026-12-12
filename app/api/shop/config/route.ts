@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
-import { jsonPublic, limitByIp } from "@/lib/shop/server";
+import { db, jsonPublic, limitByIp } from "@/lib/shop/server";
 import { emiAvailable } from "@/glowvai-app/shared/payment-options.mjs";
+import { readOrderRules } from "@/lib/shop/orderRulesStore";
 
 export const dynamic = "force-dynamic";
 
@@ -13,5 +14,7 @@ export async function GET(req: NextRequest) {
   // MIN_APP_VERSION (optional, for example "2.1.0"): customer apps older than this ask the person to update. Unset means no minimum.
   const raw = (process.env.MIN_APP_VERSION ?? "").trim();
   const minAppVersion = /^\d+\.\d+(\.\d+)?$/.test(raw) ? raw : "";
-  return jsonPublic({ ok: true, payments: { emi: { available: emiAvailable(process.env) } }, ...(minAppVersion ? { minAppVersion } : {}) });
+  // The owner's order rules (minimum order value, packaging and handling fee), so the app can show them before checkout.
+  const orderRules = await readOrderRules(db());
+  return jsonPublic({ ok: true, payments: { emi: { available: emiAvailable(process.env) } }, orderRules, ...(minAppVersion ? { minAppVersion } : {}) });
 }

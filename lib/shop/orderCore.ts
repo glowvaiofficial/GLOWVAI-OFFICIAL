@@ -15,6 +15,8 @@ import { savedAddressForOrder } from "./addressRepo";
 import { findOfferedSlot } from "./slots";
 import { notifyOrderEvent } from "./orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
+import { belowMinimumMessage, feesFor, shortOfMinimum } from "./orderRules";
+import { readOrderRules } from "./orderRulesStore";
 import { runOrderSideEffects, type DeferFn } from "./orderSideEffects";
 import { applyCoins, maxRedeemable } from "./growth/coins";
 import { wrapTx, firestoreRepo } from "./growth/firestoreRepo";
@@ -59,6 +61,7 @@ export type OrderFailure =
   | "PRICE_CHANGED"
   | "COUPON_INVALID"
   | "TIP_INVALID"
+  | "BELOW_MINIMUM"
   | "ADDRESS_NOT_SAVED"
   | "NOT_SERVICEABLE"
   | "SLOT_NOT_OFFERED"
@@ -80,6 +83,8 @@ export interface PlaceOrderInput extends ParsedOrderRequest {
   idempotencyDocId?: string | null;
   // The client that placed the order (X-Glowvai-Client); the website and the subscription run leave it out.
   source?: "web_shop" | "customer_app";
+  // True when the client shows packaging and handling fee lines (header x-glowvai-fees: 1). Only then are those fees charged.
+  showsFees?: boolean;
   // Runs the order's pushes after the answer is sent (the route passes after()); left out, they are awaited (cron).
   defer?: DeferFn;
   now?: number;
@@ -181,6 +186,11 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   const storedCoupon = bag.chosen?.code ?? null;
   const storedOfferId = bag.chosen?.offerId ?? null;
   const deliveryFee = deliveryFeeFor({ itemTotal: subtotal, area: address.area || address.city });
+  // Owner-set rules (admin console): a minimum order value (never applied to a subscription run) and the packaging and
+  // handling fees (charged only to a client that shows them, so the amount shown is the amount charged).
+  const rules = await readOrderRules(store, now);
+  if (!input.subscriptionId && shortOfMinimum(rules, subtotal) > 0) return fail(409, "BELOW_MINIMUM", belowMinimumMessage(rules, subtotal));
+  const fees = input.subscriptionId ? { packaging: 0, handling: 0 } : feesFor(rules, input.showsFees === true);
   // Optional tip for the delivery partner: a whole-rupee amount from 0 to 500, added to the bill.
   const tipRaw = input.tipRaw === undefined || input.tipRaw === null || input.tipRaw === "" ? 0 : Number(input.tipRaw);
   if (!Number.isFinite(tipRaw) || tipRaw < 0 || tipRaw > 500) return fail(400, "TIP_INVALID", "The tip must be between ₹0 and ₹500.");
@@ -188,7 +198,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
 
   const coinsRequested = input.coinsRequested;
   const coinsRedeemed = coinsRequested;
-  const grandTotal = subtotal - discountAmount + deliveryFee + tip - coinsRedeemed;
+  const grandTotal = subtotal - discountAmount + deliveryFee + tip - coinsRedeemed + fees.packaging + fees.handling;
   const online = input.paymentMethod === "ONLINE";
   const idempotencyDocId = input.idempotencyDocId ?? null;
 
@@ -270,7 +280,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       area: address.area,
       isDefault: true,
     },
-    pricing: { subtotal, itemTotal: subtotal, deliveryFee, discountAmount, tip, coinsRedeemed, beautyProtectionTotal: 0, grandTotal },
+    pricing: { subtotal, itemTotal: subtotal, deliveryFee, discountAmount, tip, coinsRedeemed, beautyProtectionTotal: 0, packagingFee: fees.packaging, handlingFee: fees.handling, grandTotal },
     payment: { method: online ? "ONLINE" : "COD", status: "PENDING", transactionId, paymentId: null },
     status: online ? "PAYMENT_PENDING" : "PLACED",
     couponCode: discountAmount > 0 ? storedCoupon : null,
