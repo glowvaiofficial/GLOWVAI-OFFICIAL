@@ -7,6 +7,8 @@ import { flowContextFor } from "@/lib/vendor/orderContext";
 import { applicationRef, loadVendor, operatorOf, patchCachedApplication } from "@/lib/vendor/store";
 import { needsPresenceRefresh } from "@/lib/vendor/presence";
 import { parseSince } from "@/lib/vendor/validation";
+import { runAfter } from "@/lib/shop/timing";
+import { sweepExpiredOrders } from "@/lib/shop/expireOrders";
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +39,8 @@ function unfillableOf(blocked: { item: { id: string; data: () => unknown }; miss
 export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perMinute(60) }, async ({ req, me }) => {
   const since = parseSince(req.nextUrl.searchParams.get("since"));
   if (!since.ok) throw invalid(since.error, { field: since.field });
+  // Orders no store accepted in time are closed for their customers (cash on delivery). After the answer, at most every 30 s.
+  void runAfter("expire sweep", () => sweepExpiredOrders(db()));
 
   let vendor = operatorOf(await loadVendor(me.uid));
   if (!vendor.canOperate && !vendor.approved) throw new VendorError("NOT_APPROVED", 403);

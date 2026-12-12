@@ -1,6 +1,7 @@
 // The customer's tracking view of one order: a projection built from an allow-list, so internal fields (vendor ids,
 // stock reservations, payment ids, the admin's notes, staff names in events, the tracking number of the admin) never leave
 // the server. Pure functions (no server imports).
+import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, offerCloseOf } from "../vendor/offerWindow";
 import { DAY_MS, customerStatus, deliveredAtOf, isCancelled, toMillis, type Doc } from "./orderState";
 import { preferenceChangeBlock, parseSubstitutionPreference, SUBSTITUTION_LABELS, type SubstitutionPreference } from "./preferences";
 import { DELAY_BANNER_TTL_MS, isDelayReason, type DelayReason } from "./delayRules";
@@ -362,7 +363,7 @@ export type TrackingPhase =
 
 /** How long a new order may wait for a store before the customer is told none has taken it. Stores stop being offered the
  *  order at the same moment (lib/vendor/orders.ts OFFER_CLOSE_MS; a test keeps the two equal). */
-export const NO_STORE_AFTER_MS = 12 * 60_000;
+export const NO_STORE_AFTER_MS = OFFER_WINDOW_DEFAULT_MS + OFFER_GRACE_MS;
 
 // The plain-words state the app's sheet shows. Driven by the stage plus the rider assignment.
 export function trackingPhase(stage: TrackingStage | null, cancelled: boolean, status: string, assigned: boolean, atStore: boolean): TrackingPhase {
@@ -494,7 +495,7 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   // Still waiting for any store long after the offer closed: say so plainly (the customer can cancel and try again).
   const placedAt = toMillis(order.createdAt);
   const storeSearchEnded =
-    !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && !(typeof order.vendorId === "string" && order.vendorId) && placedAt !== null && now - placedAt >= NO_STORE_AFTER_MS;
+    !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && !(typeof order.vendorId === "string" && order.vendorId) && placedAt !== null && now - placedAt >= offerCloseOf(order);
 
   let title: string;
   let subtitle: string;

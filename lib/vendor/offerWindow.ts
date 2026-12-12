@@ -1,0 +1,30 @@
+// How long a store has to accept a new order. The owner sets it in the admin console (admin_config/vendorRouting): 3 to 5
+// minutes, 5 by default. The value is written on each order when it is placed, so an order keeps the time it was promised
+// even if the setting changes later. After the window a store has one more minute to finish a slow tap, then the order closes.
+// Pure: no server imports, so the vendor rules, the customer tracking view and the tests all share it.
+export const OFFER_WINDOW_DEFAULT_MS = 5 * 60_000;
+export const OFFER_WINDOW_MIN_MS = 3 * 60_000;
+export const OFFER_WINDOW_MAX_MS = 5 * 60_000;
+export const OFFER_GRACE_MS = 60_000;
+
+export interface VendorRouting {
+  /** The response time in seconds (180 to 300). */
+  responseSeconds: number;
+}
+export const DEFAULT_VENDOR_ROUTING: VendorRouting = { responseSeconds: OFFER_WINDOW_DEFAULT_MS / 1000 };
+
+/** Reads the stored setting; anything missing or out of range falls back to the nearest allowed value. */
+export function cleanVendorRouting(raw: unknown): VendorRouting {
+  const n = Number((raw as { responseSeconds?: unknown } | null | undefined)?.responseSeconds);
+  if (!Number.isFinite(n)) return DEFAULT_VENDOR_ROUTING;
+  return { responseSeconds: Math.min(OFFER_WINDOW_MAX_MS / 1000, Math.max(OFFER_WINDOW_MIN_MS / 1000, Math.round(n))) };
+}
+
+/** The window this order was promised (its own stored value, else the default). */
+export function offerWindowOf(order: { offerWindowMs?: unknown } | null | undefined): number {
+  const n = Number(order?.offerWindowMs);
+  return Number.isFinite(n) && n >= OFFER_WINDOW_MIN_MS && n <= OFFER_WINDOW_MAX_MS ? Math.round(n) : OFFER_WINDOW_DEFAULT_MS;
+}
+
+/** When stores stop being offered the order (and the customer is told no store took it). */
+export const offerCloseOf = (order: { offerWindowMs?: unknown } | null | undefined): number => offerWindowOf(order) + OFFER_GRACE_MS;

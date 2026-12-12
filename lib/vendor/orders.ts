@@ -3,6 +3,7 @@
 // Privacy (PRD 3.3, 9.1): the projection is built from an allow-list. The customer's phone, address, landmark,
 // coordinates, email, userId, payment ids and tracking id are never copied. The customer's first name is added only
 // once this vendor has accepted the order.
+import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, offerCloseOf, offerWindowOf } from "./offerWindow";
 import { codeIssuedForThisStore } from "./pickup";
 import { lineKeyOf } from "../shop/variants";
 import { parseSubstitutionPreference, type SubstitutionPreference } from "../shop/preferences";
@@ -57,9 +58,9 @@ export interface VendorOrder extends OrderFlowView {
 }
 
 /** How long a new order is shown as a fresh offer before the countdown reads "overdue". */
-export const OFFER_WINDOW_MS = 10 * 60_000;
+export const OFFER_WINDOW_MS = OFFER_WINDOW_DEFAULT_MS;
 /** The server stops offering (and accepting) an order this long after it was placed: the window plus two minutes for a slow tap. */
-export const OFFER_CLOSE_MS = OFFER_WINDOW_MS + 2 * 60_000;
+export const OFFER_CLOSE_MS = OFFER_WINDOW_DEFAULT_MS + OFFER_GRACE_MS;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => {
@@ -91,7 +92,7 @@ export function offerBlock(order: Doc, vendor: OperatingVendor, now: number, opt
   // with a new one. Staff can still send it to one store on purpose (dispatch.targetVendorUid until targetUntil).
   const placedAt = num(order.createdAt);
   const staffTarget = str(((order.dispatch ?? {}) as Doc).targetVendorUid) === vendor.uid && num(((order.dispatch ?? {}) as Doc).targetUntil) > now;
-  if (placedAt > 0 && now - placedAt > OFFER_CLOSE_MS && !staffTarget) return "EXPIRED";
+  if (placedAt > 0 && now - placedAt > offerCloseOf(order) && !staffTarget) return "EXPIRED";
   if (!vendor.canOperate) return "NOT_OPERATING";
   if (!vendor.isOnline) return "OFFLINE";
   if (!opts.ignoreFreshness && (vendor.lastSeenAt === null || now - vendor.lastSeenAt > OFFER_FRESHNESS_MS)) return "STALE";
@@ -225,7 +226,7 @@ export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean;
       if (first) out.customerFirstName = first;
     }
   }
-  if (out.isOffer) out.offerExpiresAt = out.placedAt + OFFER_WINDOW_MS;
+  if (out.isOffer) out.offerExpiresAt = out.placedAt + offerWindowOf(order);
   if (mine) {
     const p = (order.pickup ?? {}) as Doc;
     out.pickup = { issued: codeIssuedForThisStore(order), verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };

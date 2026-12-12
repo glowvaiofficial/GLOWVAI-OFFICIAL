@@ -32,6 +32,7 @@ export const NOTIFICATION_TYPES = [
   "refund_completed",
   "delivery_failed",
   "chat_message",
+  "no_store_available",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -75,6 +76,7 @@ export const TEMPLATES: Readonly<Record<NotificationType, NotificationTemplate>>
   refund_completed: { category: "orders", relatedType: "order", title: "Refund completed", body: "Your refund is complete. Your bank can take a few days to show it." },
   delivery_failed: { category: "orders", relatedType: "order", title: "Delivery attempt failed", body: "We could not deliver your order this time. Open your order to see the reason and what happens next." },
   chat_message: { category: "orders", relatedType: "order", title: "New message", body: "Your delivery partner sent you a message. Open your order to read it." },
+  no_store_available: { category: "orders", relatedType: "order", title: "No store available", body: "No nearby store could take your order, so it was cancelled and nothing is charged. Please try again in a little while." },
   tracking_delayed: { category: "orders", relatedType: "order", title: "Running a little late", body: "Your delivery is running a little late. Open your order for the new arrival time." },
 };
 
