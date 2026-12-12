@@ -403,3 +403,52 @@ expect 429 with `Retry-After`; do not do this to money or OTP routes.
 
 Manual checks after changing limits: sign in as a guest and place an order (still works); request an OTP (counts one of the
 300 a day); open the admin Health card (quota counters).
+
+## Routes added without a full row (12 Dec 2026 sweep)
+
+These routes exist and are listed so the table is complete. Their limits and validation are in each route file; a fuller row should replace each line when the route is next changed.
+
+| Route | Methods | Auth | Limits | Validation | Notes |
+|---|---|---|---|---|---|
+| `/api/partner-link/link` | POST | public | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/partner-link/session` | POST | public | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/account` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/application` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/availability` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/deliveries/[orderId]/accept` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/deliveries/[orderId]/chat` | GET, POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/deliveries/[orderId]/decline` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/deliveries/[orderId]/depart` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/deliveries/[orderId]/fail` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/deliveries/[orderId]/proof` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/documents` | GET, POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/earnings` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/heartbeat` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/history` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/issues` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/offers` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/offers/[orderId]/accept` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/offers/[orderId]/decline` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/payout-account` | PUT | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/push-token` | DELETE, POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/route` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/beauty-protection/claims` | GET, POST | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/cart` | GET, PUT | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/internal/delivery-resolve` | POST | server-to-server signature | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/internal/dispatch` | POST | server-to-server signature | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/layout-image/[id]` | GET | public | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/notifications/dismiss` | POST | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/notifications/unread-count` | GET | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/orders/[id]/add-items` | POST | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/orders/[id]/chat` | GET, POST | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/orders/[id]/refund` | GET | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/orders/[id]/route-line` | GET | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/recommendations` | GET | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/recommendations/feedback` | POST | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/vendor/documents` | GET, POST | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/vendor/link-phone` | POST | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/vendor/orders/[orderId]/cancel` | POST | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/vendor/orders/[orderId]/pickup` | GET, POST | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/vendor/payout-account` | PUT | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/vendor/profile` | PATCH | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/vendor/reviews` | GET | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
