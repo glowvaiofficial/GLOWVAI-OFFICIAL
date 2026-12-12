@@ -132,7 +132,7 @@ describe("waves", () => {
   test("settings: defaults and bounds", () => {
     assert.deepEqual(cleanDispatchSettings(null), DEFAULT_DISPATCH_SETTINGS);
     assert.equal(cleanDispatchSettings({ waveSeconds: 5 }).waveSeconds, 45);
-    assert.deepEqual(cleanDispatchSettings({ wave1Size: 2, wave2Size: 4, waveSeconds: 60, maxOpenDeliveries: 3, cashLimit: 8000 }), { waveSizes: [2, 4], waveSeconds: 60, maxOpenDeliveries: 3, cashLimit: 8000 });
+    assert.deepEqual(cleanDispatchSettings({ wave1Size: 2, wave2Size: 4, waveSeconds: 60, maxOpenDeliveries: 3, cashLimit: 8000 }), { waveSizes: [2, 4], waveSeconds: 60, maxOpenDeliveries: 3, cashLimit: 8000, rankingEnabled: false });
   });
 });
 

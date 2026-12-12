@@ -9,6 +9,7 @@ import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
 import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
 import { notifyStoreOfOrder } from "@/lib/shop/roleNotify";
 import { runAfter, timed } from "@/lib/shop/timing";
+import { recordPartnerEvent } from "./dispatch/statsStore";
 import { grantOnDelivered } from "@/lib/shop/growth/referrals";
 import { RiderError, NOT_FOUND_MESSAGE } from "./errors";
 import type { RiderPartner } from "./auth";
@@ -255,6 +256,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     return { delivered: true, order: deliveryDetailsView({ ...order, ...patch }), earning: earn.amount, earningConfigured: earn.configured, cashAmount: order.cashCollectedAt && paymentView(order).method === "COD" ? cashTotal(order) : null };
   }).then(async (outcome) => {
     if (outcome.delivered) {
+      await recordPartnerEvent([partner.id], "delivered");
       // Follow-up work runs after the answer has gone back to the app: the delivery is already recorded.
       await runAfter("rider delivered: follow-up", async () => {
         await locations().doc(partner.id).delete().catch(() => undefined);
