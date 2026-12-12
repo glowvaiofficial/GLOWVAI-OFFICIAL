@@ -1,6 +1,7 @@
 // Automatic dispatch, wired to Firestore. Offers a ready order to riders in waves, lets the first accept win, and advances the
 // waves lazily (on rider polls and offers reads: there is no cron). Staff keep full manual control (assign, target, re-run).
 // Writes are transactions with a riderAudit entry. Nothing here logs a name, phone, address or token.
+import { notifyRiderOfOrder } from "@/lib/shop/roleNotify";
 import "server-only";
 import type { Transaction } from "firebase-admin/firestore";
 import { db } from "@/lib/shop/server";
@@ -247,6 +248,8 @@ export async function lazyAdvance(now = Date.now(), force = false): Promise<void
 export async function dispatchReadyOrder(orderId: string): Promise<void> {
   try {
     await runDispatch(orderId);
+    // A rider who already holds this order is told it is ready (nobody holds it: nothing is sent).
+    await notifyRiderOfOrder(orderId, "ready");
   } catch (err) {
     console.error("[dispatch] ready dispatch failed", (err as { code?: string })?.code ?? "UNKNOWN");
   }
