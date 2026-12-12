@@ -452,6 +452,6 @@ These routes exist and are listed so the table is complete. Their limits and val
 | `/api/vendor/payout-account` | PUT | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/vendor/profile` | PATCH | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/vendor/reviews` | GET | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
-| `/api/health` | GET | public | none (no data touched) | none | Answers `{ ok: true }` with no database or sign-in. Used by the store and rider apps to warm and check the connection. |
+| `/api/health` | GET | public | IP 600/min (mem) | none | Answers `{ ok: true }` with no database or sign-in. Used by the store and rider apps to warm and check the connection. |
 | `/api/shop/ads` | GET | public | IP 120/min | `placement` allow-list (home, category, search) | Live sponsored campaigns for a slot, at most 3, labelled Sponsored. No private campaign fields. |
 | `/api/shop/ads/event` | POST | public | IP 120/min, body 1000 chars | campaign id, kind impression or click | Adds 1 to an aggregate daily counter (`adImpressions/{campaign}__{day}`). Stores no user, device or IP. |
