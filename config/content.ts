@@ -410,7 +410,7 @@ export const faqItems: FAQItemData[] = [
   },
   {
     question: "Is my photo stored on a server?",
-    answer: "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at contact@glowvai.in.",
+    answer: "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
     category: "Privacy & Scan",
   },
   {
@@ -450,7 +450,7 @@ export const faqItems: FAQItemData[] = [
   },
   {
     question: "How do I contact you?",
-    answer: "Message us on WhatsApp at +91 89778 55998 or email contact@glowvai.in.",
+    answer: "Message us on WhatsApp at +91 89778 55998 or email glowvai.official@gmail.com.",
     category: "Orders & Returns",
   },
 ];

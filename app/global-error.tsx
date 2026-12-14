@@ -50,7 +50,7 @@ export default function GlobalError({
           </div>
           <p className="eyebrow">Something went wrong</p>
           <h1 id="ge-title">The site hit a problem.</h1>
-          <p className="body">Please reload the page. If it keeps happening, email contact@glowvai.in.</p>
+          <p className="body">Please reload the page. If it keeps happening, email glowvai.official@gmail.com.</p>
           <div className="row">
             <button type="button" onClick={() => reset()} className="btn p">
               Reload page

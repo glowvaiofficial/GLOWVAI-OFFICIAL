@@ -134,14 +134,14 @@ function NewsletterForm() {
 }
 
 const departments: { key: string; Icon: LucideIcon; label: string; href: string; desc: string; email: string }[] = [
-  { key: "contact", Icon: MessageCircle, label: "General enquiries", href: "/contact", desc: "Questions about scans, routines & care", email: "contact@glowvai.in" },
-  { key: "support", Icon: Truck, label: "Orders & delivery", href: "/delivery", desc: "15-min delivery areas & live rider status", email: "support@glowvai.in" },
-  { key: "returns", Icon: RotateCcw, label: "Returns & refunds", href: "/returns", desc: "14-day guarantee & UPI refund timelines", email: "returns@glowvai.in" },
-  { key: "partners", Icon: Handshake, label: "Partners & brands", href: "/partners", desc: "Retail pharmacy hubs & brand listings", email: "partners@glowvai.in" },
-  { key: "careers", Icon: Briefcase, label: "Careers", href: "/careers", desc: "Engineering, operations & beauty advisor jobs", email: "careers@glowvai.in" },
-  { key: "press", Icon: Newspaper, label: "Press & media", href: "/press", desc: "Official company facts & downloadable brand kit", email: "press@glowvai.in" },
-  { key: "privacy", Icon: ShieldCheck, label: "Privacy & data", href: "/privacy", desc: "Face scan data controls & DPDP compliance", email: "privacy@glowvai.in" },
-  { key: "grievance", Icon: Scale, label: "Grievance officer", href: "/grievance", desc: "Consumer protection & regulatory redressal", email: "grievance@glowvai.in" },
+  { key: "contact", Icon: MessageCircle, label: "General enquiries", href: "/contact", desc: "Questions about scans, routines & care", email: "glowvai.official@gmail.com" },
+  { key: "support", Icon: Truck, label: "Orders & delivery", href: "/delivery", desc: "15-min delivery areas & live rider status", email: "glowvai.official@gmail.com" },
+  { key: "returns", Icon: RotateCcw, label: "Returns & refunds", href: "/returns", desc: "14-day guarantee & UPI refund timelines", email: "glowvai.official@gmail.com" },
+  { key: "partners", Icon: Handshake, label: "Partners & brands", href: "/partners", desc: "Retail pharmacy hubs & brand listings", email: "glowvai.official@gmail.com" },
+  { key: "careers", Icon: Briefcase, label: "Careers", href: "/careers", desc: "Engineering, operations & beauty advisor jobs", email: "glowvai.official@gmail.com" },
+  { key: "press", Icon: Newspaper, label: "Press & media", href: "/press", desc: "Official company facts & downloadable brand kit", email: "glowvai.official@gmail.com" },
+  { key: "privacy", Icon: ShieldCheck, label: "Privacy & data", href: "/privacy", desc: "Face scan data controls & DPDP compliance", email: "glowvai.official@gmail.com" },
+  { key: "grievance", Icon: Scale, label: "Grievance officer", href: "/grievance", desc: "Consumer protection & regulatory redressal", email: "glowvai.official@gmail.com" },
 ];
 
 const socialClass = cn(
@@ -211,9 +211,9 @@ export function Footer() {
             </Link>
             <ul className="space-y-1 text-[15px]">
               <li>
-                <a href="mailto:contact@glowvai.in" className={`inline-flex min-h-11 items-center gap-2.5 text-ink hover:text-brand rounded-full ${focusRing}`}>
+                <a href="mailto:glowvai.official@gmail.com" className={`inline-flex min-h-11 items-center gap-2.5 text-ink hover:text-brand rounded-full ${focusRing}`}>
                   <Mail className="w-4 h-4 shrink-0 text-brand" aria-hidden="true" />
-                  <span>contact@glowvai.in</span>
+                  <span>glowvai.official@gmail.com</span>
                 </a>
               </li>
               <li>

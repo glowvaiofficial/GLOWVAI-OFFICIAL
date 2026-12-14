@@ -170,8 +170,8 @@ export function MobileMenu({
               +91 89778 55998
             </a>
             <span aria-hidden="true">·</span>
-            <a href="mailto:contact@glowvai.in" className="inline-flex min-h-11 items-center font-semibold text-ink hover:text-brand">
-              contact@glowvai.in
+            <a href="mailto:glowvai.official@gmail.com" className="inline-flex min-h-11 items-center font-semibold text-ink hover:text-brand">
+              glowvai.official@gmail.com
             </a>
           </div>
 

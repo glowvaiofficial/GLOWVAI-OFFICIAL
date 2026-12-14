@@ -204,7 +204,7 @@ export default function CareersPage() {
 
         <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
-            { n: "01", t: "Send CV & Note", d: "Email careers@glowvai.in with your resume and 2 sentences on what you love building." },
+            { n: "01", t: "Send CV & Note", d: "Email glowvai.official@gmail.com with your resume and 2 sentences on what you love building." },
             { n: "02", t: "Intro Call (25 min)", d: "A fast conversation with founders to align on mission, role expectations, and mutual fit." },
             { n: "03", t: "Hands-on Challenge", d: "A practical take-home task mirroring real work (no algorithmic puzzle hazing)." },
             { n: "04", t: "Offer & Welcome", d: "Clear compensation offer, equity paperwork, and fast onboarding in Andhra Pradesh." },
@@ -226,7 +226,7 @@ export default function CareersPage() {
             href={`mailto:${mail}?subject=General Career Inquiry`}
             className={`${pillCta} w-full md:w-auto`}
           >
-            <span>Email careers@glowvai.in</span>
+            <span>Email glowvai.official@gmail.com</span>
             <ArrowRight className="w-5 h-5" aria-hidden="true" />
           </a>
         </div>

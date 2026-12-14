@@ -40,7 +40,7 @@ export function DataRequestForm() {
       setReqStatus("success");
     } catch {
       setReqStatus("error");
-      setReqError("We could not send your request. Please try again, or email contact@glowvai.in.");
+      setReqError("We could not send your request. Please try again, or email glowvai.official@gmail.com.");
     }
   };
 

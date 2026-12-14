@@ -218,7 +218,7 @@ export default function PartnersPage() {
               href={`mailto:${mail}?subject=Partnership Proposal`}
               className={pillCta}
             >
-              <span>Email partners@glowvai.in</span>
+              <span>Email glowvai.official@gmail.com</span>
               <ArrowRight className="w-5 h-5" aria-hidden="true" />
             </a>
           </div>

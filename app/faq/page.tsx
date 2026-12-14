@@ -29,7 +29,7 @@ const faqList = [
   },
   {
     question: "Is the AI Face Scan free and private?",
-    answer: "Yes. The scan is free. Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at contact@glowvai.in.",
+    answer: "Yes. The scan is free. Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
   },
   {
     question: "What products are available on GLOW VAI?",
@@ -73,9 +73,9 @@ export default function FAQPage() {
               <Phone className="h-4 w-4" aria-hidden="true" />
               +91 89778 55998
             </a>
-            <a href="mailto:contact@glowvai.in" className={`${pillGhost} gap-2`}>
+            <a href="mailto:glowvai.official@gmail.com" className={`${pillGhost} gap-2`}>
               <Mail className="h-4 w-4" aria-hidden="true" />
-              contact@glowvai.in
+              glowvai.official@gmail.com
             </a>
           </>
         }

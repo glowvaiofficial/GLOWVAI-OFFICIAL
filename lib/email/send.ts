@@ -59,7 +59,7 @@ export async function sendEmail<T extends Record<string, unknown>>(
       // RFC 8058 one-click POST to it; opening it in a browser redirects to the page. Both carry the signed token.
       unsubPage = `${SITE_URL}/unsubscribe?token=${unsubToken}`;
       const unsubHttps = `${SITE_URL}/api/unsubscribe?token=${unsubToken}`;
-      const unsubMailto = `mailto:unsubscribe@glowvai.in?subject=unsubscribe`;
+      const unsubMailto = `mailto:glowvai.official@gmail.com?subject=unsubscribe`;
 
       headers["List-Unsubscribe"] = `<${unsubHttps}>, <${unsubMailto}>`;
       headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
