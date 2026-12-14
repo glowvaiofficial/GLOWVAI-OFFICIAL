@@ -12,8 +12,8 @@ export const dynamic = "force-dynamic";
 type Doc = Record<string, unknown>;
 const FRESH_MS = 3 * 60_000;
 
-// How far the delivery partner is from MY store before pickup: road minutes and kilometres only. The rider's position,
-// name and phone are never sent to the store. { eta: null } when there is nothing to say (no partner yet, no recent
+// How far the delivery partner is from MY store before pickup: road minutes and kilometres, plus the road line and the
+// partner's position rounded to about 110 m. The exact point, name and phone are never sent to the store. { eta: null } when there is nothing to say (no partner yet, no recent
 // position, picked up already, no store location on file).
 export const GET = vendorRoute<{ orderId: string }>({ route: "rider-eta", ip: perMinute(300), user: perMinute(30) }, async ({ me, params }) => {
   const orderId = String(params.orderId ?? "");
@@ -35,7 +35,14 @@ export const GET = vendorRoute<{ orderId: string }>({ route: "rider-eta", ip: pe
   const updatedAt = Number(l?.updatedAt);
   if (!l || !at || !Number.isFinite(lat) || !Number.isFinite(lng) || !Number.isFinite(updatedAt) || Date.now() - updatedAt > FRESH_MS) return { eta: null };
   const route = await routeBetween({ lat, lng }, at);
-  return { eta: route ? { minutes: route.durationMin, km: Math.round((route.distanceM / 1000) * 10) / 10 } : null };
+  if (!route) return { eta: null };
+  // The road the partner is taking to this store, and the partner's position rounded to about 110 m (3 decimals), so the
+  // store can watch the approach. Never the exact point, name or phone.
+  const round = (n: number) => Math.round(n * 1000) / 1000;
+  return {
+    eta: { minutes: route.durationMin, km: Math.round((route.distanceM / 1000) * 10) / 10 },
+    line: { polyline: route.polyline, rider: { lat: round(lat), lng: round(lng) }, store: at },
+  };
 });
 
 export const OPTIONS = preflight;
