@@ -5,6 +5,7 @@ import { DataRequestForm } from "@/components/privacy/DataRequestForm";
 import { DocPage, DocSection, DocList } from "@/components/pages/DocPage";
 import { focusRing } from "@/components/home/shared";
 import { SITE_URL } from "@/lib/site-url";
+import { emailFor } from "@/config/emails";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -17,83 +18,100 @@ export const metadata: Metadata = {
 };
 
 const sections = [
-  { id: "fiduciary", title: "1. Data fiduciary and identity" },
-  { id: "collect", title: "2. What personal data we collect" },
-  { id: "photos", title: "3. Photo processing and optional storage" },
-  { id: "processors", title: "4. Third-party data processors" },
-  { id: "retention", title: "5. Data retention schedule" },
-  { id: "grievance", title: "6. Grievance redressal officer" },
-  { id: "cookies", title: "7. Cookies, local storage and security" },
-  { id: "age", title: "8. Age restriction (18+)" },
-  { id: "your-rights", title: "9. Exercise your data rights" },
+  { id: "fiduciary", title: "1. Who we are" },
+  { id: "collect", title: "2. What personal data we collect and why" },
+  { id: "photos", title: "3. Face scan and photos" },
+  { id: "processors", title: "4. Who else handles your data" },
+  { id: "retention", title: "5. How long we keep data" },
+  { id: "grievance", title: "6. Grievance officer and contact" },
+  { id: "security", title: "7. Security and data breaches" },
+  { id: "age", title: "8. Age (18+ only)" },
+  { id: "your-rights", title: "9. Your rights and how to use them" },
 ];
 
 const link = `gv-link-inline text-ink underline underline-offset-4 decoration-ink/30 hover:decoration-ink rounded ${focusRing}`;
+const b = (t: string) => <strong className="font-semibold text-ink">{t}</strong>;
 
 export default function PrivacyPage() {
+  const grievanceMail = emailFor("grievance");
   return (
     <DocPage
       id="privacy-title"
       eyebrow="Privacy policy"
       title="Privacy policy."
-      updated="October 2026"
+      updated="14 December 2026"
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
       <DocSection id="fiduciary" title={sections[0].title}>
         <p>
-          {siteConfig.legalName} (&ldquo;{BRAND_NAME}&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) operates this platform. For the purpose of India&apos;s Digital Personal Data Protection (DPDP) Act, 2023, we act as the Data Fiduciary responsible for determining the purpose and means of personal data processing.
+          {siteConfig.legalName} (&ldquo;{BRAND_NAME}&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) runs the {BRAND_NAME} website and the {BRAND_NAME} mobile app (Android). Under India&apos;s Digital Personal Data Protection Act, 2023 (DPDP Act) we are the Data Fiduciary for the personal data described here. This page is the notice we give you before you use the service. It applies to the website, the customer app, and the delivery of your orders.
         </p>
       </DocSection>
 
       <DocSection id="collect" title={sections[1].title}>
-        <p>When you use our website or face analysis tool, we collect the following categories of data:</p>
+        <p>We collect only what each feature needs. You can use the app without giving data we do not need for what you ask us to do.</p>
         <DocList
           items={[
-            <><strong className="font-semibold text-ink">Contact details:</strong> full name, phone number, and optional email address.</>,
-            <><strong className="font-semibold text-ink">Technical identifiers:</strong> IP address, browser type, operating system, referrer URL, and UTM parameters.</>,
-            <><strong className="font-semibold text-ink">Location data:</strong> coarse geographic region (city and state) derived from IP lookup.</>,
-            <><strong className="font-semibold text-ink">Consent records:</strong> timestamp, consent version ID, and opt-in choices.</>,
-            <><strong className="font-semibold text-ink">Skin assessment scores:</strong> hydration, texture, tone, and clarity numerical scores generated during scans.</>,
+            <>{b("Mobile number")}: to sign you in with a one-time code, send order updates and let your delivery partner reach you (calls go through a masked number).</>,
+            <>{b("Name and email (optional)")}, {b("age range and gender (optional)")}: to set up your profile, send receipts and personalise suggestions.</>,
+            <>{b("Delivery addresses and location")}: the addresses you save, and your phone&apos;s location only when you tap &ldquo;use my location&rdquo; or place a pin on the map, to find your address and check we can deliver. While your order is out for delivery, you see the rider&apos;s location; we do not track your location in the background.</>,
+            <>{b("Orders and payments")}: items, amounts, coupons, coins, delivery status, returns, claims and invoices. Card, UPI and bank details are entered with our payment provider (Razorpay) and are not stored by us; we keep the payment reference and status. Cash on delivery orders store only the order.</>,
+            <>{b("Messages")}: the short chat between you and your delivery partner for one order, and the notes you send to support. Product reviews and ratings you write.</>,
+            <>{b("Skin scan data")}: skin survey answers, scan scores and, only if you choose, a scan photo (see section 3).</>,
+            <>{b("Device and app data")}: a notification (push) token, device model and app version, and a device identifier used to show your signed-in devices and to keep your account secure. Server logs record requests, IP address and errors for security and fault finding.</>,
+            <>{b("Choices you make")}: your consent records (what you agreed to, when, and which version of this text), marketing and analytics switches, and any deletion or data requests.</>,
+            <>{b("Website visitors")}: browser type, IP address, referrer and the pages you view, and your contact details if you fill in a form.</>,
           ]}
         />
+        <p>We do not sell personal data. We do not use your data for advertising by other companies. Sponsored items shown in the app are chosen from what is in our catalogue and are labelled &ldquo;Sponsored&rdquo;.</p>
       </DocSection>
 
       <DocSection id="photos" title={sections[2].title}>
         <p>
-          Your photo is analysed on your phone inside your browser. If and only if you check the separate optional image consent box, your image is saved to secure private cloud storage for quality review and report generation. We delete stored photos after 90 days, or sooner upon request. Who can access stored face images: authorised internal systems engineers only.
+          The face scan uses your front camera only while you scan. The photo is analysed {b("on your phone")}; it is not sent to any outside AI service. We do not identify you or match your face to anyone, and the result is an estimate of visible skin features, {b("not a medical test or diagnosis")}.
+        </p>
+        <p>
+          Your original photo is deleted from your phone shortly after analysis. Nothing leaves your phone unless you tick the separate, optional box &ldquo;Save my scan to help improve GlowVai&rdquo;. If you tick it, a small compressed copy of the photo and its result are saved to our secure cloud storage to improve the scan model, and {b("deleted automatically after 90 days")}, or sooner if you ask. You can withdraw this consent at any time. We never sell or share face data, and never use it for advertising.
         </p>
       </DocSection>
 
       <DocSection id="processors" title={sections[3].title}>
-        <p>We share personal data with vetted service providers acting as Data Processors strictly to provide our services:</p>
+        <p>We use other companies (Data Processors) only to run the service, under written terms that require them to protect your data:</p>
         <DocList
           items={[
-            <><strong className="font-semibold text-ink">Hosting and infrastructure:</strong> Vercel Inc. (web hosting and static distribution).</>,
-            <><strong className="font-semibold text-ink">Storage and data logging:</strong> secure encrypted cloud storage (for lead records and optional photo backup).</>,
-            <><strong className="font-semibold text-ink">Cross-border transfers:</strong> data stored on cloud servers may involve processing outside India subject to standard security safeguards.</>,
+            <>{b("Google (Firebase and Google Cloud)")}: sign-in and one-time codes by SMS, database, file storage, push notifications, and Google Maps for addresses and live tracking.</>,
+            <>{b("Razorpay")}: online payments and refunds.</>,
+            <>{b("Vercel")}: hosting of the website and our servers.</>,
+            <>{b("Delivery partners and stores")}: the store that packs your order sees the items, and the rider sees your name, delivery address and delivery instructions, and reaches you through a masked call. They get no more than needed to deliver.</>,
+            <>{b("Government and courts")}: we share data only when a law or a lawful order requires it.</>,
           ]}
         />
+        <p>Some of these providers process data on servers outside India. We transfer data only as the DPDP Act and Rules allow.</p>
       </DocSection>
 
       <DocSection id="retention" title={sections[4].title}>
         <DocList
           items={[
-            <><strong className="font-semibold text-ink">Face images (with consent):</strong> automatically purged after 90 days.</>,
-            <><strong className="font-semibold text-ink">Lead and contact details:</strong> retained for up to 24 months from last interaction or until consent is withdrawn.</>,
-            <><strong className="font-semibold text-ink">Newsletter and marketing list:</strong> retained until you click unsubscribe or request deletion.</>,
+            <>{b("Uploaded scan photos (only if you opted in)")}: deleted after 90 days.</>,
+            <>{b("Order, payment and invoice records")}: kept for as long as tax, consumer and accounting laws require, and in any case at least one year after the order, even if you delete your account.</>,
+            <>{b("Account and profile data")}: kept while your account is active. If you do not use {BRAND_NAME} for three years we delete it, and we tell you at least 48 hours before.</>,
+            <>{b("Security and access logs")}: kept for one year, as the DPDP Rules require.</>,
+            <>{b("Website leads and contact details")}: up to 24 months from your last contact, or until you withdraw consent.</>,
+            <>{b("Marketing list")}: until you unsubscribe or ask us to delete it.</>,
           ]}
         />
+        <p>When you delete your account we remove your profile, addresses, scan data, saved items and devices. We keep only the records we are required by law to keep, as listed above, and then erase them.</p>
       </DocSection>
 
       <DocSection id="grievance" title={sections[5].title}>
-        <p>In compliance with the DPDP Act 2023, you may address data protection concerns or grievances to our designated Data Protection Officer:</p>
+        <p>For questions about how we handle your data, to use your rights, or to complain, contact our Grievance Officer and data protection contact:</p>
         <dl className="border-t border-ink/15">
           {[
-            ["Name", "Grievance Officer, GLOW VAI Technologies"],
-            ["Email", <a key="e" href={`mailto:${siteConfig.supportEmail}`} className={link}>{siteConfig.supportEmail}</a>],
-            ["Address", siteConfig.address],
-            ["Response timeframe", "We acknowledge requests within 48 hours and resolve within 7 business days."],
+            ["Name", "SK Sardar Musthafa, Grievance Officer"],
+            ["Email", <a key="e" href={`mailto:${grievanceMail}`} className={link}>{grievanceMail}</a>],
+            ["Address", `${siteConfig.legalName}, ${siteConfig.address}`],
+            ["Response time", "We acknowledge within 48 hours and resolve within 7 business days. The legal limit is 90 days."],
           ].map(([k, v]) => (
             <div key={String(k)} className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-x-6 border-b border-ink/15">
               <dt className="py-3 font-semibold text-ink">{k}</dt>
@@ -101,20 +119,31 @@ export default function PrivacyPage() {
             </div>
           ))}
         </dl>
+        <p>If you are not satisfied with our reply, you may complain to the Data Protection Board of India once it is operating.</p>
       </DocSection>
 
-      <DocSection id="cookies" title={sections[6].title}>
+      <DocSection id="security" title={sections[6].title}>
         <p>
-          We use essential cookies and browser LocalStorage solely for maintaining session state, cart items, and preferences. We do not use third-party tracking cookies. We enforce HTTPS encryption, httpOnly session cookies for API uploads, and strict access controls. In case of a security breach involving personal data, we will notify affected users and the Data Protection Board within statutory deadlines.
+          Data is encrypted in transit (HTTPS). Access to personal data is limited to people who need it and is logged. Our servers use rate limits and access rules, and we keep backups. The app keeps a sign-in session on your phone and does not store payment card details.
+        </p>
+        <p>
+          If a breach affects your personal data we will tell you without delay, in the app or by message, what happened, what it may mean for you, what we are doing and what you can do, with a contact person. We will also report it to the Data Protection Board as the law requires.
         </p>
       </DocSection>
 
       <DocSection id="age" title={sections[7].title}>
-        <p>The face scan service and products are intended solely for individuals aged 18 or older. We do not knowingly collect or process personal data from minors.</p>
+        <p>{BRAND_NAME} accounts, purchases and the face scan are for people aged 18 or older. You confirm this when you sign in. We do not knowingly collect personal data of anyone under 18. If you believe a child has an account, write to the Grievance Officer and we will delete it.</p>
       </DocSection>
 
       <DocSection id="your-rights" title={sections[8].title}>
-        <p>You have the right to access your data summary, request erasure, or withdraw consent at any time. Submit your request below:</p>
+        <p>You can ask us to show what data we hold about you, correct it, delete it, or withdraw a consent. You can also name another person to act for you if you cannot. Withdrawing consent is as easy as giving it.</p>
+        <DocList
+          items={[
+            <>{b("In the app")}: Settings, Privacy centre: marketing and analytics switches, download your data, and delete your account.</>,
+            <>{b("On the web")}: use the form below, or see <a href="/delete-account" className={link}>how to delete your account</a>.</>,
+            <>{b("By email")}: write to <a href={`mailto:${grievanceMail}`} className={link}>{grievanceMail}</a> from your registered email, or from your registered number by WhatsApp, and tell us your mobile number so we can find your account.</>,
+          ]}
+        />
         <DataRequestForm />
       </DocSection>
     </DocPage>
