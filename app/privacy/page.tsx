@@ -56,10 +56,10 @@ export default function PrivacyPage() {
             <>{b("Mobile number")}: to sign you in with a one-time code, send order updates and let your delivery partner reach you (calls go through a masked number).</>,
             <>{b("Name and email (optional)")}, {b("age range and gender (optional)")}: to set up your profile, send receipts and personalise suggestions.</>,
             <>{b("Delivery addresses and location")}: the addresses you save, and your phone&apos;s location only when you tap &ldquo;use my location&rdquo; or place a pin on the map, to find your address and check we can deliver. While your order is out for delivery, you see the rider&apos;s location; we do not track your location in the background.</>,
-            <>{b("Orders and payments")}: items, amounts, coupons, coins, delivery status, returns, claims and invoices. Card, UPI and bank details are entered with our payment provider (Razorpay) and are not stored by us; we keep the payment reference and status. Cash on delivery orders store only the order.</>,
-            <>{b("Messages")}: the short chat between you and your delivery partner for one order, and the notes you send to support. Product reviews and ratings you write.</>,
-            <>{b("Skin scan data")}: skin survey answers, scan scores and, only if you choose, a scan photo (see section 3).</>,
-            <>{b("Device and app data")}: a notification (push) token, device model and app version, and a device identifier used to show your signed-in devices and to keep your account secure. Server logs record requests, IP address and errors for security and fault finding.</>,
+            <>{b("Orders and payments")}: items, amounts, coupons, coins, delivery status, returns, claims and invoices. Coins are earned from your orders and can only be used to pay for products; you cannot buy or deposit coins. Card, UPI and bank details are entered with our payment provider (Razorpay) and are not stored by us; we keep the payment reference and status. Cash on delivery orders store only the order.</>,
+            <>{b("Messages")}: the short chat between you and your delivery partner for one order, and the notes you send to support. Product reviews and ratings you write are shown publicly with your first name only. If you report a review or a chat message we store the report (which item, why, when and your account) so our team can look at it; the person you reported is not told who reported them.</>,
+            <>{b("Skin scan data")}: skin survey answers, scan scores and, only if you choose, a scan photo (see section 3). Scores and survey answers stay on your account until you delete them or delete your account.</>,
+            <>{b("Device and app data")}: a notification (push) token, device model and app version, and a device identifier used to show your signed-in devices and to keep your account secure. Server logs record requests, IP address and errors for security and fault finding. Usage analytics in the app run only if you switch them on in the Privacy centre.</>,
             <>{b("Choices you make")}: your consent records (what you agreed to, when, and which version of this text), marketing and analytics switches, and any deletion or data requests.</>,
             <>{b("Website visitors")}: browser type, IP address, referrer and the pages you view, and your contact details if you fill in a form.</>,
           ]}
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
           The face scan uses your front camera only while you scan. The photo is analysed {b("on your phone")}; it is not sent to any outside AI service. We do not identify you or match your face to anyone, and the result is an estimate of visible skin features, {b("not a medical test or diagnosis")}.
         </p>
         <p>
-          Your original photo is deleted from your phone shortly after analysis. Nothing leaves your phone unless you tick the separate, optional box &ldquo;Save my scan to help improve GlowVai&rdquo;. If you tick it, a small compressed copy of the photo and its result are saved to our secure cloud storage to improve the scan model, and {b("deleted automatically after 90 days")}, or sooner if you ask. You can withdraw this consent at any time. We never sell or share face data, and never use it for advertising.
+          Your original photo is deleted from your phone shortly after analysis. Nothing leaves your phone unless you tick the separate, optional box &ldquo;Save my scan to help improve GlowVai&rdquo;. If you tick it, a small compressed copy of the photo and its result are saved to our secure cloud storage to improve the scan model, and {b("deleted automatically after 90 days")}, or sooner if you ask. Deletion runs automatically and can take up to a few days after day 90. You can delete an uploaded scan yourself in the app, under Scan history, and you can withdraw this consent at any time. We never sell or share face data, and never use it for advertising.
         </p>
       </DocSection>
 
@@ -82,6 +82,9 @@ export default function PrivacyPage() {
           items={[
             <>{b("Google (Firebase and Google Cloud)")}: sign-in and one-time codes by SMS, database, file storage, push notifications, and Google Maps for addresses and live tracking.</>,
             <>{b("Razorpay")}: online payments and refunds.</>,
+            <>{b("Resend")}: sends our emails, such as receipts and account emails.</>,
+            <>{b("httpSMS")}: sends one-time codes and order text messages through our SMS gateway.</>,
+            <>{b("Google Analytics")} (website only): measures how the website is used, and only after you accept analytics cookies.</>,
             <>{b("Vercel")}: hosting of the website and our servers.</>,
             <>{b("Delivery partners and stores")}: the store that packs your order sees the items, and the rider sees your name, delivery address and delivery instructions, and reaches you through a masked call. They get no more than needed to deliver.</>,
             <>{b("Government and courts")}: we share data only when a law or a lawful order requires it.</>,
@@ -119,6 +122,7 @@ export default function PrivacyPage() {
             </div>
           ))}
         </dl>
+        <p>To complain about a review or a chat message, use the Report button next to it in the app; our team reads every report.</p>
         <p>If you are not satisfied with our reply, you may complain to the Data Protection Board of India once it is operating.</p>
       </DocSection>
 
