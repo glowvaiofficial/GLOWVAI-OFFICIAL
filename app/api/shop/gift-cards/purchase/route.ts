@@ -5,6 +5,7 @@ import { maintenanceRefusal } from "@/lib/shop/maintenance";
 import { gate } from "@/lib/shop/privacy/http";
 import { takeAttempt } from "@/lib/shop/privacy/store";
 import { createRazorpayOrder, razorpayConfigured, razorpayKeyId } from "@/lib/shop/razorpay";
+import { giftPurchaseEnabled } from "@/lib/shop/giftCards/flag";
 import { PURCHASE_MAX_PER_DAY, validateGiftAmount, validateGiftDetails } from "@/lib/shop/giftCards/rules";
 
 export const dynamic = "force-dynamic";
@@ -14,6 +15,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // Starts a gift card purchase: validates the amount and the recipient, then creates a Razorpay order for the amount.
 // The card is issued only after the payment is verified on the server (see purchase/verify). Ten purchases a day per account.
 export async function POST(req: NextRequest) {
+  if (!giftPurchaseEnabled()) return json({ ok: false, error: "Gift cards are not available yet." }, 503);
   const paused = await maintenanceRefusal(db());
   if (paused) return json(paused.body, paused.status);
   const g = await gate(req, "gift-card-purchase", 10);
