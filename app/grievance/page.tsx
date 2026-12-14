@@ -113,7 +113,7 @@ export default function GrievancePage() {
                 <CheckCircle2 className="w-5 h-5 text-[#0B5C3B] shrink-0 mt-0.5" />
                 <div>
                   <p className="font-semibold text-sm text-ink">Resolution: Maximum 30 Days</p>
-                  <p className="text-xs text-ink-muted mt-0.5">Most inquiries are resolved within 2 to 4 working days; statutory maximum is 30 days.</p>
+                  <p className="text-xs text-ink-muted mt-0.5">We resolve inquiries as quickly as we can; the legal maximum is 30 days.</p>
                 </div>
               </li>
             </ul>
@@ -160,7 +160,7 @@ export default function GrievancePage() {
               If your issue is unresolved after 48 hours or relates to personal data/DPDP rights, escalate to the Grievance Officer:
             </p>
             <p className="font-semibold text-sm text-brand pt-1">glowvai.official@gmail.com</p>
-            <p className="text-xs text-ink-light">Acknowledgment in 48 hrs &middot; Full resolution in 15 days</p>
+            <p className="text-xs text-ink-light">Acknowledgment in 48 hrs &middot; Resolved as quickly as we can, within the legal limit</p>
           </div>
 
           <div className="bg-white gv-pg-card p-6 shadow-2xs space-y-3">

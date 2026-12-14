@@ -73,7 +73,7 @@ TODO: update this list to match the real implementation.
 | Data | How long |
 |---|---|
 | Saved face photos | 90 days, or until you ask us to delete |
-| Lead details (name, phone, email, IP) | TODO months (suggested 180 days to 24 months), then deleted or anonymised |
+| Lead details (name, phone, email, IP) | Kept only as long as needed for the reason you contacted us, then deleted or anonymised |
 | Order intents and orders | TODO (tax and accounting laws may require several years) |
 | Contact and data-request messages | 90 days after we resolve them |
 | Newsletter and waitlist email | Until you unsubscribe or withdraw consent |
@@ -92,14 +92,14 @@ Under the DPDP Act you can:
 - raise a grievance
 - nominate someone to exercise these rights if you die or cannot act
 Request form: glowvai.in/privacy#your-rights, or email glowvai.official@gmail.com.
-We reply to data requests within 7 business days. We may ask you to confirm who you are before acting.
+We reply to data requests as quickly as we can, within the time the law allows. We may ask you to confirm who you are before acting.
 
 ## 11. Grievance officer
 Name: Grievance Officer, GLOW VAI Technologies
 Email: glowvai.official@gmail.com
 Phone: +91 89778 55998
 Hours: Monday to Friday, 10:00 AM to 6:00 PM IST
-We acknowledge complaints within 48 hours and aim to resolve them within 7 to 15 business days.
+We acknowledge complaints within 48 hours and resolve them as quickly as we can, within the time the law allows.
 If you are not satisfied, you may approach the Data Protection Board of India as the law provides.
 
 ## 12. Marketing messages
