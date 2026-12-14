@@ -51,7 +51,7 @@ export async function POST(req: NextRequest) {
     await store
       .collection("contentReports")
       .doc(`${customer.uid}__${kind}__${orderId ? `${orderId}__` : ""}${targetId}`.slice(0, 400))
-      .create({ kind, reason, targetId, orderId: orderId || null, reporterUid: customer.uid, status: "OPEN", createdAt: Date.now() });
+      .create({ kind, reason, targetId, orderId: orderId || null, productId: kind === "review" ? String(body.productId) : null, reporterUid: customer.uid, status: "OPEN", createdAt: Date.now() });
   } catch (e) {
     // Already reported by this person: the report stands, so say it worked.
     if ((e as { code?: number }).code !== 6) return json({ ok: false, error: "We could not send your report. Please try again." }, 500);
