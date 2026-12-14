@@ -53,7 +53,7 @@ export default function PrivacyPage() {
         <p>We collect only what each feature needs. You can use the app without giving data we do not need for what you ask us to do.</p>
         <DocList
           items={[
-            <>{b("Mobile number")}: to sign you in with a one-time code, send order updates and let your delivery partner reach you (calls go through a masked number).</>,
+            <>{b("Mobile number")}: to sign you in with a one-time code, send order updates and let your delivery partner reach you about your delivery.</>,
             <>{b("Name and email (optional)")}, {b("age range and gender (optional)")}: to set up your profile, send receipts and personalise suggestions.</>,
             <>{b("Delivery addresses and location")}: the addresses you save, and your phone&apos;s location only when you tap &ldquo;use my location&rdquo; or place a pin on the map, to find your address and check we can deliver. While your order is out for delivery, you see the rider&apos;s location; we do not track your location in the background.</>,
             <>{b("Orders and payments")}: items, amounts, coupons, coins, delivery status, returns, claims and invoices. Coins are earned from your orders and can only be used to pay for products; you cannot buy or deposit coins. Card, UPI and bank details are entered with our payment provider (Razorpay) and are not stored by us; we keep the payment reference and status. Cash on delivery orders store only the order.</>,
@@ -86,7 +86,7 @@ export default function PrivacyPage() {
             <>{b("httpSMS")}: sends one-time codes and order text messages through our SMS gateway.</>,
             <>{b("Google Analytics")} (website only): measures how the website is used, and only after you accept analytics cookies.</>,
             <>{b("Vercel")}: hosting of the website and our servers.</>,
-            <>{b("Delivery partners and stores")}: the store that packs your order sees the items, and the rider sees your name, delivery address and delivery instructions, and reaches you through a masked call. They get no more than needed to deliver.</>,
+            <>{b("Delivery partners and stores")}: the store that packs your order sees the items, and the rider sees your name, delivery address and delivery instructions, and can contact you about the delivery. They get no more than needed to deliver.</>,
             <>{b("Government and courts")}: we share data only when a law or a lawful order requires it.</>,
           ]}
         />
@@ -98,9 +98,9 @@ export default function PrivacyPage() {
           items={[
             <>{b("Uploaded scan photos (only if you opted in)")}: deleted after 90 days.</>,
             <>{b("Order, payment and invoice records")}: kept for as long as tax, consumer and accounting laws require, and in any case at least one year after the order, even if you delete your account.</>,
-            <>{b("Account and profile data")}: kept while your account is active. If you do not use {BRAND_NAME} for three years we delete it, and we tell you at least 48 hours before.</>,
-            <>{b("Security and access logs")}: kept for one year, as the DPDP Rules require.</>,
-            <>{b("Website leads and contact details")}: up to 24 months from your last contact, or until you withdraw consent.</>,
+            <>{b("Account and profile data")}: kept while your account is active, and deleted when you ask us to delete your account. We do not keep it longer than needed once it is no longer in use.</>,
+            <>{b("Security and access logs")}: kept only as long as needed to keep the service secure and as the law requires.</>,
+            <>{b("Website leads and contact details")}: kept only as long as needed for the reason you contacted us, or until you withdraw consent.</>,
             <>{b("Marketing list")}: until you unsubscribe or ask us to delete it.</>,
           ]}
         />
@@ -114,7 +114,7 @@ export default function PrivacyPage() {
             ["Name", "SK Sardar Musthafa, Grievance Officer"],
             ["Email", <a key="e" href={`mailto:${grievanceMail}`} className={link}>{grievanceMail}</a>],
             ["Address", `${siteConfig.legalName}, ${siteConfig.address}`],
-            ["Response time", "We acknowledge within 48 hours and resolve within 7 business days. The legal limit is 90 days."],
+            ["Response time", "We acknowledge within 48 hours and resolve as quickly as we can, within the 90-day legal limit."],
           ].map(([k, v]) => (
             <div key={String(k)} className="grid grid-cols-1 sm:grid-cols-[180px_1fr] gap-x-6 border-b border-ink/15">
               <dt className="py-3 font-semibold text-ink">{k}</dt>
@@ -122,7 +122,7 @@ export default function PrivacyPage() {
             </div>
           ))}
         </dl>
-        <p>To complain about a review or a chat message, use the Report button next to it in the app; our team reads every report.</p>
+        <p>To complain about a review or a chat message, use the Report button next to it in the app; our team reviews reports.</p>
         <p>If you are not satisfied with our reply, you may complain to the Data Protection Board of India once it is operating.</p>
       </DocSection>
 
