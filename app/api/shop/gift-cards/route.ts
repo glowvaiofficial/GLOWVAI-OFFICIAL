@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { db, json } from "@/lib/shop/server";
 import { gate } from "@/lib/shop/privacy/http";
 import { razorpayConfigured } from "@/lib/shop/razorpay";
+import { giftPurchaseEnabled } from "@/lib/shop/giftCards/flag";
 import { GIFT_MAX_RUPEES, GIFT_MIN_RUPEES } from "@/lib/shop/giftCards/rules";
 
 export const dynamic = "force-dynamic";
@@ -29,5 +30,5 @@ export async function GET(req: NextRequest) {
     createdAt: Number(c.createdAt) || 0,
   }));
   views.sort((a, b) => b.createdAt - a.createdAt);
-  return json({ ok: true, enabled: razorpayConfigured(), cards: views, amount: { min: GIFT_MIN_RUPEES, max: GIFT_MAX_RUPEES } });
+  return json({ ok: true, enabled: razorpayConfigured() && giftPurchaseEnabled(), cards: views, amount: { min: GIFT_MIN_RUPEES, max: GIFT_MAX_RUPEES } });
 }
