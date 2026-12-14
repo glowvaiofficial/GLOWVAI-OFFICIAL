@@ -4,8 +4,8 @@ export type Claim = { id: string; text: string; verified: boolean; proof?: strin
 
 export const photoWording = {
   short: "Photos stored privately. Delete anytime.",
-  full: "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at contact@glowvai.in.",
-  faq: "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at contact@glowvai.in.",
+  full: "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
+  faq: "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
 };
 
 export const claims: Record<string, Claim> = {

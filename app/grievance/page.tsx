@@ -147,7 +147,7 @@ export default function GrievancePage() {
             <p className="text-sm text-ink-muted leading-relaxed">
               For common delivery delays, missing items, or product questions, contact our support desk via WhatsApp or email:
             </p>
-            <p className="font-semibold text-sm text-ink pt-1">support@glowvai.in</p>
+            <p className="font-semibold text-sm text-ink pt-1">glowvai.official@gmail.com</p>
             <p className="text-xs text-ink-light">Typical response: 1 to 3 hours</p>
           </div>
 
@@ -159,7 +159,7 @@ export default function GrievancePage() {
             <p className="text-sm text-ink-muted leading-relaxed">
               If your issue is unresolved after 48 hours or relates to personal data/DPDP rights, escalate to the Grievance Officer:
             </p>
-            <p className="font-semibold text-sm text-brand pt-1">grievance@glowvai.in</p>
+            <p className="font-semibold text-sm text-brand pt-1">glowvai.official@gmail.com</p>
             <p className="text-xs text-ink-light">Acknowledgment in 48 hrs &middot; Full resolution in 15 days</p>
           </div>
 

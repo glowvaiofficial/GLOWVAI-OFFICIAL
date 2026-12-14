@@ -14,7 +14,7 @@ import { useCustomerStore } from '../../core/state/customerStore';
 import { openWhatsAppSupport, SUPPORT_HOTLINE } from '../../core/utils/whatsapp';
 import { ProfileHeader } from './ProfileShared';
 
-const SUPPORT_EMAIL = 'contact@glowvai.in';
+const SUPPORT_EMAIL = 'glowvai.official@gmail.com';
 const SUPPORT_PHONE_LABEL = `+91 ${SUPPORT_HOTLINE.slice(0, 5)} ${SUPPORT_HOTLINE.slice(5)}`;
 
 // Answers describe only what the shop and the glowvai.in help pages actually offer.

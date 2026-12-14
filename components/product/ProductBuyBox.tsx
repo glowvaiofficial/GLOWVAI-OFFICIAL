@@ -153,7 +153,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
       )}
 
       <ul className="border-t border-brand/15 pt-4 space-y-2 text-[14px] text-ink-muted">
-        <li>Face scan photos are stored privately. Delete yours anytime at contact@glowvai.in.</li>
+        <li>Face scan photos are stored privately. Delete yours anytime at glowvai.official@gmail.com.</li>
         <li>Made in {product.countryOfOrigin || "India"}.</li>
       </ul>
     </div>

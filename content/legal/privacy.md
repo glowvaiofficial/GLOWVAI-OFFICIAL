@@ -6,7 +6,7 @@ Last updated: October 11, 2026
 GLOW VAI ("we", "us") runs glowvai.in. We are an independent retailer of skincare products from Minimalist and The Derma Co. We do not make those products.
 Legal entity: GLOW VAI Technologies Pvt. Ltd.
 Registered address: Studio 4B, Design District, Hyderabad, Telangana 500081
-Contact: contact@glowvai.in, +91 89778 55998
+Contact: glowvai.official@gmail.com, +91 89778 55998
 Under India's Digital Personal Data Protection Act, 2023 ("DPDP Act"), we are the Data Fiduciary for the personal data described here.
 
 ## 2. What we collect and why
@@ -91,12 +91,12 @@ Under the DPDP Act you can:
 - withdraw consent
 - raise a grievance
 - nominate someone to exercise these rights if you die or cannot act
-Request form: glowvai.in/privacy#your-rights, or email contact@glowvai.in.
+Request form: glowvai.in/privacy#your-rights, or email glowvai.official@gmail.com.
 We reply to data requests within 7 business days. We may ask you to confirm who you are before acting.
 
 ## 11. Grievance officer
 Name: Grievance Officer, GLOW VAI Technologies
-Email: contact@glowvai.in
+Email: glowvai.official@gmail.com
 Phone: +91 89778 55998
 Hours: Monday to Friday, 10:00 AM to 6:00 PM IST
 We acknowledge complaints within 48 hours and aim to resolve them within 7 to 15 business days.
@@ -109,4 +109,4 @@ We send promotions only if you opted in. Every email has an unsubscribe link. Yo
 We will post updates here with a new date. For material changes we will tell you in a clear way, and ask for fresh consent where the law requires it.
 
 ## 14. Contact
-GLOW VAI Technologies Pvt. Ltd., Studio 4B, Design District, Hyderabad, Telangana 500081, contact@glowvai.in, +91 89778 55998
+GLOW VAI Technologies Pvt. Ltd., Studio 4B, Design District, Hyderabad, Telangana 500081, glowvai.official@gmail.com, +91 89778 55998

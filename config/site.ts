@@ -8,7 +8,7 @@ export const siteConfig = {
   description: "Scan your face for free, get a plain-language skin report, and shop a routine that fits.",
   url: SITE_URL,
   ogImage: `${SITE_URL}/opengraph-image`,
-  supportEmail: "contact@glowvai.in",
+  supportEmail: "glowvai.official@gmail.com",
   phone: "+91 89778 55998",
   // The dark store's own phone for the order tracking "Call store" button. Empty until the owner supplies it: no button is shown.
   storePhone: "",

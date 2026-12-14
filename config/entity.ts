@@ -63,7 +63,7 @@ export const entityConfig: EntityConfig = {
     url: SITE_URL,
     description: "GLOW VAI is an AI-powered skincare platform from India: a free AI face scan, a routine matched to your skin, and quick delivery.",
     slogan: "Skincare that starts with a selfie.",
-    email: "contact@glowvai.in",
+    email: "glowvai.official@gmail.com",
     telephone: "+91 89778 55998",
     telephoneSchema: "+918977855998",
     areaServed: "IN",

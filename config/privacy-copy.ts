@@ -3,7 +3,7 @@
 export const PRIVACY_LEAD =
   "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at";
 
-export const PRIVACY_EMAIL = "contact@glowvai.in";
+export const PRIVACY_EMAIL = "glowvai.official@gmail.com";
 
 export const PRIVACY_STATEMENT = `${PRIVACY_LEAD} ${PRIVACY_EMAIL}.`;
 

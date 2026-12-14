@@ -167,7 +167,7 @@ export function buildAboutPageGraph(): Record<string, any> {
         "name": "How do I contact GLOW VAI?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "You can reach GLOW VAI by email at contact@glowvai.in or by telephone and WhatsApp at +91 89778 55998.",
+          "text": "You can reach GLOW VAI by email at glowvai.official@gmail.com or by telephone and WhatsApp at +91 89778 55998.",
         },
       },
     ],

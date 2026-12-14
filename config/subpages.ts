@@ -88,7 +88,7 @@ export const helpTopics: SubPageData[] = [
     intro: "Get a good result from the free scan.",
     sections: [
       { title: "Before you scan", items: ["Face a window for even light.", "Remove glasses.", "Keep hair off your face."] },
-      { title: "Your photo", items: ["Your photo is sent to us only when you submit your report, and it is stored privately.", "Delete your data anytime by writing to contact@glowvai.in."] },
+      { title: "Your photo", items: ["Your photo is sent to us only when you submit your report, and it is stored privately.", "Delete your data anytime by writing to glowvai.official@gmail.com."] },
       { title: "If the scan will not start", items: ["Allow camera access in your browser.", "Try another browser or reload the page."] },
     ],
     apply: { label: "Email us about the scan", emailKey: "contact", subject: "Face scan help" },

@@ -29,8 +29,8 @@ export function FaqHome() {
               </a>
             </p>
             <p>
-              <a href="mailto:contact@glowvai.in" className={`inline-flex min-h-11 items-center font-medium text-ink gv-link-inline underline underline-offset-[3px] rounded ${focusRing}`}>
-                Email contact@glowvai.in
+              <a href="mailto:glowvai.official@gmail.com" className={`inline-flex min-h-11 items-center font-medium text-ink gv-link-inline underline underline-offset-[3px] rounded ${focusRing}`}>
+                Email glowvai.official@gmail.com
               </a>
             </p>
           </div>
