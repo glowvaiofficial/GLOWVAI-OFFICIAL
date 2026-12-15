@@ -4,8 +4,7 @@ import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/Button";
 import { Section, Eyebrow, SectionTitle } from "./shared";
-import { MEDICAL_NOTE } from "@/config/privacy-copy";
-import { howSteps, scanTips } from "@/config/home-content";
+import { howSteps } from "@/config/home-content";
 import { getAssetPath } from "@/lib/utils";
 
 const stepImages = [
@@ -86,14 +85,7 @@ export function HowItWorks() {
       </div>
 
       <p className="mt-6 text-sm text-ink-light max-w-[62ch]">
-        Before you scan:{" "}
-        {scanTips.map((t, i) => (
-          <span key={t.label}>
-            {t.label}
-            {i < scanTips.length - 1 ? " · " : "."}
-          </span>
-        ))}{" "}
-        {MEDICAL_NOTE} Lighting and camera quality affect results.
+        Tips: Face a window, remove glasses, and pull hair back. For cosmetic guidance only, not medical advice.
       </p>
     </Section>
   );
