@@ -66,7 +66,7 @@ export function HomeHero({ city = "Vijayawada" }: { city?: string }) {
                 className="w-full sm:w-auto border-transparent shadow-[0_18px_40px_-16px_rgba(124,245,200,0.55)] hover:bg-[#EAF0FF]"
               >
                 <ScanLine className="w-5 h-5" aria-hidden="true" />
-                <span>Scan my face, free</span>
+                <span>Scan my face for free</span>
               </ButtonLink>
               <Link
                 href="/shop"
@@ -78,7 +78,7 @@ export function HomeHero({ city = "Vijayawada" }: { city?: string }) {
                 <ArrowRight className="w-4 h-4" aria-hidden="true" />
               </Link>
             </div>
-            <p className="mt-3 text-[15px] text-white/65">Takes about 30 seconds. Face a window.</p>
+            <p className="mt-3 inline-block rounded-lg bg-[#050C2B]/50 px-3 py-1 text-[15px] text-white/85">Takes about 30 seconds. Face a window.</p>
 
             {/* Social proof appears only when a real, verified rating or customer count is set in config/site.ts (empty means hidden). */}
             {(siteConfig.rating || siteConfig.customerCount) && (

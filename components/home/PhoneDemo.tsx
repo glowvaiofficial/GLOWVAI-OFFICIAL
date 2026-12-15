@@ -398,7 +398,7 @@ export function PhoneDemo() {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-xs text-ink-muted">Illustration of the flow. Try it.</p>
+      <p className="mt-2 text-xs text-ink-muted">Interactive preview: tap each step to see how it works.</p>
     </div>
   );
 }
