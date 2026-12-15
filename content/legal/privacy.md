@@ -5,7 +5,7 @@ Last updated: October 11, 2026
 ## 1. Who we are
 GLOW VAI ("we", "us") runs glowvai.in. We are an independent retailer of skincare products from Minimalist and The Derma Co. We do not make those products.
 Legal entity: GLOW VAI Technologies Pvt. Ltd.
-Registered address: Studio 4B, Design District, Hyderabad, Telangana 500081
+Registered address: A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015
 Contact: glowvai.official@gmail.com, +91 89778 55998
 Under India's Digital Personal Data Protection Act, 2023 ("DPDP Act"), we are the Data Fiduciary for the personal data described here.
 
@@ -109,4 +109,4 @@ We send promotions only if you opted in. Every email has an unsubscribe link. Yo
 We will post updates here with a new date. For material changes we will tell you in a clear way, and ask for fresh consent where the law requires it.
 
 ## 14. Contact
-GLOW VAI Technologies Pvt. Ltd., Studio 4B, Design District, Hyderabad, Telangana 500081, glowvai.official@gmail.com, +91 89778 55998
+GLOW VAI Technologies Pvt. Ltd., A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015, glowvai.official@gmail.com, +91 89778 55998

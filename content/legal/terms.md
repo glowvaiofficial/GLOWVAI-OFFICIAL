@@ -8,7 +8,7 @@ These terms apply when you use glowvai.in, the free face scan, or order through 
 ## 2. Who we are
 GLOW VAI is an independent online retailer of skincare products made by other brands, currently Minimalist and The Derma Co. We are not the manufacturer and we are not owned by, affiliated with, or endorsed by those brands.
 Minimalist and The Derma Co are trademarks of their respective owners.
-Seller details: GLOW VAI Technologies Pvt. Ltd., Studio 4B, Design District, Hyderabad, Telangana 500081, glowvai.official@gmail.com, +91 89778 55998.
+Seller details: GLOW VAI Technologies Pvt. Ltd., A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015, glowvai.official@gmail.com, +91 89778 55998.
 
 ## 3. Eligibility
 You must be 18 or older to use the scan and to order.
@@ -63,10 +63,10 @@ Our Privacy Policy explains how we handle your data under the DPDP Act 2023. It 
 - Nothing in these terms limits rights you have under Indian consumer protection law.
 
 ## 15. Disputes
-Indian law applies. Courts at Hyderabad, Telangana have exclusive jurisdiction. Write to us first at glowvai.official@gmail.com and our grievance officer will resolve concerns.
+Indian law applies. Courts at Vijayawada, Andhra Pradesh have exclusive jurisdiction. Write to us first at glowvai.official@gmail.com and our grievance officer will resolve concerns.
 
 ## 16. Changes
 We may update these terms. The date at the top shows the latest version. Continued use means you accept the update.
 
 ## 17. Contact
-GLOW VAI Technologies Pvt. Ltd., Studio 4B, Design District, Hyderabad, Telangana 500081, glowvai.official@gmail.com, +91 89778 55998.
+GLOW VAI Technologies Pvt. Ltd., A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015, glowvai.official@gmail.com, +91 89778 55998.
