@@ -89,7 +89,7 @@ export default function TermsPage() {
 
       <DocSection id="law" title={sections[8].title}>
         <p>
-          These terms are governed by the laws of India. Any disputes arising out of these terms shall be subject to the exclusive jurisdiction of courts located in Hyderabad, Telangana.
+          These terms are governed by the laws of India. Any disputes arising out of these terms shall be subject to the exclusive jurisdiction of courts located in Vijayawada, Andhra Pradesh.
         </p>
       </DocSection>
 

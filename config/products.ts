@@ -35,7 +35,7 @@ export const sampleProducts: Product[] = [
     shelfLife: "24 months from manufacturing date",
     countryOfOrigin: "India",
     marketerName: "GLOW VAI Technologies Pvt. Ltd.",
-    marketerAddress: "Studio 4B, Design District, Hyderabad, Telangana 500081",
+    marketerAddress: "A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015",
     status: "published",
     seo: {
       title: "Dew Barrier Daily Hydrator",
@@ -65,7 +65,7 @@ export const sampleProducts: Product[] = [
     shelfLife: "24 months from manufacturing date",
     countryOfOrigin: "India",
     marketerName: "GLOW VAI Technologies Pvt. Ltd.",
-    marketerAddress: "Studio 4B, Design District, Hyderabad, Telangana 500081",
+    marketerAddress: "A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015",
     status: "published",
     seo: {
       title: "Clarity Pop Niacinamide Serum",
@@ -95,7 +95,7 @@ export const sampleProducts: Product[] = [
     shelfLife: "24 months from manufacturing date",
     countryOfOrigin: "India",
     marketerName: "GLOW VAI Technologies Pvt. Ltd.",
-    marketerAddress: "Studio 4B, Design District, Hyderabad, Telangana 500081",
+    marketerAddress: "A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015",
     status: "published",
     seo: {
       title: "Sun Shield Invisible Fluid SPF 50 PA++++",
@@ -125,7 +125,7 @@ export const sampleProducts: Product[] = [
     shelfLife: "24 months from manufacturing date",
     countryOfOrigin: "India",
     marketerName: "GLOW VAI Technologies Pvt. Ltd.",
-    marketerAddress: "Studio 4B, Design District, Hyderabad, Telangana 500081",
+    marketerAddress: "A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015",
     status: "published",
     seo: {
       title: "Velvet Cloud Cica Cleanser",
@@ -155,7 +155,7 @@ export const sampleProducts: Product[] = [
     shelfLife: "24 months from manufacturing date",
     countryOfOrigin: "India",
     marketerName: "GLOW VAI Technologies Pvt. Ltd.",
-    marketerAddress: "Studio 4B, Design District, Hyderabad, Telangana 500081",
+    marketerAddress: "A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015",
     status: "published",
     seo: {
       title: "Petal Plump Peptide Lip Butter",
@@ -185,7 +185,7 @@ export const sampleProducts: Product[] = [
     shelfLife: "24 months from manufacturing date",
     countryOfOrigin: "India",
     marketerName: "GLOW VAI Technologies Pvt. Ltd.",
-    marketerAddress: "Studio 4B, Design District, Hyderabad, Telangana 500081",
+    marketerAddress: "A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015",
     status: "published",
     seo: {
       title: "Velvet Smooth Exfoliating Body Lotion",

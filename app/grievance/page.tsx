@@ -86,7 +86,7 @@ export default function GrievancePage() {
               </div>
               <div className="py-3 flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1">
                 <dt className="text-ink-muted font-mono text-xs uppercase tracking-wider">Physical Address</dt>
-                <dd className="text-ink">GLOW VAI Retail, Vijayawada, Andhra Pradesh, 520001, India</dd>
+                <dd className="text-ink">GLOW VAI, A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh, 520015, India</dd>
               </div>
               <div className="py-3 flex flex-col sm:flex-row sm:justify-between sm:items-baseline gap-1">
                 <dt className="text-ink-muted font-mono text-xs uppercase tracking-wider">Operating Hours</dt>

@@ -114,7 +114,7 @@ export function ContactClient() {
 
             <div className="gv-card mt-5 space-y-3 p-6 text-sm text-ink-muted">
               <p className="font-semibold text-ink">Headquarters & Operating Hours</p>
-              <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />GLOW VAI Retail, Vijayawada, Andhra Pradesh, 520001, India</p>
+              <p className="flex items-start gap-3"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />GLOW VAI, A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh, 520015, India</p>
               <p className="flex items-start gap-3"><Clock className="mt-0.5 h-4 w-4 shrink-0 text-brand" aria-hidden="true" />Mon – Sat: 9:00 AM – 8:00 PM IST &middot; Sunday: 10:00 AM – 4:00 PM</p>
             </div>
 
