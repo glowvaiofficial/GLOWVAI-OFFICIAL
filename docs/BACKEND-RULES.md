@@ -433,7 +433,8 @@ These routes exist and are listed so the table is complete. Their limits and val
 | `/api/rider/push-token` | DELETE, POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/route` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/shop/beauty-protection/claims` | GET, POST | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
-| `/api/shop/cart` | GET, PUT | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/shop/cart` | GET, PUT | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep. GET also notes one `appOpens` record per phone account per day (last four phone digits and name only, kept 30 days) for the closed test. |
+| `/api/shop/content-reports` | POST | customer | IP 40/min, user 10/min | route file | None. Row added 18 Dec 2026 (was missing). |
 | `/api/shop/internal/delivery-resolve` | POST | server-to-server signature | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/shop/internal/dispatch` | POST | server-to-server signature | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/shop/layout-image/[id]` | GET | public | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |

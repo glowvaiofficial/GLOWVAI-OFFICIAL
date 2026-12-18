@@ -1,8 +1,9 @@
-import { NextRequest } from "next/server";
+import { NextRequest, after } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { customerFrom, db, json, limitByIp, limitByUser, requirePhoneAccount } from "@/lib/shop/server";
 import { catalogViewOf, splitReorder, type CatalogView, type ReorderLine } from "@/lib/shop/reorder";
 import { lineKeyOf, readProductVariants, resolveVariant } from "@/lib/shop/variants";
+import { recordAppOpen } from "@/lib/shop/appOpensStore";
 import { CART_SYNC_MAX_QTY, decideCartPut, readStoredLines } from "@/lib/shop/cartSync";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +56,8 @@ export async function GET(req: NextRequest) {
   if (gate) return gate;
   const userLimited = limitByUser(customer.uid, "cart-get", 60);
   if (userLimited) return userLimited;
+  // Closed-test activity note (one small record per day); runs after the answer is sent and never fails the request.
+  after(() => recordAppOpen(customer.uid));
   return json({ ok: true, ...(await view(customer.uid)) });
 }
 
