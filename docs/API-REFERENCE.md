@@ -138,6 +138,9 @@ Limit notes: `(mem)` is an in-memory per-instance limit, `(S)` is a shared Fires
 | `/api/vendor/me` | GET | vendor (email may be unverified) | IP 60/min, user 60/min (mem) |
 | `/api/vendor/application` | POST | vendor (verified email) | IP 10/min, user 10/hour (mem) |
 | `/api/vendor/analytics` | GET | vendor | IP 30/min, user 20/min (mem) |
+| `/api/vendor/recommendations` | GET | vendor (approved) | IP 300/min, user 30/min (mem) |
+| `/api/vendor/restock` | GET | vendor (approved) | IP 300/min, user 30/min (mem) |
+| `/api/vendor/offers` | GET | vendor (approved) | IP 300/min, user 30/min (mem) |
 | `/api/vendor/inventory` | GET, PUT | vendor | GET IP 60/min, user 30/min. PUT IP 30/min, user 20/min (mem) |
 | `/api/vendor/orders` | GET | vendor | IP 120/min, user 60/min (mem) |
 | `/api/vendor/orders/[orderId]/accept` | POST | vendor, must own the order | IP 30/min, user 20/min (mem) |
