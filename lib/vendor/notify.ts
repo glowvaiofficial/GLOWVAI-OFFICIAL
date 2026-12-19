@@ -15,6 +15,8 @@ import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMes
 import { ordersWithStock } from "./offerStock";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { enqueueFailedPush } from "@/lib/shop/pushOutbox";
+import { splitByCapacity } from "./capacity";
+import { countActiveOrders } from "./capacityStore";
 import { rankStores, RANKED_PUSH_COUNT, type RankCandidate } from "./ranking";
 import { readVendorRouting } from "./offerWindowStore";
 import { vendorLocation } from "@/lib/shop/tracking";
@@ -123,9 +125,15 @@ async function rankAndRecord(store: Firestore, orderId: string, order: RoutingDo
       const seen = operatorOf(rec).lastSeenAt;
       candidates.push({ uid, distanceKm, stockCoverage: 1, seenAgoSec: seen === null ? 1800 : Math.max(0, (now - seen) / 1000), acceptRate: null });
     }
-    const ranked = rankStores(candidates);
-    await store.collection("routingShadow").doc(orderId).set({ orderId, at: now, enabled: routing.rankingEnabled, ranked, pushedTo: routing.rankingEnabled ? ranked.slice(0, RANKED_PUSH_COUNT).map((r) => r.uid) : ranked.map((r) => r.uid) });
-    return routing.rankingEnabled ? ranked.slice(0, RANKED_PUSH_COUNT).map((r) => r.uid) : uids;
+    // Capacity (off while maxActiveOrders is 0): full stores are skipped, unless every store is full.
+    const cap = splitByCapacity(uids, routing.maxActiveOrders > 0 ? await countActiveOrders(store, uids) : {}, routing.maxActiveOrders);
+    const kept = new Set(cap.eligible);
+    const ranked = rankStores(candidates.filter((c) => kept.has(c.uid)));
+    const pushedTo = routing.rankingEnabled ? ranked.slice(0, RANKED_PUSH_COUNT).map((r) => r.uid) : ranked.map((r) => r.uid);
+    const shadow: Record<string, unknown> = { orderId, at: now, enabled: routing.rankingEnabled, ranked, pushedTo };
+    if (cap.skipped.length || cap.allFull) shadow.capacity = { limit: routing.maxActiveOrders, skipped: cap.skipped, allFull: cap.allFull };
+    await store.collection("routingShadow").doc(orderId).set(shadow);
+    return pushedTo;
   } catch {
     return uids; // ranking must never stop the push
   }
