@@ -18,6 +18,11 @@ export interface AdCampaign {
   startsAt: number; // epoch ms
   endsAt: number; // epoch ms
   dailyImpressionCap: number; // 0 = no cap
+  // Optional, all neutral when missing: 0 = unlimited, [] = shown everywhere.
+  dailyImpressionBudget: number;
+  dailyClickBudget: number;
+  cities: string[]; // lower-case, trimmed
+  conversionCount: number; // running total, only ever increased by the event route
 }
 
 // What a customer is allowed to see: no status, cap or schedule fields.
@@ -32,6 +37,8 @@ export interface PublicAd {
 }
 
 export const MAX_ADS_PER_SLOT = 3;
+export const MAX_AD_CITIES = 50;
+const BUDGET_MAX = 100_000_000;
 const ID_RE = /^[A-Za-z0-9_-]{1,100}$/;
 
 export function isValidCampaignId(v: unknown): v is string {
@@ -77,6 +84,11 @@ export function cleanCampaign(id: string, raw: unknown): AdCampaign | null {
   const status = AD_STATUSES.find((s) => s === r.status);
   if (!placement || !status) return null;
   const cap = Math.floor(Number(r.dailyImpressionCap));
+  const budget = (v: unknown) => {
+    const n = Math.floor(Number(v));
+    return Number.isFinite(n) && n > 0 ? Math.min(n, BUDGET_MAX) : 0;
+  };
+  const conv = Math.floor(Number(r.conversionCount));
   return {
     id,
     title,
@@ -88,6 +100,10 @@ export function cleanCampaign(id: string, raw: unknown): AdCampaign | null {
     startsAt: millis(r.startsAt),
     endsAt: millis(r.endsAt),
     dailyImpressionCap: Number.isFinite(cap) && cap > 0 ? Math.min(cap, 100_000_000) : 0,
+    dailyImpressionBudget: budget(r.dailyImpressionBudget),
+    dailyClickBudget: budget(r.dailyClickBudget),
+    cities: cleanCities(r.cities),
+    conversionCount: Number.isFinite(conv) && conv > 0 ? conv : 0,
   };
 }
 
@@ -109,6 +125,51 @@ export function counterId(campaignId: string, now: number): string {
   return `${campaignId}__${adDayKey(now)}`;
 }
 
+export function cleanCities(v: unknown): string[] {
+  if (!Array.isArray(v)) return [];
+  const out = new Set<string>();
+  for (const c of v) {
+    const t = typeof c === "string" ? normCity(c) : "";
+    if (t && t.length <= 60) out.add(t);
+    if (out.size >= MAX_AD_CITIES) break;
+  }
+  return [...out];
+}
+
+export function normCity(v: unknown): string {
+  return typeof v === "string" ? v.trim().toLowerCase().replace(/\s+/g, " ") : "";
+}
+
+/** City targeting: filters only when the campaign lists cities AND the request sent a city. A missing city is still shown. */
+export function matchesCity(c: AdCampaign, city: string | null | undefined): boolean {
+  if (c.cities.length === 0) return true;
+  const want = normCity(city);
+  if (!want) return true;
+  return c.cities.includes(want);
+}
+
+export interface AdToday {
+  impressions: number;
+  clicks: number;
+}
+
+/** True once today's impression budget is used (0 = unlimited). Independent of the older dailyImpressionCap. */
+export function impressionBudgetUsed(c: AdCampaign, impressionsToday: number): boolean {
+  return c.dailyImpressionBudget > 0 && impressionsToday >= c.dailyImpressionBudget;
+}
+
+export function clickBudgetUsed(c: AdCampaign, clicksToday: number): boolean {
+  return c.dailyClickBudget > 0 && clicksToday >= c.dailyClickBudget;
+}
+
+/** Whether a campaign still needs today's counter document read (any daily limit set). */
+export const hasDailyLimit = (c: AdCampaign): boolean => c.dailyImpressionCap > 0 || c.dailyImpressionBudget > 0 || c.dailyClickBudget > 0;
+
+/** Serving rule: old cap, new impression budget and click budget all must have room. */
+export function canServe(c: AdCampaign, today: AdToday): boolean {
+  return !capReached(c, today.impressions) && !impressionBudgetUsed(c, today.impressions) && !clickBudgetUsed(c, today.clicks);
+}
+
 export function capReached(c: AdCampaign, impressionsToday: number): boolean {
   return c.dailyImpressionCap > 0 && impressionsToday >= c.dailyImpressionCap;
 }
@@ -121,10 +182,12 @@ export function parsePlacement(v: unknown): AdPlacement | null {
   return AD_PLACEMENTS.find((p) => p === v) ?? null;
 }
 
-export function parseEvent(raw: unknown): { campaignId: string; kind: "impression" | "click" } | null {
+export type AdEventKind = "impression" | "click" | "conversion";
+
+export function parseEvent(raw: unknown): { campaignId: string; kind: AdEventKind } | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   if (!isValidCampaignId(r.campaignId)) return null;
-  if (r.kind !== "impression" && r.kind !== "click") return null;
+  if (r.kind !== "impression" && r.kind !== "click" && r.kind !== "conversion") return null;
   return { campaignId: r.campaignId, kind: r.kind };
 }

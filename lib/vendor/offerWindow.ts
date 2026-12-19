@@ -12,16 +12,21 @@ export interface VendorRouting {
   responseSeconds: number;
   /** Vendor ranking (lib/vendor/ranking.ts): when true a new order is pushed to the best-ranked stores first. Off by default. */
   rankingEnabled: boolean;
+  /** Order capacity (lib/vendor/capacity.ts): a store with this many active orders is skipped for new offers. 0 = no limit (default). */
+  maxActiveOrders: number;
 }
-export const DEFAULT_VENDOR_ROUTING: VendorRouting = { responseSeconds: OFFER_WINDOW_DEFAULT_MS / 1000, rankingEnabled: false };
+export const MAX_ACTIVE_ORDERS_CEILING = 500;
+export const DEFAULT_VENDOR_ROUTING: VendorRouting = { responseSeconds: OFFER_WINDOW_DEFAULT_MS / 1000, rankingEnabled: false, maxActiveOrders: 0 };
 
 /** Reads the stored setting; anything missing or out of range falls back to the nearest allowed value. */
 export function cleanVendorRouting(raw: unknown): VendorRouting {
-  const r = (raw ?? {}) as { responseSeconds?: unknown; rankingEnabled?: unknown };
+  const r = (raw ?? {}) as { responseSeconds?: unknown; rankingEnabled?: unknown; maxActiveOrders?: unknown };
   const n = Number(r.responseSeconds);
   const rankingEnabled = r.rankingEnabled === true;
-  if (!Number.isFinite(n)) return { ...DEFAULT_VENDOR_ROUTING, rankingEnabled };
-  return { responseSeconds: Math.min(OFFER_WINDOW_MAX_MS / 1000, Math.max(OFFER_WINDOW_MIN_MS / 1000, Math.round(n))), rankingEnabled };
+  const cap = Math.floor(Number(r.maxActiveOrders));
+  const maxActiveOrders = Number.isFinite(cap) && cap > 0 ? Math.min(cap, MAX_ACTIVE_ORDERS_CEILING) : 0;
+  if (!Number.isFinite(n)) return { ...DEFAULT_VENDOR_ROUTING, rankingEnabled, maxActiveOrders };
+  return { responseSeconds: Math.min(OFFER_WINDOW_MAX_MS / 1000, Math.max(OFFER_WINDOW_MIN_MS / 1000, Math.round(n))), rankingEnabled, maxActiveOrders };
 }
 
 /** The window this order was promised (its own stored value, else the default). */
