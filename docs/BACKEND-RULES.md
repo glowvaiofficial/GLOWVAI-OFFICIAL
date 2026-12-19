@@ -423,6 +423,7 @@ These routes exist and are listed so the table is complete. Their limits and val
 | `/api/rider/deliveries/[orderId]/proof` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/documents` | GET, POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/earnings` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/settlements` | GET | approved rider, own data only | IP 300/min, partner 30/min (mem) | none (no input) | Payout history in rupees: `riderSettlements` (paid weeks, reference as `utr`) plus unsettled `riderEarnings` grouped by week. Newest first, 100 rows max (`truncated`). Never `paidBy`, other riders or bank details. |
 | `/api/rider/heartbeat` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/history` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/issues` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |

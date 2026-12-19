@@ -195,6 +195,7 @@ Limit notes: `(mem)` is an in-memory per-instance limit, `(S)` is a shared Fires
 | `/api/rider/deliveries/[orderId]/proof` | POST | approved rider | see the route file |
 | `/api/rider/documents` | GET, POST | approved rider | see the route file |
 | `/api/rider/earnings` | GET | approved rider | see the route file |
+| `/api/rider/settlements` | GET | approved rider | IP 300/min, partner 30/min |
 | `/api/rider/heartbeat` | POST | approved rider | see the route file |
 | `/api/rider/history` | GET | approved rider | see the route file |
 | `/api/rider/issues` | POST | approved rider | see the route file |
