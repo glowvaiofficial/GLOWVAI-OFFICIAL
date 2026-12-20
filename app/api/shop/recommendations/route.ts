@@ -10,6 +10,7 @@ export const dynamic = "force-dynamic";
 // validated, clamped and used only to rank; nothing is stored. Without a profile the answer is the popular list.
 const CATALOGUE_READ_LIMIT = 500;
 const FEEDBACK_READ_LIMIT = 500;
+const DELIVERED_ORDER_READ_LIMIT = 100;
 
 const count = (v: string | null): number | null => {
   if (v === null || !/^\d{1,3}$/.test(v)) return null;
@@ -36,10 +37,22 @@ export async function GET(req: NextRequest) {
   const scan: RecoScan | undefined = acne !== null && blackhead !== null ? { acne, blackhead } : undefined;
 
   const store = db();
-  const [productSnap, feedbackSnap] = await Promise.all([
+  const [productSnap, feedbackSnap, deliveredSnap] = await Promise.all([
     store.collection("products").where("status", "==", "PUBLISHED").limit(CATALOGUE_READ_LIMIT).get(),
     store.collection("recommendationFeedback").where("uid", "==", customer.uid).limit(FEEDBACK_READ_LIMIT).get(),
+    // "Bought before": products in this customer's own DELIVERED orders (100 orders at most). Display only.
+    store.collection("orders").where("userId", "==", customer.uid).where("status", "==", "DELIVERED").limit(DELIVERED_ORDER_READ_LIMIT).get(),
   ]);
+
+  const purchased = new Set<string>();
+  for (const d of deliveredSnap.docs) {
+    const items = (d.data() as { items?: unknown }).items;
+    if (!Array.isArray(items)) continue;
+    for (const it of items) {
+      const pid = (it as { productId?: unknown } | null)?.productId;
+      if (typeof pid === "string" && pid) purchased.add(pid);
+    }
+  }
 
   const liked = new Set<string>();
   const disliked = new Set<string>();
@@ -73,6 +86,6 @@ export async function GET(req: NextRequest) {
     });
   }
 
-  const result = recommend({ profile: { skinType, concerns, budgetMax }, scan, feedback: { liked, disliked }, products });
+  const result = recommend({ profile: { skinType, concerns, budgetMax }, scan, feedback: { liked, disliked, purchased }, products });
   return json({ ok: true, items: result.items, basis: result.basis });
 }

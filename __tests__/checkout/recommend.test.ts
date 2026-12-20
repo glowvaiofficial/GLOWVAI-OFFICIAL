@@ -85,3 +85,21 @@ test("tag cleaning and defensive attribute reads", () => {
   assert.equal(readAttributes({ spf: 30, fragranceFree: true }).spf, 30);
   assert.equal(readAttributes({ spf: "x" }).spf, undefined);
 });
+
+test("purchased adds a plain 'Bought before' reason without changing order or hiding anything", () => {
+  const attrs = { skinTypes: ["oily"], concerns: ["acne"], keyIngredients: [], avoidFor: [] };
+  const products = [P("a", { attributes: attrs }), P("b", { attributes: attrs }), P("c")];
+  const base = recommend({ profile: oily, feedback: none, products });
+  const withBought = recommend({ profile: oily, feedback: { ...none, purchased: new Set(["b", "c"]) }, products });
+  assert.deepEqual(withBought.items.map((i) => i.productId), base.items.map((i) => i.productId));
+  assert.deepEqual(withBought.items.map((i) => i.score), base.items.map((i) => i.score));
+  assert.equal(withBought.basis, base.basis);
+  assert.equal(withBought.items.find((i) => i.productId === "b")!.reasons[0], "Bought before");
+  assert.ok(withBought.items.every((i) => i.reasons.length <= 3));
+  assert.ok(!withBought.items.find((i) => i.productId === "a")!.reasons.includes("Bought before"));
+});
+test("purchased reason also shows on the popular list; a purchased product that is disliked stays hidden", () => {
+  const r = recommend({ feedback: { liked: new Set(), disliked: new Set(["x"]), purchased: new Set(["x", "y"]) }, products: [P("x"), P("y")] });
+  assert.deepEqual(r.items.map((i) => i.productId), ["y"]);
+  assert.equal(r.items[0].reasons[0], "Bought before");
+});

@@ -2,6 +2,7 @@
 // Inputs used: the stated profile (skin type, concerns, budget), the two on-device scan counts (inflammatory acne and
 // blackheads), the customer's own like/dislike signals, and the catalogue. There is NO sponsorship input at all, so paid
 // placement cannot change the order. Skin tone, age and anything else inferred from a face are never used.
+// "Bought before" (products in the customer's DELIVERED orders) is a reason label only: it never changes score, order or visibility.
 
 export const RECO_MAX_ITEMS = 20;
 export const RECO_MAX_TAGS = 12;
@@ -14,6 +15,7 @@ export const RECO_WORDING = {
   acne: "Made for blemish-prone skin, which your scan counts suggest",
   blackhead: "Made for clogged pores, which your scan counts suggest",
   liked: "You liked this before",
+  purchased: "Bought before",
   overBudget: "Above your budget",
   popular: "Popular with GlowVai customers",
   spf: (n: number) => `SPF ${n} sun protection`,
@@ -63,6 +65,8 @@ export interface RecoScan {
 export interface RecoFeedback {
   liked: ReadonlySet<string>;
   disliked: ReadonlySet<string>;
+  /** Products received in the customer's DELIVERED orders. Optional; display only (see recommend). */
+  purchased?: ReadonlySet<string>;
 }
 export interface RecoItem {
   productId: string;
@@ -171,8 +175,22 @@ export function popularItems(products: RecoProduct[], feedback?: RecoFeedback): 
     .map((p, i, all) => toItem(p, all.length ? 1 - i / (all.length + 1) : 0, [RECO_WORDING.popular]));
 }
 
+/**
+ * Adds the "Bought before" reason (first) to picks the customer already received. Display only: the score and the
+ * order are untouched and nothing is hidden. There is no consumable flag in the catalogue, so no re-buy boost.
+ */
+export function withPurchasedReason(items: RecoItem[], purchased?: ReadonlySet<string>): RecoItem[] {
+  if (!purchased || !purchased.size) return items;
+  return items.map((i) => (purchased.has(i.productId) ? { ...i, reasons: [RECO_WORDING.purchased, ...i.reasons.filter((r) => r !== RECO_WORDING.purchased)].slice(0, 3) } : i));
+}
+
 /** Ranks the catalogue for one customer. Deterministic: ties break on product id. */
 export function recommend(input: ScoreInput): { items: RecoItem[]; basis: RecoBasis } {
+  const r = rank(input);
+  return { items: withPurchasedReason(r.items, input.feedback?.purchased), basis: r.basis };
+}
+
+function rank(input: ScoreInput): { items: RecoItem[]; basis: RecoBasis } {
   const feedback = input.feedback ?? { liked: new Set<string>(), disliked: new Set<string>() };
   const basis = basisOf(input);
   if (basis === "popular") return { items: popularItems(input.products, feedback), basis };
