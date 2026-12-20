@@ -34,6 +34,22 @@ export function metersBetween(a: Point, b: Point): number {
   return 6371000 * 2 * Math.asin(Math.sqrt(h));
 }
 
+/** Reads a Routes API answer with alternatives: up to 3 usable routes, shortest duration first. Empty when none. */
+export function parseRoutesBodyAll(body: unknown): RouteResult[] {
+  const list = (body as { routes?: unknown[] } | null)?.routes;
+  if (!Array.isArray(list)) return [];
+  const out: RouteResult[] = [];
+  for (const r of list) {
+    const one = parseRoutesBody({ routes: [r] });
+    if (one) out.push(one);
+  }
+  // Stable sort: equal durations keep Google's order; the shorter road wins a tie.
+  return out.sort((a, b) => a.durationMin - b.durationMin || a.distanceM - b.distanceM).slice(0, 3);
+}
+
+/** Cache key for the alternatives answer; never equal to the single-route key. */
+export const altsCacheKey = (from: Point, to: Point): string => `alts:${cacheKey(from, to)}`;
+
 /** Reads a Routes API answer. Null when it has no usable route. */
 export function parseRoutesBody(body: unknown): RouteResult | null {
   const r = (body as { routes?: Array<{ duration?: string; distanceMeters?: number; polyline?: { encodedPolyline?: string } }> } | null)?.routes?.[0];
