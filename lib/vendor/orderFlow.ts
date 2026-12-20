@@ -43,7 +43,7 @@ export interface FlowContext {
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const ms = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) && v > 0 ? v : null);
 
-export const paymentMethodOf = (order: Doc): PaymentMethod => (str(((order.payment ?? {}) as Doc).method).toUpperCase() === "ONLINE" ? "ONLINE" : "COD");
+export const paymentMethodOf = (order: Doc): PaymentMethod => (["ONLINE", "UPI_QR"].includes(str(((order.payment ?? {}) as Doc).method).toUpperCase()) ? "ONLINE" : "COD");
 
 function point(raw: unknown): { lat: number; lng: number } | null {
   if (!raw || typeof raw !== "object") return null;
