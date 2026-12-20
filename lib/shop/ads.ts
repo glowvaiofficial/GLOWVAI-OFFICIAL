@@ -7,6 +7,18 @@ export type AdTargetKind = (typeof AD_TARGET_KINDS)[number];
 export const AD_STATUSES = ["ACTIVE", "PAUSED", "ENDED"] as const;
 export type AdStatus = (typeof AD_STATUSES)[number];
 
+// Who pays for a campaign. Bookkeeping for admin reads only: it never affects serving, ranking or payouts, and it is
+// never part of PublicAd. Missing or unknown stored values read as SPONSORED.
+export const AD_FUNDINGS = ["SPONSORED", "GLOWVAI_FUNDED", "BRAND_FUNDED"] as const;
+export type AdFunding = (typeof AD_FUNDINGS)[number];
+export const DEFAULT_AD_FUNDING: AdFunding = "SPONSORED";
+
+/** Strict check for writers (admin tools): undefined means "use the default"; anything else must be an exact value. */
+export function parseFunding(v: unknown): AdFunding | null | undefined {
+  if (v === undefined) return undefined;
+  return AD_FUNDINGS.find((f) => f === v) ?? null;
+}
+
 export interface AdCampaign {
   id: string;
   title: string;
@@ -23,6 +35,7 @@ export interface AdCampaign {
   dailyClickBudget: number;
   cities: string[]; // lower-case, trimmed
   conversionCount: number; // running total, only ever increased by the event route
+  funding: AdFunding; // admin-facing only; never in PublicAd, never used for ranking or payouts
 }
 
 // What a customer is allowed to see: no status, cap or schedule fields.
@@ -104,6 +117,7 @@ export function cleanCampaign(id: string, raw: unknown): AdCampaign | null {
     dailyClickBudget: budget(r.dailyClickBudget),
     cities: cleanCities(r.cities),
     conversionCount: Number.isFinite(conv) && conv > 0 ? conv : 0,
+    funding: AD_FUNDINGS.find((f) => f === r.funding) ?? DEFAULT_AD_FUNDING,
   };
 }
 
