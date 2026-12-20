@@ -73,8 +73,8 @@ export async function createQr(partner: RiderPartner, orderIdRaw: string, now = 
     });
   } catch (e) {
     await orders().doc(orderId).update({ codQrCreating: 0 }).catch(() => undefined);
-    // Status only. A 400/404 here usually means QR Codes are not enabled on the Razorpay account.
-    console.error("[rider] qr create failed", e instanceof RazorpayQrError ? `${e.message} ${e.httpStatus}` : "error");
+    // Status and Razorpay's reason text. A 400/404 here usually means QR Codes are not enabled on the Razorpay account.
+    console.error("[rider] qr create failed", e instanceof RazorpayQrError ? `${e.message} ${e.httpStatus} ${e.reason}` : "error");
     throw UNAVAILABLE();
   }
   const codQr = { id: made.id, amountPaise: step1.amountPaise, state: "WAITING", createdAt: now, expiresAt, imageUrl: made.imageUrl };
@@ -132,7 +132,7 @@ export async function closeAndSettle(orderId: string, now = Date.now()): Promise
     remote = await getUpiQr(qrId);
     if (remote.status === "active") remote = (await closeUpiQr(qrId)) ?? (await getUpiQr(qrId));
   } catch (e) {
-    console.error("[rider] qr close failed", e instanceof RazorpayQrError ? `${e.message} ${e.httpStatus}` : "error");
+    console.error("[rider] qr close failed", e instanceof RazorpayQrError ? `${e.message} ${e.httpStatus} ${e.reason}` : "error");
     throw UNSURE();
   }
   if (remote.paymentsReceived > 0 || remote.closeReason === "paid") {

@@ -93,9 +93,12 @@ export interface RazorpayQr {
 
 export class RazorpayQrError extends Error {
   httpStatus: number;
-  constructor(message: string, httpStatus: number) {
+  /** Razorpay's own reason text (error code and description). Never the keys. For server logs only. */
+  reason: string;
+  constructor(message: string, httpStatus: number, reason = "") {
     super(message);
     this.httpStatus = httpStatus;
+    this.reason = reason;
   }
 }
 
@@ -118,7 +121,7 @@ function readQr(data: Record<string, unknown> | null): RazorpayQr | null {
   };
 }
 
-// One call to the QR Codes API. Errors carry the HTTP status only (never the keys, never the response body).
+// One call to the QR Codes API. Errors carry the HTTP status and Razorpay's short reason text (never the keys).
 async function qrCall(method: "GET" | "POST", path: string, body?: Record<string, unknown>): Promise<Record<string, unknown>> {
   let res: Response;
   try {
@@ -134,7 +137,11 @@ async function qrCall(method: "GET" | "POST", path: string, body?: Record<string
     throw new RazorpayQrError("NETWORK", 0);
   }
   const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
-  if (!res.ok) throw new RazorpayQrError("HTTP", res.status);
+  if (!res.ok) {
+    const err = (data.error ?? {}) as Record<string, unknown>;
+    const reason = `${String(err.code ?? "").slice(0, 40)} ${String(err.description ?? "").slice(0, 160)}`.trim();
+    throw new RazorpayQrError("HTTP", res.status, reason);
+  }
   return data;
 }
 
