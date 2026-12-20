@@ -79,3 +79,104 @@ export async function fetchRazorpayPayment(paymentId: string): Promise<RazorpayP
   if (!data || typeof data.id !== "string" || typeof data.order_id !== "string") return null;
   return { id: data.id, order_id: data.order_id, amount: Number(data.amount), currency: String(data.currency ?? ""), status: String(data.status ?? "") };
 }
+
+// ---- Razorpay QR Codes (UPI), used for the rider's door QR on cash-on-delivery orders ----
+
+export interface RazorpayQr {
+  id: string;
+  imageUrl: string;
+  status: string;
+  closeReason: string;
+  paymentsReceived: number;
+  amountPaise: number;
+}
+
+export class RazorpayQrError extends Error {
+  httpStatus: number;
+  constructor(message: string, httpStatus: number) {
+    super(message);
+    this.httpStatus = httpStatus;
+  }
+}
+
+const basicAuth = () => {
+  const keyId = process.env.RAZORPAY_KEY_ID;
+  const secret = process.env.RAZORPAY_KEY_SECRET;
+  if (!keyId || !secret) throw new RazorpayQrError("NOT_CONFIGURED", 0);
+  return "Basic " + Buffer.from(`${keyId}:${secret}`).toString("base64");
+};
+
+function readQr(data: Record<string, unknown> | null): RazorpayQr | null {
+  if (!data || typeof data.id !== "string") return null;
+  return {
+    id: data.id,
+    imageUrl: typeof data.image_url === "string" ? data.image_url : "",
+    status: String(data.status ?? ""),
+    closeReason: String(data.close_reason ?? ""),
+    paymentsReceived: Number(data.payments_count_received) || 0,
+    amountPaise: Number(data.payment_amount) || 0,
+  };
+}
+
+// One call to the QR Codes API. Errors carry the HTTP status only (never the keys, never the response body).
+async function qrCall(method: "GET" | "POST", path: string, body?: Record<string, unknown>): Promise<Record<string, unknown>> {
+  let res: Response;
+  try {
+    res = await fetch(`https://api.razorpay.com/v1/payments/qr_codes${path}`, {
+      method,
+      headers: { Authorization: basicAuth(), ...(body ? { "Content-Type": "application/json" } : {}) },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+      cache: "no-store",
+      signal: AbortSignal.timeout(8000),
+    });
+  } catch (e) {
+    if (e instanceof RazorpayQrError) throw e;
+    throw new RazorpayQrError("NETWORK", 0);
+  }
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) throw new RazorpayQrError("HTTP", res.status);
+  return data;
+}
+
+/** A single-use, fixed-amount UPI QR. `amountPaise` is the exact order total; `closeBySec` is a unix time in seconds. */
+export async function createUpiQr(input: { amountPaise: number; name: string; description: string; closeBySec: number; notes: Record<string, string> }): Promise<RazorpayQr> {
+  const data = await qrCall("POST", "", {
+    type: "upi_qr",
+    name: input.name.slice(0, 40),
+    usage: "single_use",
+    fixed_amount: true,
+    payment_amount: input.amountPaise,
+    description: input.description.slice(0, 100),
+    close_by: input.closeBySec,
+    notes: input.notes,
+  });
+  const qr = readQr(data);
+  if (!qr || !qr.imageUrl) throw new RazorpayQrError("BAD_RESPONSE", 0);
+  return qr;
+}
+
+export async function getUpiQr(qrId: string): Promise<RazorpayQr> {
+  if (!/^qr_[A-Za-z0-9]{6,40}$/.test(qrId)) throw new RazorpayQrError("BAD_ID", 0);
+  const qr = readQr(await qrCall("GET", `/${qrId}`));
+  if (!qr) throw new RazorpayQrError("BAD_RESPONSE", 0);
+  return qr;
+}
+
+/** Closes the QR. A QR that is already closed (paid, expired or closed before) answers 400: the caller then reads it again. */
+export async function closeUpiQr(qrId: string): Promise<RazorpayQr | null> {
+  if (!/^qr_[A-Za-z0-9]{6,40}$/.test(qrId)) throw new RazorpayQrError("BAD_ID", 0);
+  try {
+    return readQr(await qrCall("POST", `/${qrId}/close`, {}));
+  } catch (e) {
+    if (e instanceof RazorpayQrError && e.httpStatus === 400) return null;
+    throw e;
+  }
+}
+
+/** The payments received on a QR (id, amount in paise, status). */
+export async function listUpiQrPayments(qrId: string): Promise<{ id: string; amountPaise: number; status: string }[]> {
+  if (!/^qr_[A-Za-z0-9]{6,40}$/.test(qrId)) throw new RazorpayQrError("BAD_ID", 0);
+  const data = await qrCall("GET", `/${qrId}/payments`);
+  const items = Array.isArray(data.items) ? (data.items as Record<string, unknown>[]) : [];
+  return items.filter((p) => typeof p.id === "string").map((p) => ({ id: String(p.id), amountPaise: Number(p.amount), status: String(p.status ?? "") }));
+}
