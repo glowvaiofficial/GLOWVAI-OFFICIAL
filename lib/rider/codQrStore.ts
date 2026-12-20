@@ -68,7 +68,8 @@ export async function createQr(partner: RiderPartner, orderIdRaw: string, now = 
       amountPaise: step1.amountPaise,
       name: `GlowVai order ${orderId}`,
       description: `GlowVai order ${orderId}`,
-      closeBySec: Math.floor(expiresAt / 1000),
+      // Razorpay wants close_by at least 15 minutes ahead. Our own 10 minute expiry (expiresAt) still closes the QR first.
+      closeBySec: Math.floor((now + 20 * 60_000) / 1000),
       notes: { orderId },
     });
   } catch (e) {
