@@ -13,6 +13,12 @@ Limit notes: `(mem)` is an in-memory per-instance limit, `(S)` is a shared Fires
 - Today the mobile apps send **no version header**, so the path is the only version signal. Do not rely on a header until the apps send one.
 - Every new or changed route needs its row in BACKEND-RULES.md and a rate limiter (`npm run test:rules` enforces this).
 
+### `/api/v1` alias
+
+`/api/v1/<anything>` is an alias of `/api/<anything>`: `next.config.js` rewrites it to the same handler (a rewrite, not a redirect, so method, headers and body are unchanged). Existing `/api/...` URLs are untouched and stay the canonical ones; rate-limit keys are fixed per route and do not depend on the URL. The alias does not cover `/api/webhooks/*`, `/api/cron/*`, `/api/internal/*`, `/api/shop/internal/*` or `/api/shop/payments/razorpay/webhook`: those keep their one current URL.
+
+v1 is therefore the current API under another name. Anything listed above as breaking (removing or renaming a field, changing a type or meaning, requiring a new input, stricter validation, a different auth rule) needs a new handler under `/api/v2/...` (a real path prefix with its own route files); v1 and the plain `/api` keep the old behaviour.
+
 ## Public site and forms
 
 | Route | Methods | Auth | Rate limit |

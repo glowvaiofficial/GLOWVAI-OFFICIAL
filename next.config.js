@@ -80,6 +80,8 @@ if (process.env.VERCEL_ENV === 'production' && missingShopEnv.length > 0) {
   throw new Error(`Missing shop Firebase settings: ${missingShopEnv.join(', ')}. Add them to the Vercel project's Production environment.`);
 }
 
+// Paths that are never served under /api/v1 (signed callbacks and secret-protected jobs stay at their current URL).
+const API_V1_SOURCE = '/api/v1/:path((?!webhooks(?:/|$)|cron(?:/|$)|internal(?:/|$)|shop/internal(?:/|$)|shop/payments/razorpay/webhook$).*)';
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Do not announce the framework in a response header.
@@ -117,8 +119,11 @@ const nextConfig = {
         // middleware checks the admin session before this runs.
         async rewrites() {
           const origin = process.env.ADMIN_CONSOLE_ORIGIN;
-          if (!origin) return [];
-          return [{ source: '/admin2006/console/:path*', destination: `${origin.replace(/\/+$/, '')}/admin2006/console/:path*` }];
+          // /api/v1/<anything> is an alias of /api/<anything> (a rewrite: same handler, method, headers and body; the
+          // URL is not changed). Webhook, cron and server-to-server routes are not aliased: they keep their one URL.
+          const rules = [{ source: API_V1_SOURCE, destination: '/api/:path*' }];
+          if (!origin) return rules;
+          return [...rules, { source: '/admin2006/console/:path*', destination: `${origin.replace(/\/+$/, '')}/admin2006/console/:path*` }];
         },
         async headers() {
           return [
