@@ -49,3 +49,27 @@ test("event and placement parsing", () => {
   assert.equal(parsePlacement("search"), "search");
   assert.equal(parsePlacement("zzz"), null);
 });
+
+test("funding: missing or unknown reads as SPONSORED; the three values are kept", () => {
+  assert.equal(cleanCampaign("c1", base)!.funding, "SPONSORED");
+  assert.equal(cleanCampaign("c1", { ...base, funding: "nonsense" })!.funding, "SPONSORED");
+  assert.equal(cleanCampaign("c1", { ...base, funding: "GLOWVAI_FUNDED" })!.funding, "GLOWVAI_FUNDED");
+  assert.equal(cleanCampaign("c1", { ...base, funding: "BRAND_FUNDED" })!.funding, "BRAND_FUNDED");
+});
+test("parseFunding is strict for writers", async () => {
+  const { parseFunding } = await import("../../lib/shop/ads");
+  assert.equal(parseFunding(undefined), undefined);
+  assert.equal(parseFunding("BRAND_FUNDED"), "BRAND_FUNDED");
+  assert.equal(parseFunding("brand_funded"), null);
+  assert.equal(parseFunding(5), null);
+});
+test("funding never reaches customers and does not change serving", async () => {
+  const { canServe } = await import("../../lib/shop/ads");
+  const a = cleanCampaign("c1", { ...base, funding: "BRAND_FUNDED", dailyImpressionBudget: 10 })!;
+  const b = cleanCampaign("c1", { ...base, dailyImpressionBudget: 10 })!;
+  const pub = toPublicAd(a) as unknown as Record<string, unknown>;
+  assert.ok(!("funding" in pub));
+  assert.ok(!JSON.stringify(pub).includes("FUNDED"));
+  for (const t of [{ impressions: 0, clicks: 0 }, { impressions: 10, clicks: 0 }]) assert.equal(canServe(a, t), canServe(b, t));
+  assert.equal(isLive(a, 2000), isLive(b, 2000));
+});
