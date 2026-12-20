@@ -5,7 +5,7 @@ import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
 import { COUPON_VALUES } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { chooseBest, evaluateOffer, normalizeCode, type BagCandidate, type OfferLine } from "./offers";
-import { findAutomaticOffers, findOfferByCode, offerUsage } from "./offerLookup";
+import { builtInUsedByCustomer, findAutomaticOffers, findOfferByCode, offerUsage } from "./offerLookup";
 
 export type ResolveResult = { ok: true; chosen: BagCandidate | null } | { ok: false; error: string };
 
@@ -20,6 +20,8 @@ export async function resolveBag(
   if (typed) {
     const builtIn = (COUPON_VALUES as Record<string, number>)[typed];
     if (builtIn !== undefined) {
+      // FIRST is a first-order code: once per customer. (GLOW50 stays open to everyone, as advertised.)
+      if (typed === "FIRST" && input.uid && (await builtInUsedByCustomer(store, typed, input.uid))) return { ok: false, error: "The FIRST code is for your first order only." };
       candidates.push({ source: "builtin", code: typed, offerId: null, discount: Math.min(builtIn, subtotal), label: `₹${builtIn} off` });
     } else {
       const code = normalizeCode(typed);

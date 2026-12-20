@@ -8,6 +8,7 @@ import { getMessaging, type Messaging } from "firebase-admin/messaging";
 import { getFirestore, type Firestore } from "firebase-admin/firestore";
 import { NextResponse, type NextRequest } from "next/server";
 import { isPhoneAccountClaims, phoneSignInRequired } from "./account/rules";
+import { markRevocationChecked, needsRevocationCheck } from "./revocationCache";
 import { checkRateLimit, memoryCheck, type RateLimitInput, type RateLimitResult } from "./rateLimit";
 
 let app: App | undefined;
@@ -56,7 +57,19 @@ export async function customerFrom(req: NextRequest): Promise<{ uid: string; ano
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!token) return null;
   try {
-    const decoded = await getAuth(adminApp()).verifyIdToken(token);
+    // Same revocation rule as the vendor and rider apps: a token is fully checked against Firebase every minute, so
+    // "sign out other devices" ends a stolen session within a minute and not at token expiry (up to an hour).
+    const auth = getAuth(adminApp());
+    const full = needsRevocationCheck(token);
+    let decoded;
+    try {
+      decoded = await auth.verifyIdToken(token, full);
+      if (full) markRevocationChecked(token);
+    } catch (err) {
+      const code = (err as { code?: string })?.code ?? "";
+      if (code === "auth/id-token-revoked" || code === "auth/user-disabled") return null;
+      decoded = await auth.verifyIdToken(token);
+    }
     return { uid: decoded.uid, anonymous: decoded.firebase?.sign_in_provider === "anonymous", phoneAccount: isPhoneAccountClaims(decoded) };
   } catch {
     return null;

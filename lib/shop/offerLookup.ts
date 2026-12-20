@@ -27,6 +27,12 @@ export async function findAutomaticOffers(store: Firestore): Promise<Offer[]> {
   return out;
 }
 
+/** True when this customer already has a not-cancelled order that used this built-in code (for example FIRST). */
+export async function builtInUsedByCustomer(store: Firestore, code: string, uid: string): Promise<boolean> {
+  const snap = await store.collection("orders").where("couponCode", "==", code).where("userId", "==", uid).limit(20).get();
+  return snap.docs.some((doc) => !CANCELLED.has(String((doc.data() as { status?: unknown }).status ?? "")));
+}
+
 // How often an offer has been used: all orders, and this customer's orders. Cancelled orders do not count. A code offer is
 // counted by the code on the order; an automatic offer by its id. The count is read when the order is placed; two
 // checkouts at the same instant can both pass a limit of one, which is accepted at this scale and noted in the report.

@@ -54,15 +54,18 @@ export async function createQr(partner: RiderPartner, orderIdRaw: string, now = 
     if (!order) throw new RiderError("NOT_FOUND", 404, NOT_FOUND_MESSAGE);
     const plan = planQrCreate(order, overlay, partner.id, now);
     if (!plan.ok) reject(plan);
-    if (plan.reuse) return { reuse: order, amountPaise: plan.amountPaise };
+    if (plan.reuse) return { reuse: order, amountPaise: plan.amountPaise, prevQrId: "" };
     tx.update(ref, { codQrCreations: (Number(order.codQrCreations) || 0) + 1, codQrCreating: now });
-    return { reuse: null, amountPaise: plan.amountPaise };
+    return { reuse: null, amountPaise: plan.amountPaise, prevQrId: str((qrOf(order) as Doc | null)?.id) };
   });
   if (step1.reuse) return { qr: qrJson(step1.reuse) };
 
   // Step 2: Razorpay. The amount is the stored total in paise.
   const expiresAt = now + QR_TTL_MS;
   let made;
+  // The older QR stays payable at Razorpay for a while after ours expires: close it first, so a payment can only land
+  // on the QR the rider is showing. If it was already paid or closed, Razorpay answers and we carry on.
+  if (step1.prevQrId) await closeUpiQr(step1.prevQrId).catch(() => undefined);
   try {
     made = await createUpiQr({
       amountPaise: step1.amountPaise,

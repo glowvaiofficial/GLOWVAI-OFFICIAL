@@ -56,6 +56,7 @@ class OrderReplay extends Error {
 
 export type OrderFailure =
   | "VALIDATION"
+  | "TOTAL_TOO_LOW"
   | "ACCOUNT_RESTRICTED"
   | "UNAVAILABLE"
   | "NO_PRICE"
@@ -201,6 +202,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   const coinsRequested = input.coinsRequested;
   const coinsRedeemed = coinsRequested;
   const grandTotal = subtotal - discountAmount + deliveryFee + tip - coinsRedeemed + fees.packaging + fees.handling;
+  // A coupon plus coins can never take the bill to zero or below: the order is refused, the customer removes some coins.
+  if (grandTotal < 1) return fail(400, "TOTAL_TOO_LOW", "This order total is too low after the coupon and coins. Use fewer coins or remove the coupon.");
   const online = input.paymentMethod === "ONLINE";
   const idempotencyDocId = input.idempotencyDocId ?? null;
 
