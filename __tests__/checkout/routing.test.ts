@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cacheKey, isIndiaPoint, metersBetween, parsePoint, parseRoutesBody } from "../../lib/shop/routingRules";
+import { cacheKey, isIndiaPoint, metersBetween, parsePoint, parseRoutesBody, parseRoutesBodyAll, altsCacheKey } from "../../lib/shop/routingRules";
 
 test("points: parsed and kept inside India", () => {
   assert.deepEqual(parsePoint("16.5062,80.648"), { lat: 16.5062, lng: 80.648 });
@@ -29,4 +29,19 @@ test("routed arrival estimate: road minutes plus handover, inside the usual limi
   assert.equal(routedEtaMinutes(12), 14);
   assert.equal(routedEtaMinutes(0.2), 3);
   assert.equal(routedEtaMinutes(500), 90);
+});
+
+test("routes body, all: up to 3, fastest first, unusable ones dropped", () => {
+  const r = (d: string, m: number, p: string) => ({ duration: d, distanceMeters: m, polyline: { encodedPolyline: p } });
+  const all = parseRoutesBodyAll({ routes: [r("900s", 5000, "aaaaaaaa"), r("600s", 4000, "bbbbbbbb"), { duration: "x" }, r("700s", 4500, "cccccccc"), r("800s", 4800, "dddddddd")] });
+  assert.deepEqual(all.map((x) => x.polyline), ["bbbbbbbb", "cccccccc", "dddddddd"]);
+  assert.equal(all[0].durationMin, 10);
+  assert.deepEqual(parseRoutesBodyAll({ routes: [] }), []);
+  assert.deepEqual(parseRoutesBodyAll(null), []);
+  assert.deepEqual(parseRoutesBodyAll({ routes: "x" }), []);
+});
+test("alternatives cache key differs from the single-route key", () => {
+  const a = { lat: 16.5062, lng: 80.648 };
+  const b = { lat: 16.5193, lng: 80.6305 };
+  assert.notEqual(altsCacheKey(a, b), cacheKey(a, b));
 });

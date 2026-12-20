@@ -152,6 +152,7 @@ v1 is therefore the current API under another name. Anything listed above as bre
 | `/api/vendor/orders/[orderId]/accept` | POST | vendor, must own the order | IP 30/min, user 20/min (mem) |
 | `/api/vendor/orders/[orderId]/decline` | POST | vendor, must own the order | IP 30/min, user 20/min (mem) |
 | `/api/vendor/orders/[orderId]/rider-eta` | GET | vendor, must own the order | IP 300/min, user 30/min (mem) |
+| `/api/vendor/orders/[orderId]/route-line` | GET | vendor, must own the order | IP 300/min, user 30/min (mem) |
 | `/api/vendor/orders/[orderId]/packed` | POST | vendor, must own the order | IP 30/min, user 20/min (mem) |
 | `/api/vendor/orders/[orderId]/ready` | POST | vendor, must own the order | IP 30/min, user 20/min (mem) |
 | `/api/vendor/payouts` | GET | vendor | IP 30/min, user 15/min (mem) |

@@ -187,6 +187,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/vendor/orders/[orderId]/accept` | POST | vendor, must own the order |  IP 30/min, user 20/min (mem) | ORDER_ID_RE | None. |
 | `/api/vendor/orders/[orderId]/decline` | POST | vendor, must own the order |  IP 30/min, user 20/min (mem) | ORDER_ID_RE, parseDecline | None. |
 | `/api/vendor/orders/[orderId]/rider-eta` | GET | vendor, must own the order | IP 300/min, user 30/min (mem) | ORDER_ID_RE | Road minutes and km from the assigned delivery partner to this store, before pickup. Never the partner's position, name or phone. 4 s Google Routes call at most, cached 60 s. |
+| `/api/vendor/orders/[orderId]/route-line` | GET | vendor, must own the order | IP 300/min, user 30/min (mem) | ORDER_ID_RE | Road polyline from the assigned delivery partner to this store, before pickup, with minutes, km and the partner position rounded to about 110 m. Never the exact point, name or phone. `{ line: null }` when nothing to draw. Same single cached Google Routes call as rider-eta. |
 | `/api/vendor/orders/[orderId]/packed` | POST | vendor, must own the order |  IP 30/min, user 20/min (mem) | parseCheckedProductIds | None. |
 | `/api/vendor/orders/[orderId]/ready` | POST | vendor, must own the order |  IP 30/min, user 20/min (mem) | ORDER_ID_RE | None. |
 | `/api/vendor/payouts` | GET | vendor |  IP 30/min, user 15/min (mem) | none | None. |
@@ -432,7 +433,7 @@ These routes exist and are listed so the table is complete. Their limits and val
 | `/api/rider/offers/[orderId]/decline` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/payout-account` | PUT | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/push-token` | DELETE, POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
-| `/api/rider/route` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/route` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. Optional `alts=1` returns `{ route, routes }` (up to 3 roads, fastest first). |
 | `/api/shop/beauty-protection/claims` | GET, POST | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/shop/cart` | GET, PUT | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep. GET also notes one `appOpens` record per phone account per day (last four phone digits and name only, kept 30 days) for the closed test. |
 | `/api/shop/content-reports` | POST | customer | IP 40/min, user 10/min | route file | None. Row added 18 Dec 2026 (was missing). |
