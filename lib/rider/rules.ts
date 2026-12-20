@@ -13,7 +13,7 @@ export const RETURNED_TO_STORE = "RETURNED_TO_STORE";
 export const LOCATION_TTL_MS = 15 * 60_000;
 export const MAX_COD_RUPEES = 100_000;
 
-export const EXCEPTION_REASONS = ["CUSTOMER_NO_CODE", "CODE_NOT_WORKING"] as const;
+export const EXCEPTION_REASONS = ["CUSTOMER_NO_CODE", "CODE_NOT_WORKING", "PAYMENT_FAILED"] as const;
 export type ExceptionReason = (typeof EXCEPTION_REASONS)[number];
 
 export interface Rejection {
@@ -76,10 +76,12 @@ export function planDeliveryAction(order: Doc, overlay: Doc | null | undefined, 
 }
 
 /** Partner: the exception path. Refused while an open exception already waits for staff. */
-export function planException(order: Doc, overlay: Doc | null | undefined, partnerId: string): Verdict {
+export function planException(order: Doc, overlay: Doc | null | undefined, partnerId: string, reason?: string): Verdict {
   const base = planDeliveryAction(order, overlay, partnerId);
   if (!base.ok) return base;
   const open = (order.deliveryException ?? null) as Doc | null;
+  // "Customer could not pay" may follow an open code exception: it is a different problem for staff.
+  if (reason === "PAYMENT_FAILED" && open && str(open.reason) !== "PAYMENT_FAILED") return { ok: true };
   if (open && str(open.status) === "OPEN") return reject("EXCEPTION_OPEN", 409, "A delivery exception is already waiting for review.");
   return { ok: true };
 }
@@ -89,6 +91,9 @@ export function cashVerdict(order: Doc, overlay: Doc | null | undefined, partner
   const base = planDeliveryAction(order, overlay, partnerId);
   if (!base.ok) return base;
   const payment = (order.payment ?? {}) as Doc;
+  // A paid QR forbids cash. A QR that may still be paid must be closed first (the cash route does that before this check).
+  if (qrStateRaw(order) === "PAID") return reject("ALREADY_PAID_BY_QR", 409, "The customer already paid by UPI QR. Do not take cash.");
+  if (qrStateRaw(order) === "WAITING") return reject("QR_ACTIVE", 409, "A QR is still open for this order. Cancel the QR first, then take cash.");
   if (str(payment.method).toUpperCase() !== "COD") return reject("NOT_COD", 409, "This order is already paid online.");
   if (order.cashCollectedAt) return reject("ALREADY_RECORDED", 409, "Cash for this order is already recorded.");
   const total = cashTotal(order);
@@ -119,9 +124,16 @@ export function itemsCount(order: Doc): number {
   return items.reduce((sum: number, it) => sum + (Math.floor(Number((it as Doc)?.quantity)) || 0), 0);
 }
 
+/** The stored state of the order's door QR ("" when there is none). */
+export function qrStateRaw(order: Doc): string {
+  return str(((order.codQr ?? {}) as Doc).state);
+}
+
 export function paymentView(order: Doc): { method: "COD" | "ONLINE"; amountToCollect: number | null; paid: boolean } {
   const payment = (order.payment ?? {}) as Doc;
-  const online = str(payment.method).toUpperCase() === "ONLINE";
+  // A COD order paid by the door QR reads as prepaid: nothing to collect, and its money is not rider cash.
+  const qrPaid = str(payment.method).toUpperCase() === "UPI_QR" && str(payment.status).toUpperCase() === "PAID" && qrStateRaw(order) === "PAID";
+  const online = str(payment.method).toUpperCase() === "ONLINE" || qrPaid;
   const paid = online && str(payment.status).toUpperCase() === "PAID";
   return { method: online ? "ONLINE" : "COD", amountToCollect: online ? null : cashTotal(order), paid };
 }
@@ -193,6 +205,7 @@ export function deliveryDetailsView(order: Doc) {
     customerPoint: customerPoint(order),
     departed: Boolean(order.riderDepartedAt),
     arrived: Boolean(order.riderArrivedAt),
+    paidByQr: qrStateRaw(order) === "PAID",
   };
 }
 
@@ -338,9 +351,9 @@ export function validProof(v: unknown): v is string {
   return typeof v === "string" && v.length <= MAX_PROOF_CHARS && /^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/=]+$/.test(v);
 }
 
-/** Cash must be recorded before a COD order is completed. */
+/** Cash must be recorded (or the door QR paid) before a COD order is completed. */
 export function cashPending(order: Doc): boolean {
-  return paymentView(order).method === "COD" && !order.cashCollectedAt;
+  return paymentView(order).method === "COD" && !order.cashCollectedAt && qrStateRaw(order) !== "PAID";
 }
 
 // ---- COD cash in hand (pure) ----

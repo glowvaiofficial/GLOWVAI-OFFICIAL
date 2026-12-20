@@ -24,6 +24,7 @@ import {
   deliveryDetailsView,
   DELIVERED,
   EXCEPTION_REASONS,
+  isAssignedTo,
   type ExceptionReason,
   locationDoc,
   OUT,
@@ -42,6 +43,8 @@ import {
 } from "./rules";
 import { ORDER_ID_RE } from "./assignments";
 import { cleanPayout, resolveEarning, storedConfigured, storedEarning } from "./payout";
+import { closeAndSettle } from "./codQrStore";
+import { cashQrGuard } from "./codQr";
 import { PICKUP_MAX_ATTEMPTS, checkPickupCode, codeIssuedForThisStore, codeMatches } from "@/lib/vendor/pickup";
 
 const orders = () => db().collection("orders");
@@ -221,7 +224,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     const dc = (order.deliveryCode ?? {}) as Doc;
     if (typeof dc.hash !== "string") throw new RiderError("NO_CODE", 409, "This delivery has no code yet. Ask staff or use the exception path.");
 
-    if (cashPending(order)) throw new RiderError("CASH_NOT_RECORDED", 409, "Collect the cash and record it before you complete this delivery.");
+    if (cashPending(order)) throw new RiderError("PAYMENT_PENDING", 409, "Payment is not done yet. Take the customer's payment (cash, or the UPI QR) before you complete this delivery.");
     const correct = await timed("rider code: verify", () => verifySecret(code, dc.hash));
     if (!correct) {
       const prev: CodeState = { wrong: Number(dc.wrong) || 0, lockedUntil: Number(dc.lockedUntil) || 0 };
@@ -282,7 +285,7 @@ export async function recordException(partner: RiderPartner, orderId: string, re
   return store.runTransaction(async (tx) => {
     const { ref, order, overlay } = await readOrder(tx, orderId);
     if (!order) notFound();
-    const verdict = planException(order, overlay, partner.id);
+    const verdict = planException(order, overlay, partner.id, reason);
     if (!verdict.ok) reject(verdict);
     const exception = {
       status: "OPEN",
@@ -292,7 +295,7 @@ export async function recordException(partner: RiderPartner, orderId: string, re
       raisedByPartnerId: partner.id,
       raisedByName: partner.name,
     };
-    tx.update(ref, { deliveryException: exception, updatedAt: now, events: [...eventsOf(order), event(now, "Delivery exception raised, waiting for staff review")] });
+    tx.update(ref, { deliveryException: exception, updatedAt: now, events: [...eventsOf(order), event(now, reason === "PAYMENT_FAILED" ? "Customer could not pay at the door, waiting for staff review" : "Delivery exception raised, waiting for staff review")] });
     auditEntry(tx, { orderId, partnerId: partner.id, action: "EXCEPTION_RAISED", from: OUT, to: OUT, now, extra: { reason } });
     return { order: deliveryDetailsView({ ...order, deliveryException: exception }) };
   });
@@ -301,6 +304,17 @@ export async function recordException(partner: RiderPartner, orderId: string, re
 /** COD: records the cash the partner collected. The amount must equal the order total exactly. Written once. */
 export async function recordCash(partner: RiderPartner, orderId: string, amount: unknown, now = Date.now()) {
   const store = db();
+  // A door QR that may still be paid is closed first. If it was paid, cash is refused (ALREADY_PAID_BY_QR).
+  const before = await orders().doc(orderId).get();
+  if (before.exists && isAssignedTo(before.data() as Doc, partner.id)) {
+    const guard = cashQrGuard(before.data() as Doc, now);
+    if (guard === "PAID") throw new RiderError("ALREADY_PAID_BY_QR", 409, "The customer already paid by UPI QR. Do not take cash.");
+    if (guard === "CLOSE_FIRST") {
+      const closed = await closeAndSettle(orderId, now);
+      if (closed.state === "PAID") throw new RiderError("ALREADY_PAID_BY_QR", 409, "The customer already paid by UPI QR. Do not take cash.");
+      if (closed.review) throw new RiderError("QR_PAYMENT_REVIEW", 409, "A payment arrived on the QR that does not match the order. Do not take cash. Press the problem button.");
+    }
+  }
   return store.runTransaction(async (tx) => {
     const { ref, order, overlay } = await readOrder(tx, orderId);
     if (!order) notFound();

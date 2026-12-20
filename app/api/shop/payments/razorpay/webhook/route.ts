@@ -9,6 +9,8 @@ import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 import { topupWebhookLive } from "@/lib/shop/wallet/live";
+import { qrEventFacts } from "@/lib/rider/codQr";
+import { handleQrWebhook } from "@/lib/rider/codQrStore";
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +21,8 @@ const UNSETTLED = new Set(["PENDING", "FAILED"]);
 interface RazorpayEvent {
   event?: string;
   payload?: {
-    payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string; status?: string } };
+    payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string; status?: string; notes?: Record<string, unknown> } };
+    qr_code?: { entity?: { id?: string; notes?: Record<string, unknown> } };
     refund?: { entity?: RazorpayRefundEntity };
   };
 }
@@ -41,6 +44,17 @@ export async function POST(req: NextRequest) {
 
   if (event.event === "refund.processed" || event.event === "refund.failed") {
     return handleRefund(event.event, event.payload?.refund?.entity);
+  }
+
+  // Cash-on-delivery door QR: qr_code.credited, or a payment.captured that has no Razorpay order (a QR payment never has one)
+  // and carries the order id in its notes. The QR id and the exact amount are checked against the stored order.
+  if (event.event === "qr_code.credited" || (event.event === "payment.captured" && !event.payload?.payment?.entity?.order_id)) {
+    const facts = qrEventFacts(event as Parameters<typeof qrEventFacts>[0]);
+    if (facts) {
+      await handleQrWebhook(facts);
+      return json({ ok: true });
+    }
+    if (event.event === "qr_code.credited") return json({ ok: true, ignored: true });
   }
 
   const entity = event.payload?.payment?.entity;
