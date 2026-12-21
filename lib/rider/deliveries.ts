@@ -9,6 +9,7 @@ import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
 import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
 import { notifyStoreOfOrder } from "@/lib/shop/roleNotify";
 import { runAfter, timed } from "@/lib/shop/timing";
+import { recordDeliveredOrderLines } from "@/lib/pricing/lineSettlementStore";
 import { recordPartnerEvent } from "./dispatch/statsStore";
 import { grantOnDelivered } from "@/lib/shop/growth/referrals";
 import { RiderError, NOT_FOUND_MESSAGE } from "./errors";
@@ -277,6 +278,8 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
       });
       await notifyOrderEventDeferred(orderId, "delivered");
       await runAfter("store: delivered", () => notifyStoreOfOrder(orderId, "delivered"));
+      // Per-line settlement record (off unless admin_config/catalogPricing.recordLineSettlements is true; never throws).
+      await runAfter("line settlement: delivered", () => recordDeliveredOrderLines(orderId));
     }
     return outcome;
   });

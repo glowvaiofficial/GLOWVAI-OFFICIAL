@@ -11,6 +11,8 @@ import {
   verifyInternalRequest,
   type RazorpayCreds,
 } from "@/lib/shop/refunds";
+import { runAfter } from "@/lib/shop/timing";
+import { recordRefundAdjustment } from "@/lib/pricing/lineSettlementStore";
 import { processRefund, type RefundProvider, type RefundStore } from "@/lib/shop/refundFlow";
 
 export const dynamic = "force-dynamic";
@@ -77,6 +79,13 @@ export async function POST(req: NextRequest) {
     if (status === 200 && out && (out as { ok?: unknown }).ok === true) {
       const refundStatus = String((out as { refund?: { status?: unknown } }).refund?.status ?? "");
       await notifyOrderEventById(parsed.value.orderId, refundStatus === "PROCESSED" ? "refund_completed" : "refund_initiated");
+      // Per-line refund adjustment (off unless the settlement flag is on; never throws, never changes this response).
+      const refundedAmount = Number((out as { refund?: { amount?: unknown } }).refund?.amount);
+      if (Number.isFinite(refundedAmount) && refundedAmount > 0) {
+        const orderId = parsed.value.orderId;
+        const requestId = parsed.value.requestId;
+        await runAfter("line settlement: refund", () => recordRefundAdjustment(orderId, { requestId, refundedPaise: Math.round(refundedAmount * 100) }));
+      }
     }
     return json(out, status);
   } catch {
