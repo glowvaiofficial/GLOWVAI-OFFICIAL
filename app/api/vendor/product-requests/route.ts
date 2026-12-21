@@ -13,6 +13,9 @@ import {
 } from "@/lib/vendor/productRequests";
 import { firestoreCatalogReader } from "@/lib/catalog/firestoreReader";
 import { toPublicProduct } from "@/lib/catalog/findMatches";
+import { brandGate, brandSlug, buildPendingBrandDoc, BRAND_COLLECTION, isKnownBrand } from "@/lib/catalog/brandMaster";
+import { cachedBrands } from "@/lib/catalog/brands";
+import { loadPublishedBrandValues } from "@/lib/catalog/brandLoader";
 import { findCatalogMatch } from "@/lib/catalog/service";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { mayManageStore } from "@/lib/vendor/state";
@@ -60,6 +63,12 @@ export const POST = vendorRoute({ route: "product-requests-post", ip: perMinute(
     }
   }
 
+  // Brand master: a brand no published product carries (and no approved brand doc, checked in the transaction) becomes a PENDING
+  // catalogBrands doc created with the request. Known brands skip all of this.
+  const slug = brandSlug(input.brand);
+  const publishedKnown = slug ? isKnownBrand(input.brand, [], await cachedBrands(() => loadPublishedBrandValues(store))) : true;
+  const brandRef = slug && !publishedKnown ? store.collection(BRAND_COLLECTION).doc(slug) : null;
+
   const doc: Doc = {
     id,
     vendorUid: me.uid,
@@ -92,9 +101,18 @@ export const POST = vendorRoute({ route: "product-requests-post", ip: perMinute(
 
   await store.runTransaction(async (tx) => {
     const day = await tx.get(dayRef);
+    const brandSnap = brandRef ? await tx.get(brandRef) : null;
+    const gate = brandRef ? brandGate(input.brand, brandSnap?.exists ? brandSnap.get("status") : null, false) : null;
+    if (gate?.action === "REJECTED") throw new VendorError("BRAND_REJECTED", 409);
     const sent = Number(day.get("count")) || 0;
     if (!dailyRequestAllowed(sent)) throw new VendorError("DAILY_LIMIT", 429);
-    tx.create(ref, doc);
+    if (gate && gate.action !== "KNOWN") {
+      if (gate.action === "CREATE_PENDING") tx.create(brandRef!, buildPendingBrandDoc({ name: input.brand, vendorId: me.uid, requestId: id, now }) as unknown as Doc);
+      // PENDING_EXISTS: the doc is left exactly as it is.
+      tx.create(ref, { ...doc, newBrand: true, brandSlug: gate.slug });
+    } else {
+      tx.create(ref, doc);
+    }
     tx.set(dayRef, { count: sent + 1, updatedAt: now }, { merge: true });
   });
 
