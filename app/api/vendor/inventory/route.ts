@@ -5,6 +5,7 @@ import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { inventoryCol, loadVendor, operatorOf } from "@/lib/vendor/store";
 import { mayManageStore } from "@/lib/vendor/state";
 import { inventoryKey, parseInventory, productMrp, variantLineProblem } from "@/lib/vendor/validation";
+import { isLiveStatus } from "@/lib/catalog/liveStatus";
 
 export const dynamic = "force-dynamic";
 
@@ -106,7 +107,7 @@ export const PUT = vendorRoute({ route: "inventory-put", ip: perMinute(30), user
   const products = snaps.slice(0, items.length);
   const lines = snaps.slice(items.length);
 
-  const notPublished = items.filter((_, i) => !products[i].exists || products[i].get("status") !== "PUBLISHED").map((it) => it.productId);
+  const notPublished = items.filter((_, i) => !products[i].exists || !isLiveStatus(products[i].get("status"))).map((it) => it.productId);
   if (notPublished.length) throw new VendorError("PRODUCT_NOT_PUBLISHED", 409, undefined, { productIds: notPublished });
 
   items.forEach((it, i) => {

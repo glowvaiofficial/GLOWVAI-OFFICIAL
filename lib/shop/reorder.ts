@@ -2,6 +2,7 @@
 // reads the order and the products, builds CatalogView rows and calls splitReorder. Nothing is silently dropped.
 import { trackedStock } from "./platformStock";
 import { lineKeyOf } from "./variants";
+import { isLiveStatus } from "../catalog/liveStatus";
 
 export const REORDER_MAX_LINES = 20;
 export const REORDER_MAX_QTY = 10;
@@ -67,7 +68,7 @@ export function catalogViewOf(productId: string, data: Record<string, unknown> |
     name: String(data.productName ?? ""),
     brand: String(data.brandName ?? ""),
     imageUrl: typeof pictures[0] === "string" ? pictures[0] : "",
-    published: data.status === "PUBLISHED",
+    published: isLiveStatus(data.status),
     unitPrice,
     originalPrice: discount > 0 && unitPrice > 0 ? Math.round(unitPrice / (1 - discount / 100)) : unitPrice,
     stock: trackedStock(data.stock),
