@@ -80,6 +80,11 @@ export const POST = vendorRoute({ route: "product-requests-post", ip: perMinute(
     ...(input.variant ? { variant: input.variant } : {}),
     ...(input.tagline ? { tagline: input.tagline } : {}),
     ...(input.subcategory ? { subcategory: input.subcategory } : {}),
+    ...(input.description ? { description: input.description } : {}),
+    ...(input.ingredientList ? { ingredientList: input.ingredientList } : {}),
+    ...(input.manufacturer ? { manufacturer: input.manufacturer } : {}),
+    ...(input.attributes ? { attributes: input.attributes } : {}),
+    ...(input.shades ? { shades: input.shades } : {}),
   };
 
   await store.runTransaction(async (tx) => {

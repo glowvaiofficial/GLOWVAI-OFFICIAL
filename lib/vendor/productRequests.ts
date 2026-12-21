@@ -6,6 +6,8 @@
 // pictureUrls, reason, status, staffNote, createdAt, updatedAt. Internal fields (vendorUid, dayKey) never leave here.
 import { STORE_CATEGORIES, type Result, type StoreCategory } from "./validation";
 import { scrubContact } from "./orders";
+import { STORE_CATEGORY_OF, parseAttributes } from "../catalog/options";
+import { isOwnImageUrl } from "../catalog/imageUpload";
 
 /** Status the admin team sets. PENDING is the state of a new request. NEEDS_INFO asks the vendor for more detail. */
 export const PRODUCT_REQUEST_STATUSES = ["PENDING", "APPROVED", "REJECTED", "NEEDS_INFO"] as const;
@@ -17,6 +19,7 @@ export const MAX_PICTURES = 3;
 export const DAILY_REQUEST_CAP = 5;
 export const MAX_REQUEST_MRP = 1_000_000;
 const PICTURE_URL_MAX = 500;
+export const MAX_SHADES = 30;
 
 export interface ProductRequestInput {
   name: string;
@@ -31,6 +34,12 @@ export interface ProductRequestInput {
   variant?: string;
   tagline?: string;
   subcategory?: string;
+  /** Optional wizard fields (Stage 5). */
+  description?: string;
+  ingredientList?: string;
+  manufacturer?: string;
+  attributes?: Record<string, string[]>;
+  shades?: string[];
   /** The vendor has seen the "possible match" list and still wants a new product. */
   confirmNew?: true;
 }
@@ -53,7 +62,9 @@ export function pictureUrlAllowed(raw: string): boolean {
   if (url.protocol !== "https:") return false;
   if (url.username || url.password) return false;
   if (url.port) return false;
-  return (PICTURE_HOSTS as readonly string[]).includes(url.hostname.toLowerCase());
+  if ((PICTURE_HOSTS as readonly string[]).includes(url.hostname.toLowerCase())) return true;
+  // Pictures uploaded through the wizard (/api/shop/catalog-image/<id> on our own host). Nothing else on our host is allowed.
+  return isOwnImageUrl(raw);
 }
 
 export function parseProductRequest(body: unknown): Result<ProductRequestInput> {
@@ -65,7 +76,9 @@ export function parseProductRequest(body: unknown): Result<ProductRequestInput> 
   const brand = clean(b.brand);
   if (brand.length < 2 || brand.length > 80) return fail("brand", "The brand must be 2 to 80 characters.");
 
-  const category = typeof b.category === "string" ? b.category.trim().toLowerCase() : "";
+  let category = typeof b.category === "string" ? b.category.trim().toLowerCase() : "";
+  // The wizard sends its own category ids (cosmetics, body-care, ...): map them to the stored StoreCategory ids.
+  if (!(STORE_CATEGORIES as readonly string[]).includes(category) && Object.hasOwn(STORE_CATEGORY_OF, category)) category = STORE_CATEGORY_OF[category];
   if (!(STORE_CATEGORIES as readonly string[]).includes(category)) return fail("category", "Choose the category this product belongs to.");
 
   const mrp = b.mrp;
@@ -103,6 +116,30 @@ export function parseProductRequest(body: unknown): Result<ProductRequestInput> 
     if (text.length > max) return fail(key, `The ${key} can be up to ${max} characters.`);
     if (text) value[key] = text;
   }
+  for (const [key, max] of [["description", 1000], ["ingredientList", 3000], ["manufacturer", 200]] as const) {
+    const raw = b[key];
+    if (raw === undefined || raw === null || raw === "") continue;
+    if (typeof raw !== "string") return fail(key, `The ${key} must be text.`);
+    const text = key === "manufacturer" ? clean(raw) : raw.trim().replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n");
+    if (text.length > max) return fail(key, `The ${key} can be up to ${max} characters.`);
+    if (text) value[key] = text;
+  }
+  if (b.attributes !== undefined && b.attributes !== null) {
+    const a = parseAttributes(b.attributes);
+    if (!a.ok) return fail("attributes", a.error);
+    if (Object.keys(a.value).length) value.attributes = a.value;
+  }
+  if (b.shades !== undefined && b.shades !== null) {
+    if (!Array.isArray(b.shades)) return fail("shades", "Shades must be a list.");
+    if (b.shades.length > MAX_SHADES) return fail("shades", `Add up to ${MAX_SHADES} shades.`);
+    const shades: string[] = [];
+    for (const raw of b.shades) {
+      const t = typeof raw === "string" ? clean(raw) : "";
+      if (!t || t.length > 40) return fail("shades", "Each shade must be text of 1 to 40 characters.");
+      if (!shades.some((x) => x.toLowerCase() === t.toLowerCase())) shades.push(t);
+    }
+    if (shades.length) value.shades = shades;
+  }
   if (b.confirmNew !== undefined && b.confirmNew !== null) {
     if (typeof b.confirmNew !== "boolean") return fail("confirmNew", "confirmNew must be true or false.");
     if (b.confirmNew) value.confirmNew = true;
@@ -137,6 +174,23 @@ export interface ProductRequestView {
   variant?: string;
   tagline?: string;
   subcategory?: string;
+  description?: string;
+  ingredientList?: string;
+  manufacturer?: string;
+  attributes?: Record<string, string[]>;
+  shades?: string[];
+}
+
+function wizardExtras(d: Record<string, unknown>): Partial<Pick<ProductRequestView, "description" | "ingredientList" | "manufacturer" | "attributes" | "shades">> {
+  const out: Partial<Pick<ProductRequestView, "description" | "ingredientList" | "manufacturer" | "attributes" | "shades">> = {};
+  for (const k of ["description", "ingredientList", "manufacturer"] as const) if (typeof d[k] === "string" && d[k]) out[k] = d[k] as string;
+  if (Array.isArray(d.shades) && d.shades.length) out.shades = d.shades.filter((x): x is string => typeof x === "string");
+  if (d.attributes && typeof d.attributes === "object" && !Array.isArray(d.attributes)) {
+    const a: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(d.attributes as Record<string, unknown>)) if (Array.isArray(v)) a[k] = v.filter((x): x is string => typeof x === "string");
+    if (Object.keys(a).length) out.attributes = a;
+  }
+  return out;
 }
 
 /** The vendor's view of one request: an allow-list of fields. The staff note is scrubbed of contact details. */
@@ -158,6 +212,7 @@ export function toRequestView(id: string, d: Record<string, unknown>): ProductRe
     createdAt: msOf(d.createdAt),
     updatedAt: msOf(d.updatedAt),
     ...extra,
+    ...wizardExtras(d),
   };
 }
 

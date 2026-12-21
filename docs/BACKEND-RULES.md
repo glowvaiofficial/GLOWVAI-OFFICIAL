@@ -193,6 +193,11 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/vendor/payouts` | GET | vendor |  IP 30/min, user 15/min (mem) | none | None. |
 | `/api/vendor/catalog/attach` | POST | vendor, writes only its own vendorInventory line |  IP 30/min, user 20/min (S) | parseAttach (strict keys, no price fields), 32 KB cap | One transaction: reads the product and my line, writes my line only. |
 | `/api/vendor/catalog/match` | POST | vendor |  IP 60/min, user 20/min (mem) plus 300/hour per store (S) | parseMatchBody, 32 KB cap | Read-only: at most about 85 document reads per call (barcode 5, key 5, brand 2x40). Public subset only. |
+| `/api/vendor/catalog/change-request` | GET, POST | vendor |  GET IP 600/min, user 30/min (mem). POST IP 10/min, user 10/min (S) | parseChangeRequest | Own requests only. (Row added with the Stage 5 routes; it was missing.) |
+| `/api/vendor/catalog/options` | GET | vendor |  IP 120/min, user 30/min (mem) | none | Static lists plus admin tree (1 cached read) plus brands (cached 5 min; when cold at most 1,000 product reads). Read-only. |
+| `/api/vendor/catalog/find-image` | POST | vendor |  IP 60/min, user 15/min (mem) plus 120/hour per store (S) | parseMatchBody, 32 KB cap | Read-only: one bounded brand query (about 80 reads). Catalogue pictures only; no web fetch. |
+| `/api/vendor/catalog/image-upload` | POST | approved vendor |  IP 20/min, user 6/min (S) plus 20/day per store (S) | parseImageUpload (JPEG/PNG/WebP by magic bytes, 1.5 MB decoded), 2 MB body cap | Writes 1 + up to 3 Firestore documents (catalogImages). |
+| `/api/shop/catalog-image/[id]` | GET | public (random 24-hex id) | IP 240/min (mem) | id pattern | Read-only: 1 + up to 3 reads on a CDN miss; cached for a year. |
 | `/api/vendor/product-requests` | GET, POST | vendor |  GET IP 60/min, user 30/min (mem). POST IP 10/min, user 10/min (S) | parseProductRequest | None. Since Stage 2, a request with size/variant/tagline/subcategory/confirmNew first runs the catalogue match (about 85 reads); older callers do not. |
 | `/api/vendor/push-token` | POST | vendor |  IP 10/min, user 5/min (mem) | parseVendorPushToken | None. |
 | `/api/vendor/returns` | GET | vendor |  IP 60/min, user 30/min (mem) | none | None. |
