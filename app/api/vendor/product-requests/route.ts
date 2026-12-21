@@ -7,9 +7,13 @@ import {
   dailyRequestAllowed,
   istDayKey,
   parseProductRequest,
+  usesCatalogFields,
   toRequestView,
   type ProductRequestView,
 } from "@/lib/vendor/productRequests";
+import { firestoreCatalogReader } from "@/lib/catalog/firestoreReader";
+import { toPublicProduct } from "@/lib/catalog/findMatches";
+import { findCatalogMatch } from "@/lib/catalog/service";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { mayManageStore } from "@/lib/vendor/state";
 
@@ -44,6 +48,18 @@ export const POST = vendorRoute({ route: "product-requests-post", ip: perMinute(
   const vendor = operatorOf(await loadVendor(me.uid));
   if (!mayManageStore(vendor)) throw new VendorError("NOT_APPROVED", 403);
 
+  // Stage 2 (only when the request carries the new fields, so older callers behave exactly as before): look the product up first.
+  // An exact match is refused so the app can offer "add to my inventory"; a possible match needs confirmNew.
+  if (usesCatalogFields(input)) {
+    const match = await findCatalogMatch(firestoreCatalogReader(), { brand: input.brand, name: input.name, variant: input.variant, size: input.size, barcode: input.barcode });
+    if (match.kind === "exact" && match.product) {
+      throw new VendorError("ALREADY_IN_CATALOGUE", 409, undefined, { product: toPublicProduct(match.product), variantId: match.variantId ?? null });
+    }
+    if (match.kind === "possible" && !input.confirmNew) {
+      throw new VendorError("POSSIBLE_MATCH", 409, undefined, { candidates: match.candidates.slice(0, 5).map((c) => ({ product: toPublicProduct(c.product), variantId: c.variantId })) });
+    }
+  }
+
   const doc: Doc = {
     id,
     vendorUid: me.uid,
@@ -60,6 +76,10 @@ export const POST = vendorRoute({ route: "product-requests-post", ip: perMinute(
     dayKey,
     createdAt: now,
     updatedAt: now,
+    ...(input.size ? { size: input.size } : {}),
+    ...(input.variant ? { variant: input.variant } : {}),
+    ...(input.tagline ? { tagline: input.tagline } : {}),
+    ...(input.subcategory ? { subcategory: input.subcategory } : {}),
   };
 
   await store.runTransaction(async (tx) => {
