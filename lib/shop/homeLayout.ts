@@ -140,10 +140,11 @@ const accentPart = (v: unknown): { accent?: string } => {
 };
 
 export const INGREDIENT_CHIPS_MAX = 12;
+export const TILE_ITEMS_MAX = 6;
 
 // The most items each block can show. Blocks not listed take no items.
 export const BLOCK_ITEM_LIMITS: Partial<Record<HomeBlockId, number>> = {
-  "mini-banners": 3,
+  "mini-banners": TILE_ITEMS_MAX,
   offers: 3,
   brands: 12,
   trust: 3,
@@ -177,7 +178,29 @@ const IMAGE_MAX = 200_000;
 const IMAGE_DATA = /^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/]+=*$/;
 
 // A picture is kept only as a small base64 data URL of an allowed type. Anything else means no picture (the item stays).
-const readImage = (v: unknown): string => (typeof v === "string" && v.length <= IMAGE_MAX && IMAGE_DATA.test(v) ? v : "");
+// A GlowVai catalogue photo (the admin designer may pick one for a tile) and a served layout picture address are kept too.
+export const CATALOG_IMAGE_URL = /^https:\/\/storage\.googleapis\.com\/glowvai-38bde-catalog-images\/[A-Za-z0-9._~%/-]{1,300}$/;
+const LAYOUT_IMAGE_ADDRESS = /^\/api\/shop\/layout-image\/[0-9a-f]{20}$/;
+export const readImage = (v: unknown): string => {
+  if (typeof v !== "string") return "";
+  if (v.length <= IMAGE_MAX && IMAGE_DATA.test(v)) return v;
+  return !v.includes("..") && (CATALOG_IMAGE_URL.test(v) || LAYOUT_IMAGE_ADDRESS.test(v)) ? v : "";
+};
+
+// A tile link: an app route, or an https GlowVai address.
+const GLOWVAI_LINK = /^https:\/\/(?:[a-z0-9-]+\.)*glowvai\.(?:in|com)(?:[/?#][^\s\\<>"']*)?$/i;
+const isTileLink = (link: string): boolean => isSafeInternal(link) || (link.length <= 300 && GLOWVAI_LINK.test(link));
+
+// Trending and Shop by concern tiles: label 1 to 40, sub up to 80, a safe link, a picture only of an allowed kind.
+function readTileItem(raw: unknown): BlockItem | null {
+  if (!raw || typeof raw !== "object") return null;
+  const d = raw as Record<string, unknown>;
+  const label = typeof d.label === "string" && d.label.trim().length > 0 && d.label.length <= 40 && !/[\r\n\t<>]/.test(d.label) ? d.label.trim() : null;
+  const sub = typeof d.sub === "string" && d.sub.length <= 80 && !/[\r\n\t<>]/.test(d.sub) ? d.sub.trim() : null;
+  const link = typeof d.link === "string" && isTileLink(d.link) ? d.link : null;
+  if (label === null || sub === null || link === null) return null;
+  return { label, sub, link, image: readImage(d.image), ...accentPart(d.accent) };
+}
 
 // keepBadLink: a bad link is dropped alone (the item stays and opens the shop browse page). Used by the category tiles.
 function readItem(raw: unknown, keepBadLink = false): BlockItem | null {
@@ -263,7 +286,8 @@ export function readBlockSettings(raw: unknown): Partial<Record<HomeBlockId, Blo
         title: s && typeof s.title === "string" && s.title.length <= 60 ? s.title.trim() : "",
         background: "",
         textColor: "",
-        items: [],
+        // Shop by concern: up to 6 designed tiles. None means the built-in tiles.
+        items: id === "concern-lenses" && Array.isArray(s?.items) ? s.items.map(readTileItem).filter((x): x is BlockItem => x !== null).slice(0, TILE_ITEMS_MAX) : [],
         ...(id === "skin-today" ? { skinToday: readSkinToday(s?.skinToday) } : {}),
         ...accentPart(s?.accent),
       };
@@ -283,7 +307,7 @@ export function readBlockSettings(raw: unknown): Partial<Record<HomeBlockId, Blo
     if (!s) continue;
     const limit = BLOCK_ITEM_LIMITS[id] ?? 0;
     // Bad items are dropped first, then the limit applies, so a bad item never takes a valid one's place.
-    const readOne = id === "deals" ? readDealItem : (i: unknown) => readItem(i, id === "categories");
+    const readOne = id === "deals" ? readDealItem : id === "mini-banners" ? readTileItem : (i: unknown) => readItem(i, id === "categories");
     // A help or gift card with no link opens the support page.
     const items = Array.isArray(s.items)
       ? s.items
