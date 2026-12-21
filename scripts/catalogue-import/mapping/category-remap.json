@@ -1,0 +1,201 @@
+{
+  "_about": "Official importer category/subcategory (slugs from lib/catalog/options.ts) -> live tree ids. Each entry is [treeCategoryId, treeSubcategoryId]; an empty subcategory id means none. Official subcategory \"\" is a product with no subcategory. Anything not listed is left unchanged and reported. `refine` picks a more specific subcategory from the product name only when exactly ONE pattern matches. Existing five nodes are targets only; their subcategories are not changed.",
+  "categories": {
+    "skincare": {
+      "subcategories": {
+        "face-wash": [
+          "Cleansers",
+          "face-wash"
+        ],
+        "cleanser": [
+          "Cleansers",
+          "face-wash"
+        ],
+        "exfoliator": [
+          "Cleansers",
+          "scrubs"
+        ],
+        "toner": [
+          "Moisturizers",
+          "toner-mist"
+        ],
+        "moisturizer": [
+          "Moisturizers",
+          "cream"
+        ],
+        "eye-cream": [
+          "Moisturizers",
+          "eye-care"
+        ],
+        "serum": [
+          "Serums",
+          ""
+        ],
+        "sunscreen": [
+          "Suncare",
+          "face-sunscreen"
+        ],
+        "face-mask": [
+          "Treatments",
+          "face-mask"
+        ],
+        "acne-care": [
+          "Treatments",
+          "acne-spot"
+        ],
+        "lip-care": [
+          "Treatments",
+          "lip-care"
+        ]
+      }
+    },
+    "cosmetics": {
+      "subcategories": {
+        "foundation": [
+          "Makeup",
+          "foundation"
+        ],
+        "concealer": [
+          "Makeup",
+          "concealer"
+        ],
+        "primer": [
+          "Makeup",
+          "primer"
+        ],
+        "compact-powder": [
+          "Makeup",
+          "compact-powder"
+        ],
+        "lipstick": [
+          "Makeup",
+          "lipstick"
+        ],
+        "lip-gloss": [
+          "Makeup",
+          "lip-gloss"
+        ],
+        "mascara": [
+          "Makeup",
+          "mascara"
+        ],
+        "eyeliner": [
+          "Makeup",
+          "eyeliner"
+        ],
+        "kajal": [
+          "Makeup",
+          "kajal"
+        ],
+        "blush": [
+          "Makeup",
+          "blush"
+        ],
+        "highlighter": [
+          "Makeup",
+          "highlighter"
+        ],
+        "eyeshadow": [
+          "Makeup",
+          "eyeshadow"
+        ],
+        "setting-spray": [
+          "Makeup",
+          "setting-spray"
+        ],
+        "makeup-remover": [
+          "Makeup",
+          "makeup-remover"
+        ],
+        "": [
+          "Makeup",
+          "other"
+        ]
+      }
+    },
+    "haircare": {
+      "subcategories": {
+        "": [
+          "Haircare",
+          "other"
+        ]
+      }
+    },
+    "body-care": {
+      "subcategories": {
+        "": [
+          "BodyCare",
+          "other"
+        ]
+      }
+    },
+    "fragrances": {
+      "subcategories": {
+        "": [
+          "Fragrances",
+          "other"
+        ]
+      }
+    },
+    "personal-care": {
+      "subcategories": {
+        "": [
+          "PersonalCare",
+          "other"
+        ]
+      }
+    }
+  },
+  "refine": {
+    "skincare/serum": [
+      {
+        "pattern": "vitamin\\s*c|ascorbic",
+        "to": "vitamin-c"
+      },
+      {
+        "pattern": "niacinamide",
+        "to": "niacinamide"
+      },
+      {
+        "pattern": "hyaluronic",
+        "to": "hyaluronic-acid"
+      },
+      {
+        "pattern": "retinol|retinal|bakuchiol",
+        "to": "retinol"
+      },
+      {
+        "pattern": "\\baha\\b|\\bbha\\b|glycolic|salicylic|lactic acid|mandelic",
+        "to": "aha-bha"
+      },
+      {
+        "pattern": "\\bface oil\\b|\\bfacial oil\\b",
+        "to": "face-oil"
+      }
+    ],
+    "skincare/sunscreen": [
+      {
+        "pattern": "\\bbody\\b",
+        "to": "body-sunscreen"
+      },
+      {
+        "pattern": "\\bstick\\b",
+        "to": "sun-stick"
+      },
+      {
+        "pattern": "\\btint(ed)?\\b",
+        "to": "tinted-sunscreen"
+      }
+    ],
+    "skincare/moisturizer": [
+      {
+        "pattern": "\\bgel\\b",
+        "to": "gel"
+      },
+      {
+        "pattern": "\\bnight\\b",
+        "to": "night-cream"
+      }
+    ]
+  }
+}

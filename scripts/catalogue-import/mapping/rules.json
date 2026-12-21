@@ -1,0 +1,123 @@
+{
+  "_readme": "Mapping table for prepare.mjs. Text is lower-cased, '&' becomes 'and', every other symbol becomes a space, then patterns run with word boundaries. Order matters: the first matching rule of a layer wins, so specific rules sit above general ones. strength: strong = decides the category on its own; broad = a generic hint (used only if nothing strong matches, never causes a conflict); weak = too ambiguous, the row goes to needs-review with this as the suggestion. Subcategory values must be names from lib/catalog/options.ts (Skincare and Cosmetics only); an empty subcategory means no official subcategory fits.",
+  "mrp": {
+    "minRupees": 10,
+    "reviewAboveRupees": 10000,
+    "dropIfNoteMatches": "\\busd\\b|no india store|no price shown",
+    "reviewIfNoteMatches": "not a confirmed mrp|'from' price"
+  },
+  "noInformationCategories": ["no type listed", "simple", "grouped", "hide", "free", "face", "eyes", "eye", "lips", "lip", "nails", "beauty", "skin", "gel", "cream", "spray", "bullet", "ac", "kit", "mask", "powder", "oil", "tint", "craze", "watermelon", "jovees", "lotus organics", "safesun", "skincardermas", "life care", "pac s series", "pac t series"],
+  "drop": [
+    { "id": "wallet", "reason": "wallet_or_internal", "on": ["category"], "pattern": "\\bwk wallet\\b|\\byt exclude\\b|\\byt combo\\b|^hide$|^grouped$|^free$|^freebie$|^free gifts?$|^free gift$|^insurance$" },
+    { "id": "gift-card", "reason": "gift_card", "on": ["category", "name"], "pattern": "\\bgift ?cards?\\b|\\be ?gift\\b|\\bvoucher\\b|\\btop up\\b" },
+    { "id": "freebie", "reason": "freebie_or_sample", "on": ["name"], "pattern": "(^| )freebie\\b|\\bfree gift\\b|\\btester\\b|\\bsample sachet\\b|\\bshipping protection\\b|\\bdonation\\b|\\binsurance\\b" },
+    { "id": "supplement", "reason": "supplement_out_of_scope", "on": ["category", "name"], "pattern": "\\bweight loss\\b|\\bsupplements?\\b|\\bprotein\\b|\\bmultivitamins?\\b|\\bnutrition\\b|\\bwellbeing\\b|\\bpre or post workout\\b|\\bpowdered mix\\b|\\bgummies\\b|\\bcapsules?\\b|\\btablets?\\b" },
+    { "id": "otc", "reason": "out_of_scope_otc", "on": ["category", "name"], "pattern": "\\botc\\b|\\bmosquito\\b|\\bpain relief\\b|\\bcontact lens\\b" },
+    { "id": "accessory-category", "reason": "accessory_or_tool", "on": ["category"], "pattern": "\\bbrush(es)?\\b|\\bsponges?\\b|\\bpuffs?\\b|\\bblender\\b|\\bmirror\\b|\\bpouch\\b|\\borgani[sz]er\\b|\\bvanity\\b|\\btools?\\b|\\baccessor(y|ies)\\b|\\bderma roller\\b|\\bmassagers?\\b|\\bshavers?\\b|\\bnail tips\\b|\\bnail extensions?\\b|\\bfalse (nails|eyelashes)\\b|\\beye ?lash(es)?( accessories)?\\b|\\blash adhesive\\b|\\badhesive\\b|\\bcompactors?\\b|\\bbrush cleaners?\\b|\\bmakeup cleaner\\b|\\bbrush kit\\b|\\bcleansing tools\\b|\\bglitter spray\\b|\\bbullet\\b" },
+    { "id": "accessory-name", "reason": "accessory_or_tool", "on": ["name"], "pattern": "\\b(makeup|face|foundation|blush|powder|eye ?shadow|concealer|kabuki|contour|lip|eyebrow|brow|angled|fan|flat|blending|stippling|buffing|eye) brush(es)?\\b|\\bbrush set\\b|\\bpowder puff\\b|\\bbeauty blender\\b|\\bmakeup sponges?\\b|\\bmakeup organi[sz]er\\b|\\bsharpener\\b|\\btweezers?\\b|\\bderma roller\\b|\\bcompact mirror\\b|\\bmakeup (bag|pouch)\\b|\\bbrush\\b|\\bsponges?\\b|\\bvanity box\\b|\\beye ?lashes\\b|\\brazors?\\b|\\bmirror\\b" }
+  ],
+  "bundle": {
+    "reason": "bundle_or_kit",
+    "categoryPattern": "\\bcombos?\\b|\\bkits?\\b|\\bgift\\b|\\bgifting\\b|\\bhampers?\\b|\\bregime\\b|\\bregimen\\b|\\bvalue pack\\b|\\bset\\b$|\\bsalon range\\b|\\bpro combo\\b",
+    "namePattern": "\\bcombos?\\b|\\bkits?\\b|\\bhampers?\\b|\\bgift ?(set|pack|box)\\b|\\bduo\\b|\\btrio\\b|\\bregime\\b|\\bregimen\\b|\\bset of \\d+\\b|\\b\\d+ ?(pcs|pieces)? ?(combo|kit)\\b|\\bpack of [2-9]\\b|\\bbuy \\d\\b"
+  },
+  "brandAliases": {
+    "L'Oreal": ["loreal paris", "l oreal paris", "loreal", "l oreal", "l oreal paris"],
+    "MAC": ["m a c", "mac cosmetics"],
+    "Maybelline": ["maybelline new york"],
+    "Mamaearth": ["mamaearth"],
+    "Foxtale": ["foxtale"],
+    "The Derma Co": ["the derma co", "derma co"],
+    "Dot & Key": ["dot and key", "dot key"],
+    "Swiss Beauty": ["swiss beauty"],
+    "Lotus Herbals": ["lotus herbals"],
+    "Fix Derma": ["fixderma", "fix derma"],
+    "Aroma Magic": ["aroma magic", "aromamagic"],
+    "Faces Canada": ["faces canada"],
+    "Forever 52": ["forever52", "forever 52"],
+    "Insight Cosmetics": ["insight"],
+    "Renee": ["renee cosmetics"],
+    "Recode": ["recode studios"],
+    "Mary Jo K": ["maryjo k", "mary jo", "mary jo k"],
+    "LA Girl": ["l a girl", "la girl"],
+    "d'Alba": ["dalba", "d alba"],
+    "Wella Professionals": ["wella", "wella professionals"],
+    "Raaga Professional": ["raaga"],
+    "O3+": ["o3"],
+    "Jovees": ["jovees"],
+    "Biotique": ["biotique"],
+    "Aqualogica": ["aqualogica"],
+    "Plix": ["plix", "the plant fix"],
+    "Minimalist": ["be minimalist"],
+    "Bodywise": ["be bodywise"],
+    "Sebamed": ["sebamed"],
+    "Cetaphil": ["cetaphil"],
+    "PAC": ["pac cosmetics"],
+    "MARS": ["mars cosmetics"],
+    "VLCC": ["vlcc"],
+    "Streax": ["streax professional", "streax"],
+    "Matrix": ["matrix"],
+    "Kryolan": ["kryolan"],
+    "NARS": ["nars"],
+    "Flicka": ["flicka"],
+    "Coloressence": ["coloressence"],
+    "Shopaarel": ["shopaarel"],
+    "Aflairza": ["aflairza"],
+    "Makezmia": ["makezmia"]
+  },
+  "brandHints": {
+    "Streax": { "category": "Haircare", "subcategory": "" },
+    "Wella Professionals": { "category": "Haircare", "subcategory": "" },
+    "Matrix": { "category": "Haircare", "subcategory": "" },
+    "Raaga Professional": { "category": "Haircare", "subcategory": "" }
+  },
+  "rules": [
+    { "id": "hair-supplement-skip", "pattern": "\\bhair (growth )?supplements?\\b", "category": "Haircare", "subcategory": "", "strength": "weak" },
+    { "id": "shampoo", "pattern": "\\bshampoos?\\b|\\bhair conditioners?\\b|\\bconditioners?\\b|\\bhair (oil|oils|serum|serums|mask|masks|colou?r|colou?rs|dye|spray|gel|gels|wax|cream|creams|spa|pack|packs|tonic|toner|styling|care|regime|essence|growth|fall|booster|lotion|treatment|smoothening|straightening|cleanser|perfume|mist)\\b|\\bhair\\b|\\bscalp\\b|\\bdandruff\\b|\\bhaircare\\b|\\bhair color\\b|\\bdeveloper cream\\b|\\bhenna\\b|\\boil booster\\b|\\bhair revitali[sz]er\\b|\\bsalon (shine|treatment)\\b", "category": "Haircare", "subcategory": "", "strength": "strong" },
+
+    { "id": "fragrance", "pattern": "\\bperfumes?\\b|\\beau de (parfum|toilette|cologne)\\b|\\bedp\\b|\\bedt\\b|\\bcologne\\b|\\bfragrances?\\b|\\battar\\b|\\bbody mist\\b|\\bbody spray\\b|\\bparfum\\b|\\bscent(ed)? (roll|oil)\\b|\\bfragrance mist\\b", "category": "Fragrances", "subcategory": "", "strength": "strong" },
+    { "id": "roll-on", "pattern": "\\broll ons?\\b", "category": "Fragrances", "subcategory": "", "strength": "weak" },
+
+    { "id": "makeup-remover", "pattern": "\\bmake ?up (remover|removers|cleanser|cleaner|wipes)\\b|\\bmake up removers?\\b|\\beye makeup remover\\b|\\bmicellar\\b.*\\bmake ?up\\b", "category": "Cosmetics", "subcategory": "Makeup Remover", "strength": "strong" },
+    { "id": "nail-remover", "pattern": "\\bnail (polish )?remover\\b", "category": "Cosmetics", "subcategory": "", "strength": "strong" },
+
+    { "id": "body-care-lotion", "pattern": "\\bbody (lotion|lotions|cream|creams|butter|butters|wash|washes|scrub|scrubs|oil|oils|gel|polish|moisturi[sz]er|moisturi[sz]ing|yogurt|soap|massage oil|massage|exfoliator|care|sunscreen)\\b|\\bshower (gel|cream)\\b|\\bbath\\b|\\bbar soap\\b|\\bsoaps?\\b|\\bhand (cream|wash|care)\\b|\\bfoot (cream|care|scrub|creams)\\b|\\bstretch marks?\\b|\\bdusting powder\\b|\\btalc\\b|\\bbreast\\b|\\bmassage (oil|cream|gel)\\b|\\bbodycare\\b|\\bhand and foot\\b|\\bbaby (lotion|lotions|body|oil|cream|soap|shampoo|powder|care)\\b|\\bkids (body|soap|face)\\b", "category": "Body Care", "subcategory": "", "strength": "strong" },
+
+    { "id": "personal-care", "pattern": "\\bdeodorants?\\b|\\bdeo\\b|\\bhand sanitizer\\b|\\bsanitizer\\b|\\bintimate\\b|\\bwipes?\\b|\\bwax\\b|\\bpre wax\\b|\\bpost wax\\b|\\bhair removal\\b|\\bremoval\\b|\\bbleach\\b|\\bdepilatory\\b|\\bshav(e|ing)\\b|\\bbeard\\b|\\boral\\b|\\btoothpaste\\b|\\bmouthwash\\b|\\bhygiene\\b|\\bsanitary\\b|\\bessential oils?\\b|\\bcarrier oils?\\b|\\borganic oils?\\b|\\bcurative oil\\b", "category": "Personal Care", "subcategory": "", "strength": "strong" },
+
+    { "id": "face-wash", "pattern": "\\bface ?wash(es)?\\b|\\bfacewash\\b|\\bface cleanser\\b|\\bde ?tan face wash\\b|\\bcleansing gel\\b|\\bfoaming (face )?wash\\b", "category": "Skincare", "subcategory": "Face Wash", "strength": "strong" },
+    { "id": "cleanser", "pattern": "\\bcleansers?\\b|\\bcleansing (milk|balm|oil|water|foam|lotion)\\b|\\bmicellar\\b|\\bcleansers and toners\\b", "category": "Skincare", "subcategory": "Cleanser", "strength": "strong" },
+    { "id": "sunscreen", "pattern": "\\bsun ?screens?\\b|\\bsun ?block\\b|\\bspf\\b|\\bsun guard\\b|\\bsun care\\b|\\bsun protect(ion|ive)?\\b|\\bsun serum\\b|\\bsun derma\\b|\\bsafesun\\b|\\buv (shield|protect)\\b|\\bsun stick\\b", "category": "Skincare", "subcategory": "Sunscreen", "strength": "strong" },
+
+    { "id": "eye-cream", "pattern": "\\beye (cream|creams|gel|serum|contour|care|mask|patch|patches|roll on)\\b|\\bunder ?eye\\b|\\bdark circles?\\b|\\bpuffiness\\b", "category": "Skincare", "subcategory": "Eye Cream", "strength": "strong" },
+    { "id": "lip-care", "pattern": "\\blip (balm|balms|care|mask|scrub|butter|sleeping|treatment|salve|repair)\\b|\\blip ?bl[ae]m\\b|\\blipblam\\b|\\bbalm stick\\b|\\blip care\\b", "category": "Skincare", "subcategory": "Lip Care", "strength": "strong" },
+
+    { "id": "lipstick", "pattern": "\\blip ?sticks?\\b|\\bliquid lip ?sticks?\\b|\\blip crayons?\\b|\\blip colou?r\\b|\\blipcolou?r\\b|\\blip stain\\b|\\blip tint\\b|\\blip mousse\\b|\\bmatte lips?\\b|\\bbullet\\b|\\blip cream\\b|\\blips? lipstick\\b|\\bsindoor\\b", "category": "Cosmetics", "subcategory": "Lipstick", "strength": "strong" },
+    { "id": "lip-gloss", "pattern": "\\blip ?gloss(es)?\\b|\\blip oil\\b|\\blip plumper\\b|\\blip shine\\b", "category": "Cosmetics", "subcategory": "Lip Gloss", "strength": "strong" },
+    { "id": "lip-other", "pattern": "\\blip ?liner\\b|\\blip pencil\\b|\\blip palettes?\\b|\\blip primer\\b|\\blip kit\\b|\\blip makeup\\b|\\blip n eye primer\\b|\\blips lip", "category": "Cosmetics", "subcategory": "", "strength": "strong" },
+    { "id": "foundation", "pattern": "\\bfoundations?\\b|\\bbb creams?\\b|\\bcc creams?\\b|\\bskin tint\\b|\\bcushion\\b|\\btinted moisturi[sz]er\\b|\\bcake makeup\\b|\\bairbrush makeup\\b|\\bbody makeup\\b", "category": "Cosmetics", "subcategory": "Foundation", "strength": "strong" },
+    { "id": "concealer", "pattern": "\\bconcealers?\\b|\\bcorrectors?\\b|\\bcamouflage\\b|\\bcolou?r corrector\\b", "category": "Cosmetics", "subcategory": "Concealer", "strength": "strong" },
+    { "id": "primer", "pattern": "\\bprimers?\\b|\\bface primers?\\b|\\beye primer\\b", "category": "Cosmetics", "subcategory": "Primer", "strength": "strong" },
+    { "id": "setting-spray", "pattern": "\\bsetting sprays?\\b|\\bmakeup (fixer|sealer|setting)\\b|\\bfixer\\b|\\bfixing spray\\b|\\bfix and (set|glow)\\b|\\bmake ?up fixer\\b|\\bprimer and setting spray\\b|\\bdew fix\\b|\\bdewy makeup sealer\\b", "category": "Cosmetics", "subcategory": "Setting Spray", "strength": "strong" },
+    { "id": "compact", "pattern": "\\bcompacts?\\b|\\bpressed powders?\\b|\\bcompact powders?\\b|\\bface powders?\\b", "category": "Cosmetics", "subcategory": "Compact Powder", "strength": "strong" },
+    { "id": "loose-powder", "pattern": "\\bloose powders?\\b|\\bsetting powders?\\b|\\btranslucent powders?\\b|\\bbanana powder\\b", "category": "Cosmetics", "subcategory": "", "strength": "strong" },
+    { "id": "mascara", "pattern": "\\bmascaras?\\b|\\blash (serum|primer|curler)\\b", "category": "Cosmetics", "subcategory": "Mascara", "strength": "strong" },
+    { "id": "kajal", "pattern": "\\bkajals?\\b|\\bkohl\\b|\\beye ?pencils?\\b|\\bkajal and eye pencil\\b|\\beye pencil\\b|\\bsmudge ?proof pencil\\b", "category": "Cosmetics", "subcategory": "Kajal", "strength": "strong" },
+    { "id": "eyeliner", "pattern": "\\beye ?liners?\\b|\\bliquid liner\\b|\\bgel liner\\b|\\bliner pen\\b|\\bwing(ed)? liner\\b", "category": "Cosmetics", "subcategory": "Eyeliner", "strength": "strong" },
+    { "id": "eyeshadow", "pattern": "\\beye ?shadows?\\b|\\beye palettes?\\b|\\beyeshadow palette\\b|\\beye pigments?\\b|\\bglitters?\\b|\\bshimmer\\b|\\bpigments?\\b|\\beye ?makeup\\b|\\beye ?shadow stick\\b", "category": "Cosmetics", "subcategory": "Eyeshadow", "strength": "strong" },
+    { "id": "blush", "pattern": "\\bblush(er|ers|es)?\\b|\\bliquid blush\\b|\\bcheek (tint|stain)\\b|\\bblush and bronzer\\b", "category": "Cosmetics", "subcategory": "Blush", "strength": "strong" },
+    { "id": "highlighter", "pattern": "\\bhighlighters?\\b|\\billuminators?\\b|\\bstrobe\\b|\\bhighlighters and contour\\b|\\bglow drops\\b", "category": "Cosmetics", "subcategory": "Highlighter", "strength": "strong" },
+    { "id": "cosmetics-other", "pattern": "\\bbronzers?\\b|\\bcontour(ing)?\\b|\\bnail (polish|paint|enamel|care|lacquer|art)\\b|\\bnails?\\b|\\bmanicure\\b|\\bpedicure\\b|\\beye ?brows?\\b|\\bbrow (pencil|gel|definer|powder|pomade|soap)\\b|\\beyebrow (pencil|gel|enhancer|powder|kit)\\b|\\bface makeup\\b|\\bmake ?up\\b|\\bmakeup single\\b|\\bpalette\\b|\\bgel liner\\b|\\blip\\b|\\blips\\b|\\blip (color|colour|kit)\\b|\\bjelly\\b", "category": "Cosmetics", "subcategory": "", "strength": "broad" },
+
+    { "id": "toner", "pattern": "\\btoners?\\b|\\bface mists?\\b|\\bfacial mists?\\b|\\bskin toner\\b|\\bfacial toner\\b|\\bessence\\b|\\brosewater\\b|\\brose water\\b|\\bwater spray\\b|\\bmists?\\b|\\bastringent\\b", "category": "Skincare", "subcategory": "Toner", "strength": "strong" },
+    { "id": "face-mask", "pattern": "\\bface (masks?|packs?)\\b|\\bsheet masks?\\b|\\bclay masks?\\b|\\bmask and peels?\\b|\\bmask peel\\b|\\bpeel off\\b|\\bface masks and packs\\b|\\bsleeping mask\\b|\\bovernight mask\\b|\\bfacial masks?\\b|\\bmasks and peels\\b|\\bmasks?\\b and \\bpeels?\\b|\\bmud mask\\b|\\bgel mask\\b|\\bwash off mask\\b|\\bde ?tan (pack|mask)\\b|\\bface mask\\b", "category": "Skincare", "subcategory": "Face Mask", "strength": "strong" },
+    { "id": "acne-care", "pattern": "\\bacne\\b|\\bpimples?\\b|\\banti acne\\b|\\bblemish\\b|\\bspot (corrector|treatment|gel)\\b|\\bacne patch\\b|\\bpimple patch\\b|\\bbreakout\\b|\\bsalicylic\\b", "category": "Skincare", "subcategory": "Acne Care", "strength": "strong" },
+    { "id": "exfoliator", "pattern": "\\bface (scrubs?|srub|polish|exfoliator|peel)\\b|\\bscrubs? and exfoliators?\\b|\\bexfoliat(or|ors|ing)\\b|\\bpeeling\\b|\\bpeel\\b|\\bscrubs?\\b|\\bface scrub and exfoliator\\b|\\baha bha\\b", "category": "Skincare", "subcategory": "Exfoliator", "strength": "strong" },
+    { "id": "serum", "pattern": "\\bserums?\\b|\\bampoules?\\b|\\bconcentrates?\\b|\\bface (oil|oils)\\b|\\bbeauty oil\\b|\\bskin oil\\b|\\bserum and gel\\b|\\bface gel\\b|\\bsnail\\b|\\bvitamin c\\b|\\bniacinamide\\b|\\bretinol\\b|\\bhyaluronic\\b|\\bbooster\\b|\\bactives?\\b", "category": "Skincare", "subcategory": "Serum", "strength": "strong" },
+    { "id": "moisturizer", "pattern": "\\bmoisturi[sz]ers?\\b|\\bmoisturi[sz]ing\\b|\\bmosituriser\\b|\\b(day|night|face|gel|cold|brightening|massage|anti ageing|anti aging|de ?tan|strobe) creams?\\b|\\bface (lotion|moisturi[sz]er|massage cream|massage gel)\\b|\\bcreams? and (lotion|moisturi[sz]er)s?\\b|\\bcreams? and lotions?\\b|\\bcreams? moisturi[sz]ers?\\b|\\bgel cream\\b|\\bwater cream\\b|\\bsleeping pack\\b|\\bbutter moisturi[sz]er\\b|\\bgold moisturi[sz]er\\b|\\blotion and moisturi[sz]er\\b|\\bde ?tan (cream|lotion)\\b|\\bhydrating (gel|cream)\\b|\\bcreams? \\band moisturi[sz]ers?\\b|\\bcrème\\b", "category": "Skincare", "subcategory": "Moisturizer", "strength": "strong" },
+    { "id": "skincare-broad", "pattern": "\\bskin ?care\\b|\\bface care\\b|\\bskincar derma\\b|\\bskin care\\b|\\bfacial\\b|\\bderma\\b", "category": "Skincare", "subcategory": "", "strength": "broad" },
+    { "id": "body-broad", "pattern": "\\bbody\\b", "category": "Body Care", "subcategory": "", "strength": "broad" },
+
+    { "id": "ambiguous-cream", "pattern": "\\bcreams?\\b|\\blotions?\\b|\\bgels?\\b|\\boils?\\b|\\bmasks?\\b|\\bpowders?\\b|\\bsprays?\\b|\\bsticks?\\b|\\bpencils?\\b|\\bbalms?\\b|\\bbutters?\\b|\\bwash\\b", "category": "Skincare", "subcategory": "", "strength": "weak" }
+  ]
+}

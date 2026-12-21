@@ -1,0 +1,122 @@
+{
+  "_about": "Categories appended to admin_config/categories by seed-category-tree.mjs. The five existing nodes (Serums, Cleansers, Moisturizers, Suncare, Treatments) are never touched. Subcategory ids/labels come from the official lists in lib/catalog/options.ts (only those with at least 5 staged products). Every new node also gets an `other` subcategory because the admin Imported-catalogue publish step requires a subcategory and some staged products (Haircare, Body Care, Fragrances, Personal Care, plain Cosmetics) have none.",
+  "minStagedProducts": 5,
+  "nodes": [
+    {
+      "id": "Makeup",
+      "label": "Makeup",
+      "short": "Makeup",
+      "officialCategory": "cosmetics",
+      "subcategories": [
+        {
+          "id": "foundation",
+          "label": "Foundation"
+        },
+        {
+          "id": "concealer",
+          "label": "Concealer"
+        },
+        {
+          "id": "primer",
+          "label": "Primer"
+        },
+        {
+          "id": "compact-powder",
+          "label": "Compact Powder"
+        },
+        {
+          "id": "lipstick",
+          "label": "Lipstick"
+        },
+        {
+          "id": "lip-gloss",
+          "label": "Lip Gloss"
+        },
+        {
+          "id": "mascara",
+          "label": "Mascara"
+        },
+        {
+          "id": "eyeliner",
+          "label": "Eyeliner"
+        },
+        {
+          "id": "kajal",
+          "label": "Kajal"
+        },
+        {
+          "id": "blush",
+          "label": "Blush"
+        },
+        {
+          "id": "highlighter",
+          "label": "Highlighter"
+        },
+        {
+          "id": "eyeshadow",
+          "label": "Eyeshadow"
+        },
+        {
+          "id": "setting-spray",
+          "label": "Setting Spray"
+        },
+        {
+          "id": "makeup-remover",
+          "label": "Makeup Remover"
+        },
+        {
+          "id": "other",
+          "label": "Other makeup"
+        }
+      ]
+    },
+    {
+      "id": "Haircare",
+      "label": "Hair Care",
+      "short": "Hair Care",
+      "officialCategory": "haircare",
+      "subcategories": [
+        {
+          "id": "other",
+          "label": "Other hair care"
+        }
+      ]
+    },
+    {
+      "id": "BodyCare",
+      "label": "Body Care",
+      "short": "Body Care",
+      "officialCategory": "body-care",
+      "subcategories": [
+        {
+          "id": "other",
+          "label": "Other body care"
+        }
+      ]
+    },
+    {
+      "id": "Fragrances",
+      "label": "Fragrances",
+      "short": "Fragrances",
+      "officialCategory": "fragrances",
+      "subcategories": [
+        {
+          "id": "other",
+          "label": "Other fragrances"
+        }
+      ]
+    },
+    {
+      "id": "PersonalCare",
+      "label": "Personal Care",
+      "short": "Personal Care",
+      "officialCategory": "personal-care",
+      "subcategories": [
+        {
+          "id": "other",
+          "label": "Other personal care"
+        }
+      ]
+    }
+  ]
+}

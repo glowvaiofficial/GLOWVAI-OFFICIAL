@@ -43,3 +43,6 @@ firestore-debug.log
 ui-debug.log
 firebase-debug.log
 scripts/e2e-b/*.out
+
+# catalogue import output
+/scripts/catalogue-import/out/
