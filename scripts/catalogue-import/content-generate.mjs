@@ -21,6 +21,7 @@ export function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--apply") o.apply = true;
+    else if (a === "--include-published") o.includePublished = true;
     else if (["--file", "--project", "--batch", "--brand", "--subcategory", "--collection"].includes(a)) o[a.slice(2)] = argv[++i];
     else if (a === "--limit" || a === "--sample") o[a.slice(2)] = Number(argv[++i]);
     else throw new Error(`unknown argument ${a}`);
@@ -30,7 +31,7 @@ export function parseArgs(argv) {
 
 /** STAGED only, optional brand / subcategory, spread across subcategories so a --limit shows every product type. */
 export function selectDocs(docs, o) {
-  let list = docs.filter((d) => d.data?.state === "STAGED");
+  let list = docs.filter((d) => d.data?.state === "STAGED" || (o.includePublished && d.data?.state === "PUBLISHED"));
   if (o.brand) list = list.filter((d) => String(d.data.brandName ?? "").toLowerCase() === o.brand.toLowerCase());
   if (o.subcategory) list = list.filter((d) => d.data.subcategory === o.subcategory);
   const groups = new Map();
