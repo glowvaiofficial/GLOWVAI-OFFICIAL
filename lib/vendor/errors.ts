@@ -26,6 +26,8 @@ export type VendorErrorCode =
   | "DAILY_LIMIT"
   | "ALREADY_IN_CATALOGUE"
   | "POSSIBLE_MATCH"
+  | "NOT_STOCKED"
+  | "ALREADY_OPEN"
   | "INTERNAL";
 
 const DEFAULT_COPY: Record<VendorErrorCode, string> = {
@@ -53,6 +55,8 @@ const DEFAULT_COPY: Record<VendorErrorCode, string> = {
   DAILY_LIMIT: "You have reached today's limit for this. Try again tomorrow.",
   ALREADY_IN_CATALOGUE: "This product is already in the GlowVai catalogue. Add it to your inventory instead.",
   POSSIBLE_MATCH: "A similar product is already in the catalogue. Check it, or confirm that yours is a new product.",
+  NOT_STOCKED: "You can only ask for a correction on a product that is in your inventory.",
+  ALREADY_OPEN: "You already have an open request for this. We will review it soon.",
   INTERNAL: "Something went wrong on our side. Please try again.",
 };
 
