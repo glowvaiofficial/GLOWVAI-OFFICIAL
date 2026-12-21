@@ -22,7 +22,7 @@
     "test:vendor-web-ops": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/vendor-web/*.test.ts\"",
     "test:refunds": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/refunds/*.test.ts\"",
     "test:support": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/support/*.test.ts\"",
-    "test": "npm run test:admin-connect && npx tsx scripts/test-entity.ts && npx tsx scripts/test-schema.ts && npx tsx scripts/test-email-analytics.ts",
+    "test": "npm run test:admin-connect && npx tsx scripts/test-entity.ts && npx tsx scripts/test-schema.ts && npx tsx scripts/test-email-analytics.ts && npx tsx scripts/test-catalogue-status.ts",
     "seo:test": "npx tsx scripts/check-sitemap.ts && npx tsx scripts/check-links.ts && npx tsx scripts/test-entity.ts && npx tsx scripts/test-schema.ts && npx tsx scripts/test-email-analytics.ts",
     "test:e2e-a": "node scripts/e2e/run.mjs",
     "test:admin-connect": "node --conditions=react-server --test --import ./__tests__/vendor/register.mjs \"__tests__/admin-connect/*.test.ts\"",
