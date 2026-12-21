@@ -56,8 +56,10 @@ const shopCsp = withMaps([
   "form-action 'self' https://api.razorpay.com",
 ].join('; '));
 
+// The admin console (proxied under /admin2006/console) sets its own policy, which allows Google sign-in. The shop policy must not
+// sit on top of it, or the Google popup is blocked.
 // Static files that load their own third-party scripts keep their own rules. The shop has its own policy above.
-const exceptStaticPortals = '(?!portal\\.html|referral/portal\\.html|referral/index\\.html|shop|firebase-messaging-sw\\.js|rider).*';
+const exceptStaticPortals = '(?!portal\\.html|referral/portal\\.html|referral/index\\.html|shop|firebase-messaging-sw\\.js|rider|admin2006/console).*';
 
 // The rider page (delivery partners) talks only to this site. It gets its own, stricter policy and no third-party hosts.
 const riderCsp = [
