@@ -55,7 +55,7 @@ export function planResolve(order: Doc | null, input: ResolveInput): ResolvePlan
     if (!target) return fail("NO_PARTNER", 409, "Choose a delivery partner for the new attempt.");
     if (!target.active) return fail("PARTNER_INACTIVE", 409, "That delivery partner is not active.");
     const changed = target.id !== current;
-    if (changed && order.cashCollectedAt) return fail("CASH_HELD", 409, "The first partner already collected cash for this order. Re-attempt with the same partner.");
+    if (changed && (order.cashCollectedAt || order.codSplit)) return fail("CASH_HELD", 409, "The first partner already collected cash for this order. Re-attempt with the same partner.");
     return {
       ok: true, action, reason, toStatus: OUT, releaseStock: false, refundNeeded: false,
       newPartner: changed ? { id: target.id, name: target.name } : null,

@@ -98,7 +98,34 @@ export function cashVerdict(order: Doc, overlay: Doc | null | undefined, partner
   if (order.cashCollectedAt) return reject("ALREADY_RECORDED", 409, "Cash for this order is already recorded.");
   const total = cashTotal(order);
   if (total === null) return reject("NO_TOTAL", 409, "This order has no total to collect.");
-  if (!isWholeRupees(amount) || amount !== total) return reject("AMOUNT_MISMATCH", 400, "The amount does not match the order total. Check the amount and try again.");
+  // After a split, the cash for the rest of the order is the part the QR did not cover.
+  const split = splitOf(order);
+  const expected = split ? split.qrRupees : total;
+  if (!isWholeRupees(amount) || amount !== expected) return reject("AMOUNT_MISMATCH", 400, split ? `The rest to collect is Rs ${expected}. Check the amount and try again.` : "The amount does not match the order total. Check the amount and try again.");
+  return { ok: true };
+}
+
+/** A split COD payment: part cash (already taken) and the rest by UPI QR. */
+export function splitOf(order: Doc): { cashRupees: number; qrRupees: number } | null {
+  const s = order.codSplit as Doc | undefined;
+  return s && isWholeRupees(s.cashRupees) && isWholeRupees(s.qrRupees) ? { cashRupees: s.cashRupees, qrRupees: s.qrRupees } : null;
+}
+
+/** Partner: part of the total is taken in cash now, the rest goes to the QR. Cash is more than 0 and less than the total. */
+export function splitVerdict(order: Doc, overlay: Doc | null | undefined, partnerId: string, amount: unknown, now: number): Verdict {
+  const base = planDeliveryAction(order, overlay, partnerId);
+  if (!base.ok) return base;
+  const payment = (order.payment ?? {}) as Doc;
+  if (qrStateRaw(order) === "PAID") return reject("ALREADY_PAID_BY_QR", 409, "The customer already paid by UPI QR. Do not take cash.");
+  if (str(payment.method).toUpperCase() !== "COD") return reject("NOT_COD", 409, "This order is already paid online.");
+  if (order.cashCollectedAt) return reject("ALREADY_RECORDED", 409, "Cash for this order is already recorded.");
+  if (splitOf(order)) return reject("SPLIT_RECORDED", 409, "The cash part is already recorded. Show the QR for the rest.");
+  if (!order.riderArrivedAt) return reject("INVALID_STATE", 409, "Mark that you have arrived before you take payment.");
+  const q = order.codQr as Doc | undefined;
+  if (q && str(q.state) === "WAITING" && Number(q.expiresAt) > now) return reject("QR_ACTIVE", 409, "A QR is still open for the full amount. Cancel the QR first, then split the payment.");
+  const total = cashTotal(order);
+  if (total === null) return reject("NO_TOTAL", 409, "This order has no total to collect.");
+  if (!isWholeRupees(amount) || amount >= total) return reject("AMOUNT_MISMATCH", 400, `Enter the cash you received, from Rs 1 to Rs ${total - 1}.`);
   return { ok: true };
 }
 
@@ -129,13 +156,14 @@ export function qrStateRaw(order: Doc): string {
   return str(((order.codQr ?? {}) as Doc).state);
 }
 
-export function paymentView(order: Doc): { method: "COD" | "ONLINE"; amountToCollect: number | null; paid: boolean } {
+export function paymentView(order: Doc): { method: "COD" | "ONLINE"; amountToCollect: number | null; paid: boolean; split: { cashRupees: number; qrRupees: number } | null } {
   const payment = (order.payment ?? {}) as Doc;
   // A COD order paid by the door QR reads as prepaid: nothing to collect, and its money is not rider cash.
   const qrPaid = str(payment.method).toUpperCase() === "UPI_QR" && str(payment.status).toUpperCase() === "PAID" && qrStateRaw(order) === "PAID";
   const online = str(payment.method).toUpperCase() === "ONLINE" || qrPaid;
   const paid = online && str(payment.status).toUpperCase() === "PAID";
-  return { method: online ? "ONLINE" : "COD", amountToCollect: online ? null : cashTotal(order), paid };
+  const split = splitOf(order);
+  return { method: online ? "ONLINE" : "COD", amountToCollect: online ? null : split ? split.qrRupees : cashTotal(order), paid, split };
 }
 
 /** One row of the partner's list. Only what the list needs: no name, phone or full address. */
