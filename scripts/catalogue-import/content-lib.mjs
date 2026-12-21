@@ -293,7 +293,7 @@ export async function fetchText(url, deps, accept = "text/html,application/json;
     if (res.status === 401 || res.status === 403) return { status: "blocked", reason: `http_${res.status}`, httpStatus: res.status };
     if (res.status < 200 || res.status >= 300) return { status: "invalid", reason: `http_${res.status}`, httpStatus: res.status };
     const type = String(res.headers.get("content-type") ?? "").split(";")[0].trim().toLowerCase();
-    if (!/^(text\/|application\/(json|xhtml|ld\+json))/.test(type)) return { status: "invalid", reason: `bad_content_type:${type || "none"}` };
+    if (!/^(text\/|application\/(json|xhtml|xml|ld\+json))/.test(type)) return { status: "invalid", reason: `bad_content_type:${type || "none"}` };
     let body;
     try { body = await readCappedText(res, L.maxBytes); } catch { return { status: "error", reason: "read_failed" }; }
     if (body.tooBig) return { status: "invalid", reason: "too_large" };
@@ -323,7 +323,9 @@ export async function enrichDoc(doc, ctx) {
   const need = missingFields(doc);
   const found = EMPTY(), sources = {}, tried = [], errors = [];
   if (!need.length) return { found, sources, tried, errors, need };
-  const url = String(doc?.importMeta?.sourceUrl ?? "");
+  let url = String(doc?.importMeta?.sourceUrl ?? "");
+  // Myntra is a retailer behind bot protection: never fetched. Brand-site adapters (ctx.brandSites) cover those docs instead.
+  if (/(^|\.)myntra\.com$/.test(urlHost(url))) url = "";
   const host = urlHost(url);
   const state = ctx.host.get(host) ?? { jsonOk: true, pageOk: true, blocked: 0 };
   ctx.host.set(host, state);
@@ -333,7 +335,20 @@ export async function enrichDoc(doc, ctx) {
   const raw = ctx.rawIndex ? lookupRaw(ctx.rawIndex, url) : null;
   if (raw) { tried.push("raw-feed"); take(found, sources, extractSections(raw.body_html, { intro: true }), "raw-feed", need); }
 
-  if (!ctx.allowFetch || !remaining().length || !url) return { found, sources, tried, errors, need };
+  let brandSite = null;
+  if (ctx.allowFetch && ctx.brandSites && remaining().length) {
+    // 1b. the brand's own website (matched by name; only a confident match fills anything)
+    tried.push("brand-site");
+    const r = await ctx.brandSites.enrich(doc);
+    if (r.status === "matched") {
+      const src = `brand-site:${r.domain}`;
+      const got = take(found, sources, r.sections, src, need);
+      if (got.length) brandSite = { score: r.score, url: r.url, domain: r.domain };
+    } else if (r.status !== "no_adapter") {
+      errors.push(`brand-site:${r.status === "no_match" ? "no_match" : r.status}`);
+    }
+  }
+  if (!ctx.allowFetch || !remaining().length || !url) return { found, sources, tried, errors, need, brandSite };
 
   // 2. <product-url>.json (Shopify)
   if (state.jsonOk && shopifyHandle(url)) {
@@ -351,7 +366,7 @@ export async function enrichDoc(doc, ctx) {
       if (state.jsonMiss >= 5 || state.blocked >= 5) state.jsonOk = false; // host is not a Shopify store or does not want us
     }
   }
-  if (!remaining().length) return { found, sources, tried, errors, need };
+  if (!remaining().length) return { found, sources, tried, errors, need, brandSite };
 
   // 3. the product page itself: JSON-LD / OpenGraph for the description, section headings for the rest
   if (state.pageOk && state.blocked < 5) {
@@ -371,14 +386,15 @@ export async function enrichDoc(doc, ctx) {
       if (state.pageFail >= 5 && state.blocked >= 5) state.pageOk = false;
     }
   }
-  return { found, sources, tried, errors, need };
+  return { found, sources, tried, errors, need, brandSite };
 }
 
 /** Primary source = the one that supplied most fields (ties: earlier in SOURCES). */
 export function primarySource(sources) {
   const n = {};
   for (const s of Object.values(sources)) n[s] = (n[s] ?? 0) + 1;
-  return SOURCES.filter((s) => n[s]).sort((a, b) => n[b] - n[a])[0] ?? "";
+  const rank = (s) => { const i = SOURCES.indexOf(s); return i < 0 ? SOURCES.length : i; };
+  return Object.keys(n).sort((a, b) => n[b] - n[a] || rank(a) - rank(b) || a.localeCompare(b))[0] ?? "";
 }
 
 /**
@@ -400,6 +416,10 @@ export function buildPatch(doc, result, nowIso) {
     "importMeta.contentMissing": missing,
     "importMeta.contentAt": nowIso,
   };
+  if (result.brandSite && filled.some((f) => String(result.sources[f]).startsWith("brand-site:"))) {
+    meta["importMeta.contentMatchScore"] = result.brandSite.score;
+    meta["importMeta.contentUrl"] = result.brandSite.url;
+  }
   return { data: filled.length ? { ...data, ...meta } : null, marker: meta, filled, missing };
 }
 

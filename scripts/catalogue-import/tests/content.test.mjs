@@ -227,6 +227,6 @@ test("coverage report and brand interleave", () => {
 });
 
 test("CLI args", () => {
-  assert.deepEqual(parseArgs(["--apply", "--project", "p", "--batch", "b", "--limit", "40"]), { apply: true, fetch: false, retry: false, rawDirs: [], project: "p", batch: "b", limit: 40 });
+  assert.deepEqual(parseArgs(["--apply", "--project", "p", "--batch", "b", "--limit", "40"]), { apply: true, fetch: false, retry: false, brandSites: false, rawDirs: [], project: "p", batch: "b", limit: 40 });
   assert.throws(() => parseArgs(["--wat"]));
 });
