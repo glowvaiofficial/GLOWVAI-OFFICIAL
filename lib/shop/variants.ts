@@ -11,6 +11,7 @@
 // The Firestore side (transactions) lives in ./variantStockTx.ts and ./platformStockTx.ts. The admin entry point that
 // uses the shop database is ./variantsServer.ts (server only); setVariants here takes the Firestore as an argument.
 import type { Firestore } from "firebase-admin/firestore";
+import { productMrp } from "../vendor/validation";
 import { MAX_STOCK, planReservation, reservationFor, stockProblemMessage, trackedStock, type ProductStock, type Shortage, type StockChange, type StockLine } from "./platformStock";
 
 export const MAX_VARIANTS = 20;
@@ -239,6 +240,8 @@ export interface ProductDoc {
   brandName?: unknown;
   pictures?: unknown;
   variants?: unknown;
+  mrp?: unknown;
+  brandDiscount?: unknown;
 }
 
 // The order item for one cart line, priced from the product document (never from the browser).
@@ -253,6 +256,9 @@ export function orderItemFor(product: ProductDoc | undefined, line: CartLine): O
   const unitPrice = variant ? variant.price : Math.round(Number(product.brandPrice) || 0);
   const name = String(product.productName ?? "");
   if (unitPrice <= 0) return { ok: false, status: 409, error: `${name || "A product"} has no price yet.` };
+  // MRP snapshot in rupees (same unit as unitPrice): the variant's MRP, else the product's (productMrp rule). Additive: left
+  // out when unknown, and never used for price or totals. Line settlement reads it first.
+  const mrp = variant ? variant.mrp : productMrp(product as Record<string, unknown>);
   return {
     ok: true,
     item: {
@@ -269,6 +275,7 @@ export function orderItemFor(product: ProductDoc | undefined, line: CartLine): O
       variantLabel: variant?.label ?? null,
       hasBeautyProtection: false,
       beautyProtectionFee: 0,
+      ...(Number.isFinite(mrp) && mrp > 0 ? { mrp } : {}),
     },
   };
 }
