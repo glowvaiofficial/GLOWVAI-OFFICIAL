@@ -4,7 +4,7 @@
 // The order carries `codQr { id, amountPaise, state, createdAt, expiresAt, imageUrl, paymentId?, paidAt? }` and
 // `codQrCreations` (how many QR codes were made for it). The amount always comes from the stored order total.
 
-import { cashTotal, isAssignedTo, isCancelled, OUT, type Doc, type Rejection } from "./rules";
+import { cashTotal, isAssignedTo, isCancelled, OUT, splitOf, type Doc, type Rejection } from "./rules";
 
 export type QrState = "WAITING" | "PAID" | "CLOSED" | "EXPIRED";
 export type QrViewState = QrState | "NONE";
@@ -26,7 +26,9 @@ export function qrOf(order: Doc): Doc | null {
 
 /** The amount in paise, from the stored order total (whole rupees). Null when the order has no usable total. */
 export function qrAmountPaise(order: Doc): number | null {
-  const total = cashTotal(order);
+  // After a split, the QR is for the rest only (the cash part is already in the rider's hand).
+  const split = splitOf(order);
+  const total = split ? split.qrRupees : cashTotal(order);
   return total === null ? null : total * 100;
 }
 
@@ -50,9 +52,11 @@ export const qrPaid = (order: Doc) => qrViewState(order, 0) === "PAID";
 
 export function qrView(order: Doc, now: number) {
   const q = qrOf(order);
-  const total = cashTotal(order);
+  const split = splitOf(order);
+  const total = split ? split.qrRupees : cashTotal(order);
   return {
     state: qrViewState(order, now),
+    split,
     amountRupees: q ? Number(q.amountPaise) / 100 : total,
     expiresAt: q ? Number(q.expiresAt) || null : null,
   };

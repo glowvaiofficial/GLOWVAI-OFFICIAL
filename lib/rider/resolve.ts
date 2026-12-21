@@ -105,7 +105,7 @@ export async function resolveFailedDelivery(input: { orderId: unknown; action: u
     }
     tx.update(ref, patch);
     tx.set(store.collection("riderAudit").doc(), { at: now, actor: "staff", staff: input.actor.slice(0, 80), orderId, action: `FAILED_${plan.action}`, from: "DELIVERY_FAILED", to: plan.toStatus, reason: plan.reason, partnerId: plan.newPartner?.id ?? str(o.deliveryPartnerId) });
-    return { orderId, status: plan.toStatus, action: plan.action, refundNeeded: plan.refundNeeded, codCashHeld: Boolean(o.cashCollectedAt) && plan.action !== "REATTEMPT" };
+    return { orderId, status: plan.toStatus, action: plan.action, refundNeeded: plan.refundNeeded, codCashHeld: Boolean(o.cashCollectedAt || o.codSplit) && plan.action !== "REATTEMPT" };
   });
   if (result.action === "REATTEMPT") await notifyOrderEventById(orderId, "out_for_delivery");
   else await notifyOrderEventById(orderId, "cancelled");

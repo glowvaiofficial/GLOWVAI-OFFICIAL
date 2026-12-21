@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { cashQrGuard, paymentSettled, planQrCreate, planQrPayment, qrAmountPaise, qrEventFacts, qrNeedsExpiry, qrView, QR_MAX_PER_ORDER, QR_TTL_MS } from "../../lib/rider/codQr";
-import { cashPending, cashVerdict, paymentView, planException, EXCEPTION_REASONS, type Doc } from "../../lib/rider/rules";
+import { cashPending, cashVerdict, paymentView, planException, splitOf, splitVerdict, EXCEPTION_REASONS, type Doc } from "../../lib/rider/rules";
 
 const NOW = 1_800_000_000_000;
 const P = "partner_a";
@@ -133,7 +133,7 @@ describe("codQr: cash and completion", () => {
   });
   test("a QR-paid order reads as prepaid: nothing for the rider to collect", () => {
     const paid = order({ payment: { method: "UPI_QR", status: "PAID" }, codQr: waiting({ state: "PAID" }) });
-    assert.deepEqual(paymentView(paid), { method: "ONLINE", amountToCollect: null, paid: true });
+    assert.deepEqual(paymentView(paid), { method: "ONLINE", amountToCollect: null, paid: true, split: null });
     // A forged payment.method alone, without a PAID QR on the order, is still COD.
     assert.equal(paymentView(order({ payment: { method: "UPI_QR", status: "PAID" } })).method, "COD");
   });
@@ -146,5 +146,54 @@ describe("exception: customer could not pay", () => {
     assert.ok(!planException(open, null, P, "CODE_NOT_WORKING").ok);
     assert.ok(planException(open, null, P, "PAYMENT_FAILED").ok);
     assert.ok(!planException(order({ deliveryException: { status: "OPEN", reason: "PAYMENT_FAILED" } }), null, P, "PAYMENT_FAILED").ok);
+  });
+});
+
+describe("codQr: split payment (part cash, part QR)", () => {
+  const split = (over: Doc = {}) => order({ codSplit: { cashRupees: 300, qrRupees: 949, at: NOW }, ...over });
+  test("the cash part must be above 0 and below the total", () => {
+    assert.ok(splitVerdict(order(), null, P, 300, NOW).ok);
+    for (const bad of [0, -5, 1249, 2000, 10.5, "300", null]) {
+      const v = splitVerdict(order(), null, P, bad, NOW);
+      assert.ok(!v.ok && v.code === "AMOUNT_MISMATCH", String(bad));
+    }
+  });
+  test("split is refused when cash is recorded, already split, QR open or paid, or not arrived", () => {
+    assert.ok(!splitVerdict(order({ cashCollectedAt: NOW }), null, P, 300, NOW).ok);
+    const again = splitVerdict(split(), null, P, 200, NOW);
+    assert.ok(!again.ok && again.code === "SPLIT_RECORDED");
+    const open = splitVerdict(order({ codQr: waiting() }), null, P, 300, NOW);
+    assert.ok(!open.ok && open.code === "QR_ACTIVE");
+    assert.ok(splitVerdict(order({ codQr: waiting({ state: "CLOSED" }) }), null, P, 300, NOW).ok);
+    const paid = splitVerdict(order({ payment: { method: "UPI_QR", status: "PAID" }, codQr: waiting({ state: "PAID" }) }), null, P, 300, NOW);
+    assert.ok(!paid.ok && paid.code === "ALREADY_PAID_BY_QR");
+    assert.ok(!splitVerdict(order({ riderArrivedAt: undefined }), null, P, 300, NOW).ok);
+    assert.ok(!splitVerdict(order(), null, "someone_else", 300, NOW).ok);
+    assert.ok(!splitVerdict(order({ payment: { method: "ONLINE", status: "PAID" } }), null, P, 300, NOW).ok);
+  });
+  test("the QR is for the rest only, worked out from the stored split", () => {
+    assert.equal(qrAmountPaise(split()), 94900);
+    assert.equal(splitOf(order({ codSplit: { cashRupees: 0, qrRupees: 5 } })), null);
+    const plan = planQrCreate(split(), null, P, NOW);
+    assert.ok(plan.ok && plan.amountPaise === 94900);
+    // A live full-amount QR is not reused after a split.
+    const old = planQrCreate(split({ codQr: waiting() }), null, P, NOW);
+    assert.ok(old.ok && old.reuse === null && old.amountPaise === 94900);
+  });
+  test("a webhook payment must match the rest, not the total", () => {
+    const o = split({ codQr: waiting({ amountPaise: 94900 }) });
+    assert.equal(planQrPayment(o, QR_ID, PAY_ID, 94900).kind, "PAY");
+    assert.equal(planQrPayment(o, QR_ID, PAY_ID, 124900).kind, "ANOMALY");
+  });
+  test("completion waits for the rest; the rest in cash must equal the remainder", () => {
+    assert.equal(cashPending(split()), true);
+    assert.equal(paymentView(split()).amountToCollect, 949);
+    assert.deepEqual(paymentView(split()).split, { cashRupees: 300, qrRupees: 949 });
+    assert.ok(cashVerdict(split(), null, P, 949).ok);
+    const wrong = cashVerdict(split(), null, P, 1249);
+    assert.ok(!wrong.ok && wrong.code === "AMOUNT_MISMATCH");
+    const paid = split({ payment: { method: "UPI_QR", status: "PAID" }, codQr: waiting({ state: "PAID", amountPaise: 94900 }) });
+    assert.equal(cashPending(paid), false);
+    assert.equal(paymentView(paid).method, "ONLINE");
   });
 });

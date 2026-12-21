@@ -33,6 +33,8 @@ import {
   planStart,
   cashPending,
   cashTotal,
+  splitOf,
+  splitVerdict,
   paymentView,
   cleanRates,
   weekKey,
@@ -322,18 +324,48 @@ export async function recordCash(partner: RiderPartner, orderId: string, amount:
     const existing = await tx.get(collectionRef);
     const verdict = cashVerdict(order, overlay, partner.id, amount);
     if (!verdict.ok) reject(verdict);
-    if (existing.exists) throw new RiderError("ALREADY_RECORDED", 409, "Cash for this order is already recorded.");
-    tx.set(collectionRef, {
-      orderId,
-      partnerId: partner.id,
-      partnerName: partner.name,
-      method: "COD",
-      amount,
-      collectedAt: now,
-    });
+    const split = splitOf(order);
+    // After a split the cash part is already on file; the rest in cash adds to it. Otherwise one record per order.
+    if (existing.exists && !split) throw new RiderError("ALREADY_RECORDED", 409, "Cash for this order is already recorded.");
+    if (split && existing.exists) {
+      tx.update(collectionRef, { amount: split.cashRupees + (amount as number), collectedAt: now });
+    } else {
+      tx.set(collectionRef, {
+        orderId,
+        partnerId: partner.id,
+        partnerName: partner.name,
+        method: "COD",
+        amount,
+        collectedAt: now,
+      });
+    }
     tx.update(ref, { cashCollectedAt: now, updatedAt: now, events: [...eventsOf(order), event(now, `Cash collected: Rs ${amount}`)] });
     auditEntry(tx, { orderId, partnerId: partner.id, action: "CASH_COLLECTED", from: OUT, to: OUT, now, extra: { amount } });
     return { cashCollected: true, amount };
+  });
+}
+
+/**
+ * COD split: the customer pays part in cash now and the rest by UPI QR. Records the cash part (whole rupees, above 0 and
+ * below the total). The QR is then made for exactly the rest (the server works it out, never the app). The order can be
+ * completed only when the QR is paid (or the rest is taken in cash).
+ */
+export async function recordSplitCash(partner: RiderPartner, orderId: string, amount: unknown, now = Date.now()) {
+  return db().runTransaction(async (tx) => {
+    const { ref, order, overlay } = await readOrder(tx, orderId);
+    if (!order) notFound();
+    const collectionRef = collections().doc(orderId);
+    const existing = await tx.get(collectionRef);
+    const verdict = splitVerdict(order, overlay, partner.id, amount, now);
+    if (!verdict.ok) reject(verdict);
+    if (existing.exists) throw new RiderError("ALREADY_RECORDED", 409, "Cash for this order is already recorded.");
+    const cashRupees = amount as number;
+    const total = cashTotal(order) as number;
+    const qrRupees = total - cashRupees;
+    tx.set(collectionRef, { orderId, partnerId: partner.id, partnerName: partner.name, method: "COD", amount: cashRupees, collectedAt: now, split: true });
+    tx.update(ref, { codSplit: { cashRupees, qrRupees, at: now }, updatedAt: now, events: [...eventsOf(order), event(now, `Split payment: Rs ${cashRupees} cash, Rs ${qrRupees} to pay by UPI QR`)] });
+    auditEntry(tx, { orderId, partnerId: partner.id, action: "CASH_SPLIT", from: OUT, to: OUT, now, extra: { cashRupees, qrRupees } });
+    return { split: true as const, cashRupees, qrRupees };
   });
 }
 
