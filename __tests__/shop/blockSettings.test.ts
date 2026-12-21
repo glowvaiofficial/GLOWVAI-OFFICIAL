@@ -4,7 +4,7 @@ import { readBlockSettings } from "@/lib/shop/homeLayout";
 
 test("a block with items shows its content, limited to its item count", () => {
   const got = readBlockSettings({ blocks: [{ id: "mini-banners", enabled: true, position: 0, settings: { title: "Picks", background: "#112233", textColor: "", items: [1, 2, 3, 4].map((i) => ({ label: "Item " + i, sub: "", link: "/shop" })) } }] });
-  assert.equal(got["mini-banners"]?.items.length, 3);
+  assert.equal(got["mini-banners"]?.items.length, 4);
   assert.equal(got["mini-banners"]?.background, "#112233");
 });
 
@@ -69,10 +69,10 @@ const promoBlock = (id: "mini-banners" | "offers", settings: Record<string, unkn
   readBlockSettings({ blocks: [{ id, enabled: true, position: 0, settings }] })[id];
 const item = (over: Record<string, unknown> = {}) => ({ label: "Deal", sub: "Sub text", link: "/shop", image: "", ...over });
 
-test("offers keep at most 3 items, and mini banners at most 3", () => {
+test("offers keep at most 3 items, and mini banners at most 6", () => {
   const five = [1, 2, 3, 4, 5].map((i) => item({ label: "Offer " + i }));
   assert.equal(promoBlock("offers", { title: "", background: "", textColor: "", items: five })?.items.length, 3);
-  assert.equal(promoBlock("mini-banners", { title: "", background: "", textColor: "", items: five })?.items.length, 3);
+  assert.equal(promoBlock("mini-banners", { title: "", background: "", textColor: "", items: five })?.items.length, 5);
 });
 
 test("invalid items do not use up the limit: the first 3 valid items show", () => {
@@ -181,4 +181,42 @@ test("a trust promise with a bad link is dropped, and the rest stay", () => {
 test("an empty trust list gives no override, so the built-in block shows", () => {
   assert.equal(trustItems([]), undefined);
   assert.equal(readBlockSettings({ blocks: [{ id: "trust", enabled: true, position: 0, settings: { title: "", background: "", textColor: "", items: [promise({ label: "" })] } }] })["trust"], undefined);
+});
+
+const CAT = "https://storage.googleapis.com/glowvai-38bde-catalog-images/products/a1.webp";
+const tileBlock = (id: "mini-banners" | "concern-lenses", items: unknown[]) => ({ blocks: [{ id, enabled: true, position: 0, settings: { title: "", items } }] });
+
+test("tiles: up to 6 items, bad ones dropped before the limit", () => {
+  const items = [{ label: "", sub: "", link: "/shop" }, ...[1, 2, 3, 4, 5, 6, 7].map((i) => ({ label: "T" + i, sub: "", link: "/shop" }))];
+  assert.equal(readBlockSettings(tileBlock("mini-banners", items))["mini-banners"]?.items.length, 6);
+  assert.equal(readBlockSettings(tileBlock("concern-lenses", items))["concern-lenses"]?.items.length, 6);
+});
+
+test("tiles: concern-lenses with no items stays listed with none", () => {
+  assert.deepEqual(readBlockSettings(tileBlock("concern-lenses", []))["concern-lenses"]?.items, []);
+});
+
+test("tiles: title over 40, bad link and script link are dropped; glowvai https link kept", () => {
+  const got = readBlockSettings(tileBlock("concern-lenses", [
+    { label: "x".repeat(41), sub: "", link: "/shop" },
+    { label: "Bad", sub: "", link: "javascript:alert(1)" },
+    { label: "Evil", sub: "", link: "https://evil.com/glowvai.in" },
+    { label: "Ok", sub: "", link: "https://glowvai.in/shop?concern=acne" },
+    { label: "Route", sub: "", link: "/shop?concern=acne" },
+  ]))["concern-lenses"];
+  assert.deepEqual(got?.items.map((i) => i.label), ["Ok", "Route"]);
+});
+
+test("tiles: image kinds", () => {
+  const data = "data:image/png;base64,iVBORw0KGgo=";
+  const got = readBlockSettings(tileBlock("mini-banners", [
+    { label: "a", sub: "", link: "/shop", image: CAT },
+    { label: "b", sub: "", link: "/shop", image: "/api/shop/layout-image/0123456789abcdef0123" },
+    { label: "c", sub: "", link: "/shop", image: data },
+    { label: "d", sub: "", link: "/shop", image: "https://evil.com/x.png" },
+    { label: "e", sub: "", link: "/shop", image: "https://storage.googleapis.com/other-bucket/x.png" },
+    { label: "f", sub: "", link: "/shop", image: "https://storage.googleapis.com/glowvai-38bde-catalog-images/../x.png" },
+    { label: "g", sub: "", link: "/shop", image: "/api/shop/layout-image/zz" },
+  ]))["mini-banners"];
+  assert.deepEqual(got?.items.map((i) => i.image), [CAT, "/api/shop/layout-image/0123456789abcdef0123", data, "", "", ""]);
 });
