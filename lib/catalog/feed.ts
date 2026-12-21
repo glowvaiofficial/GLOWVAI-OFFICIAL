@@ -1,0 +1,310 @@
+// Catalogue feed for the customer app: ONE cached snapshot of the published products, served in small pages.
+//
+// Why: the app used to read every published product straight from Firestore on each cold start (N reads per open, ~6000
+// once the catalogue is full). Now the app calls GET /api/shop/catalog/feed, and this module answers from memory.
+//
+//  - Snapshot: kept in memory per server instance (and cached by the CDN in front, see the route). It is rebuilt at most
+//    once per REBUILD_MS, however much traffic there is. Concurrent requests share one rebuild (single flight).
+//  - A rebuild is cheap: the first one (and one every FULL_REFRESH_MS) reads all published products; every other one
+//    reads only the products whose updatedAt moved (a delta query), usually 0 to a few documents.
+//  - Firestore errors never reach the app: the last good snapshot is served, and a failed rebuild is not retried for
+//    RETRY_AFTER_ERROR_MS, so a database problem is not hammered. Only when there is no snapshot at all is there nothing
+//    to serve (the route answers 503 and the app falls back to its own path).
+//  - Pure module: no server-only imports, so it can be tested without a database. The Firestore reads are behind FeedSource.
+import { createHash } from "node:crypto";
+
+export const REBUILD_MS = 5 * 60_000;
+export const FULL_REFRESH_MS = 6 * 60 * 60_000;
+export const RETRY_AFTER_ERROR_MS = 30_000;
+export const TOMBSTONE_MS = 7 * 24 * 60 * 60_000;
+export const MAX_LIMIT = 200;
+export const MAX_PAGE_BYTES = 256_000;
+export const MAX_REMOVED = 1000;
+
+/** One card's worth of a product: only what lists, rails and search results draw. */
+export interface FeedRow {
+  id: string;
+  name: string;
+  brand: string;
+  price: number;
+  mrp: number;
+  discountPercent: number;
+  size: string;
+  category: string;
+  subcategory: string;
+  pics: string[];
+  v2: boolean;
+  stock: number | null;
+  createdAt: number | null;
+  updatedAt: number;
+}
+
+export type RawDoc = Record<string, unknown>;
+export interface RawProduct { id: string; data: RawDoc }
+
+/** The Firestore side. `full` reads every published product; `delta` reads every product (any status) updated after `sinceMs`. */
+export interface FeedSource {
+  full(): Promise<RawProduct[]>;
+  delta(sinceMs: number): Promise<RawProduct[]>;
+}
+
+const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
+
+// A time in ms from a number, an ISO string or a Firestore Timestamp; null when absent or unreadable.
+export function toMillis(v: unknown): number | null {
+  if (typeof v === "number" && Number.isFinite(v) && v > 0) return v;
+  if (typeof v === "string") {
+    const ms = Date.parse(v);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  if (v && typeof v === "object" && typeof (v as { toMillis?: unknown }).toMillis === "function") {
+    const ms = (v as { toMillis: () => number }).toMillis();
+    return Number.isFinite(ms) ? ms : null;
+  }
+  return null;
+}
+
+export const isPublished = (status: unknown): boolean => status === "PUBLISHED" || status === "PUBLISHED_V2";
+
+function stockOf(d: RawDoc): number | null {
+  for (const key of ["stock", "stockQuantity", "stockQty", "inventory", "quantityAvailable"]) {
+    const v = d[key];
+    if (typeof v === "number" && Number.isFinite(v) && v >= 0) return Math.floor(v);
+  }
+  return null;
+}
+
+/** The card row of a product, or null when it cannot be listed (not published, no name, no price, no picture). */
+export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
+  if (!isPublished(d.status)) return null;
+  const price = Math.round(Number(d.brandPrice) || 0);
+  const name = str(d.productName);
+  if (!name || price <= 0) return null;
+  const pics = (Array.isArray(d.pictures) ? d.pictures : [])
+    .filter((p): p is string => typeof p === "string" && /^https?:\/\//i.test(p.trim()))
+    .map((p) => p.trim())
+    .slice(0, 2);
+  if (pics.length === 0) return null;
+  const discount = Math.min(95, Math.max(0, Number(d.brandDiscount) || 0));
+  const createdAt = toMillis(d.createdAt ?? d.publishedAt);
+  return {
+    id,
+    name,
+    brand: str(d.brandName),
+    price,
+    mrp: discount > 0 ? Math.round(price / (1 - discount / 100)) : price,
+    discountPercent: discount,
+    size: str(d.volume),
+    category: str(d.category),
+    subcategory: str(d.subcategory),
+    pics,
+    v2: d.status === "PUBLISHED_V2",
+    stock: stockOf(d),
+    createdAt,
+    updatedAt: toMillis(d.updatedAt) ?? createdAt ?? 0,
+  };
+}
+
+export interface Snapshot {
+  rows: FeedRow[]; // sorted by id: a stable order, so an id is a stable cursor
+  tombstones: Map<string, number>; // id -> when it stopped being listed (ms)
+  builtAt: number;
+  fullAt: number;
+  maxUpdatedAt: number;
+  version: string; // changes only when the content does: the ETag
+  horizon: number; // a `since` older than this cannot be answered as a delta (removals were forgotten)
+}
+
+const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+
+function versionOf(rows: FeedRow[], tombstones: Map<string, number>): string {
+  const h = createHash("sha1");
+  for (const r of rows) h.update(`${r.id}:${r.updatedAt}:${r.price}:${r.stock ?? ""}|`);
+  for (const [id, at] of tombstones) h.update(`x${id}:${at}|`);
+  return h.digest("hex").slice(0, 16);
+}
+
+function assemble(rows: Map<string, FeedRow>, tombstones: Map<string, number>, now: number, fullAt: number, horizon: number): Snapshot {
+  const list = [...rows.values()].sort(byId);
+  for (const [id, at] of tombstones) if (now - at > TOMBSTONE_MS) tombstones.delete(id);
+  let maxUpdatedAt = 0;
+  for (const r of list) if (r.updatedAt > maxUpdatedAt) maxUpdatedAt = r.updatedAt;
+  for (const at of tombstones.values()) if (at > maxUpdatedAt) maxUpdatedAt = at;
+  return { rows: list, tombstones, builtAt: now, fullAt, maxUpdatedAt, version: versionOf(list, tombstones), horizon };
+}
+
+/**
+ * A full rebuild: every published product. Products that were in the old snapshot and are gone become tombstones.
+ * `recent` (first build only) is every product changed in the last TOMBSTONE_MS, any status: the ones that are no
+ * longer listed become tombstones too, so a freshly started instance can still answer a delta from a week ago.
+ */
+export function buildFull(raw: RawProduct[], previous: Snapshot | null, now: number, recent: RawProduct[] | null = null): Snapshot {
+  const rows = new Map<string, FeedRow>();
+  for (const p of raw) {
+    const row = toFeedRow(p.id, p.data);
+    if (row) rows.set(row.id, row);
+  }
+  const tombstones = new Map<string, number>(previous?.tombstones ?? []);
+  for (const old of previous?.rows ?? []) if (!rows.has(old.id)) tombstones.set(old.id, now);
+  for (const p of recent ?? []) if (!rows.has(p.id)) tombstones.set(p.id, toMillis(p.data.updatedAt) ?? now);
+  for (const id of rows.keys()) tombstones.delete(id);
+  return assemble(rows, tombstones, now, now, previous ? previous.horizon : recent ? now - TOMBSTONE_MS : now);
+}
+
+/** A delta rebuild: apply the products that changed since the last build. */
+export function applyDelta(previous: Snapshot, raw: RawProduct[], now: number): Snapshot {
+  const rows = new Map(previous.rows.map((r) => [r.id, r] as const));
+  const tombstones = new Map(previous.tombstones);
+  for (const p of raw) {
+    const row = toFeedRow(p.id, p.data);
+    if (row) {
+      rows.set(row.id, row);
+      tombstones.delete(row.id);
+    } else if (rows.delete(p.id)) {
+      tombstones.set(p.id, toMillis(p.data.updatedAt) ?? now);
+    }
+  }
+  return assemble(rows, tombstones, now, previous.fullAt, previous.horizon);
+}
+
+export interface FeedCacheOptions {
+  source: FeedSource;
+  now?: () => number;
+  rebuildMs?: number;
+  fullRefreshMs?: number;
+  log?: (message: string) => void;
+}
+
+export interface FeedCache {
+  /** The current snapshot (rebuilt when stale). Null only when none was ever built and the rebuild failed. */
+  get(): Promise<Snapshot | null>;
+  stats(): { rebuilds: number; fullReads: number; deltaReads: number; failures: number };
+  reset(): void;
+}
+
+export function createFeedCache(opts: FeedCacheOptions): FeedCache {
+  const now = opts.now ?? Date.now;
+  const rebuildMs = opts.rebuildMs ?? REBUILD_MS;
+  const fullRefreshMs = opts.fullRefreshMs ?? FULL_REFRESH_MS;
+  const log = opts.log ?? ((m: string) => console.warn(m));
+  let snap: Snapshot | null = null;
+  let inFlight: Promise<Snapshot | null> | null = null;
+  let retryAt = 0;
+  const counters = { rebuilds: 0, fullReads: 0, deltaReads: 0, failures: 0 };
+
+  async function rebuild(): Promise<Snapshot | null> {
+    const t = now();
+    try {
+      let next: Snapshot;
+      if (!snap || t - snap.fullAt >= fullRefreshMs) {
+        counters.fullReads++;
+        // The first build also asks what changed in the last week (any status) so removals can be told to returning apps.
+        const recent = snap ? null : await opts.source.delta(t - TOMBSTONE_MS);
+        next = buildFull(await opts.source.full(), snap, t, recent);
+      } else {
+        counters.deltaReads++;
+        // Start a little before the newest change we hold: a write that landed just behind it is not missed.
+        next = applyDelta(snap, await opts.source.delta(Math.max(0, snap.maxUpdatedAt - 1000)), t);
+      }
+      counters.rebuilds++;
+      snap = next;
+    } catch (err) {
+      counters.failures++;
+      retryAt = t + RETRY_AFTER_ERROR_MS;
+      log(`[catalog-feed] rebuild failed (${err instanceof Error ? err.name : "error"}); serving the last good snapshot`);
+    }
+    return snap;
+  }
+
+  return {
+    async get() {
+      const t = now();
+      if (snap && t - snap.builtAt < rebuildMs) return snap;
+      if (t < retryAt) return snap;
+      if (!inFlight) inFlight = rebuild().finally(() => { inFlight = null; });
+      return inFlight;
+    },
+    stats: () => ({ ...counters }),
+    reset() { snap = null; inFlight = null; retryAt = 0; },
+  };
+}
+
+// ---- Pages
+
+export interface PageQuery {
+  cursor?: string | null;
+  limit?: number;
+  since?: number | null;
+  includeV2: boolean;
+}
+
+export interface FeedPage {
+  items: FeedRow[];
+  removed: string[];
+  nextCursor: string | null;
+  full: boolean; // true when this is a whole-catalogue answer (no `since`, or the `since` was too old for a delta)
+  serverTime: number;
+  version: string;
+}
+
+export const encodeCursor = (id: string): string => Buffer.from(id, "utf8").toString("base64url");
+
+/** The id inside a cursor, or null when it is not one of ours. */
+export function decodeCursor(cursor: string): string | null {
+  if (!/^[A-Za-z0-9_-]{1,200}$/.test(cursor)) return null;
+  const id = Buffer.from(cursor, "base64url").toString("utf8");
+  return /^[A-Za-z0-9_-]{1,140}$/.test(id) ? id : null;
+}
+
+export const rowBytes = (r: FeedRow): number => JSON.stringify(r).length;
+
+/** The `since` a delta can really use: null (answer with everything) when it is absent, older than the removals we remember, or too many removals to list. */
+export function effectiveSince(snapshot: Snapshot, since: number | null | undefined): number | null {
+  if (since == null || since < snapshot.horizon) return null;
+  let removed = 0;
+  for (const at of snapshot.tombstones.values()) if (at > since && ++removed > MAX_REMOVED) return null;
+  return since;
+}
+
+/** One page of the snapshot. Rows come in id order after the cursor; the page stops at `limit` rows or MAX_PAGE_BYTES. */
+export function pageOf(snapshot: Snapshot, q: PageQuery, nowMs: number): FeedPage {
+  const limit = Math.min(MAX_LIMIT, Math.max(1, Math.floor(q.limit ?? MAX_LIMIT)));
+  const afterId = q.cursor ? decodeCursor(q.cursor) : null;
+  const since = effectiveSince(snapshot, q.since);
+  const rows = snapshot.rows;
+  const wanted = (r: FeedRow) => (q.includeV2 || !r.v2) && (since == null || r.updatedAt > since);
+  // First row with id > afterId (rows are sorted by id): binary search.
+  let lo = 0;
+  let hi = rows.length;
+  if (afterId) {
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (rows[mid].id <= afterId) lo = mid + 1; else hi = mid;
+    }
+  }
+  const items: FeedRow[] = [];
+  let bytes = 0;
+  let i = lo;
+  for (; i < rows.length && items.length < limit; i++) {
+    const r = rows[i];
+    if (!wanted(r)) continue;
+    const size = rowBytes(r);
+    if (items.length > 0 && bytes + size > MAX_PAGE_BYTES) break;
+    bytes += size;
+    items.push(r);
+  }
+  let more = false;
+  for (let j = i; j < rows.length; j++) {
+    if (wanted(rows[j])) { more = true; break; }
+  }
+  const removed: string[] = [];
+  if (since != null && !afterId) for (const [id, at] of snapshot.tombstones) if (at > since) removed.push(id);
+  return {
+    items,
+    removed,
+    nextCursor: more && items.length > 0 ? encodeCursor(items[items.length - 1].id) : null,
+    full: since == null,
+    serverTime: snapshot.maxUpdatedAt || nowMs,
+    version: snapshot.version,
+  };
+}
