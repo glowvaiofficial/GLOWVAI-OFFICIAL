@@ -85,6 +85,9 @@ export const POST = vendorRoute({ route: "product-requests-post", ip: perMinute(
     ...(input.manufacturer ? { manufacturer: input.manufacturer } : {}),
     ...(input.attributes ? { attributes: input.attributes } : {}),
     ...(input.shades ? { shades: input.shades } : {}),
+    // Opening shelf for the vendor's own inventory line; admin approval creates the line from these.
+    ...(input.openingStock !== undefined ? { openingStock: input.openingStock } : {}),
+    ...(input.openingAvailable !== undefined ? { openingAvailable: input.openingAvailable } : {}),
   };
 
   await store.runTransaction(async (tx) => {

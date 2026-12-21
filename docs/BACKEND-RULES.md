@@ -116,6 +116,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/products/[id]/reviews` | GET | none |  IP 60/min (mem) | parseSort | CDN cache `s-maxage=60`, swr 120 (a new review shows within about a minute). |
 | `/api/shop/products/[id]/questions` | GET, POST | GET none; POST customer (guest ok) |  GET IP 60/min (mem). POST IP 20/min (S), user 60/min (mem), 3 questions/hour (S) | validateQuestionText | GET CDN cache `s-maxage=60`, swr 120. Guests can ask (held for moderation). |
 | `/api/shop/offers/quote` | POST | none (customer token optional, adds per-customer caps) |  IP 60/min (mem) | parseCartLines (max 20 lines), code max 40 characters | Public by design. Reads products on every call. |
+| `/api/shop/catalog/availability` | POST | none (public) |  IP 30/min (mem) | parseAvailabilityRequest (6-digit pincode, at most 40 product ids), 4 KB cap | Read-only, cached 30 s per pincode and product set: 1 store query (max 20) + 1 getAll of the asked products + 1 getAll per store of the asked stock lines. Answers available yes/no only (no store, no counts); fails open with `degraded`. |
 | `/api/shop/serviceability` | GET | none (public) |  IP 60/min (mem) | pincode is 6 digits | Reads admin_serviceAreas (30 s cache). Nothing personal. |
 | `/api/shop/slots` | GET | customer (guest ok) |  IP 60/min, user 60/min (mem) | none | None. |
 | `/api/shop/affiliate/click` | POST | none (visitor id) |  IP 60/min (mem) | isVisitorId | Public write. In-memory limit only. |
