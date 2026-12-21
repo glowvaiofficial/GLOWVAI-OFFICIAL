@@ -18,6 +18,7 @@ export const PICTURE_HOSTS = ["images.unsplash.com", "firebasestorage.googleapis
 export const MAX_PICTURES = 3;
 export const DAILY_REQUEST_CAP = 5;
 export const MAX_REQUEST_MRP = 1_000_000;
+export const MAX_OPENING_STOCK = 100_000;
 const PICTURE_URL_MAX = 500;
 export const MAX_SHADES = 30;
 
@@ -40,6 +41,9 @@ export interface ProductRequestInput {
   manufacturer?: string;
   attributes?: Record<string, string[]>;
   shades?: string[];
+  /** Optional opening shelf for the vendor's own inventory line, created when the team approves the request. */
+  openingStock?: number;
+  openingAvailable?: boolean;
   /** The vendor has seen the "possible match" list and still wants a new product. */
   confirmNew?: true;
 }
@@ -139,6 +143,15 @@ export function parseProductRequest(body: unknown): Result<ProductRequestInput> 
       if (!shades.some((x) => x.toLowerCase() === t.toLowerCase())) shades.push(t);
     }
     if (shades.length) value.shades = shades;
+  }
+  if (b.openingStock !== undefined && b.openingStock !== null) {
+    const n = b.openingStock;
+    if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n > MAX_OPENING_STOCK) return fail("openingStock", `The opening stock must be a whole number from 0 to ${MAX_OPENING_STOCK}.`);
+    value.openingStock = n;
+  }
+  if (b.openingAvailable !== undefined && b.openingAvailable !== null) {
+    if (typeof b.openingAvailable !== "boolean") return fail("openingAvailable", "openingAvailable must be true or false.");
+    value.openingAvailable = b.openingAvailable;
   }
   if (b.confirmNew !== undefined && b.confirmNew !== null) {
     if (typeof b.confirmNew !== "boolean") return fail("confirmNew", "confirmNew must be true or false.");
