@@ -13,6 +13,7 @@
 import type { Firestore } from "firebase-admin/firestore";
 import { productMrp } from "../vendor/validation";
 import { MAX_STOCK, planReservation, reservationFor, stockProblemMessage, trackedStock, type ProductStock, type Shortage, type StockChange, type StockLine } from "./platformStock";
+import { isLiveStatus } from "../catalog/liveStatus";
 
 export const MAX_VARIANTS = 20;
 export const MAX_VARIANT_PRICE = 1_000_000;
@@ -247,7 +248,7 @@ export interface ProductDoc {
 // The order item for one cart line, priced from the product document (never from the browser).
 export type OrderItemResult = { ok: true; item: Record<string, unknown> } | { ok: false; status: number; error: string };
 export function orderItemFor(product: ProductDoc | undefined, line: CartLine): OrderItemResult {
-  if (!product || product.status !== "PUBLISHED") return { ok: false, status: 409, error: UNAVAILABLE_PRODUCT_MESSAGE };
+  if (!product || !isLiveStatus(product.status)) return { ok: false, status: 409, error: UNAVAILABLE_PRODUCT_MESSAGE };
   const stored = readProductVariants(product.variants);
   if (!stored.ok) return { ok: false, status: 409, error: UNAVAILABLE_PRODUCT_MESSAGE };
   const pick = resolveVariant(stored.variants, line.variantId);
@@ -282,7 +283,7 @@ export function orderItemFor(product: ProductDoc | undefined, line: CartLine): O
 
 // The price a line should cost right now, or null when the line can no longer be bought.
 export function currentUnitPrice(product: ProductDoc | undefined, variantId: string | null): number | null {
-  if (!product || product.status !== "PUBLISHED") return null;
+  if (!product || !isLiveStatus(product.status)) return null;
   const stored = readProductVariants(product.variants);
   if (!stored.ok) return null;
   const pick = resolveVariant(stored.variants, variantId);

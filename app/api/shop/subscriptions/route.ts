@@ -8,6 +8,7 @@ import { firstRunAt, validateSubscriptionInput } from "@/lib/shop/growth/subscri
 import { GROWTH_CONFIG } from "@/lib/shop/growth-config";
 import { recordActivity } from "@/lib/shop/activity";
 import { subscriptionRefusal } from "@/lib/shop/subscribable";
+import { isLiveStatus } from "@/lib/catalog/liveStatus";
 
 export const dynamic = "force-dynamic";
 
@@ -63,7 +64,7 @@ export async function POST(req: NextRequest) {
   const store = db();
   const product = await store.collection("products").doc(input.value.productId).get();
   const p = product.data();
-  if (!product.exists || !p || p.status !== "PUBLISHED") {
+  if (!product.exists || !p || !isLiveStatus(p.status)) {
     return json({ ok: false, error: "That product is not available to subscribe to." }, 409);
   }
   // Only products the admin has marked subscribable (the flag is written by the admin console, never by the shop).

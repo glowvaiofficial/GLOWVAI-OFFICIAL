@@ -8,6 +8,8 @@
 //   brandKey           normalised brand, lets the server run a bounded "possible match" query that ignores case/punctuation
 //   approvalStatus     'APPROVED' | 'PENDING' | 'REJECTED'; only APPROVED + status PUBLISHED products are searchable/attachable
 //   createdByVendorId  uid of the vendor whose request created the product (audit only, never shown to other vendors)
+import { isLiveStatus } from "./liveStatus";
+
 export const APPROVAL_STATUSES = ["APPROVED", "PENDING", "REJECTED"] as const;
 export type ApprovalStatus = (typeof APPROVAL_STATUSES)[number];
 
@@ -27,4 +29,4 @@ export function approvalOf(v: unknown): ApprovalStatus {
 }
 
 /** A product that vendors may find and attach: on sale and approved. */
-export const isAttachable = (d: Record<string, unknown>): boolean => d.status === "PUBLISHED" && approvalOf(d.approvalStatus) === "APPROVED";
+export const isAttachable = (d: Record<string, unknown>): boolean => isLiveStatus(d.status) && approvalOf(d.approvalStatus) === "APPROVED";
