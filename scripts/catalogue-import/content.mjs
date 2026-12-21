@@ -12,6 +12,7 @@ import { readFileSync, readdirSync, writeFileSync, mkdirSync, existsSync } from 
 import { createRequire } from "node:module";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createBrandSiteRunner } from "./brandsite-lib.mjs";
 import { Scheduler, buildRawIndex, enrichDoc, buildPatch, newCoverage, recordCoverage, coverageMarkdown, interleaveByBrand, missingFields } from "./content-lib.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -19,12 +20,13 @@ const DEFAULT_RAW = ["../../../brand-catalog-research/raw", "../../../brand-cata
 export const COLLECTION = "catalogImportStaging";
 
 export function parseArgs(argv) {
-  const o = { apply: false, fetch: false, retry: false, rawDirs: [] };
+  const o = { apply: false, fetch: false, retry: false, brandSites: false, rawDirs: [] };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--apply") o.apply = true;
     else if (a === "--fetch") o.fetch = true;
     else if (a === "--retry") o.retry = true;
+    else if (a === "--brand-sites") o.brandSites = true;
     else if (a === "--raw-dir") o.rawDirs.push(argv[++i]);
     else if (["--file", "--project", "--batch", "--brand", "--collection"].includes(a)) o[a.slice(2)] = argv[++i];
     else if (a === "--limit" || a === "--sample") o[a.slice(2)] = Number(argv[++i]);
@@ -51,14 +53,14 @@ export async function runContent(docs, ctx, o, store, nowIso = new Date().toISOS
     const result = await enrichDoc(d.data, ctx);
     const patch = buildPatch(d.data, result, nowIso);
     recordCoverage(cov, d.data, result, patch);
-    results.push({ id: d.id, brand: d.data.brandName, name: d.data.productName, filled: patch.filled, missing: patch.missing, sources: result.sources, errors: result.errors,
+    results.push({ id: d.id, brand: d.data.brandName, name: d.data.productName, filled: patch.filled, missing: patch.missing, sources: result.sources, errors: result.errors, matchScore: result.brandSite?.score, matchUrl: result.brandSite?.url,
       content: { productDescription: result.found.productDescription, benefits: result.found.benefits, ingredients: result.found.ingredients, usage: result.found.usage } });
     if (!patch.filled.length) counts.nothingFound++;
     if (o.apply) {
       try {
         // Nothing found: leave a "tried" marker only when every miss was a definite "not there". A blocked host or a network error leaves the doc
         // untouched so the next run tries again.
-        const transient = result.errors.some((e) => !/no_content|http_404|http_410|bad_json/.test(e));
+        const transient = result.errors.some((e) => !/no_content|http_404|http_410|bad_json|brand-site:no_match|brand-site:unreachable/.test(e));
         if (patch.data || !transient) await store.update(d.id, patch.data ?? patch.marker, d.updateTime);
         if (patch.data) counts.wrote++; else if (transient) counts.skippedTransient++;
       } catch (e) {
@@ -107,7 +109,8 @@ async function main() {
   else { store = await firestore(o.project, o.collection ?? COLLECTION); docs = await store.byBatch(o.batch); }
   const rawIndex = loadRawIndex(o.rawDirs.length ? o.rawDirs : DEFAULT_RAW);
   console.log(`${mode}. ${docs.length} docs loaded, raw feed index ${rawIndex.size} products, network ${allowFetch ? "ON (1 request/second/host)" : "off (raw feeds only)"}.`);
-  const ctx = { rawIndex, allowFetch, host: new Map(), deps: { fetch: globalThis.fetch, scheduler: new Scheduler({ perHostIntervalMs: 1000, maxHosts: 2, maxGlobal: 4 }) } };
+  const deps = { fetch: globalThis.fetch, scheduler: new Scheduler({ perHostIntervalMs: 1000, maxHosts: 2, maxGlobal: 4 }) };
+  const ctx = { rawIndex, allowFetch, host: new Map(), deps, brandSites: o.brandSites ? createBrandSiteRunner({ deps }) : null };
   const { counts, cov, results } = await runContent(docs, ctx, o, store);
   console.log(counts);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
