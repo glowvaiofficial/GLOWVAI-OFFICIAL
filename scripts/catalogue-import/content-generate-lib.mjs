@@ -131,7 +131,7 @@ export const TEMPLATES = {
     ["Take a small amount on your fingertips.", "Apply to the scalp and hair as directed on the pack.", "Leave on for the time suggested and wash out with shampoo."],
     ["Applied on hair and scalp", "Used before washing or as directed", "Small amount per use"], { patch: true }),
   "hair-colour": T("hair colour", "A hair colour is used to change or cover the colour of the hair.",
-    ["Do a patch test 48 hours before use and read the instructions inside the pack in full.", "Wear the gloves provided and mix and apply exactly as directed.", "Keep away from eyes and rinse as directed."],
+    ["Do a patch test as directed on the pack before use and read the instructions inside the pack in full.", "Wear the gloves provided and mix and apply exactly as directed.", "Keep away from eyes and rinse as directed."],
     ["Changes or covers hair colour", "Comes with instructions inside the pack", "Shade as shown on the pack"]),
   "body-lotion": T("body lotion", "A body lotion is a skin care product used on the body to keep skin soft.",
     ["Apply on clean skin after a bath.", "Spread evenly over the body and massage in.", "Use daily or as directed on the pack."],
@@ -156,7 +156,7 @@ export const TEMPLATES = {
     ["Worn on skin or clothes", "Comes in a portable pack", "Suits daily or occasion wear"], { patch: true }),
   generic: T("product", "This is a personal care product from the brand's range.",
     ["Read the label on the pack before use.", "Use as directed on the pack.", "Store in a cool, dry place."],
-    ["Listed with its brand name and size", "Use as directed on the pack"], { patch: true }),
+    ["Use as directed on the pack", "Check the pack for full details"], { patch: true }),
 };
 
 // Keywords on the product name to find a template when subcategory is empty (hair care, body care and others have none).
@@ -177,6 +177,7 @@ export function pickTemplate(doc) {
 }
 
 // ── Building the text ───────────────────────────────────────────────────────────────────────────────────
+const SIZE_ANY = /\b\d+(?:\.\d+)?\s?(?:ml|g|gm|l|kg|oz)\b/gi;
 const SIZE_TAIL = /\s*[,\-–—]?\s*\b\d+(?:\.\d+)?\s?(?:ml|g|gm|l|kg|oz)\b\s*$/i;
 const cleanName = (s) => String(s ?? "").replace(/\s+/g, " ").replace(SIZE_TAIL, "").trim();
 const article = (w) => (/^[aeiou]/i.test(w) ? "an" : "a");
@@ -188,6 +189,11 @@ export function buildFacts(doc) {
   let shade = shadeRaw;
   if (!shade) { const m = /\s[-–—]\s([^-–—]{2,40})$/.exec(name); if (m && (/\d/.test(m[1]) || /^(shade|tone|colou?r|no\.?|nude)\b/i.test(m[1].trim())) && m[1].trim().split(/\s+/).length <= 4 && !/\b(ml|g|gm|kg|l|oz)\b/i.test(m[1])) { shade = m[1].trim(); name = name.slice(0, m.index).trim(); } }
   const size = String(doc.size || doc.volume || "").trim();
+  // Drop " - segment" parts of the name that would trip the claims lint (e.g. "- Acne Safe") and inline sizes, so the description never repeats a claim.
+  const segs = name.split(/\s[-–—]\s/).map((x) => x.replace(SIZE_ANY, "").replace(/\s+/g, " ").trim()).filter(Boolean);
+  const safeSegs = segs.filter((x, i) => i === 0 || lintText(x, "").length === 0);
+  const flat = lintText(safeSegs[0] ?? "", "").length ? "" : safeSegs.join(" - ");
+  name = flat || "product";
   const full = brand && !name.toLowerCase().startsWith(brand.toLowerCase()) ? `${brand} ${name}` : name;
   return { brand, name, full, shade, size };
 }
@@ -221,7 +227,7 @@ export function buildGeneratePatch(doc, nowIso) {
   const data = {}, filled = [], lint = {};
   for (const f of need) {
     const text = f === "benefits" ? g.benefits.join("\n") : g[f];
-    const hits = lintText(text, name);
+    const hits = lintText(text, f === "productDescription" ? "" : name);
     if (hits.length) { lint[f] = hits; continue; }
     data[f] = text; filled.push(f);
   }
