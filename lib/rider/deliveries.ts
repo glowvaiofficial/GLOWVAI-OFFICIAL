@@ -44,6 +44,9 @@ import {
   type Rejection,
 } from "./rules";
 import { ORDER_ID_RE } from "./assignments";
+
+const CODE_LIFETIME_WRONG = 15;
+const CODE_LIFETIME_LOCK_MS = 12 * 60 * 60_000;
 import { cleanPayout, resolveEarning, storedConfigured, storedEarning } from "./payout";
 import { closeAndSettle } from "./codQrStore";
 import { cashQrGuard } from "./codQr";
@@ -231,9 +234,13 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     if (!correct) {
       const prev: CodeState = { wrong: Number(dc.wrong) || 0, lockedUntil: Number(dc.lockedUntil) || 0 };
       const next = afterWrongCode(prev, now);
-      tx.update(ref, { "deliveryCode.wrong": next.wrong, "deliveryCode.lockedUntil": next.lockedUntil });
+      // Lifetime cap: the 30-minute lock resets the count, so guesses are also counted for the whole order. After 15
+      // wrong codes the code stays locked for 12 hours; staff can still close the order through the exception path.
+      const totalWrong = (Number(dc.totalWrong) || 0) + 1;
+      if (totalWrong >= CODE_LIFETIME_WRONG) next.lockedUntil = Math.max(next.lockedUntil, now + CODE_LIFETIME_LOCK_MS);
+      tx.update(ref, { "deliveryCode.wrong": next.wrong, "deliveryCode.totalWrong": totalWrong, "deliveryCode.lockedUntil": next.lockedUntil });
       auditEntry(tx, { orderId, partnerId: partner.id, action: "CODE_WRONG", from: OUT, to: OUT, now, extra: { locked: next.lockedUntil > now } });
-      return { delivered: false, attemptsLeft: CODE_MAX_WRONG - next.wrong, lockedMs: next.lockedUntil > now ? CODE_LOCK_MS : 0 };
+      return { delivered: false, attemptsLeft: CODE_MAX_WRONG - next.wrong, lockedMs: next.lockedUntil > now ? next.lockedUntil - now : 0 };
     }
 
     const from = str(order.status);
