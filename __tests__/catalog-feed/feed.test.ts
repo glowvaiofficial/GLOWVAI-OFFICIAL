@@ -52,6 +52,12 @@ describe("card fields only", () => {
     assert.equal(row.mrp, 625);
     assert.ok(!JSON.stringify(row).includes("LONG TEXT"));
   });
+  test("small variant lists pass through; oversized ones are left out", () => {
+    const v = [{ id: "s", label: "30 ml", price: 500 }];
+    assert.deepEqual(toFeedRow("a", doc(1, { variants: v }).data)!.variants, v);
+    assert.equal(toFeedRow("a", doc(1).data)!.variants, undefined);
+    assert.equal(toFeedRow("a", doc(1, { variants: Array.from({ length: 13 }, (_, i) => ({ id: i })) }).data)!.variants, undefined);
+  });
   test("unlisted products give no row (no price, no name, no picture, draft)", () => {
     assert.equal(toFeedRow("a", doc(1, { brandPrice: 0 }).data), null);
     assert.equal(toFeedRow("a", doc(1, { productName: " " }).data), null);

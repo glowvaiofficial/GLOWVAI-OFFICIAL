@@ -37,6 +37,8 @@ export interface FeedRow {
   stock: number | null;
   createdAt: number | null;
   updatedAt: number;
+  /** Sizes or packs with their own prices (the admin's `variants`, passed through as is): the app's add-to-cart needs them. Absent when none. */
+  variants?: unknown[];
 }
 
 export type RawDoc = Record<string, unknown>;
@@ -74,6 +76,19 @@ function stockOf(d: RawDoc): number | null {
   return null;
 }
 
+const MAX_VARIANTS = 12;
+const MAX_VARIANTS_JSON = 3000;
+// Variants as the admin saved them, when they are a small plain array; otherwise left out (the app then reads the product itself).
+function compactVariants(v: unknown): unknown[] | undefined {
+  if (!Array.isArray(v) || v.length === 0 || v.length > MAX_VARIANTS) return undefined;
+  try {
+    const plain = JSON.parse(JSON.stringify(v));
+    return JSON.stringify(plain).length <= MAX_VARIANTS_JSON ? plain : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 /** The card row of a product, or null when it cannot be listed (not published, no name, no price, no picture). */
 export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
   if (!isPublished(d.status)) return null;
@@ -87,6 +102,7 @@ export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
   if (pics.length === 0) return null;
   const discount = Math.min(95, Math.max(0, Number(d.brandDiscount) || 0));
   const createdAt = toMillis(d.createdAt ?? d.publishedAt);
+  const variants = compactVariants(d.variants);
   return {
     id,
     name,
@@ -102,6 +118,7 @@ export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
     stock: stockOf(d),
     createdAt,
     updatedAt: toMillis(d.updatedAt) ?? createdAt ?? 0,
+    ...(variants ? { variants } : {}),
   };
 }
 
