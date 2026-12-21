@@ -82,7 +82,7 @@ function loadRawIndex(dirs) {
   return buildRawIndex(files);
 }
 
-async function firestore(project, collection) {
+export async function firestore(project, collection) {
   const require = createRequire(new URL("../../package.json", import.meta.url));
   const { initializeApp, applicationDefault } = require("firebase-admin/app");
   const { getFirestore, Timestamp } = require("firebase-admin/firestore");
