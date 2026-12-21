@@ -223,6 +223,7 @@ export function buildGeneratePatch(doc, nowIso) {
   const need = GENERATED_FIELDS.filter((f) => isEmptyField(doc[f]));
   if (!need.length) return { data: null, skip: "nothing_missing" };
   const g = generateFor(doc);
+  if (g.template === "generic") return { data: null, skip: "generic_template" };
   const name = String(doc.productName ?? doc.name ?? "");
   const data = {}, filled = [], lint = {};
   for (const f of need) {
