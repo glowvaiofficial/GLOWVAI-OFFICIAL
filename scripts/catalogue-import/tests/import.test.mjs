@@ -148,17 +148,17 @@ test("load: rejects records without an import id; counts duplicate ids in file",
 });
 
 test("rollback selects only this batch's still-unpublished import docs", async () => {
-  const mk = (b, status, source = "catalogue-import") => ({ importBatchId: b, status, source });
+  const mk = (b, state, source = "catalogue-import") => ({ importBatchId: b, state, source });
   const docs = [
-    { id: "a", data: mk("b1", "HIDDEN") },
+    { id: "a", data: mk("b1", "STAGED") },
     { id: "b", data: mk("b1", "PUBLISHED") },
-    { id: "c", data: mk("b2", "HIDDEN") },
-    { id: "d", data: { status: "HIDDEN" } },
-    { id: "e", data: mk("b1", "HIDDEN", "vendor-request") },
+    { id: "c", data: mk("b2", "STAGED") },
+    { id: "d", data: { state: "STAGED" } },
+    { id: "e", data: mk("b1", "STAGED", "vendor-request") },
   ];
   assert.deepEqual(selectRollback(docs, "b1"), ["a"]);
   assert.deepEqual(selectRollback(docs, ""), []);
-  const s = fakeStore({ a: mk("b1", "HIDDEN"), b: mk("b1", "PUBLISHED"), c: mk("b2", "HIDDEN") });
+  const s = fakeStore({ a: mk("b1", "STAGED"), b: mk("b1", "PUBLISHED"), c: mk("b2", "STAGED") });
   assert.equal((await runRollback(s, "b1", { apply: false })).deleted, 0);
   assert.equal(s.docs.size, 3);
   const r = await runRollback(s, "b1", { apply: true });

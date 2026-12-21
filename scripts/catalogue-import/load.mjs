@@ -4,13 +4,13 @@
 //   node scripts/catalogue-import/load.mjs --file ... --project <id> --apply                         creates missing products
 //   node scripts/catalogue-import/load.mjs --rollback <batchId> --project <id> --apply               deletes this batch's products that are still unpublished
 // Rules: writes need BOTH --apply and --project. Create-only (an existing doc is never overwritten). Ids are derived from the match key, so a re-run
-// creates nothing new. Products are always written HIDDEN + approvalStatus PENDING, with no stock and no vendor. Pictures are written only with --with-images.
+// creates nothing new. Docs go to collection catalogImportStaging (state STAGED, also HIDDEN + approvalStatus PENDING), with no stock and no vendor. Pictures are written only with --with-images.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 
 export const BATCH_SIZE = 400;
-export const COLLECTION = "products";
+export const COLLECTION = "catalogImportStaging"; // staged imports never live in the live `products` collection; override with --collection
 
 export function parseArgs(argv) {
   const o = { apply: false, withImages: false };
@@ -18,7 +18,7 @@ export function parseArgs(argv) {
     const a = argv[i];
     if (a === "--apply") o.apply = true;
     else if (a === "--with-images") o.withImages = true;
-    else if (["--file", "--project", "--rollback", "--batch-id"].includes(a)) o[a.slice(2).replace(/-(\w)/g, (_m, c) => c.toUpperCase())] = argv[++i];
+    else if (["--file", "--project", "--rollback", "--batch-id", "--collection"].includes(a)) o[a.slice(2).replace(/-(\w)/g, (_m, c) => c.toUpperCase())] = argv[++i];
   }
   return o;
 }
@@ -41,6 +41,8 @@ export function toDocument(rec, { withImages = false, batchId, nowIso }) {
   const pictures = Array.isArray(doc.pictures) ? doc.pictures : [];
   const out = { ...doc, pictures: withImages ? pictures : [] };
   out.importMeta = { ...(doc.importMeta ?? {}), ...(withImages || !pictures.length ? {} : { imageUrls: pictures }) };
+  out.state = "STAGED";
+  out.stagedAt = nowIso;
   out.status = "HIDDEN";
   out.approvalStatus = "PENDING";
   out.importBatchId = batchId ?? doc.importBatchId;
@@ -80,10 +82,10 @@ export async function runLoad(store, records, opts) {
   return counts;
 }
 
-/** Which documents a rollback may delete: same batch id AND still unpublished (never PUBLISHED, never APPROVED+published). */
+/** Which documents a rollback may delete: same batch id, state STAGED (never a doc that was published or copied to products). */
 export function selectRollback(docs, batchId) {
   if (!batchId) return [];
-  return docs.filter((d) => d.data?.importBatchId === batchId && d.data?.source === "catalogue-import" && d.data?.status !== "PUBLISHED").map((d) => d.id);
+  return docs.filter((d) => d.data?.importBatchId === batchId && d.data?.source === "catalogue-import" && d.data?.state === "STAGED").map((d) => d.id);
 }
 
 /** store: { queryByBatch(batchId) -> [{id,data}], deleteMany(ids) } */
@@ -95,13 +97,13 @@ export async function runRollback(store, batchId, opts) {
   return counts;
 }
 
-async function firestoreStore(project) {
+async function firestoreStore(project, collection = COLLECTION) {
   const require = createRequire(new URL("../../package.json", import.meta.url));
   const { initializeApp, applicationDefault } = require("firebase-admin/app");
   const { getFirestore } = require("firebase-admin/firestore");
   const app = initializeApp({ projectId: project, credential: applicationDefault() }, `catalogue-import-${Date.now()}`);
   const db = getFirestore(app);
-  const col = db.collection(COLLECTION);
+  const col = db.collection(collection);
   return {
     async existingIds(ids) {
       const snaps = await db.getAll(...ids.map((id) => col.doc(id)), { fieldMask: [] });
@@ -131,7 +133,7 @@ async function main() {
   if (o.rollback) {
     console.log(`Rollback of batch ${o.rollback}: ${mode}`);
     if (!o.project) { console.error("A rollback dry run still has to read the project: pass --project (reads only)."); process.exit(2); }
-    console.log(await runRollback(await firestoreStore(o.project), o.rollback, o));
+    console.log(await runRollback(await firestoreStore(o.project, o.collection), o.rollback, o));
     return;
   }
   if (!o.file) { console.error("Pass --file <catalogue-staging.jsonl>."); process.exit(2); }
@@ -139,7 +141,7 @@ async function main() {
   const batchId = o.batchId ?? records[0]?.importBatchId;
   if (!batchId) { console.error("No importBatchId in the file; pass --batch-id."); process.exit(2); }
   console.log(`Load ${records.length} records, batch ${batchId}, images ${o.withImages ? "ON" : "off (URLs kept in importMeta.imageUrls)"}: ${mode}`);
-  const store = o.project ? await firestoreStore(o.project) : { existingIds: async () => new Set(), createMany: async () => { throw new Error("no store"); } };
+  const store = o.project ? await firestoreStore(o.project, o.collection) : { existingIds: async () => new Set(), createMany: async () => { throw new Error("no store"); } };
   console.log(await runLoad(store, records, { apply: o.apply, lookup: !!o.project, withImages: o.withImages, batchId, nowIso: new Date().toISOString() }));
 }
 
