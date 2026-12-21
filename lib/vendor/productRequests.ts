@@ -26,7 +26,17 @@ export interface ProductRequestInput {
   barcode: string | null;
   pictureUrls: string[];
   reason: string;
+  /** Optional catalogue fields (Stage 2). Present only when the vendor sent them, so older callers get the same shape as before. */
+  size?: string;
+  variant?: string;
+  tagline?: string;
+  subcategory?: string;
+  /** The vendor has seen the "possible match" list and still wants a new product. */
+  confirmNew?: true;
 }
+
+/** True when the request carries any Stage 2 field. Only then does the route look the product up in the catalogue first. */
+export const usesCatalogFields = (i: ProductRequestInput): boolean => i.size !== undefined || i.variant !== undefined || i.tagline !== undefined || i.subcategory !== undefined || i.confirmNew === true;
 
 const fail = (field: string, error: string): { ok: false; error: string; field: string } => ({ ok: false, error, field });
 const clean = (v: unknown): string => (typeof v === "string" ? v.trim().replace(/\s+/g, " ") : "");
@@ -84,7 +94,21 @@ export function parseProductRequest(body: unknown): Result<ProductRequestInput> 
   const reason = clean(b.reason);
   if (reason.length < 10 || reason.length > 500) return fail("reason", "Tell us why this product should be added, in 10 to 500 characters.");
 
-  return { ok: true, value: { name, brand, category: category as StoreCategory, mrp, barcode, pictureUrls, reason } };
+  const value: ProductRequestInput = { name, brand, category: category as StoreCategory, mrp, barcode, pictureUrls, reason };
+  for (const [key, max] of [["size", 40], ["variant", 60], ["tagline", 120], ["subcategory", 60]] as const) {
+    const raw = b[key];
+    if (raw === undefined || raw === null || raw === "") continue;
+    if (typeof raw !== "string") return fail(key, `The ${key} must be text.`);
+    const text = clean(raw);
+    if (text.length > max) return fail(key, `The ${key} can be up to ${max} characters.`);
+    if (text) value[key] = text;
+  }
+  if (b.confirmNew !== undefined && b.confirmNew !== null) {
+    if (typeof b.confirmNew !== "boolean") return fail("confirmNew", "confirmNew must be true or false.");
+    if (b.confirmNew) value.confirmNew = true;
+  }
+
+  return { ok: true, value };
 }
 
 /** The status a request is shown with. Anything the admin team sets outside the enum is shown as PENDING. */
@@ -108,11 +132,18 @@ export interface ProductRequestView {
   staffNote: string | null;
   createdAt: number;
   updatedAt: number;
+  /** Only present when the request was sent with them. */
+  size?: string;
+  variant?: string;
+  tagline?: string;
+  subcategory?: string;
 }
 
 /** The vendor's view of one request: an allow-list of fields. The staff note is scrubbed of contact details. */
 export function toRequestView(id: string, d: Record<string, unknown>): ProductRequestView {
   const note = typeof d.staffNote === "string" ? scrubContact(d.staffNote.trim()) : "";
+  const extra: Partial<Pick<ProductRequestView, "size" | "variant" | "tagline" | "subcategory">> = {};
+  for (const k of ["size", "variant", "tagline", "subcategory"] as const) if (clean(d[k])) extra[k] = clean(d[k]);
   return {
     id: typeof d.id === "string" ? d.id : id,
     name: clean(d.name),
@@ -126,6 +157,7 @@ export function toRequestView(id: string, d: Record<string, unknown>): ProductRe
     staffNote: note || null,
     createdAt: msOf(d.createdAt),
     updatedAt: msOf(d.updatedAt),
+    ...extra,
   };
 }
 

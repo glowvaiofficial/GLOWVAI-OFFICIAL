@@ -24,6 +24,8 @@ export type VendorErrorCode =
   | "OTP_NOT_CONFIGURED"
   | "RATE_LIMITED"
   | "DAILY_LIMIT"
+  | "ALREADY_IN_CATALOGUE"
+  | "POSSIBLE_MATCH"
   | "INTERNAL";
 
 const DEFAULT_COPY: Record<VendorErrorCode, string> = {
@@ -49,6 +51,8 @@ const DEFAULT_COPY: Record<VendorErrorCode, string> = {
   OTP_NOT_CONFIGURED: "Phone codes are not switched on yet. Please try again later.",
   RATE_LIMITED: "Too many requests. Please wait a minute and try again.",
   DAILY_LIMIT: "You have reached today's limit for this. Try again tomorrow.",
+  ALREADY_IN_CATALOGUE: "This product is already in the GlowVai catalogue. Add it to your inventory instead.",
+  POSSIBLE_MATCH: "A similar product is already in the catalogue. Check it, or confirm that yours is a new product.",
   INTERNAL: "Something went wrong on our side. Please try again.",
 };
 

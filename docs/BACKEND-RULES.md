@@ -191,7 +191,9 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/vendor/orders/[orderId]/packed` | POST | vendor, must own the order |  IP 30/min, user 20/min (mem) | parseCheckedProductIds | None. |
 | `/api/vendor/orders/[orderId]/ready` | POST | vendor, must own the order |  IP 30/min, user 20/min (mem) | ORDER_ID_RE | None. |
 | `/api/vendor/payouts` | GET | vendor |  IP 30/min, user 15/min (mem) | none | None. |
-| `/api/vendor/product-requests` | GET, POST | vendor |  GET IP 60/min, user 30/min (mem). POST IP 10/min, user 10/min (S) | parseProductRequest | None. |
+| `/api/vendor/catalog/attach` | POST | vendor, writes only its own vendorInventory line |  IP 30/min, user 20/min (S) | parseAttach (strict keys, no price fields), 32 KB cap | One transaction: reads the product and my line, writes my line only. |
+| `/api/vendor/catalog/match` | POST | vendor |  IP 60/min, user 20/min (mem) plus 300/hour per store (S) | parseMatchBody, 32 KB cap | Read-only: at most about 85 document reads per call (barcode 5, key 5, brand 2x40). Public subset only. |
+| `/api/vendor/product-requests` | GET, POST | vendor |  GET IP 60/min, user 30/min (mem). POST IP 10/min, user 10/min (S) | parseProductRequest | None. Since Stage 2, a request with size/variant/tagline/subcategory/confirmNew first runs the catalogue match (about 85 reads); older callers do not. |
 | `/api/vendor/push-token` | POST | vendor |  IP 10/min, user 5/min (mem) | parseVendorPushToken | None. |
 | `/api/vendor/returns` | GET | vendor |  IP 60/min, user 30/min (mem) | none | None. |
 | `/api/vendor/status` | POST | vendor |  IP 30/min, user 20/min (mem) | status allow-list | None. |

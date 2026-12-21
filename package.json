@@ -61,6 +61,7 @@
     "test:rules": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/rules/*.test.ts\"",
     "test:small-fixes": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/small-fixes/*.test.ts\"",
     "test:notifications": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/notifications/*.test.ts\"",
+    "test:catalog": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/catalog/*.test.ts\"",
     "test:pricing": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/pricing/*.test.ts\"",
     "test:all": "node --test --import ./__tests__/vendor/register.mjs \"__tests__/**/*.test.ts\""
   },
