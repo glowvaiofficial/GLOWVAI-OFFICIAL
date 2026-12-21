@@ -1,7 +1,9 @@
 // The GlowVai master catalogue, read-only. Same public source the vendor app reads: Firestore `products` where
-// status == PUBLISHED, through the public REST API (the collection is public-readable, so no sign-in is needed).
+// status PUBLISHED or PUBLISHED_V2, through the public REST API (the collection is public-readable, so no sign-in is needed).
 // Used only to show names, brands, pictures and categories next to the stock lines. If it cannot be read, the
 // screens fall back to product ids and say so.
+
+import { LIVE_STATUSES } from "../../catalog/liveStatus";
 
 export const CATALOGUE_CATEGORIES = ["Serums", "Moisturizers", "Suncare", "Cleansers", "Treatments"] as const;
 
@@ -75,7 +77,7 @@ export async function fetchCatalogue(): Promise<CatalogueProduct[]> {
     body: JSON.stringify({
       structuredQuery: {
         from: [{ collectionId: "products" }],
-        where: { fieldFilter: { field: { fieldPath: "status" }, op: "EQUAL", value: { stringValue: "PUBLISHED" } } },
+        where: { fieldFilter: { field: { fieldPath: "status" }, op: "IN", value: { arrayValue: { values: LIVE_STATUSES.map((s) => ({ stringValue: s })) } } } },
       },
     }),
   });
