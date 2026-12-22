@@ -23,7 +23,7 @@ export function DocPage({
 }) {
   return (
     <div className="bg-paper text-ink">
-      <Section pad="tight" labelledBy={id} className="gv-pg-halo">
+      <Section pad="tight" labelledBy={id} className="gv-pg-halo gv-wash">
         <Crumbs items={[{ label: "Home", href: "/" }, { label: eyebrow }]} />
 
         {draft && (
@@ -36,7 +36,7 @@ export function DocPage({
         )}
 
         <Eyebrow>{eyebrow}</Eyebrow>
-        <h1 id={id} className="mt-5 font-display text-[clamp(2.25rem,1.5rem+3.6vw,4rem)] font-semibold leading-[1.04] tracking-[-0.03em]">
+        <h1 id={id} className="mt-5 font-display text-[clamp(2.25rem,1.5rem+3.6vw,4rem)] font-bold leading-[1.04] tracking-[-0.035em]">
           {title}
         </h1>
         <p className="mt-4 text-[15px] text-ink-light">Last updated: {updated}</p>

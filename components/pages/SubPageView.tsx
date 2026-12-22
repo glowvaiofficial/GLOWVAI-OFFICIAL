@@ -21,9 +21,10 @@ export function SubPageView({ page, parent }: { page: SubPageData; parent: { lab
       />
       <Section pad="tight">
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          {page.sections.map((s) => (
-            <div key={s.title} className="gv-card p-6 sm:p-8">
-              <h2 className="font-display text-2xl font-semibold">{s.title}</h2>
+          {page.sections.map((s, i) => (
+            <div key={s.title} className="gv-card gv-reveal p-6 sm:p-8">
+              <p aria-hidden="true" className="mb-3 font-mono text-xs tracking-[0.14em] text-brand">{String(i + 1).padStart(2, "0")}</p>
+              <h2 className="font-display text-2xl font-bold">{s.title}</h2>
               <ul className="mt-5 space-y-3 text-ink-muted">
                 {s.items.map((it) => (
                   <li key={it} className="flex items-start gap-3">
