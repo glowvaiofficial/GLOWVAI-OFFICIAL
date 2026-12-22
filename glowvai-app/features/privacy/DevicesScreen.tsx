@@ -118,6 +118,7 @@ export const DevicesScreen = () => {
     <main className="profile-screen privacy-screen">
       <ProfileHeader title="Security and devices" eyebrow="Privacy" onBack={goBack} />
       <div className="profile-body">
+        <div className="profile-side">
         {error && <p className="profile-notice privacy-error" role="alert">{error}</p>}
 
         <section className="profile-card profile-card-body" aria-label="Last sign-in">
@@ -130,6 +131,9 @@ export const DevicesScreen = () => {
           </p>
         </section>
 
+        </div>
+
+        <div className="profile-main">
         <p className="profile-label">Devices</p>
         <section className="profile-card" aria-label="Signed-in devices">
           {devices?.map((d) => (
@@ -163,6 +167,7 @@ export const DevicesScreen = () => {
           </button>
           {others.length === 0 && <p className="profile-card-sub">There are no other devices to sign out.</p>}
         </section>
+        </div>
       </div>
 
       {confirmAll && (

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronDown, ChevronUp, ExternalLink, FileText, Inbox, Mail, MessageSquare, RefreshCw, RotateCcw, Send, Truck } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, FileText, Inbox, Mail, MessageSquare, RefreshCw, RotateCcw, Scale, Send, Truck } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import {
   SUPPORT_CATEGORIES,
@@ -45,6 +45,7 @@ const HELP_PAGES = [
   { href: '/returns', title: 'Returns & refunds', icon: <RotateCcw size={18} /> },
   { href: '/delivery', title: 'Delivery areas', icon: <Truck size={18} /> },
   { href: '/faq', title: 'All questions', icon: <FileText size={18} /> },
+  { href: '/grievance', title: 'Grievance redressal', icon: <Scale size={18} /> },
 ];
 
 // Status codes as the admin panel writes them (WAITING_CUSTOMER is "waiting for you").

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { ArrowLeft } from 'lucide-react';
 import { signOut } from 'firebase/auth';
 import { auth } from '../../core/config/firebase';
 import { forgetDeviceToken } from '../../core/notifications/push';
@@ -33,6 +34,21 @@ function localStorageOrNull(): Storage | null {
   } catch {
     return null;
   }
+}
+
+// The rows are shown in these groups. A section not named here still shows, above sign out.
+const GROUPS: SettingsSection['id'][][] = [
+  ['profile', 'addresses', 'language', 'notifications'],
+  ['subscriptions', 'wallet', 'giftCards'],
+  ['privacy', 'help', 'activity'],
+  ['sell', 'affiliate', 'quiz', 'intro'],
+];
+
+function groupedSections(): SettingsSection[][] {
+  const named = new Set(GROUPS.flat());
+  const pick = (ids: SettingsSection['id'][]) => ids.flatMap((id) => settingsSections.filter((s) => s.id === id));
+  const rest = settingsSections.filter((s) => !named.has(s.id) && s.id !== 'signOut');
+  return [...GROUPS.map(pick), rest, pick(['signOut'])].filter((group) => group.length > 0);
 }
 
 // The Settings hub. Phones: a single list, each row opens its own page. Large screens: the list on the left and the
@@ -87,7 +103,7 @@ export const SettingsHubScreen = () => {
     <div className="settings-page settings-hub">
       <header className="settings-header">
         <button type="button" className="settings-back" onClick={goBack} aria-label={t('common.back')}>
-          <span aria-hidden="true">←</span>
+          <ArrowLeft size={20} strokeWidth={2.2} aria-hidden="true" />
         </button>
         <div className="settings-header-copy">
           <h1 className="settings-title">{t('settings.title')}</h1>
@@ -97,16 +113,20 @@ export const SettingsHubScreen = () => {
 
       <div className="settings-layout">
         <nav aria-label={t('settings.listLabel')} className="settings-list">
-          {settingsSections.map((section) => (
-            <SettingsRow
-              key={section.id}
-              icon={section.icon}
-              title={t(section.titleKey)}
-              description={t(section.descKey)}
-              onClick={() => activate(section)}
-              current={wide && section.id === selectedId}
-              danger={section.id === 'signOut'}
-            />
+          {groupedSections().map((group) => (
+            <div key={group[0].id} className="settings-group">
+              {group.map((section) => (
+                <SettingsRow
+                  key={section.id}
+                  icon={section.icon}
+                  title={t(section.titleKey)}
+                  description={t(section.descKey)}
+                  onClick={() => activate(section)}
+                  current={wide && section.id === selectedId}
+                  danger={section.id === 'signOut'}
+                />
+              ))}
+            </div>
           ))}
         </nav>
 
