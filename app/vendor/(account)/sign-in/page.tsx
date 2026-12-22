@@ -56,7 +56,7 @@ export default function VendorSignInPage() {
     <VendorAuthFrame title="Sign in to your store" subtitle={method === "phone" ? "Use the mobile number on your GlowVai store. Same sign-in as the vendor app." : "Use the email and password you created for your GlowVai store."}>
       <div role="tablist" aria-label="Sign-in method" className="mb-6 grid grid-cols-2 gap-1 rounded-[14px] bg-[#F6F7F9] p-1 text-[15px] font-semibold">
         {(["phone", "email"] as const).map((m) => (
-          <button key={m} type="button" role="tab" aria-selected={method === m} onClick={() => { setMethod(m); setError(null); setFieldError(null); }} className={`min-h-[44px] rounded-[10px] ${method === m ? "bg-white text-[#0B1B3F] shadow-sm" : "text-[#4F5B76]"}`}>
+          <button key={m} type="button" role="tab" aria-selected={method === m} onClick={() => { setMethod(m); setError(null); setFieldError(null); }} className={`min-h-[44px] rounded-[10px] ${method === m ? "bg-white text-[#10182C] shadow-sm" : "text-[#44506B]"}`}>
             {m === "phone" ? "Phone" : "Email"}
           </button>
         ))}
@@ -103,7 +103,7 @@ export default function VendorSignInPage() {
             Forgot password? (email sign-in)
           </Link>
         </p>
-        <p className="text-[#475569]">
+        <p className="text-[#44506B]">
           New to GlowVai? Sign in with your phone number to start, or{" "}
           <Link href="/vendor/create-account" className="gv-link-inline font-semibold text-[#0057FB] underline underline-offset-2">
             create an account with email

@@ -111,7 +111,7 @@ export default function CreateAccountPage() {
           Create account
         </Button>
       </form>
-      <p className="mt-6 text-[14px] text-[#475569]">
+      <p className="mt-6 text-[14px] text-[#44506B]">
         Already have an account?{" "}
         <Link href="/vendor/sign-in" className="font-semibold text-[#0057FB] underline underline-offset-2">
           Sign in

@@ -26,7 +26,7 @@ export function OfferCountdown({ expiresAt }: { expiresAt: number }) {
       role="timer"
       aria-live="off"
       data-testid="offer-countdown"
-      className={`rounded-2xl px-4 py-3 text-[15px] font-semibold ${over ? "bg-[#FFF1F0] text-[#B42318]" : left < 120000 ? "bg-[#E6EEFF] text-[#0047D1]" : "bg-[#EEF4FF] text-[#0F172A]"}`}
+      className={`rounded-2xl px-4 py-3 text-[15px] font-semibold ${over ? "bg-[#FFF1F0] text-[#B42318]" : left < 120000 ? "bg-[#E6EEFF] text-[#0046CC]" : "bg-[#EEF4FF] text-[#10182C]"}`}
     >
       {over ? `Offer overdue by ${mm}:${ss}. Accept or decline now.` : `Respond within ${mm}:${ss}`}
     </p>
@@ -65,7 +65,7 @@ export function PickupCodeLine({ orderId }: { orderId: string }) {
   if (!code) return null;
   return (
     <p className="flex items-center justify-between gap-2 rounded-[16px] bg-[#EEF4FF] px-4 py-1" data-testid="pickup-code-line">
-      <span className="text-[14px] text-[#475569]">Pickup code <span className="ml-1 text-[20px] font-semibold tracking-[0.2em] text-[#0F172A]">{code}</span></span>
+      <span className="text-[14px] text-[#44506B]">Pickup code <span className="ml-1 text-[20px] font-semibold tracking-[0.2em] text-[#10182C]">{code}</span></span>
       <CopyCodeButton code={code} />
     </p>
   );
@@ -114,11 +114,11 @@ export function PickupPanel({ orderId, onVerified }: { orderId: string; onVerifi
         <p className="text-[15px] font-semibold text-[#0B6B3A]" data-testid="pickup-verified">Handed over. Pickup code confirmed.</p>
       ) : state?.code ? (
         <>
-          <p aria-label="Pickup code" data-testid="pickup-code" className="select-all text-center text-[40px] font-semibold tracking-[0.3em] text-[#0F172A]">
+          <p aria-label="Pickup code" data-testid="pickup-code" className="select-all text-center text-[40px] font-semibold tracking-[0.3em] text-[#10182C]">
             {state.code}
           </p>
           <div className="flex justify-center"><CopyCodeButton code={state.code} /></div>
-          <div className="mt-3 border-t border-[#E2E8F0] pt-3">
+          <div className="mt-3 border-t border-[#E2E7F0] pt-3">
             <Field id={`pickup-confirm-${orderId}`} label="Partner read out a code? Confirm the handover" error={null}>
               <TextInput id={`pickup-confirm-${orderId}`} inputMode="numeric" maxLength={6} value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} invalid={false} error={null} />
             </Field>
@@ -128,7 +128,7 @@ export function PickupPanel({ orderId, onVerified }: { orderId: string; onVerifi
           </div>
         </>
       ) : !error ? (
-        <p className="text-[14px] text-[#475569]">Loading the code…</p>
+        <p className="text-[14px] text-[#44506B]">Loading the code…</p>
       ) : null}
     </Card>
   );
@@ -168,7 +168,7 @@ export function GiveBackPanel({ orderId, onDone }: { orderId: string; onDone: ()
     <Card title="Give this order back" description="Your reserved stock is returned and the order is offered to other stores. Tell us why.">
       <div role="radiogroup" aria-label="Reason" className="flex flex-col gap-2">
         {DECLINE_REASONS.map((r) => (
-          <label key={r} className="flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#0F172A]">
+          <label key={r} className="flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#10182C]">
             <input type="radio" name="giveback-reason" className="h-5 w-5" checked={reason === r} onChange={() => setReason(r)} />
             {DECLINE_LABELS[r]}
           </label>

@@ -70,8 +70,8 @@ export function AddSkuScreen() {
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <BackLink href="/vendor/inventory" label="Inventory" />
       <div>
-        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Add from catalogue</h1>
-        <p className="mt-1 text-[14px] leading-relaxed text-[#475569]">Pick a GlowVai product, set how many you have, and add it to your store. Names, pictures and prices come from the catalogue.</p>
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#10182C] sm:text-[26px]">Add from catalogue</h1>
+        <p className="mt-1 text-[14px] leading-relaxed text-[#44506B]">Pick a GlowVai product, set how many you have, and add it to your store. Names, pictures and prices come from the catalogue.</p>
       </div>
 
       {error ? (
@@ -84,10 +84,10 @@ export function AddSkuScreen() {
 
       {catalogue && stocked ? (
         <>
-          <input type="search" aria-label="Search the GlowVai catalogue" placeholder="Search brand, product or active" value={query} onChange={(e) => setQuery(e.target.value)} className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-white px-4 text-[15px]" />
+          <input type="search" aria-label="Search the GlowVai catalogue" placeholder="Search brand, product or active" value={query} onChange={(e) => setQuery(e.target.value)} className="min-h-[48px] w-full rounded-xl border border-[#E2E7F0] bg-white px-4 text-[15px]" />
           <div role="group" aria-label="Category" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
             {["All", ...CATALOGUE_CATEGORIES].map((c) => (
-              <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${category === c ? "bg-[#0057FB] text-white" : "border border-[#E2E8F0] bg-white text-[#0F172A]"}`}>
+              <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${category === c ? "bg-[#0057FB] text-white" : "border border-[#E2E7F0] bg-white text-[#10182C]"}`}>
                 {c === "All" ? "All categories" : c}
               </button>
             ))}
@@ -104,9 +104,9 @@ export function AddSkuScreen() {
                   <ProductHead productId={p.id} product={p} note={`${p.category}${p.price ? ` · ${formatRupees(p.price)}` : ""}`} />
                   <div className="mt-3 flex flex-wrap items-end gap-3">
                     <div className="w-full max-w-[260px]">
-                      <label htmlFor={`add-${p.id}`} className="mb-1 block text-[14px] font-semibold text-[#0F172A]">Stock to add</label>
+                      <label htmlFor={`add-${p.id}`} className="mb-1 block text-[14px] font-semibold text-[#10182C]">Stock to add</label>
                       <StockStepper value={qty[p.id] ?? "10"} onChange={(next) => setQty((q) => ({ ...q, [p.id]: next }))}>
-                        <input id={`add-${p.id}`} inputMode="numeric" value={qty[p.id] ?? "10"} onChange={(e) => setQty((q) => ({ ...q, [p.id]: e.target.value }))} className="min-h-[48px] w-full rounded-xl border border-[#E2E8F0] bg-white px-3 text-center text-[16px] tabular-nums" />
+                        <input id={`add-${p.id}`} inputMode="numeric" value={qty[p.id] ?? "10"} onChange={(e) => setQty((q) => ({ ...q, [p.id]: e.target.value }))} className="min-h-[48px] w-full rounded-xl border border-[#E2E7F0] bg-white px-3 text-center text-[16px] tabular-nums" />
                       </StockStepper>
                     </div>
                     <Button loading={busyId === p.id} disabled={busyId !== null} onClick={() => void add(p)} aria-label={`Add ${p.productName} to my store`}>
@@ -119,7 +119,7 @@ export function AddSkuScreen() {
             ))}
           </ul>
 
-          <p className="text-[14px] text-[#475569]">
+          <p className="text-[14px] text-[#44506B]">
             Not in the catalogue?{" "}
             <Link href="/vendor/product-requests" className="font-semibold text-[#0057FB] underline underline-offset-2">
               Request a product from GlowVai

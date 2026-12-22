@@ -48,7 +48,7 @@ export function PickupCodeCard({ orderId, reference }: { orderId: string; refere
     <section aria-label="Pickup code" className="overflow-hidden rounded-[16px] border border-[#CFE3E2] bg-white">
       <div className="bg-[#E8F7F6] px-4 py-4">
         <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#0F5F5C]">Parcel reference</p>
-        <p data-testid="parcel-reference" className="mt-0.5 text-[28px] font-bold leading-8 tracking-[0.02em] tabular-nums text-[#0F1A33]">
+        <p data-testid="parcel-reference" className="mt-0.5 text-[28px] font-bold leading-8 tracking-[0.02em] tabular-nums text-[#10182C]">
           {reference}
         </p>
       </div>
@@ -67,15 +67,15 @@ export function PickupCodeCard({ orderId, reference }: { orderId: string; refere
           </p>
         ) : state?.code ? (
           <>
-            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#475569]">Pickup code</p>
-            <p aria-label="Pickup code" data-testid="pickup-code" className="select-all text-[52px] font-bold leading-[1.1] tracking-[0.14em] tabular-nums text-[#0F1A33]">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#44506B]">Pickup code</p>
+            <p aria-label="Pickup code" data-testid="pickup-code" className="select-all text-[52px] font-bold leading-[1.1] tracking-[0.14em] tabular-nums text-[#10182C]">
               {state.code}
             </p>
-            <p className="text-[14px] text-[#475569]">Show this to the rider</p>
+            <p className="text-[14px] text-[#44506B]">Show this to the rider</p>
             <CopyCodeButton code={state.code} />
           </>
         ) : !error ? (
-          <p className="text-[14px] text-[#475569]">Loading the code...</p>
+          <p className="text-[14px] text-[#44506B]">Loading the code...</p>
         ) : null}
       </div>
       {!verified && state?.code ? (
@@ -109,8 +109,8 @@ export function HandoverChecklist({ reference }: { reference: string }) {
       return n;
     });
   return (
-    <section aria-labelledby="handover-title" className="rounded-[16px] border border-[#E4E9F2] bg-white p-4">
-      <h2 id="handover-title" className="text-[16px] font-bold leading-6 text-[#0F1A33]">
+    <section aria-labelledby="handover-title" className="rounded-[16px] border border-[#E2E7F0] bg-white p-4">
+      <h2 id="handover-title" className="text-[16px] font-bold leading-6 text-[#10182C]">
         Handover checklist
       </h2>
       <ul className="mt-2 flex flex-col">
@@ -123,7 +123,7 @@ export function HandoverChecklist({ reference }: { reference: string }) {
                 <span aria-hidden="true" className={`grid h-8 w-8 shrink-0 place-items-center rounded-full border-2 peer-focus-visible:ring-2 peer-focus-visible:ring-[#0057FB] peer-focus-visible:ring-offset-2 ${on ? "border-[#0F8B87] bg-[#0F8B87] text-white" : "border-[#94A3B8] bg-white text-transparent"}`}>
                   <Check width={18} height={18} strokeWidth={3} />
                 </span>
-                <span className="text-[15px] leading-5 text-[#0F172A]">{h.text(reference)}</span>
+                <span className="text-[15px] leading-5 text-[#10182C]">{h.text(reference)}</span>
               </label>
             </li>
           );

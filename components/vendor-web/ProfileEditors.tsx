@@ -14,7 +14,7 @@ import type { VendorApplicationView } from "@/lib/vendor-web/types";
 const LINK = "min-h-[44px] rounded-[12px] px-3 text-[14px] font-semibold text-[#0057FB] hover:bg-[#EEF4FF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#0057FB]";
 
 function TeamNote() {
-  return <p className="px-4 pb-3.5 text-[13px] text-[#475569]">Set by the GlowVai team. To change it, send a change request below.</p>;
+  return <p className="px-4 pb-3.5 text-[13px] text-[#44506B]">Set by the GlowVai team. To change it, send a change request below.</p>;
 }
 
 /** "Delivers to" with an editor: store pincode first and fixed, up to 20 in all. */
@@ -65,16 +65,16 @@ export function PincodeEditor({ app, onSaved }: { app: VendorApplicationView; on
     }
   }
 
-  const chip = "inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#EEF4FF] px-3 text-[14px] font-medium tabular-nums text-[#0F172A]";
+  const chip = "inline-flex min-h-[36px] items-center gap-1 rounded-full bg-[#EEF4FF] px-3 text-[14px] font-medium tabular-nums text-[#10182C]";
   return (
     <div>
       <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4">
-        <dt className="w-44 shrink-0 text-[14px] text-[#475569]">Delivers to</dt>
+        <dt className="w-44 shrink-0 text-[14px] text-[#44506B]">Delivers to</dt>
         <dd className="min-w-0 flex-1">
           {!editing ? (
             <div className="flex items-start justify-between gap-3">
-              <span className="break-words text-[15px] font-medium text-[#0F172A]">
-                {app.servicePincodes.length ? `${app.servicePincodes.length} pincode${app.servicePincodes.length === 1 ? "" : "s"}: ${app.servicePincodes.join(", ")}` : <span className="text-[#64748B]">Not added</span>}
+              <span className="break-words text-[15px] font-medium text-[#10182C]">
+                {app.servicePincodes.length ? `${app.servicePincodes.length} pincode${app.servicePincodes.length === 1 ? "" : "s"}: ${app.servicePincodes.join(", ")}` : <span className="text-[#5D6680]">Not added</span>}
               </span>
               {!locked ? (
                 <button type="button" className={LINK} onClick={() => { setExtra(current); setDraft(""); setError(null); setEditing(true); }}>
@@ -87,12 +87,12 @@ export function PincodeEditor({ app, onSaved }: { app: VendorApplicationView; on
               {error ? <Notice>{error}</Notice> : null}
               <ul className="flex flex-wrap gap-2" aria-label="Delivery pincodes">
                 <li className={chip}>
-                  {store} <span className="text-[12px] text-[#475569]">store</span>
+                  {store} <span className="text-[12px] text-[#44506B]">store</span>
                 </li>
                 {extra.map((p) => (
                   <li key={p} className={chip}>
                     {p}
-                    <button type="button" aria-label={`Remove ${p}`} disabled={busy} onClick={() => setExtra(extra.filter((x) => x !== p))} className="grid h-8 w-8 place-items-center rounded-full hover:bg-white">
+                    <button type="button" aria-label={`Remove ${p}`} disabled={busy} onClick={() => setExtra(extra.filter((x) => x !== p))} className="grid h-11 w-11 place-items-center rounded-full hover:bg-white">
                       <X aria-hidden="true" width={14} height={14} />
                     </button>
                   </li>
@@ -102,7 +102,7 @@ export function PincodeEditor({ app, onSaved }: { app: VendorApplicationView; on
                 <TextInput id="add-pincode" inputMode="numeric" maxLength={6} placeholder="Add a pincode" aria-label="Add a pincode" value={draft} disabled={busy} onChange={(e) => setDraft(e.target.value.replace(/\D/g, ""))} />
                 <Button type="submit" variant="secondary" disabled={busy || !draft}>Add</Button>
               </form>
-              <p className="text-[13px] text-[#475569]">{1 + extra.length} of {MAX_SERVICE_PINCODES} used. Your store's own pincode always stays.</p>
+              <p className="text-[13px] text-[#44506B]">{1 + extra.length} of {MAX_SERVICE_PINCODES} used. Your store's own pincode always stays.</p>
               <div className="flex gap-2">
                 <Button onClick={() => void save()} loading={busy} disabled={busy}>Save</Button>
                 <Button variant="ghost" disabled={busy} onClick={() => { setEditing(false); setError(null); }}>Cancel</Button>
@@ -149,11 +149,11 @@ export function HoursEditor({ app, onSaved }: { app: VendorApplicationView; onSa
   return (
     <div>
       <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4">
-        <dt className="w-44 shrink-0 text-[14px] text-[#475569]">Opening hours</dt>
+        <dt className="w-44 shrink-0 text-[14px] text-[#44506B]">Opening hours</dt>
         <dd className="min-w-0 flex-1">
           {!editing ? (
             <div className="flex items-start justify-between gap-3">
-              <span className="text-[15px] font-medium text-[#0F172A]">{h.isOpenToday ? `${h.openTime} to ${h.closeTime}` : "Closed today"}</span>
+              <span className="text-[15px] font-medium text-[#10182C]">{h.isOpenToday ? `${h.openTime} to ${h.closeTime}` : "Closed today"}</span>
               {!locked ? (
                 <button type="button" className={LINK} onClick={() => { setOpen(h.openTime); setClose(h.closeTime); setToday(h.isOpenToday); setError(null); setEditing(true); }}>
                   Edit
@@ -164,11 +164,11 @@ export function HoursEditor({ app, onSaved }: { app: VendorApplicationView; onSa
             <div className="space-y-3">
               {error ? <Notice>{error}</Notice> : null}
               <div className="grid grid-cols-2 gap-3">
-                <label className="block text-[13px] text-[#475569]">
+                <label className="block text-[13px] text-[#44506B]">
                   Opens
                   <TextInput id="open-time" type="time" value={open} disabled={busy} onChange={(e) => setOpen(e.target.value)} />
                 </label>
-                <label className="block text-[13px] text-[#475569]">
+                <label className="block text-[13px] text-[#44506B]">
                   Closes
                   <TextInput id="close-time" type="time" value={close} disabled={busy} onChange={(e) => setClose(e.target.value)} />
                 </label>
@@ -235,14 +235,14 @@ export function StoreLocationEditor({ app, onSaved }: { app: VendorApplicationVi
 
   return (
     <div className="px-4 py-3.5">
-      <p className="text-[14px] font-semibold text-[#0F172A]">Set my store location</p>
-      <p className="mt-0.5 text-[13px] text-[#475569]">Customers follow their rider to you on a live map. Open this page on your phone while you are at the store.</p>
-      <p className="mt-2 text-[15px] font-medium text-[#0F172A]" data-testid="store-location-saved">
+      <p className="text-[14px] font-semibold text-[#10182C]">Set my store location</p>
+      <p className="mt-0.5 text-[13px] text-[#44506B]">Customers follow their rider to you on a live map. Open this page on your phone while you are at the store.</p>
+      <p className="mt-2 text-[15px] font-medium text-[#10182C]" data-testid="store-location-saved">
         {saved ? fmt(saved) : "Not set yet"}
         {saved ? <> <a className="ml-2 text-[14px] font-semibold text-[#0057FB] underline" href={mapUrl(saved)} target="_blank" rel="noopener noreferrer">Open in Maps</a></> : null}
       </p>
       {error ? <div className="mt-2"><Notice>{error}</Notice></div> : null}
-      {found ? <p className="mt-2 text-[14px] text-[#0F172A]">Found: {fmt(found)} <a className="ml-1 font-semibold text-[#0057FB] underline" href={mapUrl(found)} target="_blank" rel="noopener noreferrer">Check in Maps</a></p> : null}
+      {found ? <p className="mt-2 text-[14px] text-[#10182C]">Found: {fmt(found)} <a className="ml-1 font-semibold text-[#0057FB] underline" href={mapUrl(found)} target="_blank" rel="noopener noreferrer">Check in Maps</a></p> : null}
       <div className="mt-3 flex flex-wrap gap-2">
         <Button variant="secondary" onClick={locate} loading={locating} disabled={locating || busy}>Use my current location</Button>
         {found ? <Button onClick={() => void save()} loading={busy} disabled={busy}>Save location</Button> : null}

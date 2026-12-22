@@ -93,12 +93,12 @@ export function HomeScreen() {
 
       {loaded && online && offers.length > 0 ? (
         <Link href={`/vendor/orders/${encodeURIComponent(offers[0].orderId)}`} className="vw-row-link flex flex-col gap-1.5 rounded-[16px] border border-[#0057FB]/35 bg-[#EEF3FF] p-4" data-testid="offer-banner">
-          <span className="flex items-center gap-2 text-[15px] font-bold text-[#0F1A33]">
+          <span className="flex items-center gap-2 text-[15px] font-bold text-[#10182C]">
             <BellRing aria-hidden="true" width={18} height={18} className="text-[#0057FB]" />
             {offers.length === 1 ? "New order offer" : `${offers.length} new order offers`}
             <ChevronRight aria-hidden="true" width={18} height={18} className="ml-auto text-[#0057FB]" />
           </span>
-          <span className="text-[13px] text-[#475569]">
+          <span className="text-[13px] text-[#44506B]">
             {offers[0].itemCount} {offers[0].itemCount === 1 ? "item" : "items"} · {formatRupees(offers[0].itemsValue)} · {placedAgoLabel(offers[0].placedAt, Date.now())}
           </span>
           {offers[0].offerExpiresAt ? <OfferCountdown expiresAt={offers[0].offerExpiresAt} /> : null}
@@ -124,7 +124,7 @@ export function HomeScreen() {
         {online && pauseOpen ? (
           <div className="mt-2 flex flex-col gap-2 border-t border-[#BFE6D1] pt-3">
             <label htmlFor="pause-reason" className="gp-label">Closing reason</label>
-            <select id="pause-reason" value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} className="min-h-[48px] rounded-[10px] border border-[#CBD5E1] bg-white px-3 text-[15px]">
+            <select id="pause-reason" value={pauseReason} onChange={(e) => setPauseReason(e.target.value)} className="min-h-[52px] rounded-[10px] border border-[#CBD5E1] bg-white px-3 text-[16px]">
               {["Short break", "Out of stock", "Closing for the day", "Holiday", "Other"].map((r) => (
                 <option key={r} value={r}>{r}</option>
               ))}
@@ -161,9 +161,9 @@ export function HomeScreen() {
           <section className="gp-card p-4" aria-labelledby="home-today">
             <div className="flex items-baseline justify-between gap-3">
               <h2 id="home-today" className="text-[16px] font-bold tracking-[-0.01em]">Today</h2>
-              <span className="text-[12px] text-[#5D6882]">{dateLabel}</span>
+              <span className="text-[12px] text-[#5D6680]">{dateLabel}</span>
             </div>
-            <div className="mt-3 grid grid-cols-3 divide-x divide-[#E4E9F2]">
+            <div className="mt-3 grid grid-cols-3 divide-x divide-[#E2E7F0]">
               <PerfCell label="Orders" value={String(today.length)} />
               <PerfCell label="Items value" value={formatRupees(todayValue).replace(/\.00$/, "")} />
               <PerfCell label="Offers" value={String(counts.offers)} accent />
@@ -208,16 +208,16 @@ export function HomeScreen() {
                 <p className="gp-cap max-w-[260px]">{online ? "New offers show here and ring while this page is open." : "Go live to receive offers."}</p>
               </div>
             ) : (
-              <ul className="mt-1 flex flex-col divide-y divide-[#E4E9F2]">
+              <ul className="mt-1 flex flex-col divide-y divide-[#E2E7F0]">
                 {nextUp.map((o) => (
                   <li key={o.orderId}>
-                    <Link href={`/vendor/orders/${encodeURIComponent(o.orderId)}/pack`} className="flex min-h-[56px] items-center gap-3 py-2">
+                    <Link href={`/vendor/orders/${encodeURIComponent(o.orderId)}/pack`} className="flex min-h-[64px] items-center gap-3 py-2">
                       <PackageOpen aria-hidden="true" width={20} height={20} className="shrink-0 text-[#0057FB]" />
                       <span className="min-w-0 flex-1">
                         <span className="block text-[15px] font-semibold tabular-nums">Order {o.reference}</span>
-                        <span className="block text-[13px] text-[#5D6882]">{o.itemCount} {o.itemCount === 1 ? "item" : "items"} · {o.status === "VENDOR_ACCEPTED" ? "To pack" : o.status === "READY_FOR_PICKUP" ? "Ready for pickup" : "Packed"}</span>
+                        <span className="block text-[13px] text-[#5D6680]">{o.itemCount} {o.itemCount === 1 ? "item" : "items"} · {o.status === "VENDOR_ACCEPTED" ? "To pack" : o.status === "READY_FOR_PICKUP" ? "Ready for pickup" : "Packed"}</span>
                       </span>
-                      <ChevronRight aria-hidden="true" width={18} height={18} className="shrink-0 text-[#64748B]" />
+                      <ChevronRight aria-hidden="true" width={18} height={18} className="shrink-0 text-[#5D6680]" />
                     </Link>
                   </li>
                 ))}
@@ -241,7 +241,7 @@ function PerfCell({ label, value, accent = false }: { label: string; value: stri
   return (
     <div className="px-2 text-center first:pl-0 last:pr-0">
       <p className="gp-label">{label}</p>
-      <p className={`mt-1.5 text-[22px] font-bold tracking-[-0.02em] ${accent ? "text-[#0057FB]" : ""}`}>{value}</p>
+      <p className={`mt-1.5 text-[24px] font-bold tracking-[-0.02em] ${accent ? "text-[#0057FB]" : ""}`}>{value}</p>
     </div>
   );
 }

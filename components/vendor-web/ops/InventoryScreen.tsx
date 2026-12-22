@@ -287,9 +287,9 @@ export function InventoryScreen() {
         </Notice>
       ) : null}
       {mode === "count" ? (
-        <p className="text-[14px] text-[#475569]">Enter the number you counted on the shelf, then save all counts together. Availability and store prices are unchanged in this mode.</p>
+        <p className="text-[14px] text-[#44506B]">Enter the number you counted on the shelf, then save all counts together. Availability and store prices are unchanged in this mode.</p>
       ) : (
-        <p className="text-[14px] text-[#475569]">Low stock is 3 or fewer. Store prices must not be more than the MRP. Saves are sent in batches of up to {SAVE_BATCH_MAX} products.</p>
+        <p className="text-[14px] text-[#44506B]">Low stock is 3 or fewer. Store prices must not be more than the MRP. Saves are sent in batches of up to {SAVE_BATCH_MAX} products.</p>
       )}
 
       {productLines.length === 0 ? (
@@ -305,31 +305,31 @@ export function InventoryScreen() {
               placeholder="Search products"
               value={query}
               onChange={(ev) => setQuery(ev.target.value)}
-              className="min-h-[48px] w-full basis-full rounded-[10px] border border-[#CBD5E1] bg-white px-4 text-[15px] placeholder:text-[#64748B]"
+              className="min-h-[48px] w-full basis-full rounded-[10px] border border-[#CBD5E1] bg-white px-4 text-[15px] placeholder:text-[#5D6680]"
             />
             {catalogue.size > 0 ? (
               <div role="group" aria-label="Category" className="-mx-4 flex basis-full gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]">
                 {["All", ...CATALOGUE_CATEGORIES].map((c) => (
-                  <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${category === c ? "bg-[#0057FB] text-white" : "border border-[#E2E8F0] bg-white text-[#0F172A]"}`}>
+                  <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)} className={`min-h-[44px] shrink-0 rounded-full px-4 text-[14px] font-semibold ${category === c ? "bg-[#0057FB] text-white" : "border border-[#E2E7F0] bg-white text-[#10182C]"}`}>
                     {c === "All" ? "All categories" : c}
                   </button>
                 ))}
               </div>
             ) : null}
-            <button type="button" aria-pressed={onlyLow} onClick={() => setOnlyLow((v) => !v)} className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${onlyLow ? "bg-[#0057FB] text-white" : "border border-[#E2E8F0] bg-white text-[#0F172A]"}`}>
+            <button type="button" aria-pressed={onlyLow} onClick={() => setOnlyLow((v) => !v)} className={`min-h-[48px] rounded-full px-4 text-[14px] font-semibold ${onlyLow ? "bg-[#0057FB] text-white" : "border border-[#E2E7F0] bg-white text-[#10182C]"}`}>
               Low stock only
             </button>
-            <button type="button" aria-expanded={bulkOpen} onClick={() => setBulkOpen((v) => !v)} className="min-h-[48px] rounded-full border border-[#E2E8F0] bg-white px-4 text-[14px] font-semibold text-[#0F172A]">
+            <button type="button" aria-expanded={bulkOpen} onClick={() => setBulkOpen((v) => !v)} className="min-h-[48px] rounded-full border border-[#E2E7F0] bg-white px-4 text-[14px] font-semibold text-[#10182C]">
               Bulk paste
             </button>
           </div>
           {bulkOpen ? (
             <Card className="!p-4">
-              <label htmlFor="bulk-paste" className="text-[14px] font-semibold text-[#0F172A]">Paste one product per line: id, stock, optional price</label>
-              <textarea id="bulk-paste" rows={5} value={bulkText} onChange={(ev) => setBulkText(ev.target.value)} placeholder={"PRODUCT-ID, 12\nPRODUCT-ID, 5, 499"} className="mt-2 w-full rounded-xl border border-[#E2E8F0] p-3 font-mono text-[14px]" />
+              <label htmlFor="bulk-paste" className="text-[14px] font-semibold text-[#10182C]">Paste one product per line: id, stock, optional price</label>
+              <textarea id="bulk-paste" rows={5} value={bulkText} onChange={(ev) => setBulkText(ev.target.value)} placeholder={"PRODUCT-ID, 12\nPRODUCT-ID, 5, 499"} className="mt-2 w-full rounded-xl border border-[#E2E7F0] p-3 font-mono text-[14px]" />
               <div className="mt-2 flex items-center gap-3">
                 <Button onClick={applyBulk} disabled={!bulkText.trim()}>Fill in rows</Button>
-                {bulkNote ? <span className="text-[13px] text-[#475569]">{bulkNote}</span> : null}
+                {bulkNote ? <span className="text-[13px] text-[#44506B]">{bulkNote}</span> : null}
               </div>
             </Card>
           ) : null}
@@ -382,10 +382,10 @@ export function InventoryScreen() {
                 </div>
 
                 {mode === "edit" ? (
-                  <details className="group mt-3 rounded-[12px] border border-[#E4E9F2]" open={!!(e.batchNo || e.expiryDate || err.expiry)}>
+                  <details className="group mt-3 rounded-[12px] border border-[#E2E7F0]" open={!!(e.batchNo || e.expiryDate || err.expiry)}>
                     <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between px-3.5 text-[14px] font-semibold text-[#0057FB]">
                       Batch and expiry
-                      <span aria-hidden="true" className="text-[#64748B] transition-transform group-open:rotate-180">&#9662;</span>
+                      <span aria-hidden="true" className="text-[#5D6680] transition-transform group-open:rotate-180">&#9662;</span>
                     </summary>
                     <div className="grid gap-3 px-3.5 pb-3.5 sm:grid-cols-2">
                     <Field id={`${idBase}-batch`} label="Batch (optional)" error={null}>
@@ -399,22 +399,22 @@ export function InventoryScreen() {
                 ) : null}
 
                 {mode === "edit" ? (
-                  <label className="mt-3 flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#0F172A]">
+                  <label className="mt-3 flex min-h-[48px] cursor-pointer items-center gap-3 text-[15px] text-[#10182C]">
                     <input type="checkbox" className="h-5 w-5" checked={e.isAvailable} onChange={(ev) => setEdit(line, { isAvailable: ev.target.checked })} />
                     Available to customers
                   </label>
                 ) : null}
 
                 {opts.length > 0 ? (
-                  <div className="mt-4 border-t border-[#E2E8F0] pt-3">
-                    <p className="text-[13px] font-semibold text-[#475569]">Options (read-only, set by the GlowVai catalogue)</p>
+                  <div className="mt-4 border-t border-[#E2E7F0] pt-3">
+                    <p className="text-[13px] font-semibold text-[#44506B]">Options (read-only, set by the GlowVai catalogue)</p>
                     <ul className="mt-2 flex flex-col gap-2">
                       {opts.map((v) => {
                         const own = lineOptions.find((o) => o.variantId === v.id);
                         return (
-                          <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-[#0F172A]">
+                          <li key={v.id} className="flex flex-wrap items-center justify-between gap-2 text-[14px] text-[#10182C]">
                             <span>{v.label}</span>
-                            <span className="text-[#475569]">
+                            <span className="text-[#44506B]">
                               {own ? `${own.stock} in stock${own.isAvailable ? "" : ", not available"}` : "No stock line yet"}
                             </span>
                           </li>
@@ -436,9 +436,9 @@ export function InventoryScreen() {
         </Notice>
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-20 border-t border-[#E4E9F2] bg-white px-4 py-2.5 lg:bottom-0">
+      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-20 border-t border-[#E2E7F0] bg-white px-4 py-2.5 lg:bottom-0">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
-          <span className="text-[14px] text-[#475569]">
+          <span className="text-[14px] text-[#44506B]">
             {dirtyIds.length === 0 ? "No changes" : `${dirtyIds.length} unsaved ${dirtyIds.length === 1 ? "change" : "changes"}`}
           </span>
           <Button

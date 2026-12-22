@@ -45,7 +45,7 @@ export function StateChip({ state }: { state: OrderStateKey }) {
   const s = ORDER_STATE_STYLE[state];
   const I = ICONS[s.icon];
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[12px] font-semibold leading-5" style={{ backgroundColor: s.chipBg, color: s.chipText }}>
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[13px] font-semibold leading-5" style={{ backgroundColor: s.chipBg, color: s.chipText }}>
       <I aria-hidden="true" width={14} height={14} />
       {s.label}
     </span>
@@ -61,12 +61,12 @@ export function FlowHeader({ back, backLabel, title, state, sub }: { back: strin
         <ChevronLeft aria-hidden="true" width={18} height={18} />
         {backLabel}
       </Link>
-      <header className="rounded-[16px] border border-[#E4E9F2] px-4 py-4" style={{ backgroundColor: s.tint }}>
+      <header className="rounded-[16px] border border-[#E2E7F0] px-4 py-4" style={{ backgroundColor: s.tint }}>
         <div className="flex items-start justify-between gap-3">
-          <h1 className="min-w-0 text-[22px] font-bold leading-7 tracking-[-0.02em] text-[#0F1A33] sm:text-[24px]">{title}</h1>
+          <h1 className="min-w-0 text-[22px] font-bold leading-7 tracking-[-0.02em] text-[#10182C] sm:text-[24px]">{title}</h1>
           <StateChip state={state} />
         </div>
-        {sub ? <div className="mt-1 text-[14px] leading-5 text-[#475569]">{sub}</div> : null}
+        {sub ? <div className="mt-1 text-[14px] leading-5 text-[#44506B]">{sub}</div> : null}
       </header>
     </>
   );
@@ -78,7 +78,7 @@ export function Thumb({ item, size = 44 }: { item: Pick<OpsOrderItem, "imageUrl"
   const box = { width: size, height: size };
   if (!item.imageUrl || failed) {
     return (
-      <span aria-hidden="true" style={box} className="grid shrink-0 place-items-center rounded-[10px] bg-[#EEF1F6] text-[#64748B]">
+      <span aria-hidden="true" style={box} className="grid shrink-0 place-items-center rounded-[10px] bg-[#EEF1F6] text-[#5D6680]">
         <Package width={Math.round(size * 0.45)} height={Math.round(size * 0.45)} />
       </span>
     );
@@ -96,7 +96,7 @@ export function ThumbStrip({ items, max = 3 }: { items: OpsOrderItem[]; max?: nu
       {shown.map((it, i) => (
         <Thumb key={`${it.productId}-${i}`} item={it} />
       ))}
-      {rest > 0 ? <span className="grid h-11 min-w-[44px] place-items-center rounded-[10px] bg-[#EEF1F6] px-2 text-[13px] font-semibold tabular-nums text-[#475569]">+{rest}</span> : null}
+      {rest > 0 ? <span className="grid h-11 min-w-[44px] place-items-center rounded-[10px] bg-[#EEF1F6] px-2 text-[13px] font-semibold tabular-nums text-[#44506B]">+{rest}</span> : null}
     </div>
   );
 }
@@ -105,7 +105,7 @@ export function ThumbStrip({ items, max = 3 }: { items: OpsOrderItem[]; max?: nu
 export function PayChip({ order }: { order: Pick<OpsOrder, "paymentMethod"> }) {
   const prepaid = order.paymentMethod === "ONLINE";
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold leading-5 ${prepaid ? "bg-[#E8F1FF] text-[#0B3B8F]" : "bg-[#EEF1F6] text-[#334155]"}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold leading-5 ${prepaid ? "bg-[#E8F1FF] text-[#0B3B8F]" : "bg-[#EEF1F6] text-[#334155]"}`}>
       <Wallet aria-hidden="true" width={12} height={12} />
       {paymentLabel(order)}
     </span>
@@ -123,8 +123,8 @@ export function PlaceLine({ order }: { order: OpsOrder }) {
   const text = placeLine(order);
   if (!text) return null;
   return (
-    <span className="inline-flex min-w-0 items-center gap-1 text-[13px] text-[#475569]">
-      <MapPin aria-hidden="true" width={14} height={14} className="shrink-0 text-[#64748B]" />
+    <span className="inline-flex min-w-0 items-center gap-1 text-[13px] text-[#44506B]">
+      <MapPin aria-hidden="true" width={14} height={14} className="shrink-0 text-[#5D6680]" />
       <span className="truncate">{text}</span>
     </span>
   );
@@ -138,7 +138,7 @@ export function CountdownChip({ expiresAt, now }: { expiresAt: number; now: numb
   const c = offerCountdown(expiresAt, now);
   const red = c.tone === "red";
   return (
-    <span role="timer" aria-live="off" data-testid="offer-countdown" className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[12px] font-semibold tabular-nums leading-5 ${red ? "bg-[#FDE8E6] text-[#9B2418]" : "bg-[#E6EEFF] text-[#0B3B8F]"}`}>
+    <span role="timer" aria-live="off" data-testid="offer-countdown" className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-semibold tabular-nums leading-5 ${red ? "bg-[#FDE8E6] text-[#9B2418]" : "bg-[#E6EEFF] text-[#0B3B8F]"}`}>
       <Clock aria-hidden="true" width={12} height={12} />
       {c.overdue ? `Overdue ${c.text}` : `${c.text} left`}
     </span>
@@ -157,7 +157,7 @@ export function CountdownRing({ expiresAt, now }: { expiresAt: number; now: numb
         <circle cx="40" cy="40" r={r} fill="none" stroke="#E3EBFA" strokeWidth="6" />
         <circle cx="40" cy="40" r={r} fill="none" stroke={colour} strokeWidth="6" strokeLinecap="round" strokeDasharray={len} strokeDashoffset={len * (1 - c.fraction)} />
       </svg>
-      <span aria-hidden="true" className="relative text-[20px] font-bold leading-none tabular-nums" style={{ color: c.tone === "red" ? RED : "#0F1A33" }}>
+      <span aria-hidden="true" className="relative text-[20px] font-bold leading-none tabular-nums" style={{ color: c.tone === "red" ? RED : "#10182C" }}>
         {c.text}
       </span>
     </div>
@@ -184,12 +184,12 @@ export function Steps5({ order, now }: { order: OpsOrder; now?: number }) {
     <ol aria-label="Order progress" className="grid grid-cols-5 gap-1.5">
       {steps.map((s) => (
         <li key={s.label} className="flex min-w-0 flex-col gap-1.5" aria-current={s.current ? "step" : undefined}>
-          <span className="h-1.5 rounded-full" style={{ backgroundColor: s.done ? accent : s.current ? `${accent}66` : "#E2E8F0" }} />
-          <span className={`truncate text-[11px] font-semibold leading-4 ${s.done || s.current ? "text-[#0F172A]" : "text-[#64748B]"}`}>
+          <span className="h-1.5 rounded-full" style={{ backgroundColor: s.done ? accent : s.current ? `${accent}66` : "#E2E7F0" }} />
+          <span className={`truncate text-[11px] font-semibold leading-4 ${s.done || s.current ? "text-[#10182C]" : "text-[#5D6680]"}`}>
             {s.label}
             <span className="sr-only">{s.done ? ", done" : s.current ? ", in progress" : ", not yet"}</span>
           </span>
-          <span className="text-[11px] leading-4 tabular-nums text-[#64748B]">{s.at ? formatClock(s.at) : " "}</span>
+          <span className="text-[11px] leading-4 tabular-nums text-[#5D6680]">{s.at ? formatClock(s.at) : " "}</span>
         </li>
       ))}
     </ol>
@@ -217,16 +217,16 @@ export function Timeline({ order }: { order: OpsOrder }) {
     { label: "Cancelled", at: t?.cancelledAt ?? null, colour: s.CANCELLED.accent },
   ];
   const shown = rows.filter((r) => r.at);
-  if (shown.length === 0) return <p className="text-[14px] text-[#475569]">Nothing to show yet.</p>;
+  if (shown.length === 0) return <p className="text-[14px] text-[#44506B]">Nothing to show yet.</p>;
   return (
     <ol className="flex flex-col">
       {shown.map((r, i) => (
         <li key={r.label} className="relative flex gap-3 pb-4 last:pb-0">
-          {i < shown.length - 1 ? <span aria-hidden="true" className="absolute left-[7px] top-5 h-[calc(100%-12px)] w-0.5 bg-[#E2E8F0]" /> : null}
+          {i < shown.length - 1 ? <span aria-hidden="true" className="absolute left-[7px] top-5 h-[calc(100%-12px)] w-0.5 bg-[#E2E7F0]" /> : null}
           <span aria-hidden="true" className="relative mt-1 h-4 w-4 shrink-0 rounded-full border-[3px] border-white ring-2" style={{ backgroundColor: r.colour, ["--tw-ring-color" as string]: r.colour }} />
           <div className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-            <span className="text-[15px] font-medium leading-6 text-[#0F172A]">{r.label}</span>
-            <span className="shrink-0 text-[13px] tabular-nums text-[#475569]">{formatDateTime(r.at)}</span>
+            <span className="text-[15px] font-medium leading-6 text-[#10182C]">{r.label}</span>
+            <span className="shrink-0 text-[13px] tabular-nums text-[#44506B]">{formatDateTime(r.at)}</span>
           </div>
         </li>
       ))}
@@ -241,13 +241,13 @@ export function DispatchCard({ order }: { order: OpsOrder }) {
   const looking = state === "FINDING_RIDER" || state === "EXHAUSTED";
   const style = looking ? ORDER_STATE_STYLE.READY : state === "PICKED_UP" ? ORDER_STATE_STYLE.OUT : ORDER_STATE_STYLE.RIDER_ASSIGNED;
   return (
-    <section aria-label="Delivery" data-testid="dispatch-card" data-state={state} className="flex items-start gap-3 rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+    <section aria-label="Delivery" data-testid="dispatch-card" data-state={state} className="flex items-start gap-3 rounded-[16px] border border-[#E2E7F0] bg-white p-4">
       <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-full" style={{ backgroundColor: style.chipBg === "#0057FB" ? "#DCEBFF" : style.chipBg, color: style.chipBg === "#0057FB" ? "#0057FB" : style.chipText }}>
         <Bike width={22} height={22} className={state === "FINDING_RIDER" ? "animate-pulse" : ""} />
       </span>
       <div className="min-w-0">
-        <h2 className="text-[16px] font-bold leading-6 text-[#0F1A33]">{d.title}</h2>
-        <p className="mt-0.5 text-[14px] leading-5 text-[#475569]">{d.body}</p>
+        <h2 className="text-[16px] font-bold leading-6 text-[#10182C]">{d.title}</h2>
+        <p className="mt-0.5 text-[14px] leading-5 text-[#44506B]">{d.body}</p>
       </div>
     </section>
   );
@@ -257,8 +257,8 @@ export function DispatchCard({ order }: { order: OpsOrder }) {
 export function SummaryRow({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-4 py-3">
-      <dt className="text-[14px] text-[#475569]">{label}</dt>
-      <dd className="min-w-0 text-right text-[15px] font-semibold tabular-nums text-[#0F172A]">{children}</dd>
+      <dt className="text-[14px] text-[#44506B]">{label}</dt>
+      <dd className="min-w-0 text-right text-[15px] font-semibold tabular-nums text-[#10182C]">{children}</dd>
     </div>
   );
 }
@@ -269,7 +269,7 @@ export function OrderSummary({ order }: { order: OpsOrder }) {
   const e = order.earnings;
   const net = e && e.net !== null ? e.net : null;
   return (
-    <section aria-label="Order summary" className="rounded-[16px] border border-[#E4E9F2] bg-white px-4">
+    <section aria-label="Order summary" className="rounded-[16px] border border-[#E2E7F0] bg-white px-4">
       <dl className="divide-y divide-[#EEF1F7]">
         <SummaryRow label="Payment">
           <PayChip order={order} />
@@ -291,7 +291,7 @@ export const placedSub = (order: OpsOrder, now: number) => `Placed ${relativeTim
 
 /** Sticky bar with the screen's actions. Sits above the bottom navigation on a phone. */
 export function StickyBar({ children }: { children: ReactNode }) {
-  return <div className="sticky bottom-[76px] z-20 -mx-1 flex gap-3 rounded-[16px] border border-[#E2E8F0] bg-white/95 p-3 shadow-[0_18px_40px_-20px_rgba(0,87,251,0.5)] backdrop-blur md:bottom-4">{children}</div>;
+  return <div className="sticky bottom-[76px] z-20 -mx-1 flex gap-3 rounded-[16px] border border-[#E2E7F0] bg-white/95 p-3 shadow-[0_18px_40px_-20px_rgba(0,87,251,0.5)] backdrop-blur md:bottom-4">{children}</div>;
 }
 
 const LIST_STALE_CODES = new Set(["ORDER_ALREADY_ASSIGNED", "ORDER_CANCELLED", "NOT_ELIGIBLE", "NOT_FOUND"]);
@@ -336,14 +336,14 @@ export function DeclineSheet({ orderId, reference, onClose, onDeclined, onStale 
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center md:items-center" data-testid="decline-sheet">
-      <button type="button" aria-label="Close" tabIndex={-1} onClick={() => (busy ? undefined : onClose())} className="absolute inset-0 bg-[#0F1A33]/45" />
+      <button type="button" aria-label="Close" tabIndex={-1} onClick={() => (busy ? undefined : onClose())} className="absolute inset-0 bg-[#10182C]/45" />
       <div ref={sheet} role="dialog" aria-modal="true" aria-labelledby="decline-title" tabIndex={-1} className="relative flex max-h-[92vh] w-full max-w-md flex-col gap-3 overflow-y-auto rounded-t-[24px] bg-white px-4 pb-4 pt-3 shadow-2xl outline-none md:rounded-[24px]">
         <span aria-hidden="true" className="mx-auto h-1.5 w-10 rounded-full bg-[#CBD5E1] md:hidden" />
         <div>
-          <h2 id="decline-title" className="text-[20px] font-bold leading-7 text-[#0F1A33]">
+          <h2 id="decline-title" className="text-[20px] font-bold leading-7 text-[#10182C]">
             Decline order {reference}?
           </h2>
-          <p className="text-[14px] leading-5 text-[#475569]">The order stays open for other stores. Choose a reason.</p>
+          <p className="text-[14px] leading-5 text-[#44506B]">The order stays open for other stores. Choose a reason.</p>
         </div>
         <div role="radiogroup" aria-label="Reason" className="flex flex-col gap-2">
           {DECLINE_REASONS.map((r) => {
@@ -356,7 +356,7 @@ export function DeclineSheet({ orderId, reference, onClose, onDeclined, onStale 
                 aria-checked={on}
                 disabled={busy}
                 onClick={() => setReason(r)}
-                className={`flex min-h-[52px] items-center justify-between gap-3 rounded-[12px] border px-4 text-left text-[15px] font-semibold ${on ? "border-[#0057FB] bg-[#EEF4FF] text-[#0B3B8F]" : "border-[#E2E8F0] bg-white text-[#0F172A]"}`}
+                className={`flex min-h-[52px] items-center justify-between gap-3 rounded-[12px] border px-4 text-left text-[15px] font-semibold ${on ? "border-[#0057FB] bg-[#EEF4FF] text-[#0B3B8F]" : "border-[#E2E7F0] bg-white text-[#10182C]"}`}
               >
                 {DECLINE_LABELS[r]}
                 <span aria-hidden="true" className={`grid h-5 w-5 shrink-0 place-items-center rounded-full border-2 ${on ? "border-[#0057FB]" : "border-[#94A3B8]"}`}>

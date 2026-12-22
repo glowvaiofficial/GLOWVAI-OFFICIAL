@@ -52,8 +52,8 @@ export function PayoutsScreen() {
           {d.summary.commissionPercent === null ? (
             <Notice tone="info">GlowVai has not set a commission rate yet, so earnings and balance cannot be worked out.</Notice>
           ) : null}
-          {d.summary.pending > 0 ? <p className="text-[14px] text-[#475569]">{formatMoney(d.summary.pending)} is in settlements not yet paid.</p> : null}
-          {d.bounds.truncated ? <p className="text-[13px] text-[#475569]">Based on the latest {d.bounds.orderLimit} delivered orders.</p> : null}
+          {d.summary.pending > 0 ? <p className="text-[14px] text-[#44506B]">{formatMoney(d.summary.pending)} is in settlements not yet paid.</p> : null}
+          {d.bounds.truncated ? <p className="text-[13px] text-[#44506B]">Based on the latest {d.bounds.orderLimit} delivered orders.</p> : null}
 
           {d.daily && d.daily.length > 0 ? (
             <Card title="Earnings by day and week" description="From delivered orders, after the GlowVai commission.">
@@ -66,23 +66,23 @@ export function PayoutsScreen() {
             {d.settlements.length === 0 ? (
               <EmptyState icon={WalletCards} title="No settlements yet" body="Settlements appear here once GlowVai prepares your payout." />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-[14px]">
-                  <thead className="text-[#475569]">
+              <div className="gp-scroll" role="region" aria-label="Settlements table" tabIndex={0}>
+                <table className="gp-table">
+                  <thead>
                     <tr>
-                      <th scope="col" className="py-2 pr-3 font-medium">Settlement</th>
-                      <th scope="col" className="py-2 pr-3 font-medium">Period</th>
-                      <th scope="col" className="py-2 pr-3 text-right font-medium">Net payout</th>
-                      <th scope="col" className="py-2 font-medium">Status</th>
+                      <th scope="col">Settlement</th>
+                      <th scope="col">Period</th>
+                      <th scope="col" className="text-right">Net payout</th>
+                      <th scope="col">Status</th>
                     </tr>
                   </thead>
                   <tbody>
                     {d.settlements.map((s) => (
-                      <tr key={s.id} className="border-t border-[#E4E9F2]">
-                        <td className="py-2.5 pr-3 tabular-nums text-[#0F172A]">{s.id}</td>
-                        <td className="py-2.5 pr-3 text-[#475569]">{s.period || "-"}</td>
-                        <td className="py-2.5 pr-3 text-right font-semibold tabular-nums text-[#0F172A]">{formatMoney(s.netPayout)}</td>
-                        <td className="py-2.5"><StatusChip tone={s.status === "RELEASED" ? "ok" : s.status === "ON_HOLD" ? "bad" : "info"}>{STATUS_LABEL[s.status]}</StatusChip></td>
+                      <tr key={s.id}>
+                        <td className="tabular-nums text-[#10182C]">{s.id}</td>
+                        <td className="text-[#44506B]">{s.period || "-"}</td>
+                        <td className="text-right font-semibold tabular-nums text-[#10182C]">{formatMoney(s.netPayout)}</td>
+                        <td><StatusChip tone={s.status === "RELEASED" ? "ok" : s.status === "ON_HOLD" ? "bad" : "info"}>{STATUS_LABEL[s.status]}</StatusChip></td>
                       </tr>
                     ))}
                   </tbody>
@@ -95,25 +95,25 @@ export function PayoutsScreen() {
             {d.recentOrders.length === 0 ? (
               <EmptyState icon={ReceiptText} title="No delivered orders yet" body="Earnings are counted from orders once they are delivered." />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[420px] text-left text-[14px]">
-                  <thead className="text-[#475569]">
+              <div className="gp-scroll" role="region" aria-label="Recent delivered orders table" tabIndex={0}>
+                <table className="gp-table">
+                  <thead>
                     <tr>
-                      <th scope="col" className="py-2 pr-3 font-medium">Order</th>
-                      <th scope="col" className="py-2 pr-3 font-medium">Delivered</th>
-                      <th scope="col" className="py-2 pr-3 text-right font-medium">Value</th>
-                      <th scope="col" className="py-2 pr-3 text-right font-medium">Commission</th>
-                      <th scope="col" className="py-2 text-right font-medium">You earn</th>
+                      <th scope="col">Order</th>
+                      <th scope="col">Delivered</th>
+                      <th scope="col" className="text-right">Value</th>
+                      <th scope="col" className="text-right">Commission</th>
+                      <th scope="col" className="text-right">You earn</th>
                     </tr>
                   </thead>
                   <tbody>
                     {d.recentOrders.map((o) => (
-                      <tr key={o.orderId} className="border-t border-[#E4E9F2]">
-                        <td className="py-2.5 pr-3 tabular-nums text-[#0F172A]">{o.orderId}</td>
-                        <td className="whitespace-nowrap py-2.5 pr-3 text-[#475569]">{o.deliveredAt ? formatDate(o.deliveredAt) : "-"}</td>
-                        <td className="py-2.5 pr-3 text-right tabular-nums text-[#0F172A]">{formatMoney(o.gross)}</td>
-                        <td className="py-2.5 pr-3 text-right tabular-nums text-[#475569]">{money(o.commission)}</td>
-                        <td className="py-2.5 text-right font-semibold tabular-nums text-[#0F172A]">{money(o.net)}</td>
+                      <tr key={o.orderId}>
+                        <td className="tabular-nums text-[#10182C]">{o.orderId}</td>
+                        <td className="text-[#44506B]">{o.deliveredAt ? formatDate(o.deliveredAt) : "-"}</td>
+                        <td className="text-right tabular-nums text-[#10182C]">{formatMoney(o.gross)}</td>
+                        <td className="text-right tabular-nums text-[#44506B]">{money(o.commission)}</td>
+                        <td className="text-right font-semibold tabular-nums text-[#10182C]">{money(o.net)}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -131,15 +131,15 @@ export function EarningsBuckets({ title, rows }: { title: string; rows: { key: s
   if (rows.length === 0) return null;
   return (
     <div className="mt-4 overflow-x-auto first:mt-0">
-      <p className="text-[13px] font-semibold text-[#475569]">{title}</p>
-      <table className="mt-1 w-full text-left text-[14px]">
+      <p className="text-[13px] font-semibold text-[#44506B]">{title}</p>
+      <table className="gp-table mt-1">
         <tbody>
           {rows.map((r) => (
-            <tr key={r.key} className="border-t border-[#E4E9F2]">
-              <td className="whitespace-nowrap py-2.5 pr-3 tabular-nums text-[#0F172A]">{formatBucketKey(r.key)}</td>
-              <td className="py-2.5 pr-3 text-[#475569]">{countLabel(r.orders, "order")}</td>
-              <td className="hidden py-2.5 pr-3 text-right tabular-nums text-[#475569] sm:table-cell">{formatMoney(r.gross)}</td>
-              <td className="py-2.5 text-right font-semibold tabular-nums text-[#0F172A]">{r.net === null ? "-" : formatMoney(r.net)}</td>
+            <tr key={r.key}>
+              <td className="tabular-nums text-[#10182C]">{formatBucketKey(r.key)}</td>
+              <td className="text-[#44506B]">{countLabel(r.orders, "order")}</td>
+              <td className="hidden text-right tabular-nums text-[#44506B] sm:table-cell">{formatMoney(r.gross)}</td>
+              <td className="text-right font-semibold tabular-nums text-[#10182C]">{r.net === null ? "-" : formatMoney(r.net)}</td>
             </tr>
           ))}
         </tbody>
