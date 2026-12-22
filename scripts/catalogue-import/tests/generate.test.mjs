@@ -38,10 +38,52 @@ test("name, brand, size and shade are used; shade is taken from variant or a sho
   assert.equal(buildFacts({ productName: "Gel Cream 50 ml", brandName: "M" }).name, "Gel Cream");
 });
 
-test("sunscreen usage has the 2-finger / 15 minute / reapply steps; patch test where relevant, not for lipstick", () => {
+test("sunscreen usage is generic (no numbers); patch test where relevant, not for lipstick", () => {
   const u = generateFor({ productName: "Daily Sunscreen Gel", brandName: "A", subcategory: "sunscreen" }).usage;
-  assert.match(u, /two fingers/); assert.match(u, /15 minutes/); assert.match(u, /every 2 to 3 hours/); assert.match(u, /patch test/);
+  assert.match(u, /Apply generously/); assert.match(u, /Reapply as directed on the pack/); assert.match(u, /patch test/); assert.doesNotMatch(u, /\d/);
   assert.doesNotMatch(generateFor(lip()).usage, /patch test/);
+});
+
+const CASES = [
+  ["Daily Sunscreen Gel 50 ml", "", "sunscreen"], ["Invisible Sunblock Fluid", "", "sunscreen"], ["Sheer Sun Cream SPF 50 PA+++ 50 g", "", "sunscreen"],
+  ["Glow Serum 30 ml", "", "serum"], ["Bright Face Serum", "serum", "serum"], ["Hydrating Essence 100 ml", "", "essence"],
+  ["Rose Face Toner 200 ml", "", "toner"], ["Cooling Face Mist 100 ml", "", "face-mist"], ["Clay Face Mask 100 g", "", "face-mask"],
+  ["Hydrogel Sheet Mask", "", "face-mask"], ["Peel Off Mask 50 g", "", "face-mask"], ["Light Face Gel Cream 50 g", "", "moisturizer"],
+  ["Daily Moisturiser 100 ml", "", "moisturizer"], ["Soft Body Lotion 400 ml", "", "body-lotion"], ["Rich Body Butter 200 g", "", "body-lotion"],
+  ["Nourishing Face Oil 30 ml", "", "face-oil"], ["Bright Eye Cream 15 g", "", "eye-cream"], ["Cherry Lip Balm 4.5 g", "", "lip-balm"],
+  ["Daily Shampoo 340 ml", "", "shampoo"], ["Smooth Conditioner 180 ml", "", "conditioner"], ["Coconut Hair Oil 200 ml", "", "hair-oil"],
+  ["Frizz Hair Serum 100 ml", "serum", "hair-serum"], ["Deep Hair Mask 200 g", "", "hair-mask"], ["Dark Brown Hair Colour 100 g", "", "hair-colour"],
+  ["Fresh Body Wash 250 ml", "", "body-wash"], ["Gentle Soap Bar 100 g", "", "body-wash"], ["Fresh Deodorant Spray 150 ml", "", "deodorant"],
+  ["Night Eau de Parfum 50 ml", "", "perfume"], ["Floral Body Mist 200 ml", "", "body-mist"], ["Soft Hand Cream 50 g", "", "hand-cream"],
+  ["Heel Foot Cream 100 g", "", "foot-cream"], ["Coffee Body Scrub 200 g", "", "exfoliator"], ["Gentle Face Exfoliator 75 g", "", "exfoliator"],
+  ["Melting Cleansing Oil 150 ml", "", "cleansing-oil"], ["Makeup Cleansing Balm 100 g", "", "cleansing-balm"], ["Micellar Water 400 ml", "", "micellar-water"],
+  ["Skin Care Combo Pack", "", "kit"], ["Glow Kit Set of 3", "", "kit"], ["Travel Duo 3 pcs Gift Set", "", "kit"], ["Matte Lipstick Combo", "lipstick", "kit"],
+];
+test("new templates: 40 sample names pick the right key, pass the lint and add no numbers beyond the name", () => {
+  assert.ok(CASES.length >= 40);
+  for (const [productName, subcategory, want] of CASES) {
+    assert.equal(pickTemplate({ productName, subcategory }).key, want, productName);
+    const doc = { productName, brandName: "Acme", subcategory, size: "" };
+    const g = generateFor(doc);
+    assert.equal(g.template, want, productName);
+    const texts = [g.productDescription, g.usage, ...g.benefits];
+    for (const t of texts) assert.deepEqual(lintText(t, subcategory ? "" : productName), [], `${productName}: ${t}`);
+    const allowed = new Set(productName.match(/\d+/g) ?? []);
+    for (const n of texts.join(" ").match(/\d+/g) ?? []) assert.ok(allowed.has(n), `${productName}: stray number ${n}`);
+  }
+});
+
+test("kits: 'a set of N products' only when the name states N, otherwise 'a combo pack'", () => {
+  assert.match(generateFor({ productName: "Glow Kit Set of 3", brandName: "A" }).productDescription, /is a set of 3 products/);
+  assert.match(generateFor({ productName: "Skin Care Combo", brandName: "A" }).productDescription, /is a combo pack/);
+  assert.doesNotMatch(generateFor({ productName: "Skin Care Combo", brandName: "A" }).productDescription, /set of/);
+});
+
+test("hair guards: hair colour kit stays hair colour; unknown hair products and after-sun stay out of skin templates", () => {
+  assert.equal(pickTemplate({ productName: "Permanent Hair Colour Kit" }).key, "hair-colour");
+  assert.equal(pickTemplate({ productName: "Hair Cream 100 g", subcategory: "moisturizer" }).key, "generic");
+  assert.equal(pickTemplate({ productName: "Lip Colour Stain" }).key, "generic");
+  assert.equal(pickTemplate({ productName: "Aloe After Sun Lotion" }).key, "generic");
 });
 
 test("template pick: subcategory first, then name keywords, then generic", () => {
