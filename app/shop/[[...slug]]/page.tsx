@@ -8,7 +8,7 @@ import './web-shop.css';
 
 export const metadata: Metadata = {
   title: 'Shop skincare',
-  description: 'Scan your face, get a plain-language skin report, and shop a routine that fits. Fast delivery in Vijayawada.',
+  description: 'Skincare from the GlowVai shop. The free skin scan is in the GlowVai app. Fast delivery in Vijayawada.',
   alternates: {
     canonical: `${siteConfig.url}/shop`,
   },
