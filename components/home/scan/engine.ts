@@ -166,9 +166,9 @@ void main() {
   float flight = sin(t * 3.14159);
   pos += vec3(sin(seed * 41.0), cos(seed * 57.0), sin(seed * 23.0)) * flight * 0.32;
 
-  // the first moment: the points gather into the face
+  // the first moment: the face settles into focus, close to the drawing it replaces
   float g = ease(clamp(uIntro * 1.4 - seed * 0.4, 0.0, 1.0));
-  pos += vec3(sin(seed * 91.0), cos(seed * 37.0), sin(seed * 67.0)) * (1.0 - g) * 1.5;
+  pos += vec3(sin(seed * 91.0), cos(seed * 37.0), sin(seed * 67.0)) * (1.0 - g) * 0.3;
 
   // turn: a slow look from side to side, more for the face, little for the map
   float face = 1.0 - smoothstep(2.4, 3.0, st);
@@ -306,7 +306,7 @@ export function createScanEngine(host: HTMLElement, opts: { onLost: () => void; 
 
   const tick = (now: number) => {
     raf = requestAnimationFrame(tick);
-    const dt = last ? Math.min(0.05, (now - last) / 1000) : 0.016;
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0.016;
     last = now;
     time += dt;
     intro = Math.min(1, intro + dt / 1.5);
