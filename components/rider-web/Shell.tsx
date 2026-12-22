@@ -59,7 +59,7 @@ export function RiderAuthFrame({ title, subtitle, children }: { title: string; s
         <p className="relative mx-auto mt-5 max-w-md text-[15px] text-white/85 lg:hidden">Join the GlowVai delivery team.</p>
       </aside>
       <main id="main" className="relative -mt-9 px-4 pb-10 lg:mt-0 lg:flex lg:items-center lg:justify-center lg:px-10 lg:py-14">
-        <div className="vw-sheet mx-auto w-full max-w-md rounded-[28px] border border-[#0B1B3F]/[0.07] bg-white p-6 shadow-[0_24px_60px_-28px_rgba(20,71,230,0.45)] sm:p-8 lg:max-w-[460px]">
+        <div className="vw-sheet mx-auto w-full max-w-md rounded-[28px] border border-[#0B1B3F]/[0.07] bg-white p-6 shadow-[0_24px_60px_-28px_rgba(0,87,251,0.45)] sm:p-8 lg:max-w-[460px]">
           <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em]">{title}</h1>
           {subtitle ? <p className="mt-2 text-[15px] leading-relaxed text-[#4F5B76]">{subtitle}</p> : null}
           <div className="mt-6">{children}</div>
@@ -87,7 +87,7 @@ export function RiderShell({ children }: { children: ReactNode }) {
   }
   return (
     <div className="min-h-screen text-[#0B1B3F]">
-      <header className="sticky top-0 z-30 border-b border-[#0B1B3F]/[0.08] bg-white/90 shadow-[0_8px_24px_-20px_rgba(20,71,230,0.5)] backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-[#0B1B3F]/[0.08] bg-white/90 shadow-[0_8px_24px_-20px_rgba(0,87,251,0.5)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[860px] items-center justify-between gap-3 px-4">
           <Link href={RIDER_ROUTES.status} className="flex min-h-[48px] min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}

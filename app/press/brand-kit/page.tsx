@@ -18,10 +18,10 @@ export const metadata: Metadata = {
 };
 
 const colours = [
-  { name: "Brand blue", hex: "#1447E6" },
-  { name: "Ink", hex: "#12161F" },
-  { name: "Paper", hex: "#F6F3EE" },
-  { name: "Paper deep", hex: "#ECE7DF" },
+  { name: "Brand blue", hex: "#0057FB" },
+  { name: "Ink", hex: "#10182C" },
+  { name: "Paper", hex: "#F6F8FC" },
+  { name: "Paper deep", hex: "#EDF1F8" },
 ];
 
 export default function BrandKitPage() {

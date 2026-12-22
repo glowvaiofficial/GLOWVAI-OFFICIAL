@@ -8,6 +8,7 @@ import { Footer } from "./Footer";
 import { StickyCtaBar } from "./StickyCtaBar";
 import { WhatsAppButton } from "./WhatsAppButton";
 import { ReferralCapture } from "./ReferralCapture";
+import { RouteTransition } from "@/components/motion/RouteTransition";
 import { isVendorPath } from "@/lib/vendor-web/chrome";
 
 interface HeaderAndFooterWrapperProps {
@@ -41,6 +42,7 @@ export function HeaderAndFooterWrapper({ children, city }: HeaderAndFooterWrappe
   return (
     <>
       <ReferralCapture />
+      <RouteTransition />
       <AnnouncementBar city={city} />
       <Navbar />
       {/* The phone sticky CTA is fixed to the bottom edge: the page keeps clear of it. */}

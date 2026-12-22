@@ -95,7 +95,7 @@ export function ReferralLanding({
               step={5}
               value={n}
               onChange={(e) => setN(Number(e.target.value))}
-              className={`mt-2 w-full accent-[#1447E6] rounded ${focusRing}`}
+              className={`mt-2 w-full accent-[#0057FB] rounded ${focusRing}`}
             />
             <div className="mt-4 h-2 rounded-full bg-ink/10 overflow-hidden" role="progressbar" aria-label="Progress to the bonus" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
               <div className="h-full bg-brand" style={{ width: `${pct}%` }} />

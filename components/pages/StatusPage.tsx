@@ -7,7 +7,7 @@ export function StatusRings({ mark }: { mark: string }) {
   return (
     <div aria-hidden="true" className="relative mx-auto flex h-[220px] w-[220px] items-center justify-center sm:h-[260px] sm:w-[260px]">
       <span className="absolute inset-0 rounded-full border border-brand/10" />
-      <span className="absolute inset-[22px] rounded-full border border-brand/20 bg-[radial-gradient(circle,rgba(20,71,230,0.07),rgba(20,71,230,0)_70%)]" />
+      <span className="absolute inset-[22px] rounded-full border border-brand/20 bg-[radial-gradient(circle,rgba(0,87,251,0.07),rgba(0,87,251,0)_70%)]" />
       <span className="gv-ring gv-breathe relative flex h-[132px] w-[132px] items-center justify-center rounded-full bg-white sm:h-[152px] sm:w-[152px]">
         <span className="font-display text-[2.25rem] font-semibold tracking-[-0.04em] text-brand sm:text-[2.6rem] [font-feature-settings:'tnum']">{mark}</span>
       </span>

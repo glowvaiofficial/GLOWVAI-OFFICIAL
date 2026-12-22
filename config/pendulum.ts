@@ -19,7 +19,7 @@ export const PENDULUM: PendulumOptions = {
   ],
   answer: "Start with a scan.",
   answerLink: "/face-analysis",
-  colors: { bg: "#0B2F9E", ink: "#0B2F9E", paper: "#FFFFFF", tile: "#1447E6", bg2: "#FAF2E1" },
+  colors: { bg: "#0A2E8A", ink: "#0A2E8A", paper: "#FFFFFF", tile: "#0057FB", bg2: "#F1F5FF" },
   wipe: true,
   speed: 0.9,
   tileScale: 1,

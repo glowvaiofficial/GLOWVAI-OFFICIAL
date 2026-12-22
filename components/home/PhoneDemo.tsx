@@ -255,9 +255,9 @@ function DeliverScreen({ go }: ScreenProps) {
 
   return (
     <div className="w-full h-full bg-white flex flex-col">
-      <div className="relative flex-1 min-h-0 bg-[#EFEBE3]">
+      <div className="relative flex-1 min-h-0 bg-[#EDF1F8]">
         <svg viewBox="0 0 200 220" className="absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <g fill="#E2DCCF">
+          <g fill="#DDE3EF">
             <rect x="48" y="58" width="56" height="56" rx="3" />
             <rect x="118" y="58" width="46" height="56" rx="3" />
             <rect x="48" y="128" width="56" height="50" rx="3" />
@@ -271,19 +271,19 @@ function DeliverScreen({ go }: ScreenProps) {
           <polyline
             points={route.map((r) => r.join(",")).join(" ")}
             fill="none"
-            stroke="#1447E6"
+            stroke="#0057FB"
             strokeOpacity="0.3"
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeDasharray="1 7"
           />
-          <polyline points={covered.map((r) => r.join(",")).join(" ")} fill="none" stroke="#1447E6" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="31" y="176" width="18" height="18" rx="4" fill="#12161F" />
-          <circle cx="170" cy="50" r="10" fill="#1447E6" />
+          <polyline points={covered.map((r) => r.join(",")).join(" ")} fill="none" stroke="#0057FB" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="31" y="176" width="18" height="18" rx="4" fill="#10182C" />
+          <circle cx="170" cy="50" r="10" fill="#0057FB" />
           <circle cx="170" cy="50" r="4" fill="#fff" />
-          <circle cx={pos[0]} cy={pos[1]} r="8" fill="#fff" stroke="#1447E6" strokeWidth="3" />
-          <circle cx={pos[0]} cy={pos[1]} r="3" fill="#1447E6" />
+          <circle cx={pos[0]} cy={pos[1]} r="8" fill="#fff" stroke="#0057FB" strokeWidth="3" />
+          <circle cx={pos[0]} cy={pos[1]} r="3" fill="#0057FB" />
         </svg>
         <p className="absolute bottom-1.5 left-3 font-mono text-xs uppercase tracking-[0.1em] text-ink-muted bg-white/90 rounded px-1.5">Partner store</p>
         <p className="absolute top-[22%] right-3 font-mono text-xs uppercase tracking-[0.1em] text-ink-muted bg-white/90 rounded px-1.5">You</p>

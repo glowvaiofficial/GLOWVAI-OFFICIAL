@@ -74,7 +74,7 @@ export function PendulumSection() {
                 const item = typeof q === "string" ? { text: q, link: "" } : { text: q.text, link: q.link ?? "" };
                 return (
                   <li key={item.text}>
-                    <Link href={item.link || "/face-analysis"} className="inline-flex min-h-11 items-center rounded-full border border-[#0B2F9E]/30 px-5 font-semibold" style={{ color: PENDULUM.colors.ink }}>
+                    <Link href={item.link || "/face-analysis"} className="inline-flex min-h-11 items-center rounded-full border border-[#0A2E8A]/30 px-5 font-semibold" style={{ color: PENDULUM.colors.ink }}>
                       {item.text}
                     </Link>
                   </li>

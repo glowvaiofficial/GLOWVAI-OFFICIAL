@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Familjen_Grotesk, Inter, Roboto } from "next/font/google";
+import { Roboto } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
 import { siteConfig } from "@/config/site";
@@ -11,33 +11,17 @@ import { GA4Script } from "@/components/analytics/GA4Script";
 import { RouteTracker } from "@/components/analytics/RouteTracker";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
-const displayFont = Familjen_Grotesk({
-  subsets: ["latin"],
-  variable: "--font-display",
-  display: "swap",
-  weight: ["600", "700"],
-  preload: true,
-});
-
-// Roboto for the shop: the same face the native app renders on Android. Self-hosted by next/font, exposed as --font-roboto.
-const shopFont = Roboto({
+// One typeface for the whole brand: Roboto, the same face the app renders on Android. Self-hosted by next/font as a variable font
+// (one file covers every weight) and exposed as --font-roboto; --font-display and --font-body point at it in globals.css.
+const brandFont = Roboto({
   subsets: ["latin"],
   variable: "--font-roboto",
   display: "swap",
-  weight: ["400", "500", "700"],
-  preload: false,
-});
-
-const bodyFont = Inter({
-  subsets: ["latin"],
-  variable: "--font-body",
-  display: "swap",
-  weight: ["400", "600"],
   preload: true,
 });
 
 export const viewport: Viewport = {
-  themeColor: "#1447E6",
+  themeColor: "#0057FB",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -108,7 +92,7 @@ export default async function RootLayout({
   const locationData = await getLocationFromIP();
 
   return (
-    <html lang="en-IN" className={`${displayFont.variable} ${bodyFont.variable} ${shopFont.variable}`}>
+    <html lang="en-IN" className={brandFont.variable}>
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />

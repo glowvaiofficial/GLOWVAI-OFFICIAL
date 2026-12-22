@@ -37,7 +37,7 @@ export function TaglineReveal() {
   }, []);
 
   return (
-    <section aria-labelledby="tagline-title" className="relative isolate overflow-hidden bg-[#FAF2E1]">
+    <section aria-labelledby="tagline-title" className="relative isolate overflow-hidden bg-[#F1F5FF]">
       <div className="relative z-10 gv-page py-16 sm:py-20 lg:py-36">
         <p id="tagline-title" className="font-display font-semibold text-[clamp(2rem,1rem+3.3vw,3.75rem)] leading-[1.12] tracking-[-0.025em] text-ink max-w-[600px] [text-wrap:balance]">
           {words.map((w, i) => (
@@ -49,8 +49,8 @@ export function TaglineReveal() {
       </div>
       <div className="relative h-[280px] sm:h-[380px] lg:absolute lg:inset-0 lg:h-auto -z-0" aria-hidden={false}>
         <Image src={getAssetPath(TAGLINE_ART.src)} alt={TAGLINE_ART.alt} fill sizes="100vw" className="object-cover [object-position:78%_50%]" />
-        <div aria-hidden="true" className="absolute inset-0 lg:hidden bg-gradient-to-b from-[#FAF2E1] via-transparent to-transparent" />
-        <div aria-hidden="true" className="absolute inset-0 hidden lg:block" style={{ background: "linear-gradient(90deg, #FAF2E1 0%, rgba(250,242,225,0.95) 30%, rgba(250,242,225,0.55) 48%, rgba(250,242,225,0) 64%)" }} />
+        <div aria-hidden="true" className="absolute inset-0 lg:hidden bg-gradient-to-b from-[#F1F5FF] via-transparent to-transparent" />
+        <div aria-hidden="true" className="absolute inset-0 hidden lg:block" style={{ background: "linear-gradient(90deg, #F1F5FF 0%, rgba(250,242,225,0.95) 30%, rgba(250,242,225,0.55) 48%, rgba(250,242,225,0) 64%)" }} />
       </div>
     </section>
   );

@@ -110,8 +110,8 @@ function ScoreRing({ value, size, stroke, big }: { value: number; size: number; 
   return (
     <div aria-hidden="true" className="relative shrink-0" style={{ width: size, height: size }}>
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(20,71,230,0.1)" strokeWidth={stroke} />
-        <circle className="gv-score-arc" cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1447E6" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(0,87,251,0.1)" strokeWidth={stroke} />
+        <circle className="gv-score-arc" cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#0057FB" strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={c * (1 - pct / 100)} />
       </svg>
       <span className={`absolute inset-0 flex items-center justify-center font-display font-semibold [font-feature-settings:'tnum'] ${big ? "text-[clamp(3.5rem,2.5rem+4vw,4.75rem)] tracking-[-0.05em] text-brand" : "text-xl text-ink"}`}>{value}</span>
     </div>

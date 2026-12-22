@@ -75,7 +75,7 @@ export function Hero3D({ tone = "light" }: { tone?: "light" | "dark" }) {
       {tone === "light" ? (
         <div
           className="absolute inset-[-6%] -z-10 rounded-full blur-3xl"
-          style={{ background: "radial-gradient(closest-side, rgba(20,71,230,0.30), rgba(124,245,200,0.22) 55%, rgba(255,255,255,0) 76%)" }}
+          style={{ background: "radial-gradient(closest-side, rgba(0,87,251,0.30), rgba(124,245,200,0.22) 55%, rgba(255,255,255,0) 76%)" }}
         />
       ) : null}
 

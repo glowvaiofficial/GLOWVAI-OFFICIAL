@@ -6,20 +6,17 @@ import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { navLinks } from "@/config/nav";
 import { BRAND_NAME } from "@/config/site";
-import { ShoppingBag, Menu, UserRound } from "lucide-react";
+import { ShoppingBag, Menu, UserRound, ScanFace } from "lucide-react";
 import { MobileMenu } from "./MobileMenu";
 import { CartDrawer } from "@/components/cart/CartDrawer";
 import { cn, getAssetPath } from "@/lib/utils";
 import { useCartStore } from "@/lib/store/cart";
 
-function GlowVaiLogo({ light = false }: { light?: boolean }) {
+function GlowVaiLogo() {
   return (
-    <div className="flex items-center gap-2.5 select-none group">
-      <Image src={getAssetPath(light ? "/brand/glowvai-wordmark-white.png" : "/brand/glowvai-wordmark.png")} alt="GLOW VAI" width={132} height={35} priority className="h-8 w-auto" />
-      <span className={cn("hidden min-[480px]:inline md:hidden lg:inline text-[11px] font-semibold tracking-[0.12em] uppercase px-2.5 py-1 rounded-full transition-colors duration-300", light ? "text-white bg-white/15" : "text-brand bg-brand/[0.08]")}>
-        Quick commerce
-      </span>
-    </div>
+    <span className="flex items-center gap-2.5 select-none">
+      <Image src={getAssetPath("/brand/glowvai-wordmark.png")} alt="GLOW VAI" width={132} height={35} priority className="h-8 w-auto" />
+    </span>
   );
 }
 
@@ -36,11 +33,6 @@ export function Navbar() {
   const cartItems = useCartStore((s) => s.items);
   const cartItemCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
-  // On the home page the bar sits over the dark hero picture: transparent with white text at the top, solid white once the page scrolls.
-  // Every other page keeps the normal white bar.
-  const overHero = pathname === "/";
-  const onHero = overHero && !isScrolled;
-
   // The shop sets this flag when a phone account is signed in (see glowvai-app AppContext); the header only changes its words.
   useEffect(() => {
     try {
@@ -51,7 +43,7 @@ export function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 40);
+    const handleScroll = () => setIsScrolled(window.scrollY > 8);
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
     window.addEventListener("gv:open-cart", openCart);
@@ -72,21 +64,17 @@ export function Navbar() {
 
       <header
         className={cn(
-          "sticky top-0 z-40 w-full border-b flex items-center transition-[background-color,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          // On the home page the bar keeps one height and the page slides up under it, so nothing jumps when it changes colour.
-          overHero ? "min-h-16 lg:min-h-[76px] -mb-16 lg:-mb-[76px]" : isScrolled ? "min-h-16" : "min-h-16 lg:min-h-[76px]",
-          onHero ? "bg-transparent border-transparent" : "bg-white border-ink/10"
+          "sticky top-0 z-40 w-full min-h-16 lg:min-h-[72px] border-b flex items-center transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
+          // One height at all times, so nothing jumps; only the surface changes once the page scrolls.
+          isScrolled ? "bg-white/90 backdrop-blur-md border-[#E2E7F0] shadow-[0_8px_24px_-18px_rgba(10,46,138,0.45)]" : "bg-paper border-transparent"
         )}
       >
         <div className="w-full gv-page flex items-center justify-between gap-4">
-          <Link
-            href="/"
-            className={cn("-ml-1 p-1 rounded-lg min-h-11 inline-flex items-center", focusRing)}
-          >
-            <GlowVaiLogo light={onHero} />
+          <Link href="/" className={cn("-ml-1 p-1 rounded-lg min-h-11 inline-flex items-center", focusRing)}>
+            <GlowVaiLogo />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 lg:gap-3" aria-label="Primary">
+          <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Primary">
             {navLinks.map((link) => {
               const active = !link.href.includes("#") && (pathname === link.href || pathname.startsWith(link.href + "/"));
               return (
@@ -95,10 +83,8 @@ export function Navbar() {
                   href={link.href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "relative inline-flex min-h-11 items-center px-3.5 text-sm lg:text-[15px] font-medium rounded-full transition-colors duration-200",
-                    onHero
-                      ? active ? "bg-white/20 text-white" : "text-white hover:bg-white/10"
-                      : active ? "bg-brand/[0.09] text-brand" : "text-ink hover:bg-brand/[0.06] hover:text-brand",
+                    "gv-navlink relative inline-flex min-h-11 items-center px-3.5 text-[15px] font-medium rounded-lg transition-colors duration-200",
+                    active ? "text-brand" : "text-ink hover:text-brand",
                     focusRing
                   )}
                 >
@@ -113,8 +99,7 @@ export function Navbar() {
               onClick={() => openCart()}
               aria-label={`Cart, ${cartItemCount} ${cartItemCount === 1 ? "item" : "items"}`}
               className={cn(
-                "relative w-11 h-11 inline-flex items-center justify-center rounded-full border transition-colors cursor-pointer",
-                onHero ? "border-white/45 text-white hover:border-white hover:bg-white/10" : "border-ink/15 text-ink hover:border-brand hover:text-brand",
+                "relative w-11 h-11 inline-flex items-center justify-center rounded-full border border-[#E2E7F0] bg-white text-ink transition-colors cursor-pointer hover:border-brand hover:text-brand",
                 focusRing
               )}
             >
@@ -132,8 +117,7 @@ export function Navbar() {
               data-track="signin_click"
               data-track-location="nav"
               className={cn(
-                "h-11 inline-flex items-center justify-center gap-2 rounded-full border px-3 text-[15px] font-semibold transition-colors md:px-4",
-                onHero ? "border-white/45 text-white hover:border-white hover:bg-white/10" : "border-ink/15 text-ink hover:border-brand hover:text-brand",
+                "h-11 inline-flex items-center justify-center gap-2 rounded-full border border-[#E2E7F0] bg-white px-3 text-[15px] font-medium text-ink transition-colors md:px-4 hover:border-brand hover:text-brand",
                 focusRing
               )}
             >
@@ -147,11 +131,11 @@ export function Navbar() {
                 data-track="scan_cta_click"
                 data-track-location="nav"
                 className={cn(
-                  "inline-flex min-h-11 items-center justify-center rounded-full px-5 text-[15px] font-semibold transition-colors duration-200 active:translate-y-px",
-                  onHero ? "bg-white text-brand hover:bg-white/90" : "bg-brand text-white hover:bg-brand-dark",
+                  "gv-scanring inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-medium text-white transition-colors duration-200 hover:bg-brand-dark",
                   focusRing
                 )}
               >
+                <ScanFace className="h-[18px] w-[18px]" aria-hidden="true" />
                 Scan my face
               </Link>
             </div>
@@ -159,11 +143,7 @@ export function Navbar() {
             <button
               onClick={() => setIsMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className={cn(
-                "md:hidden w-11 h-11 inline-flex items-center justify-center rounded-full transition-colors cursor-pointer",
-                onHero ? "text-white hover:bg-white/10" : "text-ink hover:bg-brand/[0.07]",
-                focusRing
-              )}
+              className={cn("md:hidden w-11 h-11 inline-flex items-center justify-center rounded-full text-ink transition-colors cursor-pointer hover:bg-brand/[0.07]", focusRing)}
             >
               <Menu className="w-6 h-6" aria-hidden="true" />
             </button>

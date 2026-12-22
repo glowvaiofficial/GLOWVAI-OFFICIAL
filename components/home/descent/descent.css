@@ -16,7 +16,7 @@
 .gv-ds-body { margin-top: 1.1rem; max-width: 34rem; font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem); line-height: 1.5; color: #e4edff; }
 .gv-ds-chips { margin-top: 1.4rem; display: flex; flex-wrap: wrap; gap: 0.5rem; list-style: none; padding: 0; }
 .gv-ds-chips li { border: 1px solid rgba(207, 224, 255, 0.4); background: rgba(2, 10, 20, 0.35); border-radius: 999px; padding: 0.4rem 0.9rem; font-size: 0.9375rem; color: #fff; }
-.gv-ds-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 1.75rem; padding: 0 1.75rem; border-radius: 10px; background: #fff; color: #0a1f66; font-weight: 600; font-size: 1.0625rem; transition: background-color 0.2s; }
+.gv-ds-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; margin-top: 1.75rem; padding: 0 1.75rem; border-radius: 10px; background: #fff; color: #081B52; font-weight: 600; font-size: 1.0625rem; transition: background-color 0.2s; }
 .gv-ds-cta:hover { background: #cfe0ff; }
 .gv-ds-cta:focus-visible { outline: 3px solid #cfe0ff; outline-offset: 3px; }
 

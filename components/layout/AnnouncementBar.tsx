@@ -9,7 +9,7 @@ interface AnnouncementBarProps {
 
 export function AnnouncementBar({ city = "Vijayawada" }: AnnouncementBarProps) {
   return (
-    <div className="bg-[#0A1F66] text-white text-[13px] relative z-50">
+    <div className="bg-[#050D2E] text-white text-[13px] relative z-50">
       <div className="gv-page min-h-11 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 min-w-0">
           {/* On phones the location is left out so the phone number and the scan link never collide. */}

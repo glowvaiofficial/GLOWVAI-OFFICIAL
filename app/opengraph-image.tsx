@@ -32,14 +32,14 @@ export default async function Image() {
                 width: 64,
                 height: 64,
                 borderRadius: 16,
-                backgroundColor: "#1447E6",
+                backgroundColor: "#0057FB",
                 alignItems: "center",
                 justifyContent: "center",
               }}
             >
               <div style={{ width: 22, height: 22, borderRadius: 22, backgroundColor: "#7CF5C8" }} />
             </div>
-            <div style={{ marginLeft: 18, fontSize: 40, fontWeight: 800, color: "#1447E6", letterSpacing: "-0.02em" }}>
+            <div style={{ marginLeft: 18, fontSize: 40, fontWeight: 800, color: "#0057FB", letterSpacing: "-0.02em" }}>
               {BRAND_NAME}
             </div>
           </div>

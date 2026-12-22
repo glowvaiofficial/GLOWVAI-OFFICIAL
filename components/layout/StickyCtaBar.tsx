@@ -29,7 +29,7 @@ export function StickyCtaBar() {
 
   return (
     <div
-      className={`md:hidden fixed inset-x-0 bottom-0 z-[60] bg-white/95 backdrop-blur border-t border-ink/10 rounded-t-[24px] shadow-[0_-10px_30px_-12px_rgba(20,71,230,.25)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
+      className={`md:hidden fixed inset-x-0 bottom-0 z-[60] bg-white/95 backdrop-blur border-t border-ink/10 rounded-t-[24px] shadow-[0_-10px_30px_-12px_rgba(0,87,251,.25)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
         visible ? "translate-y-0" : "translate-y-full"
       }`}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}

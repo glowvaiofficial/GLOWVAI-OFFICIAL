@@ -16,9 +16,9 @@ import { Botanical } from "./hero3d/Botanical";
 
 // A deep blue night. Colour layers only, so the words stay readable on any phone.
 const HERO_BG =
-  "radial-gradient(1100px 680px at 76% 44%, rgba(43,91,255,0.95) 0%, rgba(20,71,230,0.5) 32%, rgba(11,47,158,0) 64%)," +
+  "radial-gradient(1100px 680px at 76% 44%, rgba(43,91,255,0.95) 0%, rgba(0,87,251,0.5) 32%, rgba(11,47,158,0) 64%)," +
   "radial-gradient(900px 520px at 6% 100%, rgba(124,245,200,0.18), rgba(124,245,200,0) 62%)," +
-  "linear-gradient(180deg, #0B2F9E 0%, #081C63 48%, #050C2B 100%)";
+  "linear-gradient(180deg, #0A2E8A 0%, #081C63 48%, #050C2B 100%)";
 
 export function HomeHero({ city = "Vijayawada" }: { city?: string }) {
   const hasArt = HERO_SLIDES.length > 0;

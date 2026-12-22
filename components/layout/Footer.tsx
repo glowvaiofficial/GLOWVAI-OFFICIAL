@@ -13,6 +13,7 @@ import { MEDICAL_NOTE } from "@/config/privacy-copy";
 import { submitPublicForm } from "@/lib/forms/submit";
 import { track } from "@/lib/analytics";
 import { cn, getAssetPath } from "@/lib/utils";
+import { ScanDial } from "@/components/motion/ScanDial";
 
 const focusRing =
   "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand";
@@ -154,52 +155,47 @@ export function Footer() {
 
   return (
     <footer className="border-t border-ink/10">
-      {/* Closing brand moment */}
+      {/* Closing brand moment: the scan ring, one line, one button, and what you get */}
       <div className="gv-page pt-12 sm:pt-16">
-        <div className="gv-tone-ink relative overflow-hidden rounded-[28px] px-6 py-10 sm:px-10 sm:py-14 lg:px-16 lg:py-16">
-          <div className="relative grid gap-10 lg:grid-cols-[1.15fr_1fr] lg:items-center">
-            <div className="flex flex-col items-start gap-6">
-              <span aria-hidden="true" className="gv-breathe-light flex h-[72px] w-[72px] items-center justify-center rounded-full bg-white/10">
-                <Image src={getAssetPath("/brand/glowvai-mark-white.png")} alt="" width={437} height={512} className="h-9 w-auto" />
-              </span>
-              <div>
-                <p className="font-display text-[clamp(1.875rem,1.3rem+2.4vw,3rem)] font-semibold leading-[1.08] tracking-[-0.02em] text-white">
-                  Your skin, read by AI.
-                </p>
-                <p className="mt-3 max-w-md text-[1.0625rem] leading-relaxed text-white/80">
-                  Skincare that starts with a selfie. Free skin scan and 15-minute delivery in Vijayawada.
-                </p>
-              </div>
-              <Link
-                href="/face-analysis"
-                data-track="scan_cta_click"
-                data-track-location="footer"
-                className="inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-semibold text-brand transition-colors duration-200 hover:bg-white/90 active:translate-y-px focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
-              >
-                <span>Free skin scan</span>
-                <ArrowRight className="w-5 h-5" aria-hidden="true" />
-              </Link>
+        <div className="gv-reveal-scale relative isolate overflow-hidden rounded-[24px] bg-[#050D2E] px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-16 lg:py-16">
+          <ScanDial className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[360px] w-[360px] opacity-70 sm:h-[460px] sm:w-[460px] lg:-right-10 lg:-top-32 lg:h-[560px] lg:w-[560px]" />
+          <div className="flex flex-col items-start gap-6">
+            <Image src={getAssetPath("/brand/glowvai-mark-white.png")} alt="" width={437} height={512} className="h-10 w-auto" />
+            <div>
+              <p className="text-[clamp(2rem,1.3rem+3vw,3.75rem)] font-bold leading-[1.04] tracking-[-0.03em] text-white">
+                Your skin, read by AI.
+              </p>
+              <p className="mt-3 max-w-md text-[1.0625rem] leading-relaxed text-white/80">
+                Skincare that starts with a selfie. Free skin scan and 15-minute delivery in Vijayawada.
+              </p>
             </div>
-
-            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {[
-                { Icon: ScanLine, t: "Free face scan", d: "About 30 seconds" },
-                { Icon: Truck, t: "Delivery by rider", d: "About 15 min in covered areas" },
-                { Icon: ShieldCheck, t: "Private by design", d: "Delete your data anytime" },
-                { Icon: Headphones, t: "Real support", d: "WhatsApp and email" },
-              ].map(({ Icon, t, d }) => (
-                <li key={t} className="flex items-center gap-3 rounded-[22px] bg-white/[0.09] px-4 py-3.5">
-                  <span aria-hidden="true" className="gv-ring-light flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10">
-                    <Icon className="w-[18px] h-[18px] text-white" />
-                  </span>
-                  <div>
-                    <p className="font-display font-semibold text-[15px] leading-tight text-white">{t}</p>
-                    <p className="text-[13px] text-white/75">{d}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
+            <Link
+              href="/face-analysis"
+              data-track="scan_cta_click"
+              data-track-location="footer"
+              className="gv-scanring inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-medium text-brand transition-colors duration-200 hover:bg-[#EDF3FF] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
+            >
+              <span>Free skin scan</span>
+              <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            </Link>
           </div>
+
+          <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/15 pt-7 lg:grid-cols-4">
+            {[
+              { Icon: ScanLine, t: "Free face scan", d: "About 30 seconds" },
+              { Icon: Truck, t: "Delivery by rider", d: "About 15 min in covered areas" },
+              { Icon: ShieldCheck, t: "Private by design", d: "Delete your data anytime" },
+              { Icon: Headphones, t: "Real support", d: "WhatsApp and email" },
+            ].map(({ Icon, t, d }) => (
+              <li key={t} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+                <Icon className="h-5 w-5 shrink-0 text-[#9DC1FF]" aria-hidden="true" />
+                <span>
+                  <span className="block text-[15px] font-medium leading-tight text-white">{t}</span>
+                  <span className="block text-[13px] text-white/70">{d}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
 

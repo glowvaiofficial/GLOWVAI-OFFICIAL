@@ -16,13 +16,13 @@ function ScoreRing({ value, label }: { value: number; label: string }) {
   return (
     <div className="relative h-[68px] w-[68px] shrink-0">
       <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90" aria-hidden="true" focusable="false">
-        <circle cx="32" cy="32" r={R} fill="none" stroke="rgba(20,71,230,0.12)" strokeWidth="4" />
+        <circle cx="32" cy="32" r={R} fill="none" stroke="rgba(0,87,251,0.12)" strokeWidth="4" />
         <circle
           cx="32"
           cy="32"
           r={R}
           fill="none"
-          stroke="#1447E6"
+          stroke="#0057FB"
           strokeWidth="4"
           strokeLinecap="round"
           strokeDasharray={`${(C * value) / 100} ${C}`}

@@ -9,11 +9,11 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 // and a mint scan ring sweeping through them (the face scan idea). Everything is built from code: no model files to license,
 // nothing to download but this chunk. Decorative only (the page text carries the meaning).
 
-const BRAND = "#1447E6";
-const BRAND_DEEP = "#0B2F9E";
+const BRAND = "#0057FB";
+const BRAND_DEEP = "#0A2E8A";
 const MINT = "#7CF5C8";
 const PEARL = "#F8FAFF";
-const INK = "#12161F";
+const INK = "#10182C";
 
 function canvasTexture(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void, w = 512, h = 512): THREE.CanvasTexture {
   const c = document.createElement("canvas");
@@ -39,7 +39,7 @@ function labelTexture(name: string, accent: string, dark = false): THREE.CanvasT
     ctx.fillText("glowvai", w / 2, h * 0.42);
     ctx.fillStyle = accent;
     ctx.fillRect(w / 2 - 46, h * 0.5, 92, 5);
-    ctx.fillStyle = dark ? "rgba(255,255,255,0.85)" : "rgba(18,22,31,0.78)";
+    ctx.fillStyle = dark ? "rgba(255,255,255,0.85)" : "rgba(16,24,44,0.78)";
     ctx.font = "500 28px 'Poppins', 'Segoe UI', Arial, sans-serif";
     ctx.fillText(name.toUpperCase(), w / 2, h * 0.62);
   });
@@ -106,7 +106,7 @@ function SerumBottle() {
         />
       </mesh>
       <mesh geometry={liquid}>
-        <meshStandardMaterial color="#3b6af0" emissive="#1447E6" emissiveIntensity={0.55} roughness={0.25} transparent opacity={0.92} />
+        <meshStandardMaterial color="#3381FF" emissive="#0057FB" emissiveIntensity={0.55} roughness={0.25} transparent opacity={0.92} />
       </mesh>
       <mesh position={[0, 0.88, 0]}>
         <cylinderGeometry args={[0.672, 0.672, 0.95, 48, 1, true, -0.9, 1.8]} />
