@@ -1,16 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Camera, ScanFace } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import type { SkinAnalysisResult } from '../../core/services/skinModelService';
-import { GlowRing } from '../auth/components/GlowRing';
+import { COSMETIC_NOTE } from '../auth/components/CosmeticNote';
 import { ScanHeader } from './components/ScanHeader';
 import { ScanResultView } from './components/ScanResultView';
-import { loadLatestScanResult } from './services/scanHistory';
+import { ScanInAppScreen } from './ScanInAppScreen';
+import { deleteScanResult, loadLatestScanResult } from './services/scanHistory';
 
-/** Loads the result passed from the analysis, or the latest one saved in this browser. */
+/** Loads the result passed to the screen, or the latest one saved in this browser, and can delete the saved one. */
 export const useLatestScanResult = (passed?: SkinAnalysisResult) => {
+  const { showToast } = useApp();
   const [stored, setStored] = useState<SkinAnalysisResult | null>(null);
   const [loaded, setLoaded] = useState(Boolean(passed));
+  const [deleted, setDeleted] = useState(false);
 
   useEffect(() => {
     if (passed) return;
@@ -25,40 +27,29 @@ export const useLatestScanResult = (passed?: SkinAnalysisResult) => {
     };
   }, [passed]);
 
-  return { result: passed ?? stored, loaded };
-};
+  const remove = async () => {
+    await deleteScanResult();
+    setStored(null);
+    setDeleted(true);
+    showToast('Report deleted from this browser');
+  };
 
-/** Shown when no real analysis exists yet. No sample or placeholder scores. */
-export const ScanReportEmpty: React.FC = () => {
-  const { navigate } = useApp();
-  return (
-    <div className="gva-empty">
-      <span className="gva-halo gva-halo-3" aria-hidden="true" />
-      <GlowRing size="xl" spin><ScanFace size={36} /></GlowRing>
-      <h2 className="gva-empty-title">No skin report yet</h2>
-      <p className="gva-empty-text">
-        Skin scans are done in the GlowVai app. Scan your face with your phone camera and your report will show up here to read.
-      </p>
-      <div className="gva-empty-actions">
-        <button type="button" className="gva-btn gva-btn-primary" onClick={() => navigate('scan-tab')}>
-          <Camera size={18} />
-          Get the GlowVai app
-        </button>
-      </div>
-    </div>
-  );
+  return { result: deleted ? null : passed ?? stored, loaded, remove };
 };
 
 export const ScanReportScreen: React.FC = () => {
   const { navigate, goBack, activeParams } = useApp();
-  const { result, loaded } = useLatestScanResult(activeParams?.result as SkinAnalysisResult | undefined);
+  const { result, loaded, remove } = useLatestScanResult(activeParams?.result as SkinAnalysisResult | undefined);
+
+  // With no saved report this route is the same "it is in the app" screen as every other scan route.
+  if (loaded && !result) return <ScanInAppScreen />;
 
   return (
     <div className="gva-report">
-      <ScanHeader title="Your skin report" subtitle="Cosmetic skin assessment" onBack={goBack} />
-      {loaded && (
-        <div className={`gva-report-body${result ? '' : ' is-empty'}`}>
-          {result ? <ScanResultView result={result} onRetake={() => navigate('scan-tab')} /> : <ScanReportEmpty />}
+      <ScanHeader title="Your saved skin report" subtitle={COSMETIC_NOTE} onBack={goBack} />
+      {result && (
+        <div className="gva-report-body">
+          <ScanResultView result={result} onRetake={() => navigate('scan-tab')} onDelete={remove} />
         </div>
       )}
     </div>

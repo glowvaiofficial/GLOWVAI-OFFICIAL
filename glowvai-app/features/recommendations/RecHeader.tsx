@@ -1,5 +1,6 @@
 import { ArrowLeft } from 'lucide-react';
 import { useApp } from '../../context/useApp';
+import { COSMETIC_NOTE } from '../auth/components/CosmeticNote';
 
 interface RecHeaderProps {
   title: string;
@@ -17,6 +18,7 @@ export const RecHeader = ({ title, eyebrow }: RecHeaderProps) => {
       <div className="gva-pagehead-text">
         {eyebrow && <span className="gva-eyebrow">{eyebrow}</span>}
         <h1 className="gva-pagehead-title">{title}</h1>
+        <p className="gva-pagehead-sub">{COSMETIC_NOTE}</p>
       </div>
     </header>
   );

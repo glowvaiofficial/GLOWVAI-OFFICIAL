@@ -59,7 +59,7 @@ export const ProfileSetupScreen: React.FC = () => {
       </div>
 
       <h1 className="gva-title">Set Up Your Profile</h1>
-      <p className="gva-subtitle">Tell us a little about you so we can personalise your recommendations.</p>
+      <p className="gva-subtitle">Only your name is needed. These answers stay on this device.</p>
 
       <div className="gva-avatar-wrap" aria-hidden="true">
         <GlowRing size="lg">
