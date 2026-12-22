@@ -98,6 +98,10 @@ function parseArgs(argv) {
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--apply") o.apply = true;
+    else if (a === "--from-sources") o.fromSources = true;
+    else if (a === "--online") o.online = true;
+    else if (a === "--docs") (o.docs ??= []).push(argv[++i]);
+    else if (a === "--research-dir" || a === "--cache" || a === "--sample") o[a.slice(2).replace(/-(\w)/g, (_m, c) => c.toUpperCase())] = argv[++i];
     else if (a === "--batch") o.batches.push(argv[++i]);
     else if (a === "--project" || a === "--file" || a === "--collection") o[a.slice(2)] = argv[++i];
     else throw new Error(`unknown argument ${a}`);
@@ -107,6 +111,14 @@ function parseArgs(argv) {
 
 async function main() {
   const o = parseArgs(process.argv.slice(2));
+  if (o.fromSources) {
+    // Local files + brand pages only: never touches Firestore, never writes to it.
+    if (o.apply || !o.docs?.length || !o.researchDir) { console.error("--from-sources needs --docs <staging.jsonl> (repeatable) and --research-dir <dir with raw/ raw2/ raw3/>; --apply is not supported."); process.exit(2); }
+    const { runFromSources } = await import("./pack-size-sources.mjs");
+    const stats = await runFromSources({ docFiles: o.docs, researchDir: o.researchDir, cache: o.cache ?? "scripts/catalogue-import/out/pack-sizes.jsonl", sample: Number(o.sample) || 0, online: !!o.online });
+    console.log({ ...stats, blockedHosts: undefined });
+    return;
+  }
   let docs = [];
   let store = null;
   if (o.file) docs = JSON.parse(readFileSync(o.file, "utf8")).map((d) => ({ id: d.id, updateTime: d.updateTime, data: d }));
