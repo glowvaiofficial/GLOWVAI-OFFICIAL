@@ -4,6 +4,7 @@ import { GlowVaiShop } from '@/glowvai-app/GlowVaiShop';
 import { siteConfig } from '@/config/site';
 import { adminHeroImage } from '@/lib/shop/heroPreload';
 import { AffiliateClickCapture } from '@/components/affiliate/AffiliateClickCapture';
+import './web-shop.css';
 
 export const metadata: Metadata = {
   title: 'Shop skincare',
