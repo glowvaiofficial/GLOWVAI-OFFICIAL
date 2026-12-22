@@ -41,7 +41,7 @@ export function lintText(text, productName = "") {
 
 // ── Templates ───────────────────────────────────────────────────────────────────────────────────────────
 const PATCH = "Do a patch test on a small area of skin before first use and stop using it if irritation occurs.";
-const T = (noun, what, usage, benefits, { patch = false, article } = {}) => ({ noun, what, usage, benefits, patch, article });
+const T = (noun, what, usage, benefits, { patch = false, article, baseOnly = false } = {}) => ({ noun, what, usage, benefits, patch, article, baseOnly });
 export const TEMPLATES = {
   lipstick: T("lipstick", "A lipstick is a makeup product that adds colour to the lips.",
     ["Start with clean, dry lips.", "Apply the colour along the lip line and fill in.", "Blot or reapply as you like and close the pack after use."],
@@ -196,6 +196,57 @@ export const TEMPLATES = {
   kit: T("combo pack", "This listing is sold as one pack. Check the pack for what is included.",
     ["Check the pack for the products included.", "Use each product as directed on its own pack.", "Store in a cool, dry place."],
     ["Sold together as one pack", "Check the pack for what is included", "Use each product as directed on its pack"], { patch: true }),
+  "essential-oil": T("essential oil", "An essential oil is a concentrated scented oil. It is strong, so it is used in very small amounts.",
+    ["Do not apply undiluted on the skin: mix a few drops into a carrier oil or lotion first.", "Keep away from eyes and do not swallow.", "Keep out of reach of children and store away from heat and direct sunlight."],
+    ["Concentrated scented oil", "Used a few drops at a time", "Mixed with a carrier oil before use on skin"], { patch: true, baseOnly: true }),
+  "massage-oil": T("massage oil", "A massage oil is an oil applied on the body during a massage.",
+    ["Warm a small amount between your palms.", "Massage gently onto the skin, avoiding the eyes and broken skin.", "Use as directed on the pack."],
+    ["Applied during a massage", "Used in small amounts", "Warmed between the palms before use"], { patch: true, baseOnly: true }),
+  "skin-oil": T("skin oil", "A skin oil is an oil applied on the skin in small amounts.",
+    ["Take a few drops on your palms.", "Press gently onto clean skin, avoiding the eyes.", "Use as directed on the pack."],
+    ["Applied in small amounts", "Pressed gently onto the skin", "Used as directed on the pack"], { patch: true, baseOnly: true }),
+  "beard-oil": T("beard oil", "A beard oil is applied on the beard and the skin under it.",
+    ["Take a few drops on your palms.", "Work it through the beard, down to the skin.", "Use as directed on the pack."],
+    ["Applied on the beard", "Used a few drops at a time", "Compact enough to carry in a bag"], { patch: true, baseOnly: true }),
+  "skin-cream": T("cream", "A cream is a skin care product applied on the skin.",
+    ["Apply on clean skin.", "Take a small amount and spread evenly, avoiding the eyes.", "Use as directed on the pack."],
+    ["Applied on the skin", "Easy to spread", "Used as directed on the pack"], { patch: true, baseOnly: true }),
+  "skin-gel": T("gel", "A gel is a skin care product with a light, jelly-like texture.",
+    ["Apply on clean skin.", "Take a small amount and spread evenly, avoiding the eyes.", "Use as directed on the pack."],
+    ["Light texture", "Applied on the skin", "Used as directed on the pack"], { patch: true, baseOnly: true }),
+  "eye-gel": T("eye gel", "An eye gel is a light skin care product made for the skin around the eyes.",
+    ["Take a very small amount.", "Dot it gently around the eye area with your ring finger, avoiding the eyes themselves.", "Use morning and evening, or as directed on the pack."],
+    ["Made for the area around the eyes", "Light texture", "Small amount per use"], { patch: true, baseOnly: true }),
+  "eye-patch": T("under-eye patch", "Under-eye patches are patches placed below the eyes for a short time.",
+    ["Clean and dry the skin under the eyes.", "Place one patch under each eye and leave on for the time given on the pack.", "Remove and follow with your routine."],
+    ["Placed under the eyes", "Used for a short time", "Single use"], { patch: true, baseOnly: true }),
+  wipes: T("pack of wet wipes", "Wet wipes are pre-moistened cloths used to wipe and freshen the skin.",
+    ["Pull out one wipe and close the pack after use so the rest stay moist.", "Wipe gently over the hands or skin and keep away from the eyes.", "Throw away after use, do not flush, and keep out of reach of children."],
+    ["Pre-moistened cloths", "Easy to carry", "Single use"], { patch: true, baseOnly: true }),
+  "body-wax": T("body wax", "A body wax is a hair removal product used to remove unwanted hair from the body.",
+    ["Read the instructions on the pack before use.", "Warm only as directed and test the temperature on a small area first.", "Apply and remove as directed on the pack. Do not use on broken, sunburnt or irritated skin."],
+    ["Removes unwanted body hair", "Used as directed on the pack", "Check the pack for full instructions"], { patch: true, baseOnly: true }),
+  "hair-tool": T("hair styling appliance", "A hair styling appliance is an electrical product used to style hair with heat or air.",
+    ["Read the instruction manual before use.", "Use on dry hair and keep the appliance away from water.", "Let it cool before storing and keep out of reach of children."],
+    ["Electrical appliance for styling hair", "Used on dry hair", "Check the pack for specifications"], { baseOnly: true }),
+  toothpaste: T("toothpaste", "A toothpaste is an oral care product used to clean the teeth.",
+    ["Take a small amount on a toothbrush.", "Brush the teeth as directed on the pack, then spit out and rinse.", "Do not swallow. Children should be supervised while brushing."],
+    ["Used to clean the teeth", "Part of a daily brushing routine", "Used as directed on the pack"], { baseOnly: true }),
+  "roll-on": T("underarm roll-on", "An underarm roll-on is a personal care product applied on the underarms with a roller.",
+    ["Apply on clean, dry underarms as directed on the pack.", "Keep away from eyes and broken skin.", "Allow to dry before dressing."],
+    ["Applied on the underarms", "Comes in a portable pack", "Used daily as directed"], { patch: true, baseOnly: true }),
+  "hand-sanitiser": T("hand sanitiser", "A hand sanitiser is a liquid used on the hands when soap and water are not at hand.",
+    ["Take a small amount on dry hands.", "Rub over the hands and fingers until dry.", "Keep away from eyes, flames and children. Do not swallow."],
+    ["Used on the hands", "Used without water", "Easy to carry"], { baseOnly: true }),
+  "hand-wash": T("hand wash", "A hand wash is a liquid soap used to clean the hands.",
+    ["Wet the hands and take a small amount.", "Lather for a few seconds and rinse well.", "Avoid contact with the eyes."],
+    ["Cleans the hands", "Used with water", "Easy to rinse off"], { patch: true, baseOnly: true }),
+  "intimate-wash": T("intimate wash", "An intimate wash is a personal care product for external use on the intimate area.",
+    ["Use on the outer area only, as directed on the pack.", "Rinse well with water.", "Stop using it if irritation occurs and keep away from the eyes."],
+    ["For external use only", "Used with water", "Easy to rinse off"], { patch: true, baseOnly: true }),
+  "body-powder": T("powder", "A body powder is a fine powder applied on the skin after a bath.",
+    ["Dry the skin after a bath.", "Sprinkle a small amount on your palm and pat onto the body, keeping it away from the face and nose.", "Close the container after use and keep out of reach of children."],
+    ["Applied after a bath", "Fine powder texture", "Used in small amounts"], { patch: true, baseOnly: true }),
   generic: T("product", "This is a personal care product from the brand's range.",
     ["Read the label on the pack before use.", "Use as directed on the pack.", "Store in a cool, dry place."],
     ["Use as directed on the pack", "Check the pack for full details"], { patch: true }),
@@ -210,7 +261,7 @@ const NAME_RULES = [
 // Product types that are makeup: their subcategory wins over name keywords (a "Lipstick Set" is still caught by the kit rule).
 const MAKEUP = new Set(["lipstick", "lip-gloss", "foundation", "concealer", "primer", "compact-powder", "blush", "highlighter", "eyeshadow", "eyeliner", "kajal", "mascara", "setting-spray", "brow", "lip-liner", "bronzer", "nail-polish"]);
 const HAIR_RULES = [
-  [/\bhair (colou?r|dye)\b|\bhair ?dye\b/i, "hair-colour"],
+  [/\bhair (colou?r|dye)\b|\bhair ?dye\b|\bherbcolor\b|\bcasting creme gloss\b/i, "hair-colour"],
   [/\bshampoo\b/i, "shampoo"], [/\bconditioner\b/i, "conditioner"],
   [/\bhair (mask|pack|spa)\b|\bmask\b.*\bhair\b|\bhair\b.*\bmask\b/i, "hair-mask"],
   [/\bhair serum\b|\bserum\b.*\bhair\b|\bhair\b.*\bserum\b/i, "hair-serum"],
@@ -224,13 +275,25 @@ const SKIN_RULES = [
   [/\b(deodorant|deo|antiperspirant)\b/i, "deodorant"], [/\b(body (mist|spray|splash)|fragrance mist)\b/i, "body-mist"],
   [/\b(perfume|parfum|eau de \w+|cologne|attar|edp|edt)\b/i, "perfume"],
   [/\bafter[- ]?sun\b/i, null],
-  [/\b(sun ?screen|sun ?block|spf|sun (cream|gel|lotion|fluid|stick))\b/i, "sunscreen"],
+  [/\b(sun ?screen|sun ?block|spf|sun (cream|gel|lotion|fluid|stick)|susncreen)\b/i, "sunscreen"],
   [/\b(sheet mask|face mask|face pack|sleeping mask|peel[- ]?off|mud mask|clay mask|face peel|peeling mask)\b|(?<!eye |lip |hair )\bmask\b/i, "face-mask"],
   [/\b(scrub|exfoliat\w*)\b/i, "exfoliator"],
   [/\b(face|facial) oil\b/i, "face-oil"], [/\bessence\b/i, "essence"],
   [/\b(face|facial) (mist|spray)\b/i, "face-mist"], [/\btoner\b/i, "toner"], [/\bserum\b/i, "serum"],
   [/\bmoisturi[sz](er|ing)\b|\b(face|facial|day|night|gel|water|hydrating|nourishing) (cream|gel|lotion)\b|\b(cream|gel) moisturi[sz]er\b/i, "moisturizer"],
 ];
+// Last-resort keyword rules (non-makeup, non-hair products only), tried after every rule above so existing matches never change.
+const FALLBACK_RULES = [
+  [/\blotion\b/i, null], // a lotion is not an oil/cream/gel: leave it on the generic template rather than guess
+  [/\bbody yogurt\b/i, "body-lotion"], [/\bmist( spray)?\b/i, "face-mist"],
+  [/\bessential oils?\b/i, "essential-oil"], [/\bmassage oil\b|\bmassage elixir\b/i, "massage-oil"], [/\bbeard oil\b/i, "beard-oil"],
+  [/\b(liposoluble|body|hair removal) wax\b/i, "body-wax"], [/\bwipes?\b/i, "wipes"], [/\btoothpaste\b/i, "toothpaste"],
+  [/\bunder[- ]?eye (patch|patches)\b|\beye (patch|patches)\b/i, "eye-patch"], [/\b(under[- ]?)?eye gel\b/i, "eye-gel"],
+  [/\bunderarm\b.*\broll[- ]?on\b|\broll[- ]?on\b.*\bunderarm\b/i, "roll-on"], [/\bsaniti[sz]er\b/i, "hand-sanitiser"], [/\bhand wash\b/i, "hand-wash"],
+  [/\bintimate (hygiene )?wash\b/i, "intimate-wash"], [/\b(baby|body|dusting) powder\b/i, "body-powder"],
+  [/\b(skin|body|treatment|glow) oil\b/i, "skin-oil"], [/\b(cream|creme|crème)\b/i, "skin-cream"], [/\bgel\b/i, "skin-gel"],
+];
+const HAIR_TOOL_RE = /\b(hair ?dryer|straighteners?|straightening iron|smoothing iron|curling iron|(auto )?curler)\b/i;
 const KIT_RE = /\b(combo|kit|bundle|duo|trio|set|(?:\d+)[- ]?(?:pcs|pieces?|products|items))\b/i;
 const kitCount = (name) => {
   if (!/\b(set|kit|combo|bundle)\b/i.test(name)) return 0;
@@ -247,6 +310,7 @@ export function pickTemplate(doc) {
     for (const [re, key] of HAIR_RULES.slice(0, 1)) if (re.test(name)) return { key, tpl: TEMPLATES[key] };
   }
   if (KIT_RE.test(name)) return { key: "kit", tpl: TEMPLATES.kit };
+  if (!makeup && HAIR_TOOL_RE.test(name)) return { key: "hair-tool", tpl: TEMPLATES["hair-tool"] };
   if (!makeup) {
     for (const [re, key] of HAIR_RULES.slice(1)) if (re.test(name)) return { key, tpl: TEMPLATES[key] };
     if (/\b(hair|scalp)\b/i.test(name)) return { key: "generic", tpl: TEMPLATES.generic }; // a hair product we have no template for: never use a skin template
@@ -254,6 +318,7 @@ export function pickTemplate(doc) {
   }
   if (TEMPLATES[sub]) return { key: sub, tpl: TEMPLATES[sub] };
   for (const [re, key] of NAME_RULES) if (re.test(name)) return { key, tpl: TEMPLATES[key] };
+  if (!makeup && !/\b(hair|scalp)\b/i.test(name)) for (const [re, key] of FALLBACK_RULES) if (re.test(name)) { if (!key) break; return { key, tpl: TEMPLATES[key] }; }
   return { key: "generic", tpl: TEMPLATES.generic };
 }
 
@@ -287,6 +352,10 @@ export function generateFor(doc) {
   let tpl = picked.tpl;
   if (key === "kit") { const n = kitCount(String(doc.productName ?? doc.name ?? "")); if (n) tpl = { ...tpl, noun: `set of ${n} products` }; }
   const f = buildFacts(doc);
+  if (tpl.baseOnly) { // keep only the plain product name: drop marketing tails like " - Relieve Pain", " with ...", " for ..."
+    const base = f.name.replace(/\(\s*\)/g, "").split(/\s*[-–—]\s+|,|\s(?:with|for)\s/i)[0].replace(/\s+/g, " ").trim() || "product";
+    f.name = base; f.full = f.brand && !base.toLowerCase().startsWith(f.brand.toLowerCase()) ? `${f.brand} ${base}` : base;
+  }
   const bits = [`${f.full} is ${article(tpl.noun)} ${tpl.noun}${f.brand && !f.full.startsWith(f.brand) ? ` from ${f.brand}` : ""}.`, tpl.what];
   const extra = [];
   if (f.shade) extra.push(`This listing is for the ${f.shade} variant.`);
