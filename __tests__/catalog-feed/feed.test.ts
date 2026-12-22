@@ -66,6 +66,40 @@ describe("card fields only", () => {
   });
 });
 
+describe("skin facts", () => {
+  const facts = (over: Record<string, unknown>) => {
+    const { concerns, keyActives, skinType } = toFeedRow("a", doc(1, over).data)!;
+    return { concerns, keyActives, skinType };
+  };
+  test("left out entirely when the product has none; the ingredients text is never used", () => {
+    for (const over of [{}, { concerns: "", keyActives: " , ", skinType: null, attributes: { concerns: [] } }, { concerns: 7, attributes: "x" }]) {
+      const row = toFeedRow("a", doc(1, over).data)!;
+      for (const key of ["concerns", "keyActives", "skinType"]) assert.ok(!(key in row), key);
+    }
+  });
+  test("the text fields are split on commas and new lines, keeping their spelling", () => {
+    assert.deepEqual(facts({ concerns: "Acne, Dark Spots\nacne", keyActives: "Niacinamide 10%, Zinc PCA", skinType: "Oily,Combination" }),
+      { concerns: ["Acne", "Dark Spots"], keyActives: ["Niacinamide 10%", "Zinc PCA"], skinType: "Oily, Combination" });
+  });
+  test("attributes win, field by field; vendor ingredientTags count as key actives", () => {
+    assert.deepEqual(facts({ concerns: "old", skinType: "Dry", attributes: { concerns: ["Acne"], ingredientTags: ["Retinol"], skinTypes: [] } }),
+      { concerns: ["Acne"], keyActives: ["Retinol"], skinType: "Dry" });
+    assert.deepEqual(facts({ attributes: { keyIngredients: ["zinc"], skinTypes: ["oily"] } }), { concerns: undefined, keyActives: ["zinc"], skinType: "oily" });
+  });
+  test("bounded: at most 12 entries, long sentences dropped", () => {
+    const many20 = Array.from({ length: 20 }, (_, i) => `c${i}`);
+    assert.equal(facts({ concerns: ["x".repeat(61), ...many20] }).concerns!.length, 12);
+    assert.equal(facts({ keyActives: "y".repeat(500) }).keyActives, undefined);
+  });
+  test("the version changes when only the facts do, and a delta carries them", () => {
+    const s1 = snapshotOf(many(2));
+    const changed = [doc(1, { concerns: "Acne" }), doc(2)];
+    const s2 = snapshotOf(changed);
+    assert.notEqual(s1.version, s2.version);
+    assert.deepEqual(pageOf(s2, { includeV2: false }, T0).items[0].concerns, ["Acne"]);
+  });
+});
+
 describe("pagination", () => {
   const snap = snapshotOf(many(450));
   test("pages of <= 200 cover every row once, in a stable id order", () => {
