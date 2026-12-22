@@ -39,7 +39,7 @@ export function StatusPage({
 }) {
   return (
     <div className="gv-hero gv-wash bg-paper text-ink">
-      <section aria-labelledby={id} className="mx-auto flex min-h-[70vh] max-w-[720px] flex-col items-center justify-center px-5 py-14 text-center sm:py-20">
+      <section aria-labelledby={id} className="gv-page flex min-h-[70vh] flex-col items-center justify-center py-14 text-center sm:py-20">
         <StatusRings mark={mark} />
         <p className="mt-8 font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">{eyebrow}</p>
         <h1 id={id} className="mt-3 font-display text-[clamp(2rem,1.4rem+3vw,3.25rem)] font-bold leading-[1.05] tracking-[-0.035em]">
