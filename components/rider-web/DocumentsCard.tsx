@@ -115,13 +115,13 @@ export function DocumentsCard({
           const asked = requested.includes(DOC_KEYS[key]);
           const rejected = review?.status === "REJECTED";
           return (
-            <li key={key} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#0B1B3F]/[0.09] p-3" data-testid={`doc-${key}`}>
+            <li key={key} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#10182C]/[0.09] p-3" data-testid={`doc-${key}`}>
               <div className="min-w-0">
-                <p className="text-[15px] font-semibold text-[#0B1B3F]">
+                <p className="text-[15px] font-semibold text-[#10182C]">
                   {DOC_KEYS[key]}
-                  {optional.includes(key) ? <span className="ml-2 text-[12px] font-normal text-[#4F5B76]">optional</span> : null}
+                  {optional.includes(key) ? <span className="ml-2 text-[12px] font-normal text-[#44506B]">optional</span> : null}
                 </p>
-                <p className="text-[13px] text-[#4F5B76]">
+                <p className="text-[13px] text-[#44506B]">
                   {have ? `Uploaded ${new Date(have.uploadedAt).toLocaleDateString("en-IN")} · ${Math.max(1, Math.round(have.size / 1024))} KB` : HINT[key]}
                 </p>
                 {rejected && review?.reason ? <p className="mt-1 text-[13px] font-semibold text-[#9B2418]">Team note: {review.reason}</p> : null}

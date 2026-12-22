@@ -27,7 +27,7 @@ const POINTS: readonly { title: string; body: string }[] = [
 /** Sign-in, create-account and email-check screens. Phone: ring header over a white sheet. Desktop: brand panel and form card. */
 export function RiderAuthFrame({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <div className="min-h-screen text-[#0B1B3F] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="min-h-screen text-[#10182C] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="vw-brand relative overflow-hidden px-6 pb-16 pt-9 text-white lg:flex lg:min-h-screen lg:flex-col lg:justify-between lg:px-14 lg:py-14">
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
           <span className="vw-ring-a absolute -right-24 -top-28 h-[340px] w-[340px] rounded-full border border-white/20 lg:-right-40 lg:-top-24 lg:h-[620px] lg:w-[620px]" />
@@ -59,9 +59,9 @@ export function RiderAuthFrame({ title, subtitle, children }: { title: string; s
         <p className="relative mx-auto mt-5 max-w-md text-[15px] text-white/85 lg:hidden">Join the GlowVai delivery team.</p>
       </aside>
       <main id="main" className="relative -mt-9 px-4 pb-10 lg:mt-0 lg:flex lg:items-center lg:justify-center lg:px-10 lg:py-14">
-        <div className="vw-sheet mx-auto w-full max-w-md rounded-[28px] border border-[#0B1B3F]/[0.07] bg-white p-6 shadow-[0_24px_60px_-28px_rgba(0,87,251,0.45)] sm:p-8 lg:max-w-[460px]">
+        <div className="vw-sheet mx-auto w-full max-w-md rounded-[28px] border border-[#10182C]/[0.07] bg-white p-6 shadow-[0_24px_60px_-28px_rgba(0,87,251,0.45)] sm:p-8 lg:max-w-[460px]">
           <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em]">{title}</h1>
-          {subtitle ? <p className="mt-2 text-[15px] leading-relaxed text-[#4F5B76]">{subtitle}</p> : null}
+          {subtitle ? <p className="mt-2 text-[15px] leading-relaxed text-[#44506B]">{subtitle}</p> : null}
           <div className="mt-6">{children}</div>
         </div>
       </main>
@@ -86,13 +86,13 @@ export function RiderShell({ children }: { children: ReactNode }) {
     router.replace(RIDER_ROUTES.signIn);
   }
   return (
-    <div className="min-h-screen text-[#0B1B3F]">
-      <header className="sticky top-0 z-30 border-b border-[#0B1B3F]/[0.08] bg-white/90 shadow-[0_8px_24px_-20px_rgba(0,87,251,0.5)] backdrop-blur">
+    <div className="min-h-screen text-[#10182C]">
+      <header className="sticky top-0 z-30 border-b border-[#10182C]/[0.08] bg-white/90 shadow-[0_8px_24px_-20px_rgba(0,87,251,0.5)] backdrop-blur">
         <div className="mx-auto flex h-16 max-w-[860px] items-center justify-between gap-3 px-4">
           <Link href={RIDER_ROUTES.status} className="flex min-h-[48px] min-w-0 items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/brand/glowvai-wordmark.png" alt="GlowVai" width={132} height={35} className="block h-6 w-auto shrink-0" />
-            <span className="hidden min-w-0 truncate border-l border-[#0B1B3F]/15 pl-3 text-[14px] font-semibold text-[#3F4A63] sm:block">Delivery partner</span>
+            <span className="hidden min-w-0 truncate border-l border-[#10182C]/15 pl-3 text-[14px] font-semibold text-[#44506B] sm:block">Delivery partner</span>
           </Link>
           {s.phase === "signed-in" ? (
             <button type="button" onClick={out} disabled={busy} className="min-h-[48px] rounded-full px-3 text-[14px] font-semibold text-[#0057FB] hover:bg-[#EAF2FF] disabled:opacity-60">

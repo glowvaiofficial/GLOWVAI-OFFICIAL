@@ -11,8 +11,8 @@ export function EmptyState({ title, body, action, icon: Icon = Inbox }: { title:
       <span aria-hidden="true" className="mb-3 grid h-12 w-12 place-items-center rounded-full bg-[#EEF3FF] text-[#0057FB]">
         <Icon width={22} height={22} />
       </span>
-      <p className="text-[16px] font-semibold text-[#0F172A]">{title}</p>
-      {body ? <p className="mx-auto mt-1 max-w-md text-[14px] leading-relaxed text-[#475569]">{body}</p> : null}
+      <p className="text-[16px] font-semibold text-[#10182C]">{title}</p>
+      {body ? <p className="mx-auto mt-1 max-w-md text-[14px] leading-relaxed text-[#44506B]">{body}</p> : null}
       {action ? <div className="mt-4 flex justify-center">{action}</div> : null}
     </div>
   );

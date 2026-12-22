@@ -6,12 +6,12 @@ type Icon = ComponentType<LucideProps>;
 
 /** Small uppercase label above a group of rows (the vendor app's section label). */
 export function SectionLabel({ children }: { children: ReactNode }) {
-  return <h2 className="px-1 pt-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5D6882]">{children}</h2>;
+  return <h2 className="px-1 pt-2 text-[12px] font-semibold uppercase tracking-[0.06em] text-[#5D6680]">{children}</h2>;
 }
 
 /** Rows grouped in one white card, separated by hairlines. */
 export function RowGroup({ children }: { children: ReactNode }) {
-  return <div className="gp-card divide-y divide-[#E4E9F2] overflow-hidden">{children}</div>;
+  return <div className="gp-card divide-y divide-[#E2E7F0] overflow-hidden">{children}</div>;
 }
 
 /** A tappable row: icon, label, optional detail, chevron. */
@@ -22,10 +22,10 @@ export function LinkRow({ href, label, detail, icon: Icon }: { href: string; lab
         <Icon width={20} height={20} />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold text-[#0F172A]">{label}</span>
-        {detail ? <span className="mt-0.5 block truncate text-[13px] text-[#475569]">{detail}</span> : null}
+        <span className="block text-[15px] font-semibold text-[#10182C]">{label}</span>
+        {detail ? <span className="mt-0.5 block truncate text-[13px] text-[#44506B]">{detail}</span> : null}
       </span>
-      <ChevronRight aria-hidden="true" width={18} height={18} className="shrink-0 text-[#64748B]" />
+      <ChevronRight aria-hidden="true" width={18} height={18} className="shrink-0 text-[#5D6680]" />
     </Link>
   );
 }
@@ -35,8 +35,8 @@ export function InfoRow({ label, value, mono = false }: { label: string; value?:
   const has = !!value;
   return (
     <div className="flex flex-col gap-0.5 px-4 py-3 sm:flex-row sm:items-baseline sm:gap-4">
-      <dt className="w-44 shrink-0 text-[14px] text-[#475569]">{label}</dt>
-      <dd className={`min-w-0 flex-1 break-words text-[15px] font-medium ${has ? "text-[#0F172A]" : "text-[#64748B]"} ${mono ? "tabular-nums tracking-[0.02em]" : ""}`}>{has ? value : "Not added"}</dd>
+      <dt className="w-44 shrink-0 text-[14px] text-[#44506B]">{label}</dt>
+      <dd className={`min-w-0 flex-1 break-words text-[15px] font-medium ${has ? "text-[#10182C]" : "text-[#5D6680]"} ${mono ? "tabular-nums tracking-[0.02em]" : ""}`}>{has ? value : "Not added"}</dd>
     </div>
   );
 }
@@ -58,8 +58,8 @@ export function StateCard({ icon: Icon, title, body, children }: { icon: Icon; t
       <span aria-hidden="true" className="gp-ring h-12 w-12 text-[#0057FB]">
         <Icon width={22} height={22} />
       </span>
-      <h2 className="text-[16px] font-bold text-[#0F172A]">{title}</h2>
-      <p className="max-w-xl text-[15px] leading-relaxed text-[#475569]">{body}</p>
+      <h2 className="text-[16px] font-bold text-[#10182C]">{title}</h2>
+      <p className="max-w-xl text-[15px] leading-relaxed text-[#44506B]">{body}</p>
       {children}
     </section>
   );

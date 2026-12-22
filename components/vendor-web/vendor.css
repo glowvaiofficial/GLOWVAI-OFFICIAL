@@ -30,7 +30,8 @@
 }
 .vw-ring-arc { transition: stroke-dashoffset 600ms var(--vw-ease); }
 .vw-tick { transition: background-color 200ms var(--vw-ease), border-color 200ms var(--vw-ease); }
-.vw-fade-in { animation: vw-sheet-up 260ms var(--vw-ease); }
+/* Signed-in pages: a short fade only, nothing moves. */
+.vw-fade-in { animation: vw-fade 160ms var(--vw-ease); }
 
 /* Splash block (sign-in family): flat brand blue with the Glow Ring arcs. No gradient wash. */
 .vw-brand { background: var(--gp-blue); }

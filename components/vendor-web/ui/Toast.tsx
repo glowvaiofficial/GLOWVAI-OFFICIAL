@@ -26,7 +26,7 @@ export function ToastHost() {
         <div
           key={t.id}
           role={t.tone === "error" ? "alert" : "status"}
-          className={`vw-fade-in pointer-events-auto flex items-center justify-between gap-3 rounded-[12px] py-1.5 pl-4 pr-1.5 text-[14px] font-semibold text-white shadow-[0_18px_36px_-14px_rgba(11,27,63,0.6)] ${t.tone === "error" ? "bg-[#B42318]" : "bg-[#0F172A]"}`}
+          className={`vw-fade-in pointer-events-auto flex items-center justify-between gap-3 rounded-[12px] py-1.5 pl-4 pr-1.5 text-[14px] font-semibold text-white shadow-[0_18px_36px_-14px_rgba(11,27,63,0.6)] ${t.tone === "error" ? "bg-[#B42318]" : "bg-[#10182C]"}`}
         >
           <span className="min-w-0 py-2">{t.message}</span>
           <button type="button" onClick={() => dismissToast(t.id)} aria-label="Dismiss message" className="min-h-[44px] shrink-0 rounded-[10px] px-3 text-white/90 underline underline-offset-2">
