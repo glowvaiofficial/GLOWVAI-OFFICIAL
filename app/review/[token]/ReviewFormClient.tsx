@@ -60,7 +60,7 @@ export function ReviewFormClient({ token }: { token: string }) {
     <div className="bg-paper text-ink">
       <Section pad="md" labelledBy="review-title" className="gv-pg-halo">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10">
-          <div className="lg:col-span-5">
+          <div className="lg:sticky lg:top-[96px] lg:col-span-5 lg:self-start">
             <Eyebrow>Product review</Eyebrow>
             <h1 id="review-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]">
               Share your honest feedback.
