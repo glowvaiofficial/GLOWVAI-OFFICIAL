@@ -5,6 +5,7 @@ import Image from "next/image";
 import { ArrowRight, Car, GraduationCap } from "lucide-react";
 import { Section, SectionTitle, focusRing, pillCta, pillGhost } from "@/components/home/shared";
 import { Eyebrow, StepNode } from "@/components/pages/kit";
+import { ScanDial } from "@/components/motion/ScanDial";
 
 const PER_REFERRAL = 10;
 const MILESTONE_AT = 100;
@@ -15,7 +16,7 @@ const visuals = [
   { img: "/images/referral/upi_payout.png", alt: "UPI settlement", title: "₹10 per verified referral", body: "Paid by UPI to Google Pay or PhonePe once the referral is verified." },
   { img: "/images/referral/campus_ambassador.png", alt: "Student campus QR badge", title: "College QR ID badge", body: "Campus ambassadors share their scan badge with classmates." },
   { img: "/images/referral/whatsapp_share.png", alt: "WhatsApp share link", title: "One-tap WhatsApp invites", body: "Send your personal referral link to friends and groups." },
-  { img: "/images/referral/vijayawada_hubs.png", alt: "Vijayawada hub network", title: "Vijayawada hubs", body: "Benz Circle, Bus Stand and Kanuru stands connect to neighbourhood hubs." },
+  { img: "/images/referral/vijayawada_hubs.png", alt: "Vijayawada hub network", title: "Vijayawada hubs", body: "Pick your hub or stand when you register, such as Benz Circle, the Bus Stand or Kanuru." },
   { img: "/images/referral/milestone_bonus.png", alt: "Milestone bonus", title: "₹1,000 milestone bonus", body: "Reach 100 verified referrals in a month and earn an extra ₹1,000." },
 ];
 
@@ -41,13 +42,14 @@ export function ReferralLanding({
 
   return (
     <div className="bg-paper text-ink">
-      <Section pad="md" labelledBy="ref-title" className="gv-pg-halo">
+      <Section pad="md" labelledBy="ref-title" className="gv-hero gv-wash">
+        <ScanDial tone="light" className="gv-hero-dial" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10 items-end">
           <div className="lg:col-span-7">
             <Eyebrow>Partner referral network</Eyebrow>
             <h1
               id="ref-title"
-              className="mt-5 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]"
+              className="mt-5 font-display font-bold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]"
             >
               Share a free skin scan. <span className="text-brand">Get paid.</span>
             </h1>
@@ -55,7 +57,7 @@ export function ReferralLanding({
               Earn ₹{PER_REFERRAL} for every verified referral, plus a ₹{MILESTONE_BONUS.toLocaleString("en-IN")} bonus at {MILESTONE_AT} verified referrals in a month. Paid by UPI.
             </p>
             <div className="mt-9 flex flex-col sm:flex-row sm:items-center gap-4">
-              <button type="button" onClick={onDriver} className={`${pillCta} w-full sm:w-auto`}>
+              <button type="button" onClick={onDriver} className={`${pillCta} gv-scanring w-full sm:w-auto`}>
                 <Car className="h-5 w-5" aria-hidden="true" />
                 <span>Join as Auto Driver</span>
               </button>
@@ -75,9 +77,9 @@ export function ReferralLanding({
           </div>
 
           {/* Interactive earnings estimate */}
-          <div className="gv-pg-card gv-ring-soft p-6 sm:p-8 lg:col-span-5">
+          <div className="gv-pg-card gv-ring-soft gv-tilt p-6 sm:p-8 lg:col-span-5">
             <Eyebrow>Estimate your month</Eyebrow>
-            <p className="mt-3 font-display font-semibold text-6xl leading-none [font-feature-settings:'tnum']">
+            <p className="mt-3 font-display font-bold text-6xl leading-none [font-feature-settings:'tnum']">
               ₹{(base + bonus).toLocaleString("en-IN")}
             </p>
             <p className="mt-2 text-sm text-ink-muted">
@@ -111,7 +113,7 @@ export function ReferralLanding({
         <SectionTitle id="ref-how">Three steps.</SectionTitle>
         <ol className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-x-8 gap-y-8">
           {rules.map((r) => (
-            <li key={r.n} className="gv-pg-card gv-lift p-6 sm:p-7">
+            <li key={r.n} className="gv-pg-card gv-lift gv-reveal p-6 sm:p-7">
               <StepNode>{r.n}</StepNode>
               <h3 className="mt-4 font-display text-2xl font-semibold">{r.t}</h3>
               <p className="mt-2 text-ink-muted">{r.b}</p>
@@ -127,19 +129,21 @@ export function ReferralLanding({
         </SectionTitle>
         <ul className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-10">
           {visuals.map((v, i) => (
-            <li key={v.title}>
+            <li key={v.title} className="gv-reveal">
               <div className="gv-ring-soft relative aspect-[4/3] overflow-hidden rounded-[28px] bg-paper-deep">
                 <Image src={v.img} alt={v.alt} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover" />
               </div>
               <p className="mt-3 font-mono text-xs tracking-[0.12em] text-ink-muted">0{i + 1}</p>
-              <h3 className="font-display font-semibold text-xl">{v.title}</h3>
+              <h3 className="font-display font-bold text-xl">{v.title}</h3>
               <p className="mt-1 text-[15px] text-ink-muted">{v.body}</p>
             </li>
           ))}
         </ul>
       </Section>
 
-      <Section tone="ink" pad="md" labelledBy="ref-join">
+      <Section tone="ink" pad="md" labelledBy="ref-join" bleed className="relative isolate overflow-hidden">
+        <ScanDial className="gv-band-dial" />
+        <div className="gv-page">
         <SectionTitle id="ref-join" tone="dark" className="max-w-[20ch]">
           Ready to become a partner?
         </SectionTitle>
@@ -150,7 +154,7 @@ export function ReferralLanding({
             className="text-left border border-white/30 rounded-[28px] p-6 transition-colors duration-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <Car className="w-6 h-6" aria-hidden="true" />
-            <p className="mt-3 font-display font-semibold text-2xl">Auto Driver</p>
+            <p className="mt-3 font-display font-bold text-2xl">Auto Driver</p>
             <p className="mt-1 text-white/80 text-[15px]">Put our QR poster in your auto.</p>
             <p className="mt-4 inline-flex items-center gap-2 font-semibold underline underline-offset-4">
               Register <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -162,12 +166,13 @@ export function ReferralLanding({
             className="text-left border border-white/30 rounded-[28px] p-6 transition-colors duration-300 hover:bg-white/10 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
           >
             <GraduationCap className="w-6 h-6" aria-hidden="true" />
-            <p className="mt-3 font-display font-semibold text-2xl">Campus Ambassador</p>
+            <p className="mt-3 font-display font-bold text-2xl">Campus Ambassador</p>
             <p className="mt-1 text-white/80 text-[15px]">Share your badge on campus.</p>
             <p className="mt-4 inline-flex items-center gap-2 font-semibold underline underline-offset-4">
               Register <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </p>
           </button>
+        </div>
         </div>
       </Section>
     </div>

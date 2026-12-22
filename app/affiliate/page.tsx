@@ -58,7 +58,7 @@ export default function AffiliatePage() {
       </Section>
 
       <Section pad="tight" labelledBy="rules-title">
-        <Panel className="max-w-[820px]">
+        <Panel className="gv-reveal max-w-[820px]">
           <SectionTitle id="rules-title" className="!text-[1.875rem]">Before you apply</SectionTitle>
           <ul className="mt-6 space-y-3 text-[16px] text-ink-light">
             {[

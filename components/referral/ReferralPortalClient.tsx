@@ -394,12 +394,12 @@ export function ReferralPortalClient() {
 
   return (
     <div className="bg-paper text-ink">
-      <Section pad="md" labelledBy="ref-portal-title">
+      <Section pad="md" labelledBy="ref-portal-title" className="gv-wash">
         <div className="max-w-2xl mx-auto mb-10">
           <button type="button" onClick={() => setView("WELCOME")} className="text-sm font-medium underline underline-offset-4 rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand">
             Back to the referral overview
           </button>
-          <h1 id="ref-portal-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]">
+          <h1 id="ref-portal-title" className="mt-4 font-display font-bold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.035em]">
             Partner <span className="text-brand">referral</span> network
           </h1>
         </div>
