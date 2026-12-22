@@ -55,7 +55,6 @@ describe("home section order", () => {
   // Each marker is a string that only appears where that section is rendered.
   const order: [string, string][] = [
     ["header with concern tabs", "<MobileHomeHeader"],
-    ["skin quiz banner", "<SkinQuizBanner />"],
     ["greeting card", "<GreetingCard"],
     ["hero", "<HeroCarousel"],
     ["categories", 'aria-labelledby="shop-home-categories-title"'],
@@ -71,8 +70,8 @@ describe("home section order", () => {
 
   test("the blocks are rendered from the published layout, in its order", () => {
     // The page renders each block by its id, in the order the admin layout gives (useHomeLayout). The header and the
-    // skin quiz strip stay at the top; the skin scan and closing card sit after the blocks; the footer is last.
-    const pinnedTop = ["header with concern tabs", "skin quiz banner", "greeting card"];
+    // greeting card stay at the top; the skin scan and closing card sit after the blocks; the footer is last.
+    const pinnedTop = ["header with concern tabs", "greeting card"];
     let last = -1;
     for (const [name, marker] of pinnedTop.map((n) => order.find(([k]) => k === n)!)) {
       const at = homeSource.indexOf(marker);
@@ -176,7 +175,7 @@ describe("footer links", () => {
   const before: { label: string; target: string }[] = [
     { label: "Skin Care", target: "shop-browse" },
     { label: "Orders", target: "orders-list" },
-    { label: "AI Skin Scan", target: "scan-camera" },
+    { label: "Skin scan in the app", target: "scan-camera" },
     { label: "Returns & Refunds", target: "profile-support" },
     { label: "Help & Support", target: "profile-support" },
     { label: "Privacy Policy", target: "/privacy" },

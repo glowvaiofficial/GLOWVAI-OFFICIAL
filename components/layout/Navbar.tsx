@@ -117,7 +117,7 @@ export function Navbar() {
               data-track="signin_click"
               data-track-location="nav"
               className={cn(
-                "h-11 inline-flex items-center justify-center gap-2 rounded-full border border-[#E2E7F0] bg-white px-3 text-[15px] font-medium text-ink transition-colors lg:px-4 hover:border-brand hover:text-brand",
+                "h-11 inline-flex items-center justify-center gap-2 rounded-full border border-[#E2E7F0] bg-white px-3 text-[15px] font-medium text-ink transition-colors lg:pl-4 lg:pr-4 hover:border-brand hover:text-brand",
                 focusRing
               )}
             >

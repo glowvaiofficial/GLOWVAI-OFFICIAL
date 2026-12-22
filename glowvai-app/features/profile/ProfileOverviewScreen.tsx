@@ -71,14 +71,14 @@ export const ProfileOverviewScreen = () => {
           <p className="profile-card-sub">
             {report
               ? report.recommendedIngredients.slice(0, 3).join(', ') || 'Open your report for routine suggestions.'
-              : 'Scan your skin to build a profile and get product suggestions.'}
+              : 'Scan your skin in the GlowVai app to build a profile and get product suggestions.'}
           </p>
           <button
             type="button"
             className="profile-text-link"
             onClick={() => navigate(report ? 'scan-report' : 'scan-intro')}
           >
-            {report ? 'View skin report →' : 'Start skin scan →'}
+            {report ? 'View skin report →' : 'Skin scan in the app →'}
           </button>
         </section>
 

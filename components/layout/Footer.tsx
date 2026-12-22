@@ -159,7 +159,7 @@ export function Footer() {
     <footer className="border-t border-ink/10">
       {/* Closing brand moment: the scan ring, one line, one button, and what you get. The home page ends with its own. */}
       <div className={cn("gv-page pt-12 sm:pt-16", pathname === "/" && "hidden")}>
-        <div className="gv-reveal-scale relative isolate overflow-hidden rounded-[24px] bg-[#050D2E] px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-16 lg:py-16">
+        <div className="gv-reveal-scale relative isolate overflow-hidden rounded-[24px] bg-[#050D2E] p-6 py-10 text-white sm:p-10 sm:py-14 lg:p-16">
           <ScanDial className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[360px] w-[360px] opacity-70 sm:h-[460px] sm:w-[460px] lg:-right-10 lg:-top-32 lg:h-[560px] lg:w-[560px]" />
           <div className="flex flex-col items-start gap-6">
             <Image src={getAssetPath("/brand/glowvai-mark-white.png")} alt="" width={437} height={512} className="h-10 w-auto" />

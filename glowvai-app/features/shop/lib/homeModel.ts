@@ -125,7 +125,7 @@ export const HOME_FOOTER_GROUPS: FooterGroup[] = [
     links: [
       { label: 'Skin Care', screen: 'shop-browse' },
       { label: 'Orders', screen: 'orders-list' },
-      { label: 'AI Skin Scan', screen: 'scan-camera' },
+      { label: 'Skin scan in the app', screen: 'scan-camera' },
     ],
   },
   {

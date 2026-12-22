@@ -166,13 +166,13 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
             <section className="gv7-pstory" aria-labelledby="gv7-pstory-title">
               <span className="gv7-story-kicker">
                 <ScanFace size={13} aria-hidden="true" />
-                Free skin scan
+                Skin scan in the app
               </span>
               <h2 id="gv7-pstory-title">Find the routine that fits your skin</h2>
-              <p>Scan one clear photo, get products matched to your skin, delivered{deliveryEta ? ` in ~${deliveryEta} mins` : ' to your door'}.</p>
+              <p>Scan one clear photo in the GlowVai app, get products matched to your skin, delivered{deliveryEta ? ` in ~${deliveryEta} mins` : ' to your door'}.</p>
               <div className="gv7-pstory-actions">
                 <button type="button" className="gv7-story-cta" onClick={() => navigate('scan-tab')}>
-                  Start free skin scan
+                  Skin scan in the app
                   <ArrowRight size={16} aria-hidden="true" />
                 </button>
                 <button type="button" className="gv7-story-alt" onClick={() => navigate('shop-browse')}>
@@ -344,14 +344,14 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
       <br />
       <span>fits your skin</span>
     </h2>
-    <p className="shop-home-scan-body">Take or upload one clear photo in even light. The check suggests a skin type and up to five visible concerns, then matches products to them.</p>
+    <p className="shop-home-scan-body">In the GlowVai app, take or upload one clear photo in even light. The check suggests a skin type and up to five visible concerns, then matches products to them.</p>
     <p className="shop-home-scan-privacy">
       <ShieldCheck size={15} aria-hidden="true" />
       <span>{SCAN_PRIVACY}</span>
     </p>
     <p className="shop-home-scan-note">This is a cosmetic check. It is not a medical diagnosis or a clinical test.</p>
     <button type="button" className="shop-home-scan-btn" onClick={() => navigate('scan-tab')}>
-      Start free skin scan
+      Skin scan in the app
       <ArrowRight size={16} />
     </button>
   </section>

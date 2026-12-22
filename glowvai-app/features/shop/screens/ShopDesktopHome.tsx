@@ -13,6 +13,7 @@ import { COUPON_VALUES, FREE_DELIVERY_ABOVE } from '../../../shared/pricing-rule
 import { itemsLabel, useShellCart } from '../../../components/common/useShellCart';
 import { isActiveOrder } from '../../orders/orderUtils';
 import { BrandLogo } from '../../../shared/BrandLogo';
+import { linkCta } from '../mobile/homeChrome';
 import { ShopHomeFooter } from '../shared/ShopHomeFooter';
 import { SkinQuizBanner } from '../shared/SkinQuizBanner';
 import { HomeFacts } from '../shared/HomeFacts';
@@ -922,7 +923,7 @@ export const ShopDesktopHome: React.FC = () => {
       tag: 'Discover. Shop. Glow.',
       title: heroOverride?.title || 'Glow your way.',
       subtitle: heroOverride?.subtitle || (deliveryEta ? `Skincare delivered in ${deliveryEta} mins.` : 'Skincare, delivered to your door.'),
-      ctaLabel: heroOverride?.ctaLabel || 'Shop now',
+      ctaLabel: linkCta(heroOverride?.ctaLabel ?? '', heroOverride?.ctaLink) || 'Shop now',
       image: heroOverride?.image || HERO_IMAGE,
       imageAlt: heroOverride?.image && heroOverride.title ? heroOverride.title : 'GlowVAI skincare campaign',
       cover: false,
@@ -937,7 +938,7 @@ export const ShopDesktopHome: React.FC = () => {
       tag: b.kind === 'sponsored' ? 'Sponsored' : '',
       title: b.title,
       subtitle: b.subtitle,
-      ctaLabel: b.ctaLabel,
+      ctaLabel: linkCta(b.ctaLabel, b.link),
       image: b.image,
       imageAlt: '',
       cover: Boolean(b.image),
@@ -981,22 +982,22 @@ export const ShopDesktopHome: React.FC = () => {
           <>
             <div className="shop-desk-hero-row">
               <HeroCarousel slides={slides} previewing={previewing} />
-              <aside className="shop-desk-side gv7-story" aria-label="Free skin scan">
+              <aside className="shop-desk-side gv7-story" aria-label="Skin scan in the app">
                 <span className="gvh-ring" aria-hidden="true">
                   <ScanFace size={30} />
                 </span>
                 <span className="gv7-story-kicker">
                   <ScanFace size={14} aria-hidden="true" />
-                  Free skin scan
+                  Skin scan in the app
                 </span>
                 <strong className="gv7-story-title">Find the routine that fits your skin</strong>
                 <ol className="gv7-story-steps">
-                  <li><b>1</b>Scan one clear photo</li>
+                  <li><b>1</b>Scan one clear photo in the GlowVai app</li>
                   <li><b>2</b>Get products matched to your skin</li>
                   <li><b>3</b>{deliveryEta ? `Delivered in ~${deliveryEta} mins` : 'Delivered to your door'}</li>
                 </ol>
                 <button type="button" className="gv7-story-cta" onClick={() => navigate('scan-tab')}>
-                  Start free skin scan
+                  Skin scan in the app
                   <ArrowRight size={16} aria-hidden="true" />
                 </button>
                 <button type="button" className="gv7-story-alt" onClick={() => navigate('shop-browse')}>
@@ -1233,7 +1234,7 @@ export const ShopDesktopHome: React.FC = () => {
       <h2 id="shop-desk-scan-title">
         Find the routine that <span>fits your skin</span>
       </h2>
-      <p className="shop-desk-scan-body">Take or upload one clear photo in even light. The check suggests a skin type and up to five visible concerns, then matches products to them.</p>
+      <p className="shop-desk-scan-body">In the GlowVai app, take or upload one clear photo in even light. The check suggests a skin type and up to five visible concerns, then matches products to them.</p>
       <p className="shop-desk-scan-note">This is a cosmetic check. It is not a medical diagnosis or a clinical test.</p>
     </div>
     <div className="shop-desk-scan-side">
@@ -1242,7 +1243,7 @@ export const ShopDesktopHome: React.FC = () => {
         <span>{SCAN_PRIVACY}</span>
       </p>
       <button type="button" className="shop-desk-btn-primary" onClick={() => navigate('scan-tab')}>
-        Start free skin scan
+        Skin scan in the app
         <ArrowRight size={16} aria-hidden="true" />
       </button>
     </div>
