@@ -530,3 +530,9 @@ html[data-gv-onboarding] .gv-consent-banner { display: none; }
   .gv-dial-spin { animation: gv-ring-turn 14s linear infinite; }
   .gv-dial-back { animation-duration: 22s; animation-direction: reverse; }
 }
+
+/* Phones: the cookie notice and chat button sit lower while the sticky bar is down (set by StickyCtaBar). */
+@media (max-width: 767px) {
+  .gv-consent-banner, .gv-float-chat { transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-gv-sticky-down] :is(.gv-consent-banner, .gv-float-chat) { translate: 0 var(--gv-sticky-cta); }
+}

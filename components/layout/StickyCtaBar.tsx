@@ -10,6 +10,15 @@ import { getAssetPath } from "@/lib/utils";
 export function StickyCtaBar() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
+  const hidden = pathname === "/face-analysis" || pathname.startsWith("/admin") || pathname.startsWith("/product/");
+
+  // While the bar is down, the cookie notice and the chat button use its place, so they do not cover the hero button.
+  useEffect(() => {
+    if (hidden || visible) return;
+    const root = document.documentElement;
+    root.setAttribute("data-gv-sticky-down", "");
+    return () => root.removeAttribute("data-gv-sticky-down");
+  }, [hidden, visible]);
 
   useEffect(() => {
     const update = () => {
@@ -29,7 +38,7 @@ export function StickyCtaBar() {
     };
   }, [pathname]);
 
-  if (pathname === "/face-analysis" || pathname.startsWith("/admin") || pathname.startsWith("/product/")) return null;
+  if (hidden) return null;
 
   return (
     <div
