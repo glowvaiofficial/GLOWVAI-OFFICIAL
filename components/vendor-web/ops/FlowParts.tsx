@@ -291,7 +291,7 @@ export const placedSub = (order: OpsOrder, now: number) => `Placed ${relativeTim
 
 /** Sticky bar with the screen's actions. Sits above the bottom navigation on a phone. */
 export function StickyBar({ children }: { children: ReactNode }) {
-  return <div className="sticky bottom-[76px] z-20 -mx-1 flex gap-3 rounded-[16px] border border-[#E2E7F0] bg-white/95 p-3 shadow-[0_18px_40px_-20px_rgba(0,87,251,0.5)] backdrop-blur md:bottom-4">{children}</div>;
+  return <div className="sticky bottom-[calc(76px+env(safe-area-inset-bottom))] z-20 -mx-1 flex gap-3 rounded-[16px] border border-[#E2E7F0] bg-white/95 p-3 shadow-[0_18px_40px_-20px_rgba(0,87,251,0.5)] backdrop-blur lg:bottom-4">{children}</div>;
 }
 
 const LIST_STALE_CODES = new Set(["ORDER_ALREADY_ASSIGNED", "ORDER_CANCELLED", "NOT_ELIGIBLE", "NOT_FOUND"]);

@@ -436,7 +436,7 @@ export function InventoryScreen() {
         </Notice>
       ) : null}
 
-      <div className="fixed inset-x-0 bottom-[calc(60px+env(safe-area-inset-bottom))] z-20 border-t border-[#E2E7F0] bg-white px-4 py-2.5 lg:bottom-0">
+      <div className="fixed inset-x-0 bottom-[calc(65px+env(safe-area-inset-bottom))] z-20 border-t border-[#E2E7F0] bg-white px-4 py-2.5 lg:bottom-0">
         <div className="mx-auto flex max-w-3xl items-center justify-between gap-3">
           <span className="text-[14px] text-[#44506B]">
             {dirtyIds.length === 0 ? "No changes" : `${dirtyIds.length} unsaved ${dirtyIds.length === 1 ? "change" : "changes"}`}
