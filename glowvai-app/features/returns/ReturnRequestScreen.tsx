@@ -10,7 +10,7 @@ import {
   type ReturnType,
 } from '../../core/services/shopTracking';
 import { OrdersHeader } from '../orders/components/OrdersHeader';
-import { OrdersEmpty, formatOrderDate, formatRupee, useRequestedOrder } from '../orders/orderUtils';
+import { OrderThumb, OrdersEmpty, formatOrderDate, formatRupee, useRequestedOrder } from '../orders/orderUtils';
 import '../orders/tracking.css';
 
 const NOTE_MAX = 500;
@@ -111,7 +111,7 @@ export const ReturnRequestScreen: React.FC = () => {
   };
 
   return (
-    <main className="orders-screen is-detail">
+    <main className="orders-screen is-detail is-return">
       <OrdersHeader title="Return or replace" subtitle={`#${orderId}`} onBack={goBack} />
       <div className="orders-body">
         {trackingError && <p className="orders-note is-error" role="alert">{trackingError}</p>}
@@ -130,22 +130,7 @@ export const ReturnRequestScreen: React.FC = () => {
           </section>
         )}
 
-        <section className="orders-card">
-          <h2 className="orders-card-title">What would you like?</h2>
-          <fieldset className="orders-choice-group" disabled={submitting || done}>
-            <legend className="orders-note">Choose one</legend>
-            <label className="orders-choice">
-              <input type="radio" name="return-type" checked={type === 'RETURN'} onChange={() => changeType('RETURN')} />
-              <span><b>Return for a refund</b><small>We collect the item and refund it.</small></span>
-            </label>
-            <label className="orders-choice">
-              <input type="radio" name="return-type" checked={type === 'REPLACEMENT'} onChange={() => changeType('REPLACEMENT')} />
-              <span><b>Replacement</b><small>We send the same item again. Only for a faulty or wrong item.</small></span>
-            </label>
-          </fieldset>
-        </section>
-
-        <section className="orders-card">
+        <section className="orders-card rt-items">
           <h2 className="orders-card-title">Items</h2>
           {lines.length === 0 && <p className="orders-note">Loading the items...</p>}
           {lines.map((item) => {
@@ -160,6 +145,7 @@ export const ReturnRequestScreen: React.FC = () => {
                   checked={qty > 0}
                   onChange={(e) => toggle(item.productId, 1, e.target.checked)}
                 />
+                <OrderThumb item={item} />
                 <span>
                   <b>{item.title}</b>
                   <small>{requested ? 'A request for this item already exists.' : `${formatRupee(item.unitPrice)} each · ordered ${item.quantity}`}</small>
@@ -179,7 +165,22 @@ export const ReturnRequestScreen: React.FC = () => {
           })}
         </section>
 
-        <section className="orders-card">
+        <section className="orders-card rt-type">
+          <h2 className="orders-card-title">What would you like?</h2>
+          <fieldset className="orders-choice-group" disabled={submitting || done}>
+            <legend className="orders-note">Choose one</legend>
+            <label className="orders-choice">
+              <input type="radio" name="return-type" checked={type === 'RETURN'} onChange={() => changeType('RETURN')} />
+              <span><b>Return for a refund</b><small>We collect the item and refund it.</small></span>
+            </label>
+            <label className="orders-choice">
+              <input type="radio" name="return-type" checked={type === 'REPLACEMENT'} onChange={() => changeType('REPLACEMENT')} />
+              <span><b>Replacement</b><small>We send the same item again. Only for a faulty or wrong item.</small></span>
+            </label>
+          </fieldset>
+        </section>
+
+        <section className="orders-card rt-reason">
           <h2 className="orders-card-title">Reason</h2>
           <label>
             <span className="orders-note">Why? </span>
@@ -197,7 +198,6 @@ export const ReturnRequestScreen: React.FC = () => {
               rows={3}
               onChange={(e) => setNote(e.target.value)}
               disabled={submitting || done}
-              style={{ display: 'block', width: '100%', marginTop: 6 }}
             />
           </label>
           <p className="orders-note">{note.length}/{NOTE_MAX}</p>
@@ -207,7 +207,7 @@ export const ReturnRequestScreen: React.FC = () => {
 
         <button
           type="button"
-          className="orders-primary-button is-block"
+          className="orders-primary-button is-block rt-submit"
           disabled={chosen.length === 0 || submitting || done || windowClosed || windowNotOpen}
           onClick={() => void submit()}
         >

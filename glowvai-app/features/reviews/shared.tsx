@@ -2,19 +2,19 @@ import React from 'react';
 import { Star } from 'lucide-react';
 
 // Shared look for the product page's review and question sections. Colours match the product screen.
-export const ink = '#161A22';
-export const muted = '#687080';
-export const accent = '#2854C5';
-export const line = '#E2E5EB';
+export const ink = '#10182C';
+export const muted = '#5D6680';
+export const accent = '#0057FB';
+export const line = '#E2E7F0';
 
 export const sectionTitle: React.CSSProperties = { fontSize: '14px', fontWeight: 700, color: ink, margin: 0 };
 export const bodyText: React.CSSProperties = { fontSize: '13px', color: '#545B69', lineHeight: '20px', margin: 0 };
 export const smallText: React.CSSProperties = { fontSize: '12px', color: muted, margin: 0 };
 
 export const buttonOutline: React.CSSProperties = {
-  height: '40px',
+  minHeight: '44px',
   padding: '0 16px',
-  borderRadius: '10px',
+  borderRadius: '12px',
   border: `1.5px solid ${accent}`,
   backgroundColor: '#FFFFFF',
   color: accent,
@@ -26,7 +26,7 @@ export const buttonOutline: React.CSSProperties = {
 export const buttonPrimary: React.CSSProperties = {
   height: '44px',
   padding: '0 20px',
-  borderRadius: '10px',
+  borderRadius: '12px',
   border: 'none',
   backgroundColor: accent,
   color: '#FFFFFF',
@@ -53,7 +53,7 @@ export function Stars({ value, size = 16 }: { value: number; size?: number }) {
   return (
     <span aria-hidden="true" style={{ display: 'inline-flex', gap: '2px', verticalAlign: 'middle' }}>
       {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} size={size} color={n <= filled ? '#F59E0B' : '#CBD5E1'} fill={n <= filled ? '#F59E0B' : 'none'} />
+        <Star key={n} size={size} color={n <= filled ? accent : '#CBD5E1'} fill={n <= filled ? accent : 'none'} />
       ))}
     </span>
   );

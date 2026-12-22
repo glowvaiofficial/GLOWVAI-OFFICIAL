@@ -1,13 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CheckCircle2, ChevronRight, Clock, FileText, HelpCircle, MapPin, RefreshCw, RotateCcw, Truck, XCircle } from 'lucide-react';
+import { CheckCircle2, ChevronRight, Clock, FileText, HelpCircle, RefreshCw, RotateCcw, Truck, XCircle } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import { fetchOrdersPage, type ShopOrder } from '../../core/services/shopApi';
 import { isNoSessionError } from '../../core/services/customerSession';
 import { openInvoice } from '../../core/services/shopTracking';
 import { ORDER_FILTERS, type OrderFilter } from '../../../lib/shop/orderHistory';
-import { StepRing } from '../auth/components/GlowRing';
 import { OrdersHeader } from './components/OrdersHeader';
 import { RateProductsSection } from './components/RateProducts';
+import { OrderProgressStrip } from './components/OrderProgressStrip';
 import {
   OrderThumb,
   OrdersEmpty,
@@ -24,7 +24,7 @@ import {
   useBuyAgain,
 } from './orderUtils';
 
-const MAX_THUMBS = 4;
+const MAX_THUMBS = 3;
 const RETURN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 
 const FILTER_LABEL: Record<OrderFilter, string> = {
@@ -53,50 +53,18 @@ const StatusBadge: React.FC<{ order: ShopOrder }> = ({ order }) => {
   );
 };
 
-// A four-step strip on a card: placed, packed, on the way, delivered. It only shows where the saved status already is.
-const PROGRESS_STEPS = ['Placed', 'Packed', 'On the way', 'Delivered'];
-const progressStep = (status: string): number => {
-  const value = String(status).toUpperCase();
-  if (value.includes('DELIVERED')) return 4;
-  if (value.includes('OUT_FOR') || value.includes('PICKED') || value.includes('TRANSIT') || value.includes('ARRIV')) return 3;
-  if (value.includes('PACK') || value.includes('ACCEPT') || value.includes('READY') || value.includes('ASSIGN')) return 2;
-  return 1;
-};
-const OrderProgress: React.FC<{ order: ShopOrder }> = ({ order }) => {
-  const step = progressStep(order.status);
-  return (
-    <ol className="orders-strip" aria-label={`Order progress: ${PROGRESS_STEPS[step - 1]}`}>
-      {PROGRESS_STEPS.map((label, index) => (
-        <li key={label} className={index + 1 < step ? 'is-done' : index + 1 === step ? 'is-current' : ''}>
-          <span className="orders-strip-bar" aria-hidden="true" />
-          <span className="orders-strip-label">{label}</span>
-        </li>
-      ))}
-    </ol>
-  );
-};
-
-// A progress ring per order: where the saved status already is (placed, packed, on the way, delivered). Nothing is invented.
-const OrderRing: React.FC<{ order: ShopOrder; tone: string }> = ({ order, tone }) => {
-  const done = tone === 'delivered' ? 4 : tone === 'active' ? progressStep(order.status) : 0;
-  return (
-    <span className={`orders-ring is-${tone}`}>
-      <StepRing done={done} total={4}>
-        {tone === 'delivered' ? <CheckCircle2 size={16} /> : tone === 'cancelled' || tone === 'unpaid' ? <XCircle size={16} /> : <Truck size={16} />}
-      </StepRing>
-    </span>
-  );
-};
-
+// The other products of the order, small, under the first one.
 const Thumbs: React.FC<{ order: ShopOrder }> = ({ order }) => {
-  const extra = order.items.length - MAX_THUMBS;
+  const rest = order.items.slice(1);
+  if (rest.length === 0) return null;
+  const extra = rest.length - MAX_THUMBS;
   return (
-    <div className="orders-thumbs">
-      {order.items.slice(0, MAX_THUMBS).map((item, index) => (
+    <span className="orders-thumbs oc-rest">
+      {rest.slice(0, MAX_THUMBS).map((item, index) => (
         <OrderThumb key={`${item.productId}-${index}`} item={item} />
       ))}
       {extra > 0 && <span className="orders-more-items">+{extra} more</span>}
-    </div>
+    </span>
   );
 };
 
@@ -110,39 +78,56 @@ interface OrderCardProps {
   onRefund: (order: ShopOrder) => void;
 }
 
+// Product first: what was bought, then where the order is, then one main action for that state (the rest are quiet).
 const OrderCard: React.FC<OrderCardProps> = ({ order, onOpen, onTrack, onBuyAgain, onInvoice, onReturn, onRefund }) => {
   const tone = orderTone(order);
   const placed = formatOrderDate(order.createdAt);
   const canReturn = tone === 'delivered' && !order.hasReturn && typeof order.deliveredAt === 'number' && Date.now() - order.deliveredAt <= RETURN_WINDOW_MS;
+  const first = order.items[0];
   return (
-    <article className={`orders-order-card is-${tone}`}>
-      <button type="button" className="orders-card-open" onClick={() => onOpen(order)} aria-label={`View details of order ${order.orderId}`}>
-        <div className="orders-card-head">
-          <OrderRing order={order} tone={tone} />
-          <div className="orders-card-id">
-            <strong>#{order.orderId}</strong>
-            <span>{placed ? `Placed ${placed}` : 'Placed recently'}</span>
-          </div>
+    <article className={`orders-order-card oc is-${tone}`}>
+      <button type="button" className="oc-open" onClick={() => onOpen(order)} aria-label={`View details of order ${order.orderId}`}>
+        <span className="oc-top">
           <StatusBadge order={order} />
-        </div>
-        <Thumbs order={order} />
-        {tone === 'active' && <OrderProgress order={order} />}
-        <div className="orders-summary-row">
-          <div>
-            <strong>{formatRupee(orderTotal(order))}</strong>
-            <span className="orders-address-line">
-              <MapPin size={12} /> {itemCountLabel(order)} · {paymentSummary(order)}
+          <span className="oc-date">{placed ? `Placed ${placed}` : 'Placed recently'}</span>
+        </span>
+        {first && (
+          <span className="oc-product">
+            <OrderThumb item={first} className="oc-photo" />
+            <span className="oc-copy">
+              {first.brand && <span className="orders-category">{first.brand}</span>}
+              <b>{first.title}</b>
+              {first.variantLabel && <small>{first.variantLabel}</small>}
+              <small>
+                {itemCountLabel(order)} · {paymentSummary(order)}
+              </small>
             </span>
-          </div>
-          <ChevronRight size={18} />
-        </div>
-        {order.hasReturn && <span className="orders-address-line">Return or replacement requested</span>}
+            <ChevronRight size={18} aria-hidden="true" />
+          </span>
+        )}
+        <Thumbs order={order} />
+        <span className="oc-bottom">
+          <span className="oc-id">#{order.orderId}</span>
+          <strong>{formatRupee(orderTotal(order))}</strong>
+        </span>
       </button>
+
+      {(tone === 'active' || order.hasReturn) && (
+        <div className="oc-state">
+          {tone === 'active' && <OrderProgressStrip order={order} />}
+          {order.hasReturn && <span className="oc-return">Return or replacement requested</span>}
+        </div>
+      )}
 
       <div className="orders-card-actions">
         {tone === 'active' && (
           <button type="button" className="orders-primary-button" onClick={() => onTrack(order)}>
-            <Truck size={16} /> Track
+            <Truck size={16} /> Track order
+          </button>
+        )}
+        {tone === 'unpaid' && (
+          <button type="button" className="orders-primary-button" onClick={() => onOpen(order)}>
+            View order
           </button>
         )}
         {tone === 'delivered' && (
@@ -150,11 +135,11 @@ const OrderCard: React.FC<OrderCardProps> = ({ order, onOpen, onTrack, onBuyAgai
             <button type="button" className="orders-primary-button" onClick={() => onBuyAgain(order)}>
               <RotateCcw size={16} /> Reorder
             </button>
-            <button type="button" className="orders-secondary-button" onClick={() => onInvoice(order)}>
+            <button type="button" className="oc-link" onClick={() => onInvoice(order)}>
               <FileText size={16} /> Invoice
             </button>
             {canReturn && (
-              <button type="button" className="orders-secondary-button" onClick={() => onReturn(order)}>
+              <button type="button" className="oc-link" onClick={() => onReturn(order)}>
                 Request return
               </button>
             )}
@@ -162,17 +147,17 @@ const OrderCard: React.FC<OrderCardProps> = ({ order, onOpen, onTrack, onBuyAgai
         )}
         {tone === 'cancelled' && (
           <>
-            <button type="button" className="orders-secondary-button" onClick={() => onOpen(order)}>
-              View details
-            </button>
-            {hasRefund(order) && (
-              <button type="button" className="orders-secondary-button" onClick={() => onRefund(order)}>
-                View refund
-              </button>
-            )}
             <button type="button" className="orders-primary-button" onClick={() => onBuyAgain(order)}>
               <RotateCcw size={16} /> Buy again
             </button>
+            <button type="button" className="oc-link" onClick={() => onOpen(order)}>
+              View details
+            </button>
+            {hasRefund(order) && (
+              <button type="button" className="oc-link" onClick={() => onRefund(order)}>
+                View refund
+              </button>
+            )}
           </>
         )}
       </div>

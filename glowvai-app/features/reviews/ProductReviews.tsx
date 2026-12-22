@@ -250,7 +250,7 @@ function ReviewForm({ productId }: { productId: string }) {
           <p style={{ ...bodyText, color: ink, fontWeight: 700 }}>{review.status === 'PENDING' ? 'Your review is being checked' : review.status === 'APPROVED' ? 'Your review is published' : 'Your review is not published'}</p>
           <p style={{ ...smallText, marginTop: '4px' }}>{STATUS_TEXT[review.status]}</p>
           {review.status === 'REJECTED' && review.rejectionReason && (
-            <p style={{ ...smallText, marginTop: '6px', color: '#92400E' }}>Reason: {review.rejectionReason}</p>
+            <p style={{ ...smallText, marginTop: '6px', color: '#3B49B0' }}>Reason: {review.rejectionReason}</p>
           )}
           {review.editable && (
             <p style={{ ...smallText, marginTop: '6px' }}>
@@ -261,7 +261,7 @@ function ReviewForm({ productId }: { productId: string }) {
       )}
 
       {reason && !canWrite && (
-        <p role="note" style={{ ...bodyText, padding: '12px 14px', borderRadius: '10px', backgroundColor: '#FFFBEB', border: '1px solid #FDE68A', color: '#92400E' }}>
+        <p role="note" style={{ ...bodyText, padding: '12px 14px', borderRadius: '10px', backgroundColor: '#ECEFFD', border: '1px solid #C7CFF5', color: '#3B49B0' }}>
           {reason}
         </p>
       )}
