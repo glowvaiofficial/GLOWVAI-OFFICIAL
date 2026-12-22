@@ -1,0 +1,14 @@
+/* Website only: product cards tilt a little under a mouse on wide screens, like the rest of the site. The app's own screen
+   transitions (glowvai-app/features/shop/styles/v3-transitions.css) stay as they are. `translate` and `rotate` are used so the
+   app's `transform` rules are untouched; phones, touch screens and reduced motion keep still cards. */
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .glowvai-root .shop-product-grid { perspective: 1200px; }
+  html .glowvai-root .shop-product-grid .shop-product-card.shop-product-card {
+    transition: border-color 0.2s ease, box-shadow 0.25s ease, transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      translate 0.3s cubic-bezier(0.22, 1, 0.36, 1), rotate 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  html .glowvai-root .shop-product-grid .shop-product-card.shop-product-card:not(.is-list):hover {
+    translate: 0 -4px;
+    rotate: x 3deg;
+  }
+}
