@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import Link from "next/link";
 import { Product } from "@/config/products";
 import { useCartStore } from "@/lib/store/cart";
+import { useSelectedSize } from "@/lib/store/selected-size";
 import { formatPrice, getAssetPath } from "@/lib/utils";
 import { siteConfig } from "@/config/site";
 import { computeDiscountPercent } from "@/lib/catalog";
@@ -17,7 +18,8 @@ interface ProductBuyBoxProps {
 }
 
 export function ProductBuyBox({ product }: ProductBuyBoxProps) {
-  const [selectedSize, setSelectedSize] = useState(product.size);
+  const selectedSize = useSelectedSize((s) => s.sizes[product.id]) ?? product.size;
+  const setSize = useSelectedSize((s) => s.setSize);
   const [quantity, setQuantity] = useState(1);
   const [isAdded, setIsAdded] = useState(false);
   const addItem = useCartStore((s) => s.addItem);
@@ -105,7 +107,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
                   key={sz.size}
                   type="button"
                   aria-pressed={on}
-                  onClick={() => setSelectedSize(sz.size)}
+                  onClick={() => setSize(product.id, sz.size)}
                   className={`min-h-[44px] px-5 rounded-full border-[1.5px] text-[15px] font-semibold transition-colors duration-200 ${focusRing} ${
                     on ? "bg-brand border-brand text-white" : "bg-white border-ink/20 text-ink hover:border-brand"
                   }`}
@@ -152,10 +154,9 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
         </a>
       )}
 
-      <ul className="border-t border-brand/15 pt-4 space-y-2 text-[14px] text-ink-muted">
-        <li>Face scan photos are stored privately. Delete yours anytime at glowvai.official@gmail.com.</li>
-        {product.countryOfOrigin && <li>Made in {product.countryOfOrigin}.</li>}
-      </ul>
+      {product.countryOfOrigin && <ul className="border-t border-brand/15 pt-4 space-y-2 text-[14px] text-ink-muted">
+        <li>Made in {product.countryOfOrigin}.</li>
+      </ul>}
     </div>
   );
 }

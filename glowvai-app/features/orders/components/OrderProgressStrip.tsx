@@ -7,6 +7,7 @@ const PROGRESS_STEPS = ['Placed', 'Packed', 'On the way', 'Delivered'];
 const progressStep = (status: string): number => {
   const value = String(status).toUpperCase();
   if (value.includes('DELIVERED')) return 4;
+  if (value.includes('DELIVERY_FAILED')) return 3;
   if (value.includes('OUT_FOR') || value.includes('DISPATCH') || value.includes('PICKED') || value.includes('TRANSIT') || value.includes('ARRIV')) return 3;
   if (value.includes('PACK') || value.includes('ACCEPT') || value.includes('READY') || value.includes('ASSIGN')) return 2;
   return 1;

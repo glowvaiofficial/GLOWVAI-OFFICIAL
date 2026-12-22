@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 import { BRAND_NAME } from "@/config/site";
 
 export const dynamic = "force-static";
-export const alt = "GLOW VAI: skincare that starts with a face scan";
+export const alt = "GLOW VAI skincare";
 export const size = {
   width: 1200,
   height: 630,
@@ -27,13 +27,13 @@ export default async function Image() {
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 640 }}>
           <div style={{ display: "flex", fontSize: 40, fontWeight: 800, color: "#0057FB", letterSpacing: "-0.02em", marginBottom: 40 }}>{BRAND_NAME}</div>
           <div style={{ display: "flex", flexDirection: "column", fontSize: 88, fontWeight: 800, lineHeight: 1.02, color: "#10182C", letterSpacing: "-0.04em" }}>
-            <div style={{ display: "flex" }}>Your skin,</div>
+            <div style={{ display: "flex" }}>Start with</div>
             <div style={{ display: "flex" }}>
-              read by<span style={{ color: "#0057FB", marginLeft: 22 }}>AI.</span>
+              your<span style={{ color: "#0057FB", marginLeft: 22 }}>skin.</span>
             </div>
           </div>
           <div style={{ marginTop: 32, fontSize: 30, color: "#44506B", lineHeight: 1.4 }}>
-            Free 30-second face scan. Matched routine in about 15 minutes in Vijayawada.
+            Skin scan in the GlowVai app. Skincare in about 15 minutes in Vijayawada.
           </div>
         </div>
 

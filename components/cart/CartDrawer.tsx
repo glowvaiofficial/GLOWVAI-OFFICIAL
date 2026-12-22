@@ -120,14 +120,14 @@ export function CartDrawer() {
               </div>
               <div className="space-y-1.5">
                 <p className="font-display font-semibold text-2xl">Your bag is empty.</p>
-                <p className="text-ink-muted">Start with the free face scan and we will suggest a routine.</p>
+                <p className="text-ink-muted">Add a product and it will show here.</p>
               </div>
               <Link
-                href="/face-analysis"
+                href="/shop"
                 onClick={closeCart}
                 className={pillCta}
               >
-                Scan my face
+                Browse the shop
                 <ArrowRight className="w-5 h-5" aria-hidden="true" />
               </Link>
             </div>

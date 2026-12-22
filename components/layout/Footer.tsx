@@ -165,10 +165,10 @@ export function Footer() {
             <Image src={getAssetPath("/brand/glowvai-mark-white.png")} alt="" width={437} height={512} className="h-10 w-auto" />
             <div>
               <p className="text-[clamp(2rem,1.3rem+3vw,3.75rem)] font-bold leading-[1.04] tracking-[-0.03em] text-white">
-                Your skin, read by AI.
+                Skincare starts here.
               </p>
               <p className="mt-3 max-w-md text-[1.0625rem] leading-relaxed text-white/80">
-                Skincare that starts with a selfie. Free skin scan and 15-minute delivery in Vijayawada.
+                Free skin scan in the GlowVai app. 15-minute delivery in Vijayawada.
               </p>
             </div>
             <Link
@@ -177,14 +177,14 @@ export function Footer() {
               data-track-location="footer"
               className="gv-scanring inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-medium text-brand transition-colors duration-200 hover:bg-[#EDF3FF] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
             >
-              <span>Free skin scan</span>
+              <span>Skin scan in our app</span>
               <ArrowRight className="w-5 h-5" aria-hidden="true" />
             </Link>
           </div>
 
           <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/15 pt-7 lg:grid-cols-4">
             {[
-              { Icon: ScanLine, t: "Free face scan", d: "About 30 seconds" },
+              { Icon: ScanLine, t: "Skin scan", d: "In the GlowVai app" },
               { Icon: Truck, t: "Delivery by rider", d: "About 15 min in covered areas" },
               { Icon: ShieldCheck, t: "Private by design", d: "Delete your data anytime" },
               { Icon: Headphones, t: "Real support", d: "WhatsApp and email" },

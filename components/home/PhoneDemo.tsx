@@ -7,7 +7,7 @@ import { getAssetPath } from "@/lib/utils";
 import { routineProducts } from "@/config/home-content";
 
 const steps = [
-  { id: "scan", label: "Face scan", Icon: ScanLine },
+  { id: "scan", label: "App scan", Icon: ScanLine },
   { id: "order", label: "Order", Icon: ShoppingBag },
   { id: "pay", label: "Payment", Icon: CreditCard },
   { id: "deliver", label: "Delivery", Icon: Bike },
@@ -22,7 +22,7 @@ type ScreenProps = { go: (i: number) => void };
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------- 1. Face scan: runs by itself, then shows a result ---------- */
+/* ---------- 1. App skin scan: runs by itself, then shows a result ---------- */
 function ScanScreen({ go }: ScreenProps) {
   const [pct, setPct] = useState(0);
   const done = pct >= 100;
@@ -65,10 +65,10 @@ function ScanScreen({ go }: ScreenProps) {
         {!done ? (
           <>
             <div className="flex items-baseline justify-between">
-              <p className="text-sm font-semibold text-ink">Scanning your skin</p>
+              <p className="text-sm font-semibold text-ink">Checking the photo</p>
               <p className="font-mono text-xs text-ink-muted">{pct}%</p>
             </div>
-            <div className="mt-2 h-1.5 rounded-[3px] bg-ink/10 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Scan progress">
+            <div className="mt-2 h-1.5 rounded-[3px] bg-ink/10 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Report progress">
               <div className="h-full bg-brand" style={{ width: `${pct}%` }} />
             </div>
           </>
@@ -77,14 +77,14 @@ function ScanScreen({ go }: ScreenProps) {
             <div className="flex items-end justify-between">
               <div>
                 <p className="inline-block rounded-full bg-ink/[0.06] px-2 py-0.5 text-xs font-semibold text-ink-muted">Example result</p>
-                <p className="font-display font-semibold text-4xl leading-none text-ink">84</p>
+                <p className="font-display font-semibold text-lg leading-tight text-ink">2 marks</p>
               </div>
               <div className="text-right text-xs text-ink-muted space-y-0.5">
                 <p>
-                  Hydration <span className="font-semibold text-ink">92%</span>
+                  Skin type <span className="font-semibold text-ink">Combination</span>
                 </p>
                 <p>
-                  Oil balance <span className="font-semibold text-ink">71%</span>
+                  Estimated, not validated
                 </p>
               </div>
             </div>

@@ -138,7 +138,7 @@ export function MobileMenu({
           className={`flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-full bg-brand px-7 text-[1.0625rem] font-semibold text-white transition-colors hover:bg-brand-dark ${ring}`}
         >
           <ScanLine className="w-5 h-5" aria-hidden="true" />
-          <span>Scan my face</span>
+          <span>Skin scan in our app</span>
         </Link>
 
         <Link

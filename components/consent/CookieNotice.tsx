@@ -107,7 +107,7 @@ export function CookieNotice() {
       <h2 className={`${isShopPath(pathname) ? "" : "font-display "}font-semibold text-sm md:text-base text-ink max-md:sr-only`}>Analytics, your choice</h2>
       <p className="md:mt-1.5 text-xs md:text-sm leading-snug md:leading-relaxed text-ink-muted line-clamp-2 md:line-clamp-none">
         We use analytics to see which pages help people. We never send your name, phone, email or photos.{" "}
-        <Link href="/privacy#cookies" className="gv-link-inline text-brand underline underline-offset-[3px] font-medium">
+        <Link href="/privacy" className="gv-link-inline text-brand underline underline-offset-[3px] font-medium">
           Privacy policy
         </Link>
         .

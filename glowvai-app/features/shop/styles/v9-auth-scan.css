@@ -17,6 +17,7 @@
 .glowvai-root :is(.gva-sign-hero, .gva-shell-brand, .gva-splash, .gva-intro, .gva-success, .gva-scanapp-art) .gva-ring { box-shadow: 0 0 0 7px rgba(157, 193, 255, .14), 0 0 60px -6px rgba(80, 140, 255, .75); }
 
 /* Sign-in */
+.glowvai-root .gva-sign-hero .gva-eyebrow { color: var(--a-on-night); }
 .glowvai-root .gva-sign-hero { isolation: isolate; }
 .glowvai-root .gva-sign-hero .gva-dial { top: 74px; width: 210px; height: 210px; z-index: -1; }
 .glowvai-root .gva-sign-brand img { padding: 6px 14px; border-radius: 999px; background: #fff; box-sizing: content-box; }

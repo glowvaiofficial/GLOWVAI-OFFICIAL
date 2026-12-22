@@ -6,7 +6,7 @@ import { buildAboutPageGraph } from "@/lib/seo/entity-graph";
 import { entityConfig } from "@/config/entity";
 
 export const metadata = {
-  title: "Our Story: the AI Skincare Platform",
+  title: "Our Story: the Skincare Platform",
   description: entityConfig.brand.description,
   alternates: {
     canonical: `${siteConfig.url}/our-story`,

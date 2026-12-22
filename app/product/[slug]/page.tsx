@@ -177,11 +177,11 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             <div className="gv-pg-card flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
               <div>
                 <p className="font-display text-lg font-semibold">Not sure this suits you?</p>
-                <p className="text-[15px] text-ink-muted">A 30-second face scan looks at hydration, texture, tone and clarity. It is a cosmetic skin check, not a medical diagnosis.</p>
+                <p className="text-[15px] text-ink-muted">The skin scan in the GlowVai app marks visible concerns on your photo. A cosmetic skin check, not a medical diagnosis.</p>
               </div>
               <Link href="/face-analysis" className={`${pillGhost} min-h-[48px] shrink-0 px-5 font-semibold`}>
                 <ScanLine className="h-5 w-5 text-brand" aria-hidden="true" />
-                Scan my face
+                About the skin scan
               </Link>
             </div>
           </div>

@@ -126,6 +126,7 @@ export const ShopBrowseScreen: React.FC = () => {
         products={catalog.filter((p) => !searchQuery || p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.brand.toLowerCase().includes(searchQuery.toLowerCase()))}
         initial={{ concern: selectedConcern, brand: selectedBrand, maxPrice }}
         scopeChip={searchQuery ? { label: `"${searchQuery}"`, onClear: () => setSearchQuery('') } : null}
+        onConcernChange={(next) => setSelectedConcern(next || 'all')}
         emptyHint={searchQuery || undefined}
         onOpen={(p) => navigate('shop-product', { productId: p.id })}
         searchSlot={

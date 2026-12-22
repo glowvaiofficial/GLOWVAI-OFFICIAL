@@ -33,10 +33,10 @@ const yandexVerification = process.env.NEXT_PUBLIC_YANDEX_VERIFICATION;
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "GLOW VAI | Skincare that starts with a face scan",
+    default: "GLOW VAI | Skin scan app and skincare shop",
     template: "%s | GLOW VAI",
   },
-  description: "GLOW VAI is an AI skincare platform: scan your face for free, get a plain-language skin report, and shop a routine that fits.",
+  description: "GLOW VAI is a skincare platform: a free skin scan in the GlowVai app, and a simple routine from our shop.",
   authors: [{ name: siteConfig.name, url: SITE_URL }],
   creator: siteConfig.name,
   icons: {
@@ -53,8 +53,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: SITE_URL,
-    title: "GLOW VAI | Skincare that starts with a face scan",
-    description: "GLOW VAI is an AI skincare platform: scan your face for free, get a plain-language skin report, and shop a routine that fits.",
+    title: "GLOW VAI | Skin scan app and skincare shop",
+    description: "GLOW VAI is a skincare platform: a free skin scan in the GlowVai app, and a simple routine from our shop.",
     siteName: siteConfig.name,
     images: [
       {

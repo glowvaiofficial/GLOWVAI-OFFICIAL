@@ -136,7 +136,7 @@ export function Navbar() {
                 )}
               >
                 <ScanFace className="h-[18px] w-[18px]" aria-hidden="true" />
-                Scan my face
+                Skin scan app
               </Link>
             </div>
 

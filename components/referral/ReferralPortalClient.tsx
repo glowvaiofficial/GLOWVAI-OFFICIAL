@@ -215,7 +215,8 @@ export function ReferralPortalClient() {
         }),
       });
       const data = await resp.json();
-      const generatedId = data.driverId || data.partnerId || `GLV-AUTO-${Math.floor(100 + Math.random() * 900)}`;
+      const generatedId = data.driverId || data.partnerId;
+      if (!generatedId) throw new Error("No partner ID returned");
 
       setPartnerId(generatedId);
       setPartnerName(dName.trim());
@@ -229,19 +230,7 @@ export function ReferralPortalClient() {
 
       setView("DASHBOARD");
     } catch {
-      // Fallback local registration if server call encounters network filter
-      const fallbackId = `GLV-AUTO-${Math.floor(100 + Math.random() * 900)}`;
-      setPartnerId(fallbackId);
-      setPartnerName(dName.trim());
-      setPartnerMeta(`${dVehicle.trim().toUpperCase()} • ${dHub}`);
-      setCategory("DRIVER");
-
-      localStorage.setItem("v_partner_id", fallbackId);
-      localStorage.setItem("v_partner_name", dName.trim());
-      localStorage.setItem("v_partner_meta", `${dVehicle.trim().toUpperCase()} • ${dHub}`);
-      localStorage.setItem("v_partner_category", "DRIVER");
-
-      setView("DASHBOARD");
+      setFormError("We could not confirm your registration. Check your connection and try again, or contact us if it keeps happening.");
     } finally {
       setIsSubmitting(false);
     }
@@ -277,7 +266,8 @@ export function ReferralPortalClient() {
         }),
       });
       const data = await resp.json();
-      const generatedId = data.studentId || data.partnerId || `GLV-STUDENT-${Math.floor(100 + Math.random() * 900)}`;
+      const generatedId = data.studentId || data.partnerId;
+      if (!generatedId) throw new Error("No partner ID returned");
 
       setPartnerId(generatedId);
       setPartnerName(sName.trim());
@@ -291,18 +281,7 @@ export function ReferralPortalClient() {
 
       setView("DASHBOARD");
     } catch {
-      const fallbackId = `GLV-STUDENT-${Math.floor(100 + Math.random() * 900)}`;
-      setPartnerId(fallbackId);
-      setPartnerName(sName.trim());
-      setPartnerMeta(`${sCollege.trim()} • Ambassador`);
-      setCategory("STUDENT");
-
-      localStorage.setItem("v_partner_id", fallbackId);
-      localStorage.setItem("v_partner_name", sName.trim());
-      localStorage.setItem("v_partner_meta", `${sCollege.trim()} • Ambassador`);
-      localStorage.setItem("v_partner_category", "STUDENT");
-
-      setView("DASHBOARD");
+      setFormError("We could not confirm your registration. Check your connection and try again, or contact us if it keeps happening.");
     } finally {
       setIsSubmitting(false);
     }
@@ -320,7 +299,7 @@ export function ReferralPortalClient() {
   const shareWhatsApp = () => {
     const link = `${SITE_URL}/?ref=${encodeURIComponent(partnerId)}`;
     const text = encodeURIComponent(
-      `Join GLOW VAI skincare! Scan your face in 30 seconds for a free instant skin report. Use my partner code: ${partnerId}\n${link}`
+      `Join GLOW VAI skincare! Use my partner code: ${partnerId}\n${link}`
     );
     window.open(`https://api.whatsapp.com/send?text=${text}`, "_blank");
   };

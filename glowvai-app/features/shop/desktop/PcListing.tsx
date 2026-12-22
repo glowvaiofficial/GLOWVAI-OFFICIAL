@@ -68,6 +68,8 @@ export interface PcListingProps {
   topSlot?: ReactNode;
   // The search words in force, shown as a removable chip, and what "Clear all" also resets.
   scopeChip?: { label: string; onClear: () => void } | null;
+  /** Called when the concern filter changes here, so a heading named after it can follow. Empty string: no concern. */
+  onConcernChange?: (concern: string) => void;
   emptyHint?: string;
   onOpen: (product: SkincareProduct) => void;
 }
@@ -100,14 +102,18 @@ const CheckRow: React.FC<{ checked: boolean; label: ReactNode; count?: number; o
   </label>
 );
 
-export const PcListing: React.FC<PcListingProps> = ({ title, subtitle, crumbs, products, lockedCategory, initial, searchSlot, topSlot, scopeChip, emptyHint, onOpen }) => {
+export const PcListing: React.FC<PcListingProps> = ({ title, subtitle, crumbs, products, lockedCategory, initial, searchSlot, topSlot, scopeChip, onConcernChange, emptyHint, onOpen }) => {
   const ready = useCatalogReady();
   const feedError = useProductFeedStatus((s) => s.error);
   const retryFeed = useProductFeedStatus((s) => s.retry);
 
   const [cats, setCats] = useState<string[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
-  const [concern, setConcern] = useState<string>(initial?.concern && initial.concern !== 'all' ? initial.concern : '');
+  const [concern, setConcernState] = useState<string>(initial?.concern && initial.concern !== 'all' ? initial.concern : '');
+  const setConcern = (next: string) => {
+    setConcernState(next);
+    onConcernChange?.(next);
+  };
   const [minP, setMinP] = useState('');
   const [maxP, setMaxP] = useState(initial?.maxPrice ? String(initial.maxPrice - 1) : '');
   const [rating, setRating] = useState(0);
@@ -176,7 +182,9 @@ export const PcListing: React.FC<PcListingProps> = ({ title, subtitle, crumbs, p
   }, [products, cats, brands, concern, minP, maxP, rating, disc, stockOnly, sort]);
 
   // Filters and sorting restart the list at its first page.
-  useEffect(() => setShown(PAGE), [cats, brands, concern, minP, maxP, rating, disc, stockOnly, sort, products]);
+  // The parent may pass a new array with the same products (a heart tap re-renders it), so the ids are compared, not the array.
+  const productIds = products.map((p) => p.id).join('|');
+  useEffect(() => setShown(PAGE), [cats, brands, concern, minP, maxP, rating, disc, stockOnly, sort, productIds]);
 
   const chips: { key: string; label: string; clear: () => void }[] = [];
   if (scopeChip) chips.push({ key: 'scope', label: scopeChip.label, clear: scopeChip.onClear });

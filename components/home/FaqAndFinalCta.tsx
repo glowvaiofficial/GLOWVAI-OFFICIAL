@@ -4,6 +4,7 @@ import { ArrowRight, Plus } from "lucide-react";
 import { Section, SectionTitle, focusRing } from "./shared";
 import { ScanDial } from "@/components/motion/ScanDial";
 import { faqItems } from "@/config/content";
+import { APP_CTA_LABEL } from "@/config/app";
 
 export function FaqHome() {
   return (
@@ -82,7 +83,7 @@ export function FinalCta() {
           Ready to know your skin?
         </h2>
         <p className="mx-auto mt-6 max-w-[44ch] text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-white/90">
-          Take a 30-second scan. Get your report, then your routine.
+          The skin scan is in the GlowVai app. {APP_CTA_LABEL}.
         </p>
         <div className="mt-9 flex flex-col items-center justify-center gap-x-8 gap-y-5 sm:flex-row">
           <Link
@@ -91,7 +92,7 @@ export function FinalCta() {
             data-track-location="final_cta"
             className="inline-flex min-h-[60px] items-center justify-center gap-2.5 rounded-full bg-white px-10 text-lg font-semibold text-ink shadow-[0_0_0_8px_rgba(255,255,255,0.14),0_18px_40px_-14px_rgba(0,0,0,0.5)] transition-colors hover:bg-paper-deep focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[6px] focus-visible:outline-white"
           >
-            <span>Start free scan</span>
+            <span>About the skin scan</span>
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Link>
           <a
@@ -107,7 +108,7 @@ export function FinalCta() {
         </div>
 
         <p className="mt-8 font-mono text-[13px] text-white/80">
-          Free &middot; Photos stored privately &middot;{" "}
+          Free app scan &middot; Analysed on your phone &middot;{" "}
           <a href="tel:+918977855998" className="gv-link-inline rounded text-white underline underline-offset-[3px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white">
             +91 89778 55998
           </a>

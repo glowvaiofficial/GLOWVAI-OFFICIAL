@@ -60,7 +60,7 @@ export default function GlobalError({
             </a>
           </div>
           <ul className="chips">
-            <li><a href="/face-analysis">Free face scan</a></li>
+            <li><a href="/face-analysis">Skin scan app</a></li>
             <li><a href="/shop">Shop</a></li>
             <li><a href="/help">Help</a></li>
           </ul>

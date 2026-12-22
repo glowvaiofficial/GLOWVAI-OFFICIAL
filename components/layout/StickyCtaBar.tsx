@@ -4,6 +4,7 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
+import { APP_CTA_LABEL } from "@/config/app";
 import { getAssetPath } from "@/lib/utils";
 
 export function StickyCtaBar() {
@@ -43,18 +44,18 @@ export function StickyCtaBar() {
           <div className="relative hidden h-10 w-10 min-[400px]:block rounded-full overflow-hidden bg-paper-deep shrink-0 gv-ring-soft">
             <Image
               src={getAssetPath("/images/hero/face-scan-selfie.webp")}
-              alt="Face scan"
+              alt=""
               fill
               sizes="40px"
               className="object-cover"
             />
           </div>
           <div>
-            <p className="text-sm font-semibold text-ink leading-tight whitespace-nowrap">Free 30-second scan</p>
-            <p className="text-[12px] text-ink-muted">Routine in 15 min</p>
+            <p className="text-sm font-semibold text-ink leading-tight whitespace-nowrap">Skin scan in our app</p>
+            <p className="text-[12px] text-ink-muted">{APP_CTA_LABEL}</p>
           </div>
         </div>
-        <Link href="/face-analysis" tabIndex={visible ? 0 : -1} data-track="scan_cta_click" data-track-location="sticky_bar" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-brand px-5 text-[15px] font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand">Scan my face</Link>
+        <Link href="/face-analysis" tabIndex={visible ? 0 : -1} data-track="scan_cta_click" data-track-location="sticky_bar" className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-brand px-5 text-[15px] font-semibold text-white transition-colors hover:bg-brand-dark focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand">See how</Link>
       </div>
     </div>
   );

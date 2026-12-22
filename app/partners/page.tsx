@@ -28,7 +28,7 @@ const tracks = [
     title: "Partner Stores & Pharmacies",
     tagline: "Pack GLOW VAI orders from your store counter",
     summary:
-      "Licensed pharmacies and beauty retailers in Vijayawada pack orders for our riders to collect.",
+      "Pharmacies and beauty retailers in Vijayawada pack orders for our riders to collect.",
     benefits: [
       "Order alerts in the GlowVai Vendor app",
       "Manage your stock from the same app",
@@ -42,11 +42,11 @@ const tracks = [
     id: "brands",
     Icon: Sparkles,
     title: "Brands & Cosmetic Formulators",
-    tagline: "Routine matching with doorstep dispatch",
+    tagline: "Shop listing with doorstep delivery",
     summary:
-      "Get your cleansers, serums, and sunscreens matched directly to customers based on their 30-second smartphone skin scan.",
+      "Get your cleansers, serums, and sunscreens listed in the GLOW VAI shop.",
     benefits: [
-      "Products can be matched to customers' scan results",
+      "Your products listed with ingredients, size and price",
       "Doorstep delivery in about 15 minutes in Vijayawada",
     ],
     requirements: "CDSCO / AYUSH approval, complete active ingredient transparency, verified batch test records.",
@@ -59,7 +59,7 @@ const tracks = [
     title: "Delivery Fleet Network",
     tagline: "Neighbourhood deliveries in Vijayawada",
     summary:
-      "Deliver skincare packages from neighbourhood pharmacy hubs to customer doorsteps in Vijayawada.",
+      "Deliver skincare packages from partner stores to customer doorsteps in Vijayawada.",
     benefits: [
       "A rate for each delivery you complete",
       "Routes from partner stores to nearby homes",
@@ -75,7 +75,7 @@ const tracks = [
     title: "Campus Ambassadors & Auto Rickshaws",
     tagline: "Earn ₹10 per verified skin scan + ₹1,000 monthly bonus",
     summary:
-      "Auto drivers mount QR seatback posters so passengers check their skin during commutes. College students share their personal QR scan code across campus networks.",
+      "Auto drivers mount QR seatback posters so passengers can find out about GLOW VAI during commutes. College students share their personal QR scan code across campus networks.",
     benefits: [
       "₹10 paid by UPI (GPay / PhonePe) per verified completed scan",
       "₹1,000 extra cash bonus on reaching 100 scans in a month",
@@ -101,7 +101,7 @@ export default function PartnersPage() {
             Grow with <span className="text-brand">GLOW VAI.</span>
           </>
         }
-        intro="Whether you run a licensed pharmacy in Vijayawada, make skincare products, or want to deliver with us, there is a way to work together."
+        intro="Whether you run a pharmacy or beauty store in Vijayawada, make skincare products, or want to deliver with us, there is a way to work together."
         art={{ src: "/images/home-ai/vendor_store.png", alt: "GLOW VAI partner store counter" }}
         actions={
           <>

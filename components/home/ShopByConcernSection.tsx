@@ -25,7 +25,7 @@ export function ShopByConcernSection() {
           data-track-location="concerns_link"
           className={`inline-flex min-h-11 items-center gap-2 self-start rounded-full border-2 border-brand bg-transparent px-5 font-medium text-brand transition-colors hover:bg-brand/10 md:shrink-0 md:self-auto md:whitespace-nowrap ${focusRing}`}
         >
-          <span>Not sure? Take the 30-second scan</span>
+          <span>Not sure? See the app's skin scan</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>

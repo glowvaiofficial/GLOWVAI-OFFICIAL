@@ -1,12 +1,12 @@
-// Single source for privacy wording. Matches what the scan does today:
-// the photo and scores are sent to private records when the report form is submitted.
+// Single source for privacy wording. Matches the skin scan in the GlowVai app: the photo is analysed on the phone,
+// and nothing leaves it unless the person ticks the optional save box.
 export const PRIVACY_LEAD =
-  "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at";
+  "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at";
 
 export const PRIVACY_EMAIL = "glowvai.official@gmail.com";
 
 export const PRIVACY_STATEMENT = `${PRIVACY_LEAD} ${PRIVACY_EMAIL}.`;
 
-export const PRIVACY_SHORT = "Photos stored privately. Delete anytime.";
+export const PRIVACY_SHORT = "App scans are analysed on your phone.";
 
 export const MEDICAL_NOTE = "Cosmetic skin insights, not medical advice.";

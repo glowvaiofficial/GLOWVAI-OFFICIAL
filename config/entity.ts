@@ -61,7 +61,7 @@ export const entityConfig: EntityConfig = {
     name: "GLOW VAI",
     alternateName: ["Glow Vai", "GlowVai"],
     url: SITE_URL,
-    description: "GLOW VAI is an AI-powered skincare platform from India: a free AI face scan, a routine matched to your skin, and quick delivery.",
+    description: "GLOW VAI is a skincare platform from India: a free skin scan in the GlowVai app, a simple routine, and quick delivery.",
     slogan: "Skincare that starts with a selfie.",
     email: "glowvai.official@gmail.com",
     telephone: "+91 89778 55998",
@@ -89,7 +89,7 @@ export const entityConfig: EntityConfig = {
       anchorId: "sardhar-musthafa",
       anchorUrl: `${SITE_URL}/our-story#sardhar-musthafa`,
       image: `${SITE_URL}/images/founders/sardhar-musthafa.jpeg`,
-      bio: "Founder of GLOW VAI, leading vision and direction for AI skin analysis and skincare retail in India.",
+      bio: "Founder of GLOW VAI, leading vision and direction for the skin scan app and skincare retail in India.",
       sameAs: [], // TODO: Add personal LinkedIn/X profile once verified by founder
     },
     {
@@ -111,7 +111,7 @@ export const entityConfig: EntityConfig = {
       anchorId: "nalla-satvik",
       anchorUrl: `${SITE_URL}/our-story#nalla-satvik`,
       image: `${SITE_URL}/images/founders/nalla-satvik.jpg`,
-      bio: "Co-Founder & Technical Lead at GLOW VAI, building high-speed AI skin analysis telemetry and web infrastructure.",
+      bio: "Co-Founder & Technical Lead at GLOW VAI, building the website, skin scan app and ordering system.",
       sameAs: [], // TODO: Add personal LinkedIn profile once verified by founder
     },
   ],

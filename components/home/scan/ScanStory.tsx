@@ -6,7 +6,7 @@ import { ArrowRight, ScanFace } from "lucide-react";
 import { isLite, markLite, onLite, watchFrames } from "@/lib/gl-governor";
 import { runIdle } from "@/lib/idle";
 import { MEDICAL_NOTE } from "@/config/privacy-copy";
-import { deliverySteps, howSteps, routineProducts, sampleScores, scanMarkers, scanTips } from "@/config/home-content";
+import { deliverySteps, howSteps, routineProducts, scanMarkers, scanTips } from "@/config/home-content";
 import { Poster } from "./Poster";
 import type { ScanEngine } from "./engine";
 import "./story.css";
@@ -166,28 +166,28 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
       <div className="gv-story-steps">
         <Chapter i={0} labelledBy="hero-title">
           <h1 id="hero-title" className="text-[clamp(2.625rem,1.4rem+4.6vw,5.25rem)] font-bold leading-[0.98] tracking-[-0.04em] text-ink">
-            Your skin,
-            <br /> read by <span className="text-brand">AI.</span>
+            Skincare
+            <br /> starts <span className="text-brand">here.</span>
           </h1>
           <p className="mt-4 max-w-[40ch] text-[clamp(1.0625rem,1rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted">
-            A free 30-second face scan, then a routine matched to it, at your door in about 15 minutes in {city}.
+            A free skin scan in the GlowVai app, and a simple routine from our shop at your door in about 15 minutes in {city}.
           </p>
           <div className="mt-6 flex flex-col gap-x-7 gap-y-2 sm:flex-row sm:items-center">
             <Link href="/face-analysis" data-track="scan_cta_click" data-track-location="hero" className={cta}>
               <ScanFace className="h-5 w-5" aria-hidden="true" />
-              Scan my face for free
+              Skin scan in our app
             </Link>
             <Link href="/shop" data-track="shop_cta_click" data-track-location="hero" className={`${quiet} self-center`}>
               or browse the shop
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
-          <p className="mt-4 text-[14px] text-ink-light">Face a window. {MEDICAL_NOTE}</p>
+          <p className="mt-4 text-[14px] text-ink-light">A cosmetic skin check, not a medical diagnosis.</p>
         </Chapter>
 
         <Chapter i={1} id="how-it-works" labelledBy="how-title">
-          <Title id="how-title">No quiz. Just a selfie and 30 seconds.</Title>
-          <Lede>We look at hydration, texture, tone and clarity, then show you what your skin is asking for.</Lede>
+          <Title id="how-title">A selfie in the app, then your result.</Title>
+          <Lede>The GlowVai app looks for visible signs on your skin. Every result is an estimate.</Lede>
           <ol className="gv-story-list mt-5">
             {howSteps.map((s) => (
               <li key={s.title} className="flex gap-4 border-t border-ink/10 py-3">
@@ -202,38 +202,32 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
           <p className="mt-2 text-[14px] text-ink-light">{scanTips.map((t) => t.label).join(" · ")}</p>
           <div className="mt-4">
             <Link href="/face-analysis" data-track="scan_cta_click" data-track-location="how_it_works" className={cta}>
-              Start free scan
+              About the app scan
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Link>
           </div>
         </Chapter>
 
         <Chapter i={2} id="what-we-check" labelledBy="checks-title">
-          <Title id="checks-title">Four markers. Thirty seconds.</Title>
-          <Lede>Each marker gets a plain-language score and one clear next step.</Lede>
+          <Title id="checks-title">What the app looks for.</Title>
+          <Lede>A visual check of one photo from your phone.</Lede>
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4">
-            {scanMarkers.map((m, i) => (
+            {scanMarkers.map((m) => (
               <li key={m.title} className="border-t-2 border-brand pt-2">
-                <h3 className="flex items-baseline justify-between gap-2 text-lg font-bold text-ink">
-                  {m.title}
-                  <span className="text-[1.5rem] tabular-nums text-brand">
-                    <span className="sr-only">example score </span>
-                    {sampleScores[i].value}
-                  </span>
-                </h3>
+                <h3 className="text-lg font-bold text-ink">{m.title}</h3>
                 <p className="mt-0.5 text-[14px] leading-snug text-ink-muted">{m.body}</p>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-[13px] text-ink-light">Example values for illustration. {MEDICAL_NOTE}</p>
+          <p className="mt-3 text-[13px] text-ink-light">A cosmetic skin check, not a medical diagnosis.</p>
           <Link href="/face-analysis" data-track="scan_cta_click" data-track-location="markers_link" className={`${quiet} mt-2`}>
-            Start the free scan
+            How the app scan works
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Chapter>
 
         <Chapter i={3} labelledBy="routine-title">
-          <Title id="routine-title">Then a routine that fits.</Title>
+          <Title id="routine-title">Then a simple routine.</Title>
           <Lede>Cleanse, treat, moisturise, protect. Four steps is plenty.</Lede>
           <ol className="mt-5">
             {routineProducts.map((p, i) => (

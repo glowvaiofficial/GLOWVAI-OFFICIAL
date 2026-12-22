@@ -123,7 +123,7 @@ function runEntityTests() {
   urlCheck(aboutGraph);
 
   // Test 8: Visual Description Match Check
-  const visibleAboutText = "GLOW VAI is an AI-powered skincare platform from India: a free AI face scan, a routine matched to your skin, and quick delivery.";
+  const visibleAboutText = "GLOW VAI is a skincare platform from India: a free skin scan in the GlowVai app, a simple routine, and quick delivery.";
   if (entityConfig.brand.description !== visibleAboutText) {
     console.error(`❌ Schema description does not match visible About text!\nSchema: "${entityConfig.brand.description}"\nVisible: "${visibleAboutText}"`);
     errors++;

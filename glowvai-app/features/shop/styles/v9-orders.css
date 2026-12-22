@@ -70,3 +70,6 @@
 }
 @media (prefers-reduced-motion: reduce) { .glowvai-root .oc-open .oc-photo { transition: none; transform: none; } }
 @keyframes v9-order-in { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+/* The card clips its overflow, so the focus ring is drawn inside it */
+.glowvai-root .orders-screen .oc-open:focus-visible { outline-offset: -3px; }

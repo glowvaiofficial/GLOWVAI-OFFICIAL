@@ -8,7 +8,7 @@ export default function NotFound() {
       eyebrow="Error 404"
       mark="404"
       title="This page took a wrong turn."
-      body="The page doesn't exist or has moved. Shop the routines, or take the free face scan."
+      body="The page doesn't exist or has moved. Shop the routines, or read about the skin scan in our app."
     />
   );
 }

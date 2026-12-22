@@ -119,7 +119,7 @@
 .glowvai-root .shop-desk .shop-desk-card { border-radius: 20px; }
 .glowvai-root .shop-desk .shop-desk-card-media { border-radius: 16px; }
 .glowvai-root .shop-desk .shop-desk-add { border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--v8-blue); }
-.glowvai-root .shop-desk .shop-desk-add:hover { background: var(--v8-blue); }
+.glowvai-root .shop-screen.shop-desk .shop-desk-add:hover { background: var(--v8-blue); color: #fff; }
 .glowvai-root :is(.gvh, .shop-desk) :is(button, a, [role="button"]):focus-visible { outline: 3px solid var(--v8-blue); outline-offset: 2px; }
 
 /* Filter chips stay reachable while the list scrolls under them */

@@ -130,13 +130,13 @@ export class HeuristicSkinEngine implements SkinEngine {
 
     const overall = baseScore;
 
-    let summary = `Skin diagnostic complete for ${demoObj.label}. Barrier health and tone radiance show steady hydration levels.`;
+    let summary: string;
     if (overall >= 74) {
-      summary = `High radiance profile for ${demoObj.label}. Moisture retention is strong with minimal surface congestion.`;
+      summary = `A higher typical score band for ${demoObj.label}. Gentle cleansing, a moisturiser and daily sunscreen are a good base.`;
     } else if (overall >= 70) {
-      summary = `Balanced skin condition for ${demoObj.label}. A lightweight hydration & sun protection routine will enhance natural glow.`;
+      summary = `A middle typical score band for ${demoObj.label}. A light moisturiser and daily sunscreen are a good base.`;
     } else {
-      summary = `Skin barrier needs extra hydration & calming care for ${demoObj.label}. Gentle cleansing and ceramide protection recommended.`;
+      summary = `A lower typical score band for ${demoObj.label}. Gentle cleansing, a ceramide moisturiser and daily sunscreen are a good start.`;
     }
 
     return {

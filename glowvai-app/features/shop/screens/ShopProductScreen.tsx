@@ -108,7 +108,9 @@ export const ShopProductScreen: React.FC = () => {
   const canBuy = selected ? isSellable(selected) : true;
   // Subscribe is offered only for products the admin marked subscribable (the server refuses the rest).
   const showSubscribe = showSubscribePanel(product);
-  const maxQty = selected && selected.stock !== null ? Math.max(1, Math.min(MAX_QTY, selected.stock)) : MAX_QTY;
+  // Units known to be left, or null when the shop does not track them.
+  const stockLeft = selected ? selected.stock : typeof product.stock === 'number' ? product.stock : null;
+  const maxQty = stockLeft !== null ? Math.max(1, Math.min(MAX_QTY, stockLeft)) : MAX_QTY;
   const qty = Math.min(quantity, maxQty);
   const optionNoun = selected ? selected.label : product.volume;
 
@@ -144,7 +146,12 @@ export const ShopProductScreen: React.FC = () => {
     const line = selected
       ? { productId: product.id, variantId: selected.id, variantLabel: selected.label, price: selected.price, mrp: selected.mrp }
       : { productId: product.id, price: product.price, mrp: product.originalPrice };
-    for (let i = 0; i < qty; i++) {
+    const room = Math.max(0, maxQty - lineQty);
+    if (room === 0) {
+      showToast(`You already have ${lineQty} in your cart, the most you can add`);
+      return;
+    }
+    for (let i = 0; i < Math.min(qty, room); i++) {
       addItem({ name: product.name, brand: product.brand, image: heroImage, ...line });
     }
   };
@@ -481,7 +488,7 @@ export const ShopProductScreen: React.FC = () => {
                 <Minus size={16} />
               </button>
               <b aria-live="polite">{lineQty}</b>
-              <button type="button" onClick={() => incrementItem(lineKey)} disabled={lineQty >= MAX_QTY} aria-label="Add one more">
+              <button type="button" onClick={() => incrementItem(lineKey)} disabled={lineQty >= maxQty} aria-label="Add one more">
                 <Plus size={16} />
               </button>
             </span>

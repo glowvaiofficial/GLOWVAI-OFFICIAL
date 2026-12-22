@@ -3,13 +3,13 @@
 export type Claim = { id: string; text: string; verified: boolean; proof?: string };
 
 export const photoWording = {
-  short: "Photos stored privately. Delete anytime.",
-  full: "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
-  faq: "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
+  short: "App scans are analysed on your phone.",
+  full: "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at glowvai.official@gmail.com.",
+  faq: "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at glowvai.official@gmail.com.",
 };
 
 export const claims: Record<string, Claim> = {
-  freeScan:             { id: 'freeScan', text: 'Free face scan', verified: true },
+  freeScan:             { id: 'freeScan', text: 'Free skin scan in the GlowVai app', verified: true },
   imageStoredPrivately: { id: 'imageStoredPrivately', text: photoWording.short, verified: true, proof: 'Drive folder is private; delete_user removes file' },
   photoNeverStored:     { id: 'photoNeverStored', text: photoWording.short, verified: false, proof: 'REPLACED with accurate optional storage claim' },
   madeInIndia:          { id: 'madeInIndia', text: 'Made in India', verified: false, proof: 'Requires manufacturer address and licence verification' },
@@ -26,7 +26,7 @@ export const claims: Record<string, Claim> = {
   verifiedReviews:      { id: 'verifiedReviews', text: 'Verified purchase reviews', verified: false },
   ratingValue:          { id: 'ratingValue', text: '', verified: false },
   customerCount:        { id: 'customerCount', text: '', verified: false },
-  madeForIndianSkin:    { id: 'madeForIndianSkin', text: 'Formulated for Indian climate', verified: true },
+  madeForIndianSkin:    { id: 'madeForIndianSkin', text: 'Formulated for Indian climate', verified: false, proof: 'GLOW VAI is a retailer; needs brand evidence' },
 };
 
 export const isVerified = (id: keyof typeof claims) => claims[id]?.verified === true;
@@ -50,7 +50,7 @@ export const brandValuesClaims = {
   },
   privacyFirst: {
     title: "Privacy First",
-    text: "Your photo is analysed on your phone. Storing it is optional.",
+    text: "Your scan is analysed on your phone. Saving it is optional.",
     verified: true,
   },
   pricedForRealLife: {
@@ -74,7 +74,7 @@ export const neverList = [
   "Formaldehyde Release Agents",
 ];
 
-export const neverListVerified = true;
+export const neverListVerified = false;
 
 export const deliveryStatsClaims = [
   { id: 'ds1', label: 'Average ETA', value: '~15 min', verified: false },
