@@ -26,8 +26,8 @@
 .gv-story-poster {
   position: absolute;
   left: 50%;
-  top: 23.2%;
-  width: min(95.5vw, 41svh);
+  top: 20%;
+  width: min(92.4vw, calc((100svh - 64px) * 0.363));
   height: auto;
   transform: translate(-50%, -50%);
   transition: opacity 500ms var(--gv-ease);
@@ -59,7 +59,7 @@
   .gv-story-step:not([data-step="0"]) { padding-top: 42svh; }
   .gv-story-step:not([data-step="0"]) .gv-story-row {
     padding-top: 36px;
-    padding-bottom: 96px;
+    padding-bottom: 40px;
     background: linear-gradient(180deg, rgba(246, 248, 252, 0) 0, rgba(246, 248, 252, 0.94) 36px, #f6f8fc 100%);
   }
   .gv-story-step[data-step="0"] { min-height: max(600px, calc(100svh - 108px)); }

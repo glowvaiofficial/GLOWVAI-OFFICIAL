@@ -288,8 +288,8 @@ export function createScanEngine(host: HTMLElement, opts: { onLost: () => void; 
     // Where the shape sits: above the words on narrow screens, to the right of them on wide ones.
     const wide = w >= 1024;
     const cx = wide ? Math.min(w * 0.72, w / 2 + 340) : w / 2;
-    const cy = wide ? h * 0.52 : h * 0.232;
-    const unit = wide ? Math.min(w * 0.16, h * 0.3) : Math.min(w * 0.31, h * 0.133);
+    const cy = wide ? h * 0.52 : h * 0.2;
+    const unit = wide ? Math.min(w * 0.16, h * 0.3) : Math.min(w * 0.3, h * 0.118);
     program.uniforms.uCenter.value = [(cx / w) * 2 - 1, 1 - (cy / h) * 2];
     program.uniforms.uUnit.value = [(unit / w) * 2, (unit / h) * 2];
     program.uniforms.uSize.value = Math.max(1.4, unit * 0.0115) * renderer.dpr;

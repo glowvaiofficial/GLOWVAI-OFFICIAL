@@ -38,9 +38,9 @@ export function StickyCtaBar() {
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       aria-hidden={!visible}
     >
-      <div className="h-[72px] px-[var(--gv-gutter)] flex items-center justify-between gap-4">
+      <div className="h-[72px] px-[var(--gv-gutter)] flex items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="relative w-10 h-10 rounded-full overflow-hidden bg-paper-deep shrink-0 gv-ring-soft">
+          <div className="relative hidden h-10 w-10 min-[400px]:block rounded-full overflow-hidden bg-paper-deep shrink-0 gv-ring-soft">
             <Image
               src={getAssetPath("/images/hero/face-scan-selfie.webp")}
               alt="Face scan"
@@ -50,7 +50,7 @@ export function StickyCtaBar() {
             />
           </div>
           <div>
-            <p className="text-sm font-semibold text-ink leading-tight">Free 30-second scan</p>
+            <p className="text-sm font-semibold text-ink leading-tight whitespace-nowrap">Free 30-second scan</p>
             <p className="text-[12px] text-ink-muted">Routine in 15 min</p>
           </div>
         </div>

@@ -74,7 +74,7 @@ export function Navbar() {
             <GlowVaiLogo />
           </Link>
 
-          <nav className="hidden md:flex items-center gap-1 lg:gap-2" aria-label="Primary">
+          <nav className="hidden lg:flex items-center gap-2" aria-label="Primary">
             {navLinks.map((link) => {
               const active = !link.href.includes("#") && (pathname === link.href || pathname.startsWith(link.href + "/"));
               return (
@@ -117,12 +117,12 @@ export function Navbar() {
               data-track="signin_click"
               data-track-location="nav"
               className={cn(
-                "h-11 inline-flex items-center justify-center gap-2 rounded-full border border-[#E2E7F0] bg-white px-3 text-[15px] font-medium text-ink transition-colors md:px-4 hover:border-brand hover:text-brand",
+                "h-11 inline-flex items-center justify-center gap-2 rounded-full border border-[#E2E7F0] bg-white px-3 text-[15px] font-medium text-ink transition-colors lg:px-4 hover:border-brand hover:text-brand",
                 focusRing
               )}
             >
               <UserRound className="w-5 h-5" aria-hidden="true" />
-              <span className="hidden md:inline">{signedIn ? "Account" : "Sign in"}</span>
+              <span className="hidden lg:inline">{signedIn ? "Account" : "Sign in"}</span>
             </Link>
 
             <div className="hidden sm:block">
@@ -143,7 +143,7 @@ export function Navbar() {
             <button
               onClick={() => setIsMobileMenuOpen(true)}
               aria-label="Open navigation menu"
-              className={cn("md:hidden w-11 h-11 inline-flex items-center justify-center rounded-full text-ink transition-colors cursor-pointer hover:bg-brand/[0.07]", focusRing)}
+              className={cn("lg:hidden w-11 h-11 inline-flex items-center justify-center rounded-full text-ink transition-colors cursor-pointer hover:bg-brand/[0.07]", focusRing)}
             >
               <Menu className="w-6 h-6" aria-hidden="true" />
             </button>
