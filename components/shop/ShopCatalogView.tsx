@@ -120,7 +120,7 @@ function CatalogContent({ allProducts }: { allProducts: Product[] }) {
               className={`inline-flex items-center justify-center gap-2 min-h-[52px] px-6 rounded-[10px] border-[1.5px] border-ink/20 bg-white font-semibold hover:border-ink shrink-0 ${focusRing}`}
             >
               <ScanLine className="w-5 h-5 text-brand" aria-hidden="true" />
-              Not sure? Scan your face
+              About the skin scan
             </Link>
           </div>
 
@@ -177,13 +177,13 @@ function CatalogContent({ allProducts }: { allProducts: Product[] }) {
             {products.length === 0 ? (
               <div className="border border-ink/15 bg-white rounded-[24px] p-8 sm:p-10 max-w-[640px]">
                 <h2 className="font-display font-semibold text-2xl">Nothing matches those filters.</h2>
-                <p className="mt-2 text-ink-muted">Clear a filter, or scan your face to get a routine matched to your skin.</p>
+                <p className="mt-2 text-ink-muted">Clear a filter to see more products.</p>
                 <div className="mt-6 flex flex-col sm:flex-row gap-3">
                   <Link href="/shop" className={`inline-flex items-center justify-center min-h-[52px] px-7 rounded-[10px] bg-brand text-white font-semibold ${focusRing}`}>
                     Clear filters
                   </Link>
                   <Link href="/face-analysis" className={`inline-flex items-center justify-center min-h-[52px] px-7 rounded-[10px] border-[1.5px] border-ink/20 bg-white font-semibold ${focusRing}`}>
-                    Scan my face
+                    About the skin scan
                   </Link>
                 </div>
               </div>
@@ -233,10 +233,10 @@ function CatalogContent({ allProducts }: { allProducts: Product[] }) {
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6">
             <div>
               <h2 id="shop-help" className="font-display font-semibold text-2xl">Not sure what suits you?</h2>
-              <p className="mt-2 text-ink-muted max-w-[52ch]">The free scan takes about 30 seconds and suggests a routine from this shop.</p>
+              <p className="mt-2 text-ink-muted max-w-[52ch]">The skin scan is in the GlowVai app. A cosmetic skin check, not a medical diagnosis.</p>
             </div>
             <Link href="/face-analysis" className={`inline-flex items-center justify-center min-h-[52px] px-7 rounded-[10px] bg-brand text-white font-semibold shrink-0 ${focusRing}`}>
-              Scan my face, free
+              About the skin scan
             </Link>
           </div>
         </Section>

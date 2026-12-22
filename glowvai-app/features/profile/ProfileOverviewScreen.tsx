@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Bell, Coins, ChevronRight, Gift, Heart, HelpCircle, MapPin, Package, ScanFace, Settings, Sparkles } from 'lucide-react';
+import { Bell, Coins, ChevronRight, Gift, Heart, HelpCircle, MapPin, Package, ScanFace, Settings, ShieldCheck, Sparkles } from 'lucide-react';
 import { GlowRing } from '../auth/components/GlowRing';
 import { fetchWallet } from '../../core/services/walletApi';
 import { useInbox } from '../../core/notifications/inboxStore';
@@ -71,14 +71,14 @@ export const ProfileOverviewScreen = () => {
           <p className="profile-card-sub">
             {report
               ? report.recommendedIngredients.slice(0, 3).join(', ') || 'Open your report for routine suggestions.'
-              : 'Scan your skin to build a profile and get product suggestions.'}
+              : 'Scan your skin in the GlowVai app to build a profile and get product suggestions.'}
           </p>
           <button
             type="button"
             className="profile-text-link"
             onClick={() => navigate(report ? 'scan-report' : 'scan-intro')}
           >
-            {report ? 'View skin report →' : 'Start skin scan →'}
+            {report ? 'View skin report →' : 'Skin scan in the app →'}
           </button>
         </section>
 
@@ -146,6 +146,7 @@ export const ProfileOverviewScreen = () => {
         <section className="profile-card">
           <ProfileListItem icon={<Heart size={18} />} title="Wishlist" value={wishlist.length ? `${wishlist.length} saved` : undefined} onClick={() => navigate('shop-wishlist')} />
           <ProfileListItem icon={<Bell size={18} />} title="Notifications" value={unread > 0 ? String(unread) : undefined} onClick={() => navigate('notifications-list')} />
+          <ProfileListItem icon={<ShieldCheck size={18} />} title="Privacy and security" note="Your data, consent and account deletion" onClick={() => navigate('privacy-center')} />
           <ProfileListItem icon={<Settings size={18} />} title="Settings & privacy" onClick={() => navigate('profile-settings')} />
         </section>
         </div>

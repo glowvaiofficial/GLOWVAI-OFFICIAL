@@ -65,7 +65,7 @@ export function SectionTitle({
     <h2
       id={id}
       className={cn(
-        "font-display font-semibold text-[clamp(1.875rem,1.3rem+2.4vw,3rem)] leading-[1.08] tracking-[-0.02em]",
+        "font-display font-bold text-[clamp(1.875rem,1.2rem+3vw,3.5rem)] leading-[1.06] tracking-[-0.03em]",
         tone === "dark" ? "text-white" : "text-ink",
         className
       )}

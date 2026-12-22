@@ -10,7 +10,7 @@ import { SUBSTITUTION_OPTIONS } from '../../core/services/shopTracking';
 import { formatAddressForDisplay } from './lib/displayText';
 import { NETBANKING_BANKS, UPI_APPS, choiceSummary, payButtonLabel, sameChoice, type NetbankingBank, type PaymentChoice, type UpiAppId } from './lib/paymentChoice';
 import { useDeliveryAddress } from './components/shared';
-import { EmptyState, CheckoutSteps, PremiumHeader, PriceSummary, SecureNote, rupee } from './components/premium';
+import { BarTotal, BlockerNote, EmptyState, CheckoutSteps, PremiumHeader, PriceSummary, SecureNote, rupee } from './components/premium';
 
 const TIP_OPTIONS = [0, 10, 20, 30];
 
@@ -147,6 +147,7 @@ export const PaymentMethodScreen: React.FC = () => {
       <CheckoutSteps step={3} />
       <div className="commerce-body commerce-split gvp-body">
         <div className="commerce-main">
+          {!customerDetails && <BlockerNote>Add your name and phone number before you can place this order.</BlockerNote>}
           {!addressConfirmed && (
             <section className="gvp-card gvp-confirm-address" role="alert">
               <MapPin size={18} aria-hidden="true" />
@@ -386,6 +387,7 @@ export const PaymentMethodScreen: React.FC = () => {
       </div>
 
       <footer className="commerce-sticky-bar gvp-bar">
+        <BarTotal totals={totals} tip={tip} label={online ? 'To pay now' : 'Pay on delivery'} />
         <button type="button" className="gvp-btn is-block" onClick={placeOrder}>
           <ShieldCheck size={18} aria-hidden="true" /> {ctaLabel}
         </button>

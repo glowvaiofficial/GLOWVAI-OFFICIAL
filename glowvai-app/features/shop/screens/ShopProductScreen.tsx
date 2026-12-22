@@ -2,6 +2,7 @@ import { SearchSuggestions, OutOfStockSimilar } from '../shared/StateScreens';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight, FlaskConical, Heart, Minus, PackageSearch, Plus, RotateCcw, Share2, ShieldCheck, ShoppingBag, Star, Truck, Zap } from 'lucide-react';
 import { useApp } from '../../../context/useApp';
+import { RETURN_WINDOW_DAYS } from '@/lib/shop/settings/rules';
 import { useLiveCatalog } from '../../../core/data/indianSkincareCatalog';
 import { useCartStore } from '../../../core/state/cartStore';
 import { formatRupee, getDiscountPercent, getProductImageUrl } from '../shared/shopUtils';
@@ -107,7 +108,9 @@ export const ShopProductScreen: React.FC = () => {
   const canBuy = selected ? isSellable(selected) : true;
   // Subscribe is offered only for products the admin marked subscribable (the server refuses the rest).
   const showSubscribe = showSubscribePanel(product);
-  const maxQty = selected && selected.stock !== null ? Math.max(1, Math.min(MAX_QTY, selected.stock)) : MAX_QTY;
+  // Units known to be left, or null when the shop does not track them.
+  const stockLeft = selected ? selected.stock : typeof product.stock === 'number' ? product.stock : null;
+  const maxQty = stockLeft !== null ? Math.max(1, Math.min(MAX_QTY, stockLeft)) : MAX_QTY;
   const qty = Math.min(quantity, maxQty);
   const optionNoun = selected ? selected.label : product.volume;
 
@@ -143,7 +146,12 @@ export const ShopProductScreen: React.FC = () => {
     const line = selected
       ? { productId: product.id, variantId: selected.id, variantLabel: selected.label, price: selected.price, mrp: selected.mrp }
       : { productId: product.id, price: product.price, mrp: product.originalPrice };
-    for (let i = 0; i < qty; i++) {
+    const room = Math.max(0, maxQty - lineQty);
+    if (room === 0) {
+      showToast(`You already have ${lineQty} in your cart, the most you can add`);
+      return;
+    }
+    for (let i = 0; i < Math.min(qty, room); i++) {
       addItem({ name: product.name, brand: product.brand, image: heroImage, ...line });
     }
   };
@@ -423,9 +431,9 @@ export const ShopProductScreen: React.FC = () => {
             </p>
           )}
           <div className="v2p-trust">
-            <span><Truck size={18} aria-hidden="true" />Fast delivery</span>
-            <span><ShieldCheck size={18} aria-hidden="true" />Genuine products</span>
-            <span><RotateCcw size={18} aria-hidden="true" />Easy returns</span>
+            <span><Truck size={18} aria-hidden="true" />Delivery in Vijayawada</span>
+            <span><ShieldCheck size={18} aria-hidden="true" />Cash on delivery</span>
+            <span><RotateCcw size={18} aria-hidden="true" />{RETURN_WINDOW_DAYS}-day return window</span>
           </div>
         </section>
 
@@ -480,7 +488,7 @@ export const ShopProductScreen: React.FC = () => {
                 <Minus size={16} />
               </button>
               <b aria-live="polite">{lineQty}</b>
-              <button type="button" onClick={() => incrementItem(lineKey)} disabled={lineQty >= MAX_QTY} aria-label="Add one more">
+              <button type="button" onClick={() => incrementItem(lineKey)} disabled={lineQty >= maxQty} aria-label="Add one more">
                 <Plus size={16} />
               </button>
             </span>

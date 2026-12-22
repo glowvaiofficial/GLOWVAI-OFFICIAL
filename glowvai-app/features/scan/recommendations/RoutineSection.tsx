@@ -76,7 +76,7 @@ export const RoutineSection: React.FC<RoutineSectionProps> = ({ result }) => {
       <div>
         <h2 className="gva-section-title">Your simple routine</h2>
         <p className="gva-section-note">
-          {present.length ? 'Picked from our shop for the concerns your scan found.' : 'A gentle everyday routine from our shop.'}
+          {present.length ? 'Picked from our shop for the concerns your scan found.' : 'An everyday routine from our shop.'}
         </p>
       </div>
       <ol className="gva-rt-list">

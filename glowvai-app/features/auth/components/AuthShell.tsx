@@ -2,6 +2,8 @@ import React from 'react';
 import { ArrowLeft, ScanFace, ShieldCheck, Truck } from 'lucide-react';
 import { BrandLogo } from '../../../shared/BrandLogo';
 import { GlowRing } from './GlowRing';
+import { CosmeticNote } from './CosmeticNote';
+import { ScanDial } from '../../../../components/motion/ScanDial';
 
 interface AuthShellProps {
   children: React.ReactNode;
@@ -15,15 +17,17 @@ interface AuthShellProps {
 export const AuthShell: React.FC<AuthShellProps> = ({ children, footer, onBack, topRight }) => (
   <section className="gva-shell">
     <aside className="gva-shell-brand" aria-hidden="true" hidden>
+      <ScanDial className="gva-dial" />
       <GlowRing size="xl" spin><ScanFace /></GlowRing>
       <span className="gva-shell-wordmark"><BrandLogo height={40} /></span>
-      <p className="gva-shell-promise">Your skin, read by AI.</p>
-      <p className="gva-shell-copy">AI skin check, skincare and doorstep delivery in one place.</p>
+      <p className="gva-shell-promise">Skin-first beauty.</p>
+      <p className="gva-shell-copy">Skincare and doorstep delivery. The skin scan is in the mobile app.</p>
       <ul className="gva-shell-points">
-        <li><ScanFace aria-hidden="true" />Skin scan that shows only what it measured</li>
+        <li><ScanFace aria-hidden="true" />Optional skin quiz for matched picks</li>
         <li><Truck aria-hidden="true" />Skincare delivered to your door</li>
-        <li><ShieldCheck aria-hidden="true" />Your photo is used only for your assessment</li>
+        <li><ShieldCheck aria-hidden="true" />This website never asks for a face photo</li>
       </ul>
+      <CosmeticNote />
     </aside>
     <div className="gva-shell-main">
       {(onBack || topRight) && (

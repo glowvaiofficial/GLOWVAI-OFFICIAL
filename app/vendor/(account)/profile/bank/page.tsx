@@ -19,7 +19,7 @@ export default function BankAccountPage() {
     <VendorShell active="profile">
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
         <BackLink href="/vendor/profile" label="Profile" />
-        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Bank account</h1>
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#10182C] sm:text-[26px]">Bank account</h1>
         {!me && loading ? <Skeleton lines={4} /> : null}
         {!me && error ? (
           <Notice tone="error" title="Could not load your bank account" onRetry={() => void refresh()} retrying={loading}>
@@ -35,19 +35,19 @@ export default function BankAccountPage() {
         ) : null}
         {me && bank ? (
           <>
-            <section className="vw-card overflow-hidden rounded-[24px] border border-[#E2E8F0] bg-white">
-              <div className="border-b border-[#E2E8F0] px-5 py-4">
+            <section className="vw-card overflow-hidden rounded-[24px] border border-[#E2E7F0] bg-white">
+              <div className="border-b border-[#E2E7F0] px-5 py-4">
                 <p className="text-[18px] font-semibold">{bank.bankName || "Payout account"}</p>
-                <p className="text-[14px] text-[#475569]">Account ending in {bank.accLast4}</p>
+                <p className="text-[14px] text-[#44506B]">Account ending in {bank.accLast4}</p>
               </div>
-              <dl className="divide-y divide-[#E2E8F0]">
+              <dl className="divide-y divide-[#E2E7F0]">
                 <InfoRow label="Account holder" value={bank.holderName} />
                 <InfoRow label="IFSC" value={bank.ifscMasked} mono />
                 <InfoRow label="Account number" value={`•••• ${bank.accLast4}`} mono />
                 {bank.upiVpa ? <InfoRow label="UPI ID" value={bank.upiVpa} mono /> : null}
               </dl>
             </section>
-            <p className="flex items-start gap-2 text-[14px] leading-relaxed text-[#475569]">
+            <p className="flex items-start gap-2 text-[14px] leading-relaxed text-[#44506B]">
               <ShieldCheck aria-hidden="true" width={18} height={18} className="mt-0.5 shrink-0 text-[#0057FB]" />
               For your safety, GlowVai never stores your full account number. Our team confirms your bank details with you before payouts start.
             </p>

@@ -13,7 +13,7 @@ import { HERO_IMAGE, HERO_IMAGE_PHONE, useHomeNavigate } from '../lib/homeCommon
 import type { PricePointTile } from '../lib/homeModel';
 import type { BlockItem, BlockSettings, HeaderSettings, HeroOverride } from '../lib/useHomeLayout';
 import { DeliveryModeSwitch } from '../shared/NewBlocks';
-import { HOME_TABS, ctaLabelForLink, endsInText, safeInternalLink, type HomeTab } from './homeChrome';
+import { HOME_TABS, ctaLabelForLink, endsInText, linkCta, noScanPromise, SCAN_APP_CTA, safeInternalLink, type HomeTab } from './homeChrome';
 import { BrandLogo } from '../../../shared/BrandLogo';
 import { useDesignerCard } from '../shared/designerCard';
 import { HeroExtras, HeroVideo, useHeroDesign } from '../shared/DesignerBanner';
@@ -271,7 +271,7 @@ export function HeroCarousel({ hero, deliveryEta, accent }: { hero: (HeroOverrid
             <h1>{heroTitle}</h1>
             <p>{heroSub}</p>
             <button type="button" className="gvh-slide-btn" tabIndex={current === 0 ? 0 : -1} onClick={() => (heroLink ? window.location.assign(heroLink) : navigate('shop-browse'))}>
-              {hero?.ctaLabel || 'Shop Now'} <ArrowRight size={15} aria-hidden="true" />
+              {linkCta(hero?.ctaLabel ?? '', heroLink) || 'Shop Now'} <ArrowRight size={15} aria-hidden="true" />
             </button>
           </div>
           )}
@@ -297,7 +297,7 @@ export function HeroCarousel({ hero, deliveryEta, accent }: { hero: (HeroOverrid
                 {b.subtitle && <span className="gvh-slide-sub">{b.subtitle}</span>}
                 {b.ctaLabel && (
                   <span className="gvh-slide-btn">
-                    {b.ctaLabel} <ArrowRight size={15} aria-hidden="true" />
+                    {linkCta(b.ctaLabel, b.link)} <ArrowRight size={15} aria-hidden="true" />
                   </span>
                 )}
               </span>
@@ -837,7 +837,7 @@ export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz, text }: {
         <ScanFace size={26} />
       </span>
       <div className="gvh-skintoday-copy">
-        <h2 id="gvh-skintoday-title">{text?.title || 'Your skin today'}</h2>
+        <h2 id="gvh-skintoday-title">{noScanPromise(text?.title) || 'Your skin today'}</h2>
         {known ? (
           <ul className="gvh-skintoday-chips">
             {concerns.slice(0, 4).map((c) => (
@@ -845,7 +845,7 @@ export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz, text }: {
             ))}
           </ul>
         ) : (
-          <p>{text?.subtitle || 'Scan one clear photo or take the 1-minute quiz to see products matched to your skin.'}</p>
+          <p>{noScanPromise(text?.subtitle) || 'Scan your skin in the GlowVai app, or take the 1-minute quiz here to see matched products.'}</p>
         )}
       </div>
       <div className="gvh-skintoday-actions">
@@ -855,13 +855,13 @@ export function SkinToday({ concerns, labels, onPicks, onScan, onQuiz, text }: {
               See my picks <ArrowRight size={15} aria-hidden="true" />
             </button>
             <button type="button" className="gvh-skintoday-alt" onClick={onScan}>
-              Scan again
+              Scan again in the app
             </button>
           </>
         ) : (
           <>
             <button type="button" className="gvh-skintoday-main" onClick={onScan}>
-              {text?.primaryLabel || 'Start free skin scan'} <ArrowRight size={15} aria-hidden="true" />
+              {SCAN_APP_CTA} <ArrowRight size={15} aria-hidden="true" />
             </button>
             <button type="button" className="gvh-skintoday-alt" onClick={onQuiz}>
               {text?.secondaryLabel || 'Take the quiz'}

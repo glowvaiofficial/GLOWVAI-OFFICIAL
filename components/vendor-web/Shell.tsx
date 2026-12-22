@@ -20,7 +20,7 @@ function ConnectionChip() {
   if (state === "ok") return null;
   return (
     <span role="status" aria-live="polite" className="mb-2 inline-flex min-h-[28px] items-center gap-1.5 rounded-full border border-[#CBD5E1] bg-[#F1F5F9] px-2.5 text-[12px] font-semibold text-[#334155]">
-      <span aria-hidden="true" className="h-2 w-2 shrink-0 animate-pulse motion-reduce:animate-none rounded-full bg-[#64748B]" />
+      <span aria-hidden="true" className="h-2 w-2 shrink-0 animate-pulse motion-reduce:animate-none rounded-full bg-[#5D6680]" />
       <span>{CONNECTION_TEXT[state]}</span>
     </span>
   );
@@ -82,8 +82,8 @@ function SideLink({ item, active }: { item: VendorNavItem; active: boolean }) {
     <Link
       href={item.href}
       aria-current={active ? "page" : undefined}
-      className={`vw-press flex min-h-[44px] items-center gap-3 rounded-[10px] px-3.5 text-[14px] font-semibold ${
-        active ? "bg-[#EEF3FF] text-[#0057FB]" : "text-[#5D6882] hover:bg-[#F6F8FC] hover:text-[#0F1A33]"
+      className={`vw-press flex min-h-[48px] items-center gap-3 rounded-[10px] px-3.5 text-[15px] font-semibold ${
+        active ? "bg-[#EEF3FF] text-[#0057FB]" : "text-[#5D6680] hover:bg-[#F6F8FC] hover:text-[#10182C]"
       }`}
     >
       <Icon aria-hidden="true" width={19} height={19} />
@@ -144,14 +144,14 @@ export function VendorShell({ children, active }: { children: ReactNode; active?
   }
 
   return (
-    <div className="min-h-screen text-[#0F1A33]">
-      <header className="sticky top-0 z-30 border-b border-[#E4E9F2] bg-white">
+    <div className="min-h-screen text-[#10182C]">
+      <header className="sticky top-0 z-30 border-b border-[#E2E7F0] bg-white">
         <div className="mx-auto flex h-[64px] max-w-[1120px] items-center gap-3 px-4 lg:px-6">
           <Link href="/vendor" className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3">
             <span aria-hidden="true" className="gp-ring h-10 w-10 text-[17px]">{storeName.trim().charAt(0).toUpperCase() || "G"}</span>
             <span className="min-w-0">
               <span className="block truncate text-[17px] font-bold leading-tight tracking-[-0.01em]">{storeName}</span>
-              <span className="flex items-center gap-1.5 text-[12px] leading-tight text-[#5D6882]">
+              <span className="flex items-center gap-1.5 text-[12px] leading-tight text-[#5D6680]">
                 {session.me ? (
                   <>
                     <span aria-hidden="true" className={`gp-dot !h-[7px] !w-[7px] ${line.live ? "on" : ""}`} />
@@ -164,7 +164,7 @@ export function VendorShell({ children, active }: { children: ReactNode; active?
           </Link>
           {session.authPhase === "signed-in" ? (
             <div className="flex shrink-0 items-center gap-1">
-              <Link href="/vendor/notifications" aria-label="Notifications" className="grid h-11 w-11 place-items-center rounded-full text-[#25314D] hover:bg-[#F6F8FC]">
+              <Link href="/vendor/notifications" aria-label="Notifications" className="grid h-12 w-12 place-items-center rounded-full text-[#25314D] hover:bg-[#F6F8FC]">
                 <Bell aria-hidden="true" width={20} height={20} />
               </Link>
               <button
@@ -173,7 +173,7 @@ export function VendorShell({ children, active }: { children: ReactNode; active?
                 aria-haspopup="dialog"
                 aria-label="Sign out"
                 disabled={signingOut}
-                className="grid h-11 w-11 place-items-center rounded-full text-[#25314D] hover:bg-[#F6F8FC] disabled:opacity-60"
+                className="grid h-12 w-12 place-items-center rounded-full text-[#25314D] hover:bg-[#F6F8FC] disabled:opacity-60"
               >
                 <LogOut aria-hidden="true" width={20} height={20} />
               </button>
@@ -188,9 +188,9 @@ export function VendorShell({ children, active }: { children: ReactNode; active?
         {confirmingSignOut ? (
           <div className="mx-auto max-w-[1120px] px-4 pb-3 lg:px-6">
             <div role="alertdialog" aria-labelledby="signout-title" className="flex flex-wrap items-center justify-between gap-3 rounded-[12px] border border-[#C7D8FF] bg-[#EEF3FF] p-3.5">
-              <p id="signout-title" className="text-[15px] font-semibold text-[#0F1A33]">Sign out of your store?</p>
+              <p id="signout-title" className="text-[15px] font-semibold text-[#10182C]">Sign out of your store?</p>
               <div className="flex gap-2">
-                <button type="button" autoFocus onClick={() => setConfirmingSignOut(false)} aria-label="Stay signed in" className="min-h-[48px] rounded-[10px] border border-[#CBD5E1] bg-white px-5 text-[14px] font-semibold text-[#0F1A33]">
+                <button type="button" autoFocus onClick={() => setConfirmingSignOut(false)} aria-label="Stay signed in" className="min-h-[48px] rounded-[10px] border border-[#CBD5E1] bg-white px-5 text-[14px] font-semibold text-[#10182C]">
                   Stay signed in
                 </button>
                 <button type="button" onClick={signOut} aria-label="Confirm sign out" className="min-h-[48px] rounded-[10px] bg-[#0057FB] px-5 text-[14px] font-semibold text-white">
@@ -223,7 +223,7 @@ export function VendorShell({ children, active }: { children: ReactNode; active?
 
       <ToastHost />
 
-      <nav aria-label="Store (phone)" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E4E9F2] bg-white lg:hidden">
+      <nav aria-label="Store (phone)" className="fixed inset-x-0 bottom-0 z-30 border-t border-[#E2E7F0] bg-white lg:hidden">
         <div className="mx-auto flex max-w-lg px-1 pb-[env(safe-area-inset-bottom)]">
           {VENDOR_NAV_ITEMS.map((item) => (
             <BottomLink key={item.href} item={item} active={isNavActive(item.href, current)} />
@@ -259,7 +259,7 @@ export function VendorAuthFrame({ title, subtitle, children }: { title: string; 
   const authPath = usePathname();
   useDocumentTitle(vendorTitle(authPath));
   return (
-    <div className="min-h-screen text-[#0F172A] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+    <div className="min-h-screen text-[#10182C] lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <aside className="vw-brand relative overflow-hidden px-6 pb-16 pt-9 text-white lg:flex lg:min-h-screen lg:flex-col lg:justify-between lg:px-14 lg:py-14">
         <BrandRings />
         <div className="relative mx-auto flex max-w-md items-center justify-between gap-3 lg:mx-0 lg:block lg:max-w-none">
@@ -288,9 +288,9 @@ export function VendorAuthFrame({ title, subtitle, children }: { title: string; 
       </aside>
 
       <main id="main" className="relative -mt-9 px-4 pb-10 lg:mt-0 lg:flex lg:items-center lg:justify-center lg:px-10 lg:py-14">
-        <div className="vw-sheet mx-auto w-full max-w-md rounded-[28px] border border-[#E4E9F2] bg-white p-6 sm:p-8 lg:max-w-[460px]">
+        <div className="vw-sheet mx-auto w-full max-w-md rounded-[28px] border border-[#E2E7F0] bg-white p-6 sm:p-8 lg:max-w-[460px]">
           <h1 className="text-[24px] font-bold leading-tight tracking-[-0.02em]">{title}</h1>
-          {subtitle ? <p className="mt-1.5 text-[14px] leading-snug text-[#5D6882]">{subtitle}</p> : null}
+          {subtitle ? <p className="mt-1.5 text-[14px] leading-snug text-[#5D6680]">{subtitle}</p> : null}
           <div className="mt-6">{children}</div>
         </div>
       </main>

@@ -169,7 +169,8 @@ describe("no route forces the profile form before products", () => {
 
   test("the shop home has no blocking gate before the product lists", () => {
     const source = readFileSync(join(root, "glowvai-app/features/shop/screens/ShopHomeScreen.tsx"), "utf8");
-    assert.match(source, /<SkinQuizBanner \/>/);
-    assert.doesNotMatch(source, /if \(!firstVisit|return <SkinQuizBanner/);
+    // The phone home offers the quiz inside the "Your skin today" card, never as a screen before the products.
+    assert.match(source, /onQuiz=\{\(\) => navigate\('auth-onboarding'\)\}/);
+    assert.doesNotMatch(source, /if \(!firstVisit/);
   });
 });

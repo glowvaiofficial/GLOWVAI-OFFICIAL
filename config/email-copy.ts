@@ -26,9 +26,9 @@ export const emailCopy = {
 
   lead_report: {
     subject: (personaName: string) => `Your GLOW VAI card: ${personaName}`,
-    preheader: "Here is your browser-based face scan summary and product routine recommendations.",
+    preheader: "Here is your face scan summary and a product routine.",
     title: "Your Custom Skin Routine Card",
-    disclaimer: "Cosmetic skin insights from your photo, not medical advice. Lighting and camera quality change results.",
+    disclaimer: "Estimated cosmetic skin scores, not measured from your photo and not medical advice.",
     whatsappCta: "Order my routine on WhatsApp",
     rightsText: "To request deletion of your saved scan data, visit our privacy policy rights section.",
   },

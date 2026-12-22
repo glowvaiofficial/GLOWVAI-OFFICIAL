@@ -101,13 +101,13 @@ export function CookieNotice() {
       ref={barRef}
       role="dialog"
       aria-label="Privacy and analytics choice"
-      className="gv-consent-banner fixed bottom-24 md:bottom-4 left-3 right-[76px] sm:right-auto z-[60] sm:w-[360px] bg-white text-ink border border-brand/15 rounded-[22px] md:rounded-[24px] p-2 pl-4 md:p-5 shadow-[0_12px_32px_-12px_rgba(20,71,230,.3)] max-md:flex max-md:items-center max-md:gap-2"
+      className="gv-consent-banner fixed bottom-24 md:bottom-4 left-3 right-[76px] sm:right-auto z-[60] sm:w-[360px] bg-white text-ink border border-brand/15 rounded-[22px] md:rounded-[24px] p-2 pl-4 md:p-5 shadow-[0_12px_32px_-12px_rgba(0,87,251,.3)] max-md:flex max-md:items-center max-md:gap-2"
     >
       <div className="max-md:min-w-0 max-md:flex-1">
       <h2 className={`${isShopPath(pathname) ? "" : "font-display "}font-semibold text-sm md:text-base text-ink max-md:sr-only`}>Analytics, your choice</h2>
       <p className="md:mt-1.5 text-xs md:text-sm leading-snug md:leading-relaxed text-ink-muted line-clamp-2 md:line-clamp-none">
         We use analytics to see which pages help people. We never send your name, phone, email or photos.{" "}
-        <Link href="/privacy#cookies" className="gv-link-inline text-brand underline underline-offset-[3px] font-medium">
+        <Link href="/privacy" className="gv-link-inline text-brand underline underline-offset-[3px] font-medium">
           Privacy policy
         </Link>
         .

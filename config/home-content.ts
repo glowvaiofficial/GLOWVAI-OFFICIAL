@@ -3,9 +3,9 @@
 // The privacy statement itself lives in config/privacy-copy.ts. FAQ answers live in config/content.ts (faqItems).
 
 export const howSteps = [
-  { stamp: "0:00", title: "Scan", body: "Open your camera in good light. No filters, no makeup needed.", icon: "scan" },
-  { stamp: "0:30", title: "Score", body: "Get a plain-language breakdown across four skin markers.", icon: "layers" },
-  { stamp: "~15:00", title: "Shop what fits", body: "See products matched to your scores, delivered in about 15 minutes.", icon: "bag" },
+  { stamp: "1", title: "Scan", body: "Open the GlowVai app and take one photo in good light.", icon: "scan" },
+  { stamp: "2", title: "Result", body: "See visible signs marked on your photo, with estimates.", icon: "layers" },
+  { stamp: "3", title: "Shop the routine", body: "Order a simple routine from our range, delivered in about 15 minutes.", icon: "bag" },
 ] as const;
 
 export const scanTips = [
@@ -15,24 +15,16 @@ export const scanTips = [
 ] as const;
 
 export const scanMarkers = [
-  { title: "Hydration", body: "How well your skin holds water.", icon: "droplet" },
-  { title: "Texture", body: "Surface smoothness and pore visibility.", icon: "layers" },
-  { title: "Tone", body: "Evenness and sun-related discoloration.", icon: "sun" },
-  { title: "Clarity", body: "Visible redness and how calm your skin barrier looks.", icon: "heart" },
+  { title: "Breakouts", body: "Pimples, blackheads and whiteheads.", icon: "droplet" },
+  { title: "Other marks", body: "Such as dark spots or redness, shown with low confidence.", icon: "layers" },
+  { title: "Skin type", body: "An estimate, when the photo is clear enough.", icon: "sun" },
+  { title: "Skin score", body: "Labelled as an estimate, not a medical score.", icon: "heart" },
 ] as const;
 
 export const scanPrivacyChecks = [
-  "Photos stored privately",
-  "Scores saved only when you submit your report",
+  "Photo analysed on your phone",
+  "Saving a scan is optional",
   "Delete your data anytime",
-] as const;
-
-// Example values only. Always shown with the "Sample report" label.
-export const sampleScores = [
-  { label: "Hydration", value: 82 },
-  { label: "Texture", value: 64 },
-  { label: "Tone", value: 71 },
-  { label: "Clarity", value: 76 },
 ] as const;
 
 export const concernCards = [
@@ -87,7 +79,7 @@ export const brandSourcePlaceholder =
   "";
 
 export const deliverySteps = [
-  { title: "Order", body: "Pick a routine or take the scan.", icon: "bag" },
+  { title: "Order", body: "Pick your products in the shop.", icon: "bag" },
   { title: "Packed", body: "A partner store near you packs it.", icon: "box" },
   { title: "Rider on the way", body: "Your rider heads to your address.", icon: "bike" },
   { title: "At your door", body: "About 15 minutes in covered areas.", icon: "home" },
@@ -95,7 +87,7 @@ export const deliverySteps = [
 
 export const storyParagraphs = [
   "Buying skincare often means guessing in a shop aisle or waiting days for a delivery. Many people spend money on products that do not match their skin.",
-  "We asked a simple question: what if your phone could read your skin in 30 seconds, and the right products reached you in 15 minutes?",
+  "We asked a simple question: what if your phone could make choosing skincare take 30 seconds, and the right products reached you in 15 minutes?",
   "GLOW VAI began with three founders in Vijayawada, Visakhapatnam and Hyderabad. We are building it in Andhra Pradesh and listening closely to every message we get.",
 ] as const;
 
@@ -116,7 +108,7 @@ export const timeline = [
 
 export const promises = [
   { n: "01", title: "Honest picks", body: "We show full ingredient lists and explain what each active does, in plain words." },
-  { n: "02", title: "Privacy first", body: "Your photo is stored privately, and you can ask us to delete it at any time." },
+  { n: "02", title: "Privacy first", body: "Your scan photo stays on your phone unless you choose to save the scan. You can ask us to delete it at any time." },
   { n: "03", title: "Fair prices", body: "Prices are at MRP or lower. You always see the MRP next to our price." },
   {
     n: "04",

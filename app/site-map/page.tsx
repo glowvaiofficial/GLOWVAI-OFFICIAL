@@ -5,6 +5,7 @@ import { Section, focusRing } from "@/components/home/shared";
 import { PageHero, ScanBand } from "@/components/pages/PageKit";
 import { footerLinks } from "@/config/nav";
 import { careerAreas, helpTopics, partnerKinds } from "@/config/subpages";
+import { JumpNav } from "../help/_ui/JumpNav";
 
 const DESC = "Every page on GLOW VAI in one list.";
 
@@ -27,12 +28,13 @@ export default function SiteMapPage() {
   return (
     <div className="bg-paper text-ink">
       <PageHero id="map-title" n="01" label="Site map" title="Every page, one list." intro="Find anything on GLOW VAI from here." crumbs={[{ label: "Site map" }]} />
+      <JumpNav items={groups.map((g) => ({ id: g.title.toLowerCase(), title: g.title }))} />
       <Section pad="tight">
         <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {groups.map((g, gi) => {
             const seen = new Set<string>();
             return (
-              <nav key={g.title} aria-label={g.title} className="gv-card p-6 sm:p-7">
+              <nav key={g.title} id={g.title.toLowerCase()} aria-label={g.title} className="gv-card scroll-mt-28 p-6 sm:p-7">
                 <h2 className="flex items-center gap-3 font-display text-2xl font-semibold">
                   <span aria-hidden="true" className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-white font-mono text-xs font-medium text-brand gv-ring-soft">{String(gi + 1).padStart(2, "0")}</span>
                   {g.title}

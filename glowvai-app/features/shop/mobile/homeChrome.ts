@@ -114,6 +114,14 @@ export function ctaLabelForLink(link: string | null | undefined): string {
   return 'Explore';
 }
 
+/** The scan is in the mobile app, not on the website: admin wording must not promise a web scan. */
+export const SCAN_APP_CTA = 'Skin scan in the app';
+export const isScanLink = (link: string | null | undefined): boolean => /scan|face-analysis/i.test(link ?? '');
+/** The admin's button text, except on a button that leads to the scan. */
+export const linkCta = (label: string, link: string | null | undefined): string => (label && isScanLink(link) ? SCAN_APP_CTA : label);
+/** The admin's text, unless it talks about scanning ('' then keeps the built-in text). */
+export const noScanPromise = (text: string | undefined): string => (/scan|selfie/i.test(text ?? '') ? '' : text ?? '');
+
 /** Internal links only (a path on this site); anything else falls back to the shop. */
 export const safeInternalLink = (link: string | null | undefined): string | null => {
   const l = (link ?? '').trim();

@@ -59,13 +59,13 @@ export default function RiderSignInPage() {
         </Button>
       </form>
       <div className="mt-6 space-y-2 text-[14px]">
-        <p className="text-[#4F5B76]">
+        <p className="text-[#44506B]">
           New to GlowVai delivery?{" "}
           <Link href={RIDER_ROUTES.createAccount} className="font-semibold text-[#0057FB] underline underline-offset-2">
             Create a rider account
           </Link>
         </p>
-        <p className="pt-2 text-[13px] text-[#4F5B76]">
+        <p className="pt-2 text-[13px] text-[#44506B]">
           Already a partner with a PIN?{" "}
           <Link href="/rider?pin=1" className="font-semibold text-[#0057FB] underline underline-offset-2">
             Sign in with your PIN

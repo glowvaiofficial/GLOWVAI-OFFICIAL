@@ -94,10 +94,10 @@ export function DocumentsCard({ requested, onChanged }: { requested: string[]; o
           const have = docs?.find((d) => d.key === slot.key);
           const asked = requested.includes(slot.name);
           return (
-            <li key={slot.key} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E8F0] p-3" data-testid={`doc-${slot.key}`}>
+            <li key={slot.key} className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#E2E7F0] p-3" data-testid={`doc-${slot.key}`}>
               <div className="min-w-0">
-                <p className="text-[15px] font-semibold text-[#0F172A]">{slot.name}</p>
-                <p className="text-[13px] text-[#475569]">
+                <p className="text-[15px] font-semibold text-[#10182C]">{slot.name}</p>
+                <p className="text-[13px] text-[#44506B]">
                   {have ? `Uploaded ${formatDate(have.uploadedAt)} · ${Math.max(1, Math.round(have.size / 1024))} KB` : slot.hint}
                 </p>
               </div>

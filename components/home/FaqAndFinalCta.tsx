@@ -1,15 +1,14 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Plus } from "lucide-react";
-import Image from "next/image";
-import { Section, SectionTitle, ArtSlot, focusRing } from "./shared";
-import { HOME_ART } from "@/config/hero-art";
-import { getAssetPath } from "@/lib/utils";
+import { Section, SectionTitle, focusRing } from "./shared";
+import { ScanDial } from "@/components/motion/ScanDial";
 import { faqItems } from "@/config/content";
+import { APP_CTA_LABEL } from "@/config/app";
 
 export function FaqHome() {
   return (
-    <Section id="faq" tone="deep" labelledBy="faq-title">
+    <Section id="faq" labelledBy="faq-title">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10">
         <div className="lg:col-span-4">
           <SectionTitle id="faq-title">Everything you need to know.</SectionTitle>
@@ -36,11 +35,11 @@ export function FaqHome() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-3 lg:col-span-8">
+        <div className="flex flex-col border-t border-ink/10 lg:col-span-8">
           {faqItems.map((item, i) => (
-            <details key={item.question} open={i === 0} data-faq-id={`q${i + 1}`} className="group rounded-[28px] bg-white/90 px-5 shadow-card transition-shadow duration-300 open:gv-ring-soft sm:px-7">
+            <details key={item.question} open={i === 0} data-faq-id={`q${i + 1}`} className="group border-b border-ink/10">
               <summary
-                className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-full py-5 [&::-webkit-details-marker]:hidden ${focusRing}`}
+                className={`flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 rounded-lg py-4 [&::-webkit-details-marker]:hidden ${focusRing}`}
               >
                 <h3 className="font-display font-semibold text-lg text-ink">{item.question}</h3>
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/[0.08] text-brand">
@@ -69,41 +68,14 @@ export function FaqHome() {
   );
 }
 
-// The closing chapter: the ring comes full circle. Scan, routine, doorstep, as three round lenses, then the one button.
-const closingLenses = [
-  { art: HOME_ART.finalScan, label: "Scan" },
-  { art: HOME_ART.finalRoutine, label: "Routine" },
-  { art: HOME_ART.finalDoorstep, label: "Doorstep" },
-] as const;
-
+// The closing chapter: the ring comes full circle, then the one button.
 export function FinalCta() {
   return (
-    <Section id="start" tone="ink" labelledBy="final-title" pad="md" bleed className="relative isolate overflow-hidden">
-      {/* Calm water light behind the closing call to action; a deep blue shade keeps the white words readable */}
-      <Image src={getAssetPath("/images/home/cta-water.webp")} alt="" fill sizes="100vw" className="-z-10 object-cover opacity-60 mix-blend-screen" />
-      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[radial-gradient(ellipse_at_center,rgba(5,12,43,0.55),rgba(5,12,43,0.15)_70%)]" />
-      {/* Concentric glow rings: the page's motif, finished */}
-      <svg
-        aria-hidden="true"
-        focusable="false"
-        viewBox="0 0 1000 1000"
-        className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[1100px] w-[1100px] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-60"
-      >
-        {[200, 300, 400, 500].map((r, i) => (
-          <circle key={r} cx="500" cy="500" r={r - 1} fill="none" stroke="#ffffff" strokeOpacity={0.2 - i * 0.04} strokeWidth="1.5" />
-        ))}
-      </svg>
+    <Section id="start" tone="ink" labelledBy="final-title" pad="open" bleed className="relative isolate overflow-hidden">
+      <ScanDial className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-[760px] w-[760px] max-w-none -translate-x-1/2 -translate-y-1/2 opacity-80 sm:h-[900px] sm:w-[900px]" />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(closest-side,rgba(5,13,46,0.92),rgba(5,13,46,0)_95%)]" />
 
       <div className="gv-page text-center">
-        <ul className="mx-auto mb-10 flex items-start justify-center gap-5 sm:gap-8">
-          {closingLenses.map((l) => (
-            <li key={l.label} className="flex flex-col items-center gap-3">
-              <ArtSlot art={l.art} sizes="(max-width: 640px) 24vw, 112px" className="gv-ring-light h-[72px] w-[72px] rounded-full sm:h-28 sm:w-28" />
-              <span className="font-mono text-xs uppercase tracking-[0.14em] text-white/85">{l.label}</span>
-            </li>
-          ))}
-        </ul>
-
         <h2
           id="final-title"
           className="mx-auto max-w-[18ch] font-display text-[clamp(2.5rem,1.5rem+4.5vw,5.5rem)] font-semibold leading-[1] tracking-[-0.03em]"
@@ -111,7 +83,7 @@ export function FinalCta() {
           Ready to know your skin?
         </h2>
         <p className="mx-auto mt-6 max-w-[44ch] text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-white/90">
-          Take a 30-second scan. Get your report, then your routine.
+          The skin scan is in the GlowVai app. {APP_CTA_LABEL}.
         </p>
         <div className="mt-9 flex flex-col items-center justify-center gap-x-8 gap-y-5 sm:flex-row">
           <Link
@@ -120,7 +92,7 @@ export function FinalCta() {
             data-track-location="final_cta"
             className="inline-flex min-h-[60px] items-center justify-center gap-2.5 rounded-full bg-white px-10 text-lg font-semibold text-ink shadow-[0_0_0_8px_rgba(255,255,255,0.14),0_18px_40px_-14px_rgba(0,0,0,0.5)] transition-colors hover:bg-paper-deep focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[6px] focus-visible:outline-white"
           >
-            <span>Start free scan</span>
+            <span>About the skin scan</span>
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Link>
           <a
@@ -136,7 +108,7 @@ export function FinalCta() {
         </div>
 
         <p className="mt-8 font-mono text-[13px] text-white/80">
-          Free &middot; Photos stored privately &middot;{" "}
+          Free app scan &middot; Analysed on your phone &middot;{" "}
           <a href="tel:+918977855998" className="gv-link-inline rounded text-white underline underline-offset-[3px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white">
             +91 89778 55998
           </a>

@@ -14,7 +14,7 @@ import { canEditApplication, formatIst, STATE_COPY } from "@/lib/rider-web/copy"
 import { useRiderSession } from "@/lib/rider-web/session";
 import { requiredDocKeys, DOC_KEY_LIST } from "@/lib/rider/application";
 
-const LINK = "inline-flex min-h-[48px] items-center justify-center rounded-[14px] bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0047D1]";
+const LINK = "inline-flex min-h-[48px] items-center justify-center rounded-[14px] bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0046CC]";
 
 function Body() {
   const router = useRouter();
@@ -52,7 +52,7 @@ function Body() {
         ) : null}
         {!suspended && me.reason ? (
           <div className="mt-4 rounded-[14px] bg-[#F6F7F9] px-4 py-3">
-            <p className="text-[13px] font-semibold text-[#4F5B76]">Message from our team</p>
+            <p className="text-[13px] font-semibold text-[#44506B]">Message from our team</p>
             <p className="mt-1 whitespace-pre-line text-[15px] leading-relaxed">{me.reason}</p>
           </div>
         ) : null}
@@ -62,13 +62,13 @@ function Body() {
             {me.requestedDocuments && me.requestedDocuments.length > 0 ? (
               <ul className="mt-2 list-disc space-y-1 pl-5 text-[15px]">{me.requestedDocuments.map((d) => <li key={d}>{d}</li>)}</ul>
             ) : (
-              <p className="mt-1 text-[14px] text-[#4F5B76]">Our team will contact you with the details.</p>
+              <p className="mt-1 text-[14px] text-[#44506B]">Our team will contact you with the details.</p>
             )}
-            <p className="mt-3 text-[14px] text-[#4F5B76]">Upload the documents below. When everything we asked for is in, your application goes back to review.</p>
+            <p className="mt-3 text-[14px] text-[#44506B]">Upload the documents below. When everything we asked for is in, your application goes back to review.</p>
           </div>
         ) : null}
-        {me.state === "UNDER_REVIEW" ? <p className="mt-4 text-[14px] text-[#4F5B76]">You cannot edit the application while it is being reviewed.</p> : null}
-        {updatedAt ? <p className="mt-4 text-[13px] text-[#4F5B76]">Last updated {updatedAt}</p> : null}
+        {me.state === "UNDER_REVIEW" ? <p className="mt-4 text-[14px] text-[#44506B]">You cannot edit the application while it is being reviewed.</p> : null}
+        {updatedAt ? <p className="mt-4 text-[13px] text-[#44506B]">Last updated {updatedAt}</p> : null}
       </Card>
       {me.application && !suspended ? (
         <DocumentsCard
@@ -83,7 +83,7 @@ function Body() {
         {me.state === "APPROVED" ? <Link href={RIDER_ROUTES.home} className={LINK}>Go to deliveries</Link> : null}
         <Button variant="secondary" onClick={() => void s.refresh()} loading={s.loading}>Refresh</Button>
       </div>
-      <p className="text-[13px] text-[#4F5B76]">Refresh only when you need to. This page does not update by itself.</p>
+      <p className="text-[13px] text-[#44506B]">Refresh only when you need to. This page does not update by itself.</p>
     </div>
   );
 }

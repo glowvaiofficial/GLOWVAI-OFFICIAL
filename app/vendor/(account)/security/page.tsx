@@ -141,15 +141,15 @@ export default function VendorSecurityPage() {
     <VendorShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
-          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Sign-in and security</h1>
-          <p className="mt-1.5 text-[15px] text-[#475569]">Signed in as {email || phone || "your store account"}.</p>
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#10182C] sm:text-[26px]">Sign-in and security</h1>
+          <p className="mt-1.5 text-[15px] text-[#44506B]">Signed in as {email || phone || "your store account"}.</p>
         </header>
 
         {error ? <Notice>{error}</Notice> : null}
 
         <Card title="Phone number" description="The same number signs you in on the GlowVai Vendor app and on this site.">
           {phone ? (
-            <p className="text-[15px] text-[#0B1B3F]">{phone} is linked to your store account.</p>
+            <p className="text-[15px] text-[#10182C]">{phone} is linked to your store account.</p>
           ) : (
             <PhoneCodeForm mode="link" submitLabel="Link this number" onDone={() => { void s.refresh(); setToast("Phone number linked."); }} />
           )}

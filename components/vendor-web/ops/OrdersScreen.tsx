@@ -13,7 +13,7 @@ import { isVendorApiError } from "@/lib/vendor-web/errors";
 import { useVendorMe } from "@/lib/vendor-web/session";
 import { acceptOrder } from "@/lib/vendor-web/ops/api";
 import { SCREEN_TABS, ordersInScreenTab, screenTabCounts, type ScreenOrderTab } from "@/lib/vendor-web/ops/merge";
-import { orderStateOf } from "@/lib/vendor-web/ops/orderState";
+import { ORDER_STATE_STYLE, orderStateOf } from "@/lib/vendor-web/ops/orderState";
 import { formatRupees, relativeTime } from "@/lib/vendor-web/ops/time";
 import type { OpsOrder } from "@/lib/vendor-web/ops/types";
 import { useOrders } from "./OrdersProvider";
@@ -93,7 +93,7 @@ export function OrdersScreen() {
         <ReturnsPanel />
       ) : (
         <>
-          {!online && me ? <p className="text-[14px] leading-5 text-[#475569]">You are offline, so new offers are not shown. Orders you already accepted still are.</p> : null}
+          {!online && me ? <p className="text-[14px] leading-5 text-[#44506B]">You are offline, so new offers are not shown. Orders you already accepted still are.</p> : null}
 
           <div role="tablist" aria-label="Order status" onKeyDown={onTabKey} className="grid grid-cols-4 gap-1.5 rounded-[14px] bg-[#EEF1F7] p-1">
             {SCREEN_TABS.map((t) => {
@@ -108,7 +108,7 @@ export function OrdersScreen() {
                   tabIndex={on ? 0 : -1}
                   aria-controls="orders-panel"
                   onClick={() => setTab(t)}
-                  className={`vw-press flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-[11px] px-1 text-[13px] font-semibold leading-4 ${on ? "bg-white text-[#0B3B8F] shadow-[0_1px_3px_rgba(15,26,51,0.12)]" : "text-[#475569]"}`}
+                  className={`vw-press flex min-h-[56px] min-w-0 flex-col items-center justify-center gap-1 rounded-[11px] px-1 text-[13px] font-semibold leading-4 ${on ? "bg-white text-[#0B3B8F] shadow-[0_1px_3px_rgba(15,26,51,0.12)]" : "text-[#44506B]"}`}
                 >
                   <span className="max-w-full truncate">{TAB_TEXT[t]}</span>
                   {loaded ? (
@@ -134,7 +134,7 @@ export function OrdersScreen() {
             placeholder="Search orders or products"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="min-h-[48px] w-full rounded-[12px] border border-[#CBD5E1] bg-white px-4 text-[15px] placeholder:text-[#64748B]"
+            className="min-h-[52px] w-full rounded-[12px] border border-[#CBD5E1] bg-white px-4 text-[16px] placeholder:text-[#5D6680]"
           />
 
           <div id="orders-panel" role="tabpanel" aria-labelledby={`tab-${tab}`} className="flex flex-col gap-3">
@@ -167,7 +167,7 @@ function OrderSkeletons() {
     <div role="status" aria-busy="true" className="flex flex-col gap-3">
       <span className="sr-only">Loading orders</span>
       {[0, 1, 2].map((i) => (
-        <div key={i} aria-hidden="true" className="flex flex-col gap-3 rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+        <div key={i} aria-hidden="true" className="flex flex-col gap-3 rounded-[16px] border border-[#E2E7F0] bg-white p-4">
           <div className="flex items-center justify-between">
             <span className="vw-shimmer h-4 w-28 rounded-full" />
             <span className="vw-shimmer h-6 w-24 rounded-full" />
@@ -192,18 +192,18 @@ const OrderCard = memo(function OrderCard({ order, now, busy, onAccept, onDeclin
   const state = orderStateOf(order);
   const open = order.status === "VENDOR_ACCEPTED" || order.status === "PACKED" || order.status === "READY_FOR_PICKUP";
   return (
-    <article data-testid="order-card" data-state={state} className="flex flex-col gap-3 rounded-[16px] border border-[#E4E9F2] bg-white p-4 shadow-[0_1px_2px_rgba(15,26,51,0.05)]">
+    <article data-testid="order-card" data-state={state} style={{ borderLeftColor: ORDER_STATE_STYLE[state].accent }} className="flex flex-col gap-3 rounded-[16px] border border-l-4 border-[#E2E7F0] bg-white p-4 shadow-[0_1px_2px_rgba(15,26,51,0.05)]">
       <Link href={open && !order.isOffer ? packHref(order) : detailHref(order)} className="flex flex-col gap-3" aria-label={`Order ${order.reference}, ${order.itemCount} items`}>
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
-            <p className="truncate text-[16px] font-bold leading-6 tracking-[0.01em] text-[#0F172A]">{order.reference}</p>
-            <p className="text-[13px] leading-5 text-[#64748B]">{relativeTime(order.placedAt, now)}</p>
+            <p className="truncate text-[16px] font-bold leading-6 tracking-[0.01em] text-[#10182C]">{order.reference}</p>
+            <p className="text-[13px] leading-5 text-[#5D6680]">{relativeTime(order.placedAt, now)}</p>
           </div>
           <StateChip state={state} />
         </div>
         <div className="flex items-center justify-between gap-3">
           <ThumbStrip items={order.items} />
-          <p className="shrink-0 text-right text-[15px] font-semibold leading-5 tabular-nums text-[#0F172A]">
+          <p className="shrink-0 text-right text-[15px] font-semibold leading-5 tabular-nums text-[#10182C]">
             {order.itemCount} {order.itemCount === 1 ? "item" : "items"} · {formatRupees(order.itemsValue)}
           </p>
         </div>
@@ -215,10 +215,10 @@ const OrderCard = memo(function OrderCard({ order, now, busy, onAccept, onDeclin
       </Link>
       {order.isOffer ? (
         <div className="flex gap-3">
-          <Button loading={busy} className="!min-h-[48px] flex-1" onClick={() => onAccept(order)}>
+          <Button loading={busy} className="!min-h-[56px] flex-[3]" onClick={() => onAccept(order)}>
             Accept
           </Button>
-          <Button variant="secondary" disabled={busy} className="!min-h-[48px] flex-1" onClick={() => onDecline(order)}>
+          <Button variant="secondary" disabled={busy} className="!min-h-[56px] flex-[2]" onClick={() => onDecline(order)}>
             Decline
           </Button>
         </div>
@@ -235,7 +235,7 @@ const OrderCard = memo(function OrderCard({ order, now, busy, onAccept, onDeclin
 
 function ActionLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link href={href} className="vw-press inline-flex min-h-[48px] items-center justify-center rounded-[10px] bg-[#0057FB] px-5 text-[15px] font-semibold text-white hover:bg-[#0046CC]">
+    <Link href={href} className="vw-press inline-flex min-h-[52px] items-center justify-center rounded-[10px] bg-[#0057FB] px-5 text-[16px] font-semibold text-white hover:bg-[#0046CC]">
       {children}
     </Link>
   );

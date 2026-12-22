@@ -3,6 +3,7 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, ScanLine } from "lucide-react";
 import { Section, RingNode, focusRing, pillCta, SectionTitle } from "@/components/home/shared";
+import { ScanDial } from "@/components/motion/ScanDial";
 import { cn } from "@/lib/utils";
 
 export type Crumb = { label: string; href?: string };
@@ -62,8 +63,8 @@ export function PageHero({
   size?: "lg" | "md";
 }) {
   return (
-    <header className="gv-hero" aria-labelledby={id}>
-      <span aria-hidden="true" className="gv-lens" />
+    <header className="gv-hero gv-wash" aria-labelledby={id}>
+      <ScanDial tone="light" className="gv-hero-dial" />
       <div className="gv-page pt-8 pb-14 sm:pt-12 sm:pb-20 lg:pb-24">
         <Crumbs items={crumbs} />
         <div className={cn("grid grid-cols-1 items-center gap-x-12 gap-y-10", aside && "lg:grid-cols-12")}>
@@ -76,7 +77,7 @@ export function PageHero({
             <h1
               id={id}
               className={cn(
-                "gv-hero-in gv-hero-in-2 max-w-[20ch] font-display font-semibold tracking-[-0.03em]",
+                "gv-hero-in gv-hero-in-2 max-w-[20ch] font-display font-bold tracking-[-0.035em]",
                 size === "lg" ? "text-[clamp(2.375rem,1.5rem+4.4vw,4.75rem)] leading-[1.02]" : "text-[clamp(2.125rem,1.5rem+3.2vw,3.75rem)] leading-[1.04]"
               )}
             >
@@ -96,21 +97,21 @@ export function PageHero({
 
 export const textLink = `inline-flex min-h-11 items-center gap-2 rounded font-medium text-ink underline decoration-ink/30 underline-offset-[5px] hover:text-brand hover:decoration-brand ${focusRing}`;
 
-/** The primary pill that sends people to the free scan. */
-export function ScanButton({ className, label = "Scan my face, free" }: { className?: string; label?: string }) {
+/** The primary pill that sends people to the app's skin scan. */
+export function ScanButton({ className, label = "Skin scan in our app" }: { className?: string; label?: string }) {
   return (
-    <Link href="/face-analysis" className={cn(pillCta, className)}>
+    <Link href="/face-analysis" className={cn(pillCta, "gv-scanring", className)}>
       <ScanLine className="h-5 w-5" aria-hidden="true" />
       <span>{label}</span>
     </Link>
   );
 }
 
-/** The closing band on every inner page: the free scan, in the deep blue of the home page. */
+/** The closing band on every inner page: the app's skin scan, in the deep blue of the home page. */
 export function ScanBand({
   id,
-  title = "Find your routine in 30 seconds.",
-  body = "Take the free face scan and see which products match your results. Photos are stored privately.",
+  title = "The skin scan is in the GlowVai app.",
+  body = "See what it checks and how your photo is handled.",
   secondary = { href: "/shop", label: "Browse the shop" },
 }: {
   id: string;
@@ -119,8 +120,9 @@ export function ScanBand({
   secondary?: { href: string; label: string };
 }) {
   return (
-    <Section tone="ink" pad="tight" labelledBy={id}>
-      <div className="grid grid-cols-1 items-center gap-8 md:grid-cols-12">
+    <Section tone="ink" pad="md" labelledBy={id} bleed className="relative isolate overflow-hidden">
+      <ScanDial className="gv-band-dial" />
+      <div className="gv-page grid grid-cols-1 items-center gap-8 md:grid-cols-12">
         <div className="flex items-start gap-5 md:col-span-8">
           <span aria-hidden="true" className="hidden h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/10 gv-ring-light sm:flex">
             <ScanLine className="h-6 w-6 text-white" />
@@ -135,10 +137,10 @@ export function ScanBand({
         <div className="flex flex-col gap-3 md:col-span-4">
           <Link
             href="/face-analysis"
-            className="inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-semibold text-ink transition-colors duration-200 hover:bg-paper focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
+            className="gv-scanring inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-semibold text-ink transition-colors duration-200 hover:bg-paper focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
           >
             <ScanLine className="h-5 w-5" aria-hidden="true" />
-            Scan my face, free
+            Skin scan in our app
           </Link>
           <Link
             href={secondary.href}

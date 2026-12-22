@@ -31,13 +31,13 @@ export default function ConcernsIndexPage() {
         ) : (
         <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {concernPages.map((c) => (
-            <li key={c.slug}>
+            <li key={c.slug} className="gv-reveal">
               <Link href={`/concerns/${c.slug}`} className={`gv-card gv-card-link group block h-full overflow-hidden ${focusRing}`}>
                 <div className="relative aspect-[4/3] bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_70%)]">
                   <Image src={c.image} alt={c.imageAlt} fill sizes="(max-width: 640px) 90vw, 360px" className="object-cover" />
                 </div>
                 <div className="p-6">
-                  <h3 className="font-display text-xl font-semibold">{c.name}</h3>
+                  <h3 className="font-display text-xl font-bold">{c.name}</h3>
                   <p className="mt-2 text-ink-muted">{c.intro}</p>
                   <span className="mt-4 inline-flex items-center gap-2 font-medium text-brand">
                     See guidance <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
@@ -54,7 +54,7 @@ export default function ConcernsIndexPage() {
           </Link>
         </p>
       </Section>
-      <ScanBand id="concerns-scan" title="Not sure which one is yours?" body="Take the free face scan and let it read your skin. Photos are stored privately." />
+      <ScanBand id="concerns-scan" title="Not sure which one is yours?" body="The free skin scan in the GlowVai app marks visible signs on your photo." />
     </div>
   );
 }

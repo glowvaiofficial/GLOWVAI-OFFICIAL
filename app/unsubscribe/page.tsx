@@ -60,7 +60,7 @@ function UnsubscribeContent() {
   return (
     <div className="bg-paper text-ink">
       <Section pad="md" labelledBy="unsub-title" className="gv-pg-halo">
-        <div className="max-w-[560px]">
+        <div className="mx-auto max-w-[560px]">
           <Eyebrow>Email preferences</Eyebrow>
           <h1 id="unsub-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]">
             Unsubscribe.

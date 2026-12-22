@@ -4,43 +4,50 @@
 
 @layer base {
   :root {
-    --bg-page: #F6F3EE;
-    --color-brand: #1447E6;
-    --color-coral: #1447E6;
-    --color-yellow: #FFD84D;
-    --color-skymist: #ECE7DF;
-    --color-blush: #F6F3EE;
+    /* One typeface: older rules that name the display or body face now resolve to Roboto. */
+    --font-display: var(--font-roboto);
+    --font-body: var(--font-roboto);
+    --bg-page: #F6F8FC;
+    --color-brand: #0057FB;
+    --color-coral: #0057FB;
+    --color-skymist: #EDF1F8;
+    --color-blush: #F6F8FC;
     --color-mint: #D9F7EA;
-    --color-ink: #12161F;
+    --color-ink: #10182C;
+    /* Shared design tokens of the site (vendor and rider portals read them too). */
+    --gv-blue: #0057FB;
+    --gv-blue-deep: #0046CC;
+    --gv-night: #050D2E;
+    --gv-ink: #10182C;
+    --gv-ink-2: #44506B;
+    --gv-ink-3: #5D6680;
+    --gv-hairline-color: #E2E7F0;
+    --gv-surface: #F6F8FC;
+    --gv-ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html {
     color-scheme: light;
     scroll-padding-top: 96px;
     scroll-behavior: smooth;
-    background-color: #F6F3EE;
-    color: #12161F;
+    background-color: #F6F8FC;
+    color: #10182C;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
-    background-color: #F6F3EE !important;
-    /* Soft atmosphere instead of one flat colour: a blue wash from the top (as in the app), faint mint and blue glows lower down. */
-    background-image:
-      radial-gradient(1300px 640px at 50% -170px, rgba(20, 71, 230, 0.19), rgba(20, 71, 230, 0) 72%),
-      radial-gradient(820px 520px at 100% 12%, rgba(124, 245, 200, 0.2), rgba(124, 245, 200, 0) 70%),
-      radial-gradient(900px 560px at 0% 46%, rgba(20, 71, 230, 0.085), rgba(20, 71, 230, 0) 72%);
-    background-repeat: no-repeat;
-    color: #12161F;
+    background-color: #F6F8FC !important;
+    color: #10182C;
     font-size: 1.0625rem;
     line-height: 1.6;
-    font-family: var(--font-body), sans-serif;
-    overflow-x: hidden;
+    font-family: var(--font-roboto), system-ui, sans-serif;
+    /* clip, not hidden: hidden would turn body into a scroll container and break sticky stages. */
+    overflow-x: clip;
   }
 
   ::selection {
-    background-color: #1447E6;
+    background-color: #0057FB;
     color: #FFFFFF;
   }
 
@@ -188,7 +195,7 @@
   animation: gv-scan 3.2s ease-in-out infinite alternate;
 }
 .gv-xray { filter: grayscale(1) contrast(1.25) brightness(0.95); }
-.gv-xray-tint { background: #1447E6; mix-blend-mode: multiply; opacity: 0.55; }
+.gv-xray-tint { background: #0057FB; mix-blend-mode: multiply; opacity: 0.55; }
 
 @media (prefers-reduced-motion: reduce) {
   .gv-scan-line { animation: none; top: 45%; }
@@ -307,16 +314,16 @@ html[data-gv-onboarding] .gv-consent-banner { display: none; }
 /* A soft pearl band that fades in and out, so sections flow into each other without hard edges. */
 .gv-tone-deep {
   background-image:
-    linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(236, 231, 223, 0.86) 11%, rgba(236, 231, 223, 0.86) 89%, rgba(255, 255, 255, 0) 100%);
+    linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, rgba(234, 240, 250, 0.86) 11%, rgba(234, 240, 250, 0.86) 89%, rgba(255, 255, 255, 0) 100%);
 }
 /* The closing call-to-action: deep brand blue with a faint mint glow. White text and white buttons sit on it. */
 .gv-tone-ink {
   color: #ffffff;
-  background-color: #0B2F9E;
+  background-color: #0A2E8A;
   background-image:
     radial-gradient(900px 420px at 88% 0%, rgba(124, 245, 200, 0.16), rgba(124, 245, 200, 0) 62%),
     radial-gradient(700px 380px at 6% 100%, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0) 66%),
-    linear-gradient(135deg, #1447E6 0%, #0B2F9E 58%, #0A1F66 100%);
+    linear-gradient(135deg, #0A2E8A 0%, #081B52 55%, #050D2E 100%);
 }
 
 /* Hero fallback products (used until the 3D scene is ready, and where 3D cannot run): a slow CSS float. */
@@ -364,14 +371,14 @@ html[data-gv-onboarding] .gv-consent-banner { display: none; }
    ------------------------------------------------------------------ */
 .gv-ring {
   box-shadow:
-    0 0 0 1px rgba(20, 71, 230, 0.34),
-    0 0 0 7px rgba(20, 71, 230, 0.07),
-    0 16px 34px -14px rgba(20, 71, 230, 0.4);
+    0 0 0 1px rgba(0,87,251, 0.34),
+    0 0 0 7px rgba(0,87,251, 0.07),
+    0 16px 34px -14px rgba(0,87,251, 0.4);
 }
 .gv-ring-soft {
   box-shadow:
-    0 0 0 1px rgba(20, 71, 230, 0.22),
-    0 0 0 5px rgba(20, 71, 230, 0.05);
+    0 0 0 1px rgba(0,87,251, 0.22),
+    0 0 0 5px rgba(0,87,251, 0.05);
 }
 .gv-ring-light {
   box-shadow:
@@ -385,18 +392,18 @@ html[data-gv-onboarding] .gv-consent-banner { display: none; }
 .gv-lift:hover,
 .gv-lift:focus-within {
   transform: translateY(-4px);
-  box-shadow: 0 2px 4px rgba(20, 40, 110, 0.06), 0 22px 44px -18px rgba(20, 71, 230, 0.34);
+  box-shadow: 0 2px 4px rgba(20, 40, 110, 0.06), 0 22px 44px -18px rgba(0,87,251, 0.34);
 }
 /* The thread that joins one chapter of the page to the next. */
 .gv-thread {
-  background-image: linear-gradient(180deg, rgba(20, 71, 230, 0) 0%, rgba(20, 71, 230, 0.55) 100%);
+  background-image: linear-gradient(180deg, rgba(0,87,251, 0) 0%, rgba(0,87,251, 0.55) 100%);
 }
 .gv-hairline {
-  background-image: linear-gradient(90deg, rgba(20, 71, 230, 0.4) 0%, rgba(20, 71, 230, 0) 100%);
+  background-image: linear-gradient(90deg, rgba(0,87,251, 0.4) 0%, rgba(0,87,251, 0) 100%);
 }
 @keyframes gv-ring-breathe {
-  0%, 100% { box-shadow: 0 0 0 1px rgba(20, 71, 230, 0.34), 0 0 0 5px rgba(20, 71, 230, 0.06); }
-  50% { box-shadow: 0 0 0 1px rgba(20, 71, 230, 0.5), 0 0 0 9px rgba(20, 71, 230, 0.1); }
+  0%, 100% { box-shadow: 0 0 0 1px rgba(0,87,251, 0.34), 0 0 0 5px rgba(0,87,251, 0.06); }
+  50% { box-shadow: 0 0 0 1px rgba(0,87,251, 0.5), 0 0 0 9px rgba(0,87,251, 0.1); }
 }
 .gv-breathe { animation: gv-ring-breathe 4.8s cubic-bezier(0.22, 1, 0.36, 1) infinite; }
 @media (prefers-reduced-motion: reduce) {
@@ -418,4 +425,114 @@ html[data-gv-onboarding] .gv-consent-banner { display: none; }
 .gv-menu-sheet { animation: gv-sheet-in 320ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) {
   .gv-breathe-light, .gv-menu-sheet { animation: none; }
+}
+
+
+/* ------------------------------------------------------------------
+   Shared motion. Everything here is extra: without support, or with reduced motion, the page is complete and still.
+   ------------------------------------------------------------------ */
+/* Blocks rise into place as they scroll into view (scroll-driven, no script, never hides content in older browsers). */
+@keyframes gv-reveal-up {
+  from { opacity: 0; translate: 0 36px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes gv-reveal-scale {
+  from { opacity: 0.2; scale: 0.94; }
+  to { opacity: 1; scale: 1; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .gv-reveal {
+      animation: gv-reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    .gv-reveal-scale {
+      animation: gv-reveal-scale linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 35%;
+    }
+  }
+}
+
+/* Press: every button and pill link gives a little under the finger. */
+@media (prefers-reduced-motion: no-preference) {
+  :where(button, [role="button"], a.rounded-full, summary) {
+    transition-property: color, background-color, border-color, box-shadow, opacity, transform, scale;
+    transition-duration: 180ms;
+    transition-timing-function: var(--gv-ease);
+  }
+  :where(button:not(:disabled), [role="button"], a.rounded-full):active { scale: 0.97; }
+}
+
+/* The scan ring: a thin broken arc turning around a round thing. Used on the scan buttons and marks. */
+.gv-scanring { position: relative; isolation: isolate; }
+.gv-scanring::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border-radius: 9999px;
+  padding: 2px;
+  background: conic-gradient(from 0deg, transparent 0 55%, #0057FB 85%, #9DC1FF 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 240ms var(--gv-ease);
+}
+.gv-scanring:hover::after, .gv-scanring:focus-visible::after, .gv-scanring[data-always]::after { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .gv-scanring::after { animation: gv-ring-turn 2.4s linear infinite; }
+}
+@keyframes gv-ring-turn { to { rotate: 360deg; } }
+
+/* Page change: a short scan line runs across the top of the screen (see components/motion/RouteTransition). */
+.gv-routebar {
+  position: fixed;
+  inset-inline: 0;
+  top: 0;
+  height: 3px;
+  z-index: 400;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, #0057FB 55%, #9DC1FF);
+  transform-origin: left center;
+  animation: gv-routebar 620ms var(--gv-ease) both;
+}
+@keyframes gv-routebar {
+  0% { transform: scaleX(0); opacity: 1; }
+  75% { transform: scaleX(1); opacity: 1; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gv-routebar { display: none; }
+}
+
+/* Navbar link: a thin line grows under the word. */
+.gv-navlink::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms var(--gv-ease);
+}
+.gv-navlink:hover::after, .gv-navlink[aria-current="page"]::after { transform: scaleX(1); }
+
+/* The line-art Glow Ring (components/motion/ScanDial). */
+.gv-dial-spin { transform-origin: 200px 200px; }
+@media (prefers-reduced-motion: no-preference) {
+  .gv-dial-spin { animation: gv-ring-turn 14s linear infinite; }
+  .gv-dial-back { animation-duration: 22s; animation-direction: reverse; }
+}
+
+/* Phones: the cookie notice and chat button sit lower while the sticky bar is down (set by StickyCtaBar). */
+@media (max-width: 767px) {
+  .gv-consent-banner, .gv-float-chat { transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+  [data-gv-sticky-down] :is(.gv-consent-banner, .gv-float-chat) { translate: 0 var(--gv-sticky-cta); }
 }

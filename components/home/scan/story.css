@@ -1,0 +1,138 @@
+/* The home page scan story. Base = moving version: a sticky stage behind five chapters. */
+.gv-story { --story-top: 64px; position: relative; isolation: isolate; }
+@media (min-width: 1024px) { .gv-story { --story-top: 72px; } }
+
+.gv-story-stage {
+  position: sticky;
+  top: var(--story-top);
+  height: calc(100vh - var(--story-top));
+  height: calc(100svh - var(--story-top));
+  min-height: 560px;
+  overflow: hidden;
+  z-index: 0;
+  pointer-events: none;
+}
+.gv-story-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(closest-side, #ffffff 0%, rgba(255, 255, 255, 0.75) 45%, rgba(246, 248, 252, 0) 100%) 50% 8% / 130vw 62% no-repeat;
+}
+@media (min-width: 1024px) {
+  .gv-story-glow { background-position: 82% 50%; background-size: 900px 110%; }
+}
+.gv-story-gl { position: absolute; inset: 0; }
+/* The still drawing stands exactly where the points will appear (same maths as engine.ts resize). */
+.gv-story-poster {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  width: min(92.4vw, calc((100svh - 64px) * 0.363));
+  height: auto;
+  transform: translate(-50%, -50%);
+  transition: opacity 500ms var(--gv-ease);
+}
+@media (min-width: 1024px) {
+  .gv-story-poster { left: min(72vw, 50vw + 340px); top: 52%; width: min(49vw, 92svh); }
+}
+.gv-story[data-mode="live"] .gv-story-poster { opacity: 0; }
+
+.gv-story-steps {
+  position: relative;
+  z-index: 1;
+  margin-top: calc(var(--story-top) - 100vh);
+  margin-top: calc(var(--story-top) - 100svh);
+}
+.gv-story-step {
+  min-height: calc(100vh - var(--story-top));
+  min-height: max(560px, calc(100svh - var(--story-top)));
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  scroll-margin-top: var(--story-top);
+}
+.gv-story-still { display: none; }
+.gv-story-row { padding-bottom: 28px; }
+.gv-story-text { max-width: 560px; }
+/* Phones: the words of the later chapters sit on a soft sheet under the shape. */
+@media (max-width: 1023px) {
+  .gv-story-step:not([data-step="0"]) { padding-top: 42svh; }
+  .gv-story-step:not([data-step="0"]) .gv-story-row {
+    padding-top: 36px;
+    padding-bottom: 40px;
+    background: linear-gradient(180deg, rgba(246, 248, 252, 0) 0, rgba(246, 248, 252, 0.94) 36px, #f6f8fc 100%);
+  }
+  .gv-story-step[data-step="0"] { min-height: max(600px, calc(100svh - 108px)); }
+}
+@media (min-width: 1024px) {
+  .gv-story-step { justify-content: center; }
+  .gv-story-row { padding-block: 40px; }
+  .gv-story-text { max-width: 500px; }
+  .gv-story-step[data-step="0"] { min-height: max(620px, calc(100svh - 116px)); }
+  .gv-story-step[data-step="0"] .gv-story-text { max-width: 620px; }
+}
+
+/* Which chapter is on the stage. */
+.gv-story-rail {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+  transform: translateY(-50%);
+}
+.gv-story-rail li {
+  width: 4px;
+  height: 14px;
+  border-radius: 4px;
+  background: rgba(0, 87, 251, 0.22);
+  transition: height 300ms var(--gv-ease), background-color 300ms;
+}
+.gv-story-rail li[data-on] { height: 34px; background: #0057fb; }
+@media (min-width: 1024px) { .gv-story-rail { display: flex; } }
+
+/* The hero words arrive once. They start visible enough to be the first paint. */
+@media (prefers-reduced-motion: no-preference) {
+  .gv-story-step[data-step="0"] .gv-story-text > * { animation: gv-story-in 700ms var(--gv-ease) backwards; }
+  .gv-story-step[data-step="0"] .gv-story-text > :nth-child(2) { animation-delay: 80ms; }
+  .gv-story-step[data-step="0"] .gv-story-text > :nth-child(3) { animation-delay: 140ms; }
+  .gv-story-step[data-step="0"] .gv-story-text > :nth-child(4) { animation-delay: 200ms; }
+}
+@keyframes gv-story-in { from { translate: 0 18px; } to { translate: 0 0; } }
+
+/* The still version: no stage, every chapter carries its own drawing. */
+.gv-story[data-mode="static"] .gv-story-stage { display: none; }
+.gv-story[data-mode="static"] .gv-story-steps { margin-top: 0; }
+.gv-story[data-mode="static"] .gv-story-step { min-height: 0; padding: 24px 0; justify-content: flex-start; }
+.gv-story[data-mode="static"] .gv-story-row { padding-block: 0 16px; background: none; }
+.gv-story[data-mode="static"] .gv-story-still { display: block; width: min(100%, 440px); height: auto; margin: 0 auto 8px; }
+@media (min-width: 1024px) {
+  .gv-story[data-mode="static"] .gv-story-step {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    width: 100%;
+    max-width: var(--gv-max);
+    margin-inline: auto;
+  }
+  .gv-story[data-mode="static"] .gv-story-still { order: 2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gv-story-stage { display: none; }
+  .gv-story-steps { margin-top: 0; }
+  .gv-story .gv-story-step { min-height: 0; padding: 24px 0; justify-content: flex-start; }
+  .gv-story .gv-story-row { padding-block: 0 16px; background: none; }
+  .gv-story .gv-story-still { display: block; width: min(100%, 440px); height: auto; margin: 0 auto 8px; }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 1024px) {
+  .gv-story .gv-story-step {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    width: 100%;
+    max-width: var(--gv-max);
+    margin-inline: auto;
+  }
+  .gv-story .gv-story-still { order: 2; }
+}

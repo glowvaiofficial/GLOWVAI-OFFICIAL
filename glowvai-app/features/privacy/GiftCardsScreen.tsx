@@ -126,11 +126,12 @@ export const GiftCardsScreen = () => {
     <main className="profile-screen privacy-screen">
       <ProfileHeader title="Gift cards" eyebrow="GlowVai" onBack={goBack} />
       <div className="profile-body">
+        <div className="profile-side">
         {loadError && <p className="profile-notice privacy-error" role="alert">{loadError}</p>}
 
         <p className="profile-label">Redeem a code</p>
         <form className="profile-card profile-card-body" onSubmit={redeem} aria-label="Redeem a gift card">
-          <label className="profile-label" htmlFor="gc-code">Gift card code</label>
+          <label className="profile-field-label" htmlFor="gc-code">Gift card code</label>
           <input
             id="gc-code"
             className="profile-input privacy-code-input"
@@ -150,6 +151,9 @@ export const GiftCardsScreen = () => {
           </button>
         </form>
 
+        </div>
+
+        <div className="profile-main">
         <p className="profile-label">Buy a gift card</p>
         {issued ? (
           <section className="profile-card profile-card-body" aria-label="Your new gift card">
@@ -164,7 +168,7 @@ export const GiftCardsScreen = () => {
           </section>
         ) : enabled ? (
           <form className="profile-card profile-card-body" onSubmit={buy} aria-label="Buy a gift card">
-            <span className="profile-label">Amount</span>
+            <span className="profile-field-label">Amount</span>
             <div className="profile-button-row" role="radiogroup" aria-label="Amount">
               {PRESETS.map((p) => (
                 <button
@@ -182,12 +186,12 @@ export const GiftCardsScreen = () => {
                 </button>
               ))}
             </div>
-            <label className="profile-label" htmlFor="gc-custom">Or another amount (₹{GIFT_LIMITS.min} to ₹{GIFT_LIMITS.max.toLocaleString('en-IN')})</label>
+            <label className="profile-field-label" htmlFor="gc-custom">Or another amount (₹{GIFT_LIMITS.min} to ₹{GIFT_LIMITS.max.toLocaleString('en-IN')})</label>
             <input id="gc-custom" className="profile-input" inputMode="numeric" value={custom} onChange={(e) => setCustom(e.target.value.replace(/\D/g, '').slice(0, 5))} />
-            <label className="profile-label" htmlFor="gc-recipient">Recipient's name</label>
+            <label className="profile-field-label" htmlFor="gc-recipient">Recipient's name</label>
             <input id="gc-recipient" className="profile-input" value={recipient} maxLength={60} onChange={(e) => setRecipient(e.target.value)} />
-            <label className="profile-label" htmlFor="gc-message">Message (optional)</label>
-            <textarea id="gc-message" className="profile-input" value={message} maxLength={200} rows={3} onChange={(e) => setMessage(e.target.value)} />
+            <label className="profile-field-label" htmlFor="gc-message">Message (optional)</label>
+            <textarea id="gc-message" className="profile-input is-textarea" value={message} maxLength={200} rows={3} onChange={(e) => setMessage(e.target.value)} />
             <p className="profile-card-sub">Plain text, up to 200 characters.</p>
             {buyError && <p className="profile-card-sub privacy-error" role="alert">{buyError}</p>}
             <button type="submit" className="profile-button is-primary is-block" disabled={buying}>
@@ -220,6 +224,7 @@ export const GiftCardsScreen = () => {
           ))}
           {cards.length === 0 && <p className="profile-card-sub privacy-empty">You have no gift cards yet.</p>}
         </section>
+        </div>
       </div>
     </main>
   );

@@ -1,0 +1,93 @@
+/* GlowVai web shop, layer v9: account. Loaded after v9-foundation.css. Looks only.
+   One accent (the brand blue), grouped rows in one card, clear forms, two panes on large screens. */
+
+.glowvai-root :is(.profile-screen, .settings-page, .notif-screen) {
+  --a9-blue: var(--v8-blue);
+  --a9-line: var(--v8-line);
+  --a9-r: 20px;
+  --a2-tint: #eef3ff;
+  /* "Needs attention" is indigo: the older layers used amber. */
+  --warning: var(--v8-amber);
+  --warning-bg: var(--v8-amber-tint);
+  --warning-border: #cfd5f7;
+}
+
+/* ---- Surfaces: one card style ---- */
+.glowvai-root.glowvai-root.glowvai-root .app-viewport :is(.profile-screen, .settings-page, .notif-screen) :is(.profile-card, .profile-glow-card, .profile-tile, .settings-card, .settings-panel, .notif-card, .notif-prompt) {
+  border: 0; border-radius: var(--a9-r); box-shadow: 0 0 0 1px var(--a9-line), 0 10px 28px -22px rgba(16, 24, 44, .35);
+}
+.glowvai-root .profile-screen .profile-label { margin: 12px 4px 0; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--v8-muted); white-space: normal; }
+.glowvai-root .profile-screen .profile-body > :first-child > .profile-label:first-child { margin-top: 0; }
+
+/* ---- Grouped rows: side padding inside the card, hairlines between ---- */
+.glowvai-root .profile-screen .profile-card > :is(.profile-list-item, .privacy-device-row),
+.glowvai-root .profile-screen .profile-card > .profile-list > .profile-list-item,
+.glowvai-root .profile-screen .profile-card > .profile-faq-item > .profile-faq-question,
+.glowvai-root .profile-screen .profile-card > .profile-faq-item > .profile-faq-answer { padding-left: 18px; padding-right: 18px; }
+.glowvai-root .profile-screen .profile-card > .privacy-device-row { padding-top: 14px; padding-bottom: 14px; }
+.glowvai-root .profile-screen .profile-card :is(.profile-list-item, .profile-faq-question):focus-visible,
+.glowvai-root .settings-page .settings-row:focus-visible { outline: 3px solid var(--v8-blue); outline-offset: -3px; }
+/* An empty state inside a card is not a second card. */
+.glowvai-root .profile-screen .profile-card :is(.profile-empty-block, .profile-empty, .privacy-empty) { border: 0; box-shadow: none; background: transparent; }
+
+/* A label and its value sit on one line. */
+.glowvai-root .profile-screen .profile-stat-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.glowvai-root .privacy-screen .privacy-kv { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 16px; padding: 0; }
+.glowvai-root .privacy-screen .privacy-kv strong { text-align: right; }
+
+/* ---- Forms ---- */
+.glowvai-root .profile-screen .profile-chip-row > .profile-chip { min-height: 44px; padding: 0 16px; border: 1px solid var(--a9-line); background: #fff; color: var(--v8-ink); font-size: 13px; }
+.glowvai-root .profile-screen .profile-chip-row > .profile-chip.is-active { border-color: var(--a9-blue); background: var(--a9-blue); color: #fff; }
+.glowvai-root .profile-screen :is(.profile-input-wrap:focus-within, textarea.profile-input:focus, select.profile-input:focus) { border-color: var(--a9-blue); box-shadow: 0 0 0 4px var(--a2-tint); }
+.glowvai-root .profile-screen .privacy-code-input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .08em; }
+.glowvai-root .profile-screen .a9-select { min-height: 44px; margin-left: 6px; padding: 0 12px; border: 1px solid var(--a9-line); border-radius: 12px; background: #fff; color: var(--v8-ink); font-size: 16px; }
+.glowvai-root .profile-screen .a9-hint { margin: 0 4px; font-size: 12px; line-height: 1.5; color: var(--v8-muted); }
+.glowvai-root .profile-screen .privacy-warning { background: var(--v8-amber-tint); color: var(--v8-amber); }
+.glowvai-root .profile-screen .profile-whatsapp-icon { background: var(--a2-tint); color: var(--a9-blue); }
+.glowvai-root .profile-screen .privacy-link { color: var(--v8-ink); }
+
+/* ---- Profile hero: the light header wash of the site ---- */
+.glowvai-root.glowvai-root.glowvai-root .app-viewport .profile-side > .profile-card.pf2-hero:first-child:has(.profile-user-name) {
+  background: linear-gradient(160deg, var(--v9-header) 0%, #fff 75%); border-radius: var(--a9-r);
+}
+
+/* ---- Wallet: the hint sits on the white top-up card ---- */
+.glowvai-root .wallet-screen .wallet-topup .wallet-hint { color: var(--v8-muted); }
+.glowvai-root.glowvai-root.glowvai-root .app-viewport .wallet-screen .profile-card.wallet-balance {
+  background: linear-gradient(150deg, var(--v8-blue) 0%, var(--v9-night) 100%) !important;
+}
+
+/* ---- Settings: groups of rows ---- */
+.glowvai-root.glowvai-root.glowvai-root .app-viewport .settings-page .settings-layout > .settings-list {
+  display: flex; flex-direction: column; gap: 12px; overflow: visible; background: transparent; border: 0; border-radius: 0; box-shadow: none;
+}
+.glowvai-root .settings-group { overflow: hidden; border-radius: 20px; background: #fff; box-shadow: 0 0 0 1px var(--v8-line); }
+.glowvai-root .settings-group > .settings-row { min-height: 64px; padding: 12px 18px; border-bottom: 1px solid var(--v8-line-soft); }
+.glowvai-root .settings-group > .settings-row:last-child { border-bottom: 0; }
+.glowvai-root .settings-group > .settings-row.is-danger :is(.settings-row-title, .settings-row-icon) { color: var(--v8-red); }
+.glowvai-root .settings-group > .settings-row.is-danger .settings-row-icon { background: var(--v8-red-tint); }
+.glowvai-root .settings-page :is(.settings-card, .settings-panel) { padding: 18px; }
+.glowvai-root .settings-page .settings-banner { background: var(--v8-amber-tint); color: var(--v8-amber); }
+
+/* Legal and help text: a readable measure. Words unchanged. */
+.glowvai-root .settings-page .settings-legal { max-width: 74ch; line-height: 1.7; }
+.glowvai-root .settings-page .settings-legal h2 { margin: 24px 0 8px; font-size: 17px; font-weight: 700; color: var(--v8-ink); }
+.glowvai-root .settings-page .settings-faq summary { min-height: 48px; display: flex; align-items: center; font-weight: 700; cursor: pointer; }
+
+/* ---- Notifications ---- */
+.glowvai-root .notif-screen .notif-main { display: flex; min-width: 0; flex-direction: column; gap: var(--v8-s3); }
+.glowvai-root .notif-screen .notif-card { align-items: stretch; }
+
+@media (min-width: 720px) {
+  /* The one Save button sits at the end of the form, not stuck to the screen. */
+  .glowvai-root .profile-screen .profile-action-bar { order: 0; }
+}
+
+@media (min-width: 1100px) {
+  .glowvai-root.glowvai-root.glowvai-root .app-viewport .notif-screen .notif-body {
+    display: grid; grid-template-columns: minmax(0, 1fr) 320px; grid-template-rows: auto 1fr; align-items: start; gap: 16px 24px; max-width: none;
+  }
+  .glowvai-root .notif-screen .notif-main { grid-column: 1; grid-row: 1 / span 2; }
+  .glowvai-root .notif-screen .notif-prompt { grid-column: 2; grid-row: 1; }
+  .glowvai-root .notif-screen .notif-body > .notif-card { grid-column: 2; grid-row: 2; }
+}

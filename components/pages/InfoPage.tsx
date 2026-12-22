@@ -20,7 +20,7 @@ export function RuledList({ items }: { items: { title: string; body: React.React
   return (
     <ul className="grid grid-cols-1 gap-5 md:grid-cols-2">
       {items.map((it) => (
-        <li key={it.title} className="gv-pg-card gv-lift p-6">
+        <li key={it.title} className="gv-pg-card gv-lift gv-reveal p-6">
           <h3 className="font-display text-xl font-semibold text-ink">
             {it.href ? (
               <Link href={it.href} className={`gv-link-inline rounded underline decoration-ink/30 underline-offset-4 hover:decoration-brand ${focusRing}`}>

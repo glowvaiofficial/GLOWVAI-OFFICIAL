@@ -8,7 +8,7 @@ import { computeCartTotals, FREE_DELIVERY_ABOVE, normaliseCoupon } from './lib/p
 import { useCheckoutSession } from './lib/checkoutSession';
 import { quoteBag } from './lib/bagQuote';
 import { useDeliveryAddress } from './components/shared';
-import { AddressBlock, CheckoutSteps, EmptyState, FreeDeliveryCard, HelpRow, PremiumHeader, PriceSummary, Thumb, rupee } from './components/premium';
+import { AddressBlock, BarTotal, CheckoutSteps, EmptyState, FreeDeliveryCard, HelpRow, PremiumHeader, PriceSummary, Thumb, rupee } from './components/premium';
 
 type SkippedItem = { name: string; reason: string };
 
@@ -199,6 +199,8 @@ export const CartScreen: React.FC = () => {
       <CheckoutSteps step={1} />
       <div className="commerce-body commerce-split gvp-body">
         <div className="commerce-main">
+          {/* Items that could not be added come first, with the reason. */}
+          <ReorderNotice items={skipped} />
           <AddressBlock
             address={address}
             heading="Deliver to"
@@ -206,7 +208,6 @@ export const CartScreen: React.FC = () => {
             onAdd={() => navigate('location-setup', { returnTo: 'cart-tab' })}
           />
           <FreeDeliveryCard totals={totals} threshold={FREE_DELIVERY_ABOVE} />
-          <ReorderNotice items={skipped} />
 
           <section aria-labelledby="cart-items-title">
             <div className="gvp-section-head">
@@ -304,8 +305,9 @@ export const CartScreen: React.FC = () => {
       </div>
 
       <footer className="commerce-sticky-bar gvp-bar">
+        <BarTotal totals={totals} />
         <button type="button" className="gvp-btn is-block" onClick={checkout}>
-          Proceed to Checkout · {rupee(totals.grandTotal)} <ChevronRight size={18} aria-hidden="true" />
+          Proceed to Checkout <ChevronRight size={18} aria-hidden="true" />
         </button>
       </footer>
     </main>

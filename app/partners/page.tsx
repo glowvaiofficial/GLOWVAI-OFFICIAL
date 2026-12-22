@@ -26,14 +26,13 @@ const tracks = [
     id: "stores",
     Icon: Store,
     title: "Partner Stores & Pharmacies",
-    tagline: "Turn your store counter into a 15-minute fulfillment dark store",
+    tagline: "Pack GLOW VAI orders from your store counter",
     summary:
-      "Licensed pharmacies and beauty retailers in Vijayawada pack orders in under 2 minutes for our dispatched riders. Earn guaranteed per-order packing fees with zero customer acquisition overhead.",
+      "Pharmacies and beauty retailers in Vijayawada pack orders for our riders to collect.",
     benefits: [
-      "Guaranteed fulfillment commission per verified order",
-      "Real-time order notification via WhatsApp & dedicated dashboard",
-      "Immediate stock replenishment & inventory insurance",
-      "Same-week direct bank or UPI settlements",
+      "Order alerts in the GlowVai Vendor app",
+      "Manage your stock from the same app",
+      "See your earnings for delivered orders",
     ],
     requirements: "Valid Drug Licence / Retail GSTIN, smartphone for order alerts, dedicated clean storage shelf.",
     cta: "Join as Partner Store",
@@ -43,14 +42,12 @@ const tracks = [
     id: "brands",
     Icon: Sparkles,
     title: "Brands & Cosmetic Formulators",
-    tagline: "Algorithmic routine matching with 15-minute doorstep dispatch",
+    tagline: "Shop listing with doorstep delivery",
     summary:
-      "Get your cleansers, serums, and sunscreens matched directly to customers based on their 30-second smartphone skin scan. No shelf-slotting fees or middleman markups.",
+      "Get your cleansers, serums, and sunscreens listed in the GLOW VAI shop.",
     benefits: [
-      "Direct recommendation to qualified skin profiles (e.g. Oily/Acne or Barrier-Damaged)",
-      "15-minute ultra-fast customer delivery experience in Andhra Pradesh",
-      "Transparent customer retention and repeat purchase analytics",
-      "Zero hidden listing fees or predatory marketplace penalties",
+      "Your products listed with ingredients, size and price",
+      "Doorstep delivery in about 15 minutes in Vijayawada",
     ],
     requirements: "CDSCO / AYUSH approval, complete active ingredient transparency, verified batch test records.",
     cta: "Submit Brand Catalogue",
@@ -60,14 +57,13 @@ const tracks = [
     id: "riders",
     Icon: Truck,
     title: "Delivery Fleet Network",
-    tagline: "Fast 2–5 km radius deliveries with transparent payouts",
+    tagline: "Neighbourhood deliveries in Vijayawada",
     summary:
-      "Deliver skincare packages from neighbourhood pharmacy hubs to customer doorsteps in Vijayawada. Flexible morning or evening shifts with weekly payouts.",
+      "Deliver skincare packages from partner stores to customer doorsteps in Vijayawada.",
     benefits: [
-      "Transparent per-delivery rates + weekly milestone bonus incentives",
-      "Short 2 to 5 km delivery radii centered around Vijayawada hubs",
+      "A rate for each delivery you complete",
+      "Routes from partner stores to nearby homes",
       "Lightweight packages (skincare bottles & tubes, no heavy groceries)",
-      "Daily fuel support & rider transit insurance",
     ],
     requirements: "Two-wheeler with valid registration, driving licence, and Android/iOS smartphone.",
     cta: "Sign Up to Deliver",
@@ -79,11 +75,11 @@ const tracks = [
     title: "Campus Ambassadors & Auto Rickshaws",
     tagline: "Earn ₹10 per verified skin scan + ₹1,000 monthly bonus",
     summary:
-      "Auto drivers mount QR seatback posters so passengers check their skin during commutes. College students share their personal QR scan code across campus networks.",
+      "Auto drivers mount QR seatback posters so passengers can find out about GLOW VAI during commutes. College students share their personal QR scan code across campus networks.",
     benefits: [
-      "₹10 paid instantly via UPI (GPay / PhonePe) per verified completed scan",
+      "₹10 paid by UPI (GPay / PhonePe) per verified completed scan",
       "₹1,000 extra cash bonus on reaching 100 scans in a month",
-      "Free laminated QR seatback posters & lanyard badges provided",
+      "Your own QR code and WhatsApp link to share",
       "Zero product selling or inventory handling required",
     ],
     requirements: "Active auto-rickshaw permit in Vijayawada or valid college student ID card.",
@@ -105,7 +101,7 @@ export default function PartnersPage() {
             Grow with <span className="text-brand">GLOW VAI.</span>
           </>
         }
-        intro="Whether you operate a licensed pharmacy in Vijayawada, manufacture clinical skincare formulas, or drive in our delivery network, we offer transparent, profitable partnership models."
+        intro="Whether you run a pharmacy or beauty store in Vijayawada, make skincare products, or want to deliver with us, there is a way to work together."
         art={{ src: "/images/home-ai/vendor_store.png", alt: "GLOW VAI partner store counter" }}
         actions={
           <>
@@ -126,7 +122,7 @@ export default function PartnersPage() {
           <Eyebrow className="mb-4">How to collaborate</Eyebrow>
           <SectionTitle id="tracks-title">Choose your partnership path</SectionTitle>
           <p className="mt-4 text-ink-muted text-lg">
-            Every partnership track is designed with clear incentives, fast onboarding, and prompt weekly payouts.
+            Each path says what you get and what you need to join.
           </p>
         </div>
 
@@ -136,7 +132,7 @@ export default function PartnersPage() {
             return (
               <div
                 key={track.id}
-                className="gv-pg-card gv-lift p-6 sm:p-8 flex flex-col justify-between"
+                className="gv-pg-card gv-tilt gv-reveal p-6 sm:p-8 flex flex-col justify-between"
               >
                 <div>
                   <div className="flex items-center gap-3 mb-4">
@@ -144,7 +140,7 @@ export default function PartnersPage() {
                       <Icon className="w-6 h-6" aria-hidden="true" />
                     </div>
                     <div>
-                      <h3 className="font-display font-semibold text-2xl text-ink leading-tight">{track.title}</h3>
+                      <h3 className="font-display font-bold text-2xl text-ink leading-tight">{track.title}</h3>
                       <p className="font-mono text-xs uppercase tracking-wider text-ink-light mt-0.5">{track.tagline}</p>
                     </div>
                   </div>
@@ -196,13 +192,13 @@ export default function PartnersPage() {
 
       {/* Direct Contact & Support */}
       <Section pad="md" labelledBy="partner-inquiry-title">
-        <div className="gv-pg-card gv-ring-soft p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+        <div className="gv-pg-card gv-ring-soft gv-reveal p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-8 space-y-3">
-            <h2 id="partner-inquiry-title" className="font-display font-semibold text-3xl text-ink">
+            <h2 id="partner-inquiry-title" className="font-display font-bold text-3xl text-ink">
               Speak directly with our partnership leads
             </h2>
             <p className="text-ink-muted text-base max-w-xl">
-              We review commercial proposals, store location feasibility, and brand catalogues within 24 working hours.
+              Send us your proposal, store details or brand catalogue.
             </p>
             <div className="pt-2 flex flex-wrap gap-6 text-sm text-ink-muted">
               <span className="flex items-center gap-2">

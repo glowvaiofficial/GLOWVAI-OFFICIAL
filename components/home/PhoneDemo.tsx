@@ -7,7 +7,7 @@ import { getAssetPath } from "@/lib/utils";
 import { routineProducts } from "@/config/home-content";
 
 const steps = [
-  { id: "scan", label: "Face scan", Icon: ScanLine },
+  { id: "scan", label: "App scan", Icon: ScanLine },
   { id: "order", label: "Order", Icon: ShoppingBag },
   { id: "pay", label: "Payment", Icon: CreditCard },
   { id: "deliver", label: "Delivery", Icon: Bike },
@@ -22,7 +22,7 @@ type ScreenProps = { go: (i: number) => void };
 
 const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-/* ---------- 1. Face scan: runs by itself, then shows a result ---------- */
+/* ---------- 1. App skin scan: runs by itself, then shows a result ---------- */
 function ScanScreen({ go }: ScreenProps) {
   const [pct, setPct] = useState(0);
   const done = pct >= 100;
@@ -65,10 +65,10 @@ function ScanScreen({ go }: ScreenProps) {
         {!done ? (
           <>
             <div className="flex items-baseline justify-between">
-              <p className="text-sm font-semibold text-ink">Scanning your skin</p>
+              <p className="text-sm font-semibold text-ink">Checking the photo</p>
               <p className="font-mono text-xs text-ink-muted">{pct}%</p>
             </div>
-            <div className="mt-2 h-1.5 rounded-[3px] bg-ink/10 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Scan progress">
+            <div className="mt-2 h-1.5 rounded-[3px] bg-ink/10 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Report progress">
               <div className="h-full bg-brand" style={{ width: `${pct}%` }} />
             </div>
           </>
@@ -77,14 +77,14 @@ function ScanScreen({ go }: ScreenProps) {
             <div className="flex items-end justify-between">
               <div>
                 <p className="inline-block rounded-full bg-ink/[0.06] px-2 py-0.5 text-xs font-semibold text-ink-muted">Example result</p>
-                <p className="font-display font-semibold text-4xl leading-none text-ink">84</p>
+                <p className="font-display font-semibold text-lg leading-tight text-ink">2 marks</p>
               </div>
               <div className="text-right text-xs text-ink-muted space-y-0.5">
                 <p>
-                  Hydration <span className="font-semibold text-ink">92%</span>
+                  Skin type <span className="font-semibold text-ink">Combination</span>
                 </p>
                 <p>
-                  Oil balance <span className="font-semibold text-ink">71%</span>
+                  Estimated, not validated
                 </p>
               </div>
             </div>
@@ -255,9 +255,9 @@ function DeliverScreen({ go }: ScreenProps) {
 
   return (
     <div className="w-full h-full bg-white flex flex-col">
-      <div className="relative flex-1 min-h-0 bg-[#EFEBE3]">
+      <div className="relative flex-1 min-h-0 bg-[#EDF1F8]">
         <svg viewBox="0 0 200 220" className="absolute inset-0 w-full h-full" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <g fill="#E2DCCF">
+          <g fill="#DDE3EF">
             <rect x="48" y="58" width="56" height="56" rx="3" />
             <rect x="118" y="58" width="46" height="56" rx="3" />
             <rect x="48" y="128" width="56" height="50" rx="3" />
@@ -271,19 +271,19 @@ function DeliverScreen({ go }: ScreenProps) {
           <polyline
             points={route.map((r) => r.join(",")).join(" ")}
             fill="none"
-            stroke="#1447E6"
+            stroke="#0057FB"
             strokeOpacity="0.3"
             strokeWidth="4"
             strokeLinecap="round"
             strokeLinejoin="round"
             strokeDasharray="1 7"
           />
-          <polyline points={covered.map((r) => r.join(",")).join(" ")} fill="none" stroke="#1447E6" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="31" y="176" width="18" height="18" rx="4" fill="#12161F" />
-          <circle cx="170" cy="50" r="10" fill="#1447E6" />
+          <polyline points={covered.map((r) => r.join(",")).join(" ")} fill="none" stroke="#0057FB" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <rect x="31" y="176" width="18" height="18" rx="4" fill="#10182C" />
+          <circle cx="170" cy="50" r="10" fill="#0057FB" />
           <circle cx="170" cy="50" r="4" fill="#fff" />
-          <circle cx={pos[0]} cy={pos[1]} r="8" fill="#fff" stroke="#1447E6" strokeWidth="3" />
-          <circle cx={pos[0]} cy={pos[1]} r="3" fill="#1447E6" />
+          <circle cx={pos[0]} cy={pos[1]} r="8" fill="#fff" stroke="#0057FB" strokeWidth="3" />
+          <circle cx={pos[0]} cy={pos[1]} r="3" fill="#0057FB" />
         </svg>
         <p className="absolute bottom-1.5 left-3 font-mono text-xs uppercase tracking-[0.1em] text-ink-muted bg-white/90 rounded px-1.5">Partner store</p>
         <p className="absolute top-[22%] right-3 font-mono text-xs uppercase tracking-[0.1em] text-ink-muted bg-white/90 rounded px-1.5">You</p>

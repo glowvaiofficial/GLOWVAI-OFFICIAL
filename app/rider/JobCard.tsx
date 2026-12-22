@@ -156,7 +156,7 @@ export function JobCard({ job, onChange, say }: { job: Job; onChange: () => Prom
             <span>Photo of the parcel at the door (optional)</span>
             <input type="file" accept="image/*" capture="environment" onChange={async (e) => { const f = e.target.files?.[0]; if (f) { try { setProof(await compress(f)); } catch { say("error", "Could not read that photo."); } } }} />
           </label>
-          {proof ? <p style={{ color: "#0a8f4e" }}>Photo ready ({Math.round(proof.length / 1024)} KB)</p> : null}
+          {proof ? <p style={{ color: "var(--rd-ok)" }}>Photo ready ({Math.round(proof.length / 1024)} KB)</p> : null}
           <div className="rd-actions one">
             <button className="rd-btn ok" disabled={busy || code.length !== 4} onClick={() => run(async () => {
               if (proof) await api(`/api/rider/deliveries/${id}/proof`, { photo: proof }).catch(() => undefined);

@@ -5,6 +5,7 @@ import { safeHapticImpact } from '../../core/utils/haptics';
 import { browserStore, dismissQuiz, saveQuizAnswers } from '../shop/lib/firstVisit';
 import { AuthShell } from './components/AuthShell';
 import { GlowRing, StepRing } from './components/GlowRing';
+import { CosmeticNote } from './components/CosmeticNote';
 
 const SKIN_CONCERNS = [
   { id: 'ACNE', label: 'Acne & Blemishes', icon: <CircleDot /> },
@@ -85,6 +86,7 @@ export const SkinSurveyScreen: React.FC = () => {
       <button type="button" className="gva-textbtn gva-skip" onClick={() => finish(false)}>
         Skip for now
       </button>
+      <CosmeticNote />
     </AuthShell>
   );
 };

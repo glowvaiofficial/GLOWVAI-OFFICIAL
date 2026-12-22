@@ -303,7 +303,7 @@ function EarningsView({ e }: { e: Earnings | null }) {
             ? `You are holding ${money(e.cash.balance)} of cash on delivery orders (${e.cash.pendingOrders} order${e.cash.pendingOrders === 1 ? "" : "s"}). Hand it to the GlowVai team; they record the deposit here.`
             : "No cash to deposit. Cash you collect shows here until the GlowVai team records your deposit."}
         </p>
-        <small style={{ color: "#5b6784" }}>Collected {money(e.cash.collected)} · Deposited {money(e.cash.deposited)}</small>
+        <small style={{ color: "var(--rd-mute)" }}>Collected {money(e.cash.collected)} · Deposited {money(e.cash.deposited)}</small>
       </div>
       <div className="rd-card" style={{ marginTop: 14 }}>
         <b>Last 7 days</b>
@@ -314,7 +314,7 @@ function EarningsView({ e }: { e: Earnings | null }) {
       <div className="rd-card">
         <b>Recent deliveries</b>
         {e.recent.length === 0 ? <p className="rd-sub">Nothing yet. Each delivered job adds your rate here.</p> : (
-          <ul className="rd-list">{e.recent.map((r) => <li key={r.orderId}><span>{r.orderId}<br /><small style={{ color: "#5b6784" }}>{new Date(r.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</small></span><span>{money(r.amount)} {r.settled ? <span className="rd-pill ok">Paid</span> : <span className="rd-pill">Due</span>}</span></li>)}</ul>
+          <ul className="rd-list">{e.recent.map((r) => <li key={r.orderId}><span>{r.orderId}<br /><small style={{ color: "var(--rd-mute)" }}>{new Date(r.at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}</small></span><span>{money(r.amount)} {r.settled ? <span className="rd-pill ok">Paid</span> : <span className="rd-pill">Due</span>}</span></li>)}</ul>
         )}
       </div>
     </>
@@ -326,7 +326,7 @@ function HistoryView({ rows }: { rows: HistoryRow[] | null }) {
     <>
       <h1 className="rd-h">Completed deliveries</h1>
       {rows === null ? <div className="rd-sk" /> : rows.length === 0 ? <div className="rd-empty">{ICON.history}<p>Delivered jobs will be listed here.</p></div> : (
-        <div className="rd-card"><ul className="rd-list">{rows.map((r) => <li key={r.orderId}><span>{r.orderId}<br /><small style={{ color: "#5b6784" }}>{r.area} · {r.itemsCount} items</small></span><span style={{ textAlign: "right" }}>{r.deliveredAt ? new Date(r.deliveredAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""}{r.cash ? <><br /><small>Cash {money(r.cash)}</small></> : null}</span></li>)}</ul></div>
+        <div className="rd-card"><ul className="rd-list">{rows.map((r) => <li key={r.orderId}><span>{r.orderId}<br /><small style={{ color: "var(--rd-mute)" }}>{r.area} · {r.itemsCount} items</small></span><span style={{ textAlign: "right" }}>{r.deliveredAt ? new Date(r.deliveredAt).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }) : ""}{r.cash ? <><br /><small>Cash {money(r.cash)}</small></> : null}</span></li>)}</ul></div>
       )}
     </>
   );

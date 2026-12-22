@@ -9,7 +9,7 @@ interface AnnouncementBarProps {
 
 export function AnnouncementBar({ city = "Vijayawada" }: AnnouncementBarProps) {
   return (
-    <div className="bg-[#0A1F66] text-white text-[13px] relative z-50">
+    <div className="bg-[#050D2E] text-white text-[13px] relative z-50">
       <div className="gv-page min-h-11 flex items-center justify-between gap-4">
         <div className="flex items-center gap-2 min-w-0">
           {/* On phones the location is left out so the phone number and the scan link never collide. */}
@@ -27,7 +27,7 @@ export function AnnouncementBar({ city = "Vijayawada" }: AnnouncementBarProps) {
           href="/face-analysis" data-track="scan_cta_click" data-track-location="top_bar"
           className="inline-flex min-h-11 items-center gap-1.5 rounded-full font-semibold hover:text-white/80 focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-0 focus-visible:outline-white whitespace-nowrap shrink-0"
         >
-          <span>Free skin scan</span>
+          <span>Skin scan app</span>
           <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
         </Link>
       </div>

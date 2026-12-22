@@ -86,8 +86,8 @@ export default function VendorSupportPage() {
     <VendorShell>
       <div className="mx-auto max-w-2xl space-y-6">
         <header>
-          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Help and support</h1>
-          <p className="mt-1.5 text-[15px] text-[#475569]">Ask our team about an order, a payout or your account. Replies appear on the ticket.</p>
+          <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#10182C] sm:text-[26px]">Help and support</h1>
+          <p className="mt-1.5 text-[15px] text-[#44506B]">Ask our team about an order, a payout or your account. Replies appear on the ticket.</p>
         </header>
 
         <Card title="Your tickets" description="The 30 most recent tickets.">
@@ -108,19 +108,19 @@ export default function VendorSupportPage() {
           {list.status === "ready" && list.tickets.length > 0 ? (
             <ul className="space-y-3">
               {list.tickets.map((t) => (
-                <li key={t.id} className="rounded-[14px] border border-[#E2E8F0] p-4">
+                <li key={t.id} className="rounded-[14px] border border-[#E2E7F0] p-4">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <p className="text-[15px] font-semibold">{t.subject || "Ticket"}</p>
                     <StatusChip tone={t.status === "OPEN" ? "info" : t.status === "RESOLVED" || t.status === "CLOSED" ? "ok" : "neutral"}>{ticketStatusLabel(t.status)}</StatusChip>
                   </div>
-                  <p className="mt-1 text-[13px] text-[#475569]">
+                  <p className="mt-1 text-[13px] text-[#44506B]">
                     {t.id} · {supportCategoryLabel(t.category)}
                     {t.orderId ? ` · Order ${t.orderId}` : ""}
                     {t.createdAt ? ` · ${formatIst(t.createdAt)}` : ""}
                   </p>
                   {t.resolution ? <p className="mt-2 whitespace-pre-line text-[14px] leading-relaxed">{t.resolution}</p> : null}
                   {t.messages.length > 0 ? (
-                    <ul className="mt-3 space-y-2 border-t border-[#E2E8F0] pt-3">
+                    <ul className="mt-3 space-y-2 border-t border-[#E2E7F0] pt-3">
                       {t.messages.map((m, i) => (
                         <li key={i} className="whitespace-pre-line text-[14px] leading-relaxed">
                           {typeof m.text === "string" ? m.text : ""}

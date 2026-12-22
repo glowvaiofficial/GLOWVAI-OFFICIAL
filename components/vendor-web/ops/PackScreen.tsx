@@ -106,11 +106,11 @@ export function PackScreen({ orderId }: { orderId: string }) {
         }
       />
 
-      <section className="flex flex-col gap-3 rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+      <section className="flex flex-col gap-3 rounded-[16px] border border-[#E2E7F0] bg-white p-4">
         <Steps5 order={order} />
         {timer ? (
           <div className="flex items-center justify-between gap-3 border-t border-[#EEF1F7] pt-3">
-            <span className="text-[14px] text-[#475569]">Pack by {order.sla?.packMinutes ?? 10} min after accepting</span>
+            <span className="text-[14px] text-[#44506B]">Pack by {order.sla?.packMinutes ?? 10} min after accepting</span>
             <PackTimerPill timer={timer} />
           </div>
         ) : null}
@@ -124,16 +124,16 @@ export function PackScreen({ orderId }: { orderId: string }) {
       {isReady && !order.cancelled ? <PickupCodeCard orderId={orderId} reference={order.reference} /> : null}
       {isReady && !order.cancelled ? <HandoverChecklist reference={order.reference} /> : null}
 
-      <section aria-labelledby="pack-items-title" className="rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+      <section aria-labelledby="pack-items-title" className="rounded-[16px] border border-[#E2E7F0] bg-white p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id="pack-items-title" className="text-[16px] font-bold leading-6 text-[#0F1A33]">
+          <h2 id="pack-items-title" className="text-[16px] font-bold leading-6 text-[#10182C]">
             Items
           </h2>
-          <span className="text-[13px] font-semibold tabular-nums text-[#475569]">
+          <span className="text-[13px] font-semibold tabular-nums text-[#44506B]">
             {doneCount} of {lines.length} packed
           </span>
         </div>
-        {waiting ? <p className="mt-0.5 text-[13px] leading-5 text-[#475569]">Tick each item once you have put it in the bag.</p> : null}
+        {waiting ? <p className="mt-0.5 text-[13px] leading-5 text-[#44506B]">Tick each item once you have put it in the bag.</p> : null}
         <ul className="mt-2 divide-y divide-[#EEF1F7]">
           {lines.map((l) => {
             const id = `pack-${l.key}`;
@@ -153,15 +153,15 @@ export function PackScreen({ orderId }: { orderId: string }) {
                   </span>
                   <Thumb item={item} size={48} />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-[15px] font-semibold leading-5 text-[#0F172A]">{l.title}</span>
-                    <span className="block text-[13px] leading-5 tabular-nums text-[#475569]">
+                    <span className="block text-[15px] font-semibold leading-5 text-[#10182C]">{l.title}</span>
+                    <span className="block text-[13px] leading-5 tabular-nums text-[#44506B]">
                       Qty {l.quantity}
                       {l.variantLabel ? ` · ${l.variantLabel}` : ""}
                     </span>
                   </span>
                 </label>
                 {waiting ? (
-                  <Link href={`/vendor/support?order=${encodeURIComponent(order.reference)}`} className="ml-[124px] inline-flex min-h-[36px] items-center self-start rounded-full px-2 text-[13px] font-semibold leading-4 text-[#0057FB] hover:bg-[#EEF4FF]">
+                  <Link href={`/vendor/support?order=${encodeURIComponent(order.reference)}`} className="ml-[124px] inline-flex min-h-[44px] items-center self-start rounded-full px-2 text-[13px] font-semibold leading-4 text-[#0057FB] hover:bg-[#EEF4FF]">
                     Report an issue
                   </Link>
                 ) : null}
@@ -174,17 +174,17 @@ export function PackScreen({ orderId }: { orderId: string }) {
       {waiting && !order.cancelled ? (
         <StickyBar>
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <Button fullWidth className="!min-h-[52px] text-[16px]" disabled={!ready || busy} loading={busy} onClick={() => void run(() => markPacked(orderId, checkedProductIds(lines)), PACKED_SUCCESS)}>
+            <Button fullWidth className="!min-h-[56px] text-[17px]" disabled={!ready || busy} loading={busy} onClick={() => void run(() => markPacked(orderId, checkedProductIds(lines)), PACKED_SUCCESS)}>
               Mark packed
             </Button>
-            {!ready ? <p className="text-center text-[13px] leading-4 text-[#475569]">Tick every item to enable Mark packed.</p> : null}
+            {!ready ? <p className="text-center text-[13px] leading-4 text-[#44506B]">Tick every item to enable Mark packed.</p> : null}
           </div>
         </StickyBar>
       ) : null}
 
       {order.status === "PACKED" && !order.cancelled ? (
         <Card title="Next: ready for pickup" description={READY_NOTE}>
-          <Button fullWidth className="!min-h-[52px] text-[16px]" disabled={busy} loading={busy} aria-label="Mark this order ready for pickup" onClick={() => void run(() => markReady(orderId), READY_SUCCESS)}>
+          <Button fullWidth className="!min-h-[56px] text-[17px]" disabled={busy} loading={busy} aria-label="Mark this order ready for pickup" onClick={() => void run(() => markReady(orderId), READY_SUCCESS)}>
             Mark ready for pickup
           </Button>
         </Card>

@@ -40,7 +40,7 @@ export const footerLinks = {
     { title: "Dehydration", href: "/concerns/dehydration" },
     { title: "Dark spots", href: "/concerns/dark-spots" },
     { title: "Sun protection", href: "/concerns/sun-protection" },
-    { title: "Free face scan", href: "/face-analysis" },
+    { title: "Skin scan app", href: "/face-analysis" },
     { title: "Sign in or create account", href: "/shop?screen=auth-login" },
   ],
   company: [
@@ -57,7 +57,7 @@ export const footerLinks = {
     { title: "Track order", href: "/track-order" },
     { title: "Orders and cancellations", href: "/help/orders" },
     { title: "Payments", href: "/help/payments" },
-    { title: "Face scan help", href: "/help/face-scan" },
+    { title: "App skin scan help", href: "/help/face-scan" },
     { title: "Delivery", href: "/delivery" },
     { title: "Returns and refunds", href: "/returns" },
   ],

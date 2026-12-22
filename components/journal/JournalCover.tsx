@@ -17,7 +17,7 @@ export function JournalCover({ article, priority = false, sizes }: { article: Pi
     <div
       aria-hidden="true"
       className="absolute inset-0 flex flex-col justify-between p-[6%] text-white"
-      style={{ background: "linear-gradient(135deg, #1447E6 0%, #0B2F9E 62%, #0A1F66 100%)" }}
+      style={{ background: "linear-gradient(135deg, #0057FB 0%, #0A2E8A 62%, #081B52 100%)" }}
     >
       <div className="flex items-center gap-2 font-mono text-xs sm:text-xs uppercase tracking-[0.14em]">
         <span className="inline-block h-2.5 w-2.5 rounded-full" style={{ backgroundColor: "#7CF5C8" }} />

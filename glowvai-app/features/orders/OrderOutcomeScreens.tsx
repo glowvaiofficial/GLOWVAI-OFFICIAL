@@ -271,8 +271,10 @@ export const OrderSuccessScreen: React.FC = () => {
       <section className="oo-hero" aria-live="polite">
         <Ring tone="ok" progress={Math.max(0.25, done / steps.length)} />
         <h1>{unpaid ? 'Payment not completed yet' : 'Your order is placed'}</h1>
-        <p>{unpaid ? 'The order is held for you while the payment finishes.' : 'A GlowVai partner store will accept it shortly. You can still cancel it until the store accepts.'}</p>
+        <p>{unpaid ? 'The order is held for you while the payment finishes.' : 'Waiting for a GlowVai partner store to accept it. You can still cancel it until the store accepts.'}</p>
       </section>
+
+      {order && <ItemsCard order={order} />}
 
       <section className="orders-card oo-card">
         <h2>What happens next</h2>
@@ -303,8 +305,6 @@ export const OrderSuccessScreen: React.FC = () => {
         ) : null}
         {cod && <p className="orders-note">Pay the delivery partner when your order arrives.</p>}
       </section>
-
-      {order && <ItemsCard order={order} />}
 
       <div className="oo-actions">
         <button type="button" className="orders-primary-button" onClick={() => navigate('orders-tracking', { orderId: outcome.orderId })}>
@@ -480,7 +480,7 @@ export const OrderRefundScreen: React.FC = () => {
         </>
       )}
       <div className="oo-actions">
-        <button type="button" className="orders-secondary-button" onClick={() => navigate('orders-detail', { orderId: outcome.orderId })}>
+        <button type="button" className={r ? 'orders-primary-button' : 'orders-secondary-button'} onClick={() => navigate('orders-detail', { orderId: outcome.orderId })}>
           View order
         </button>
         <button type="button" className="orders-secondary-button" onClick={() => navigate('profile-support', { orderId: outcome.orderId })}>

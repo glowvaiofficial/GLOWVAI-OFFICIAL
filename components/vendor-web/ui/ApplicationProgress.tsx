@@ -19,10 +19,10 @@ function progressFor(state: VendorStateName): { done: number; tone: ChipTone } {
 
 const RING: Record<ChipTone, string> = {
   ok: "border-[#1E9E57] text-[#136C3A]",
-  warn: "border-[#0057FB] text-[#0057FB]",
+  warn: "border-[#4F46E5] text-[#3730A3]",
   bad: "border-[#D92D20] text-[#9B2418]",
   info: "border-[#0057FB] text-[#0057FB]",
-  neutral: "border-[#D5DEF0] text-[#64748B]",
+  neutral: "border-[#D5DEF0] text-[#5D6680]",
 };
 
 /** Four-stage progress for the store application. Presentation only: the state comes from the server. */
@@ -30,7 +30,7 @@ export function ApplicationProgress({ state }: { state: VendorStateName }) {
   const { done, tone } = progressFor(state);
   const complete = done >= STAGES.length;
   return (
-    <ol aria-label="Application progress" className="vw-card grid grid-cols-4 rounded-[24px] border border-[#E2E8F0] bg-white px-3 py-5 sm:px-6">
+    <ol aria-label="Application progress" className="vw-card grid grid-cols-4 rounded-[24px] border border-[#E2E7F0] bg-white px-3 py-5 sm:px-6">
       {STAGES.map((label, i) => {
         const finished = i < done;
         const current = i === done && !complete;
@@ -39,12 +39,12 @@ export function ApplicationProgress({ state }: { state: VendorStateName }) {
             {i > 0 ? <span aria-hidden="true" className={`absolute right-1/2 top-[19px] h-[3px] w-full rounded-full ${i <= done ? "bg-[#0057FB]" : "bg-[#E3EAF8]"}`} /> : null}
             <span
               className={`vw-tick relative z-10 grid h-10 w-10 place-items-center rounded-full border-2 text-[15px] font-semibold ${
-                finished ? "border-[#0057FB] bg-[#0057FB] text-white" : current ? `gv-ring-soft bg-white ${RING[tone]}` : "border-[#D5DEF0] bg-white text-[#64748B]"
+                finished ? "border-[#0057FB] bg-[#0057FB] text-white" : current ? `gv-ring-soft bg-white ${RING[tone]}` : "border-[#D5DEF0] bg-white text-[#5D6680]"
               }`}
             >
               {finished ? <Check aria-hidden="true" width={18} height={18} strokeWidth={3} /> : i + 1}
             </span>
-            <span className={`text-[12px] font-semibold sm:text-[13px] ${finished || current ? "text-[#0F172A]" : "text-[#64748B]"}`}>{label}</span>
+            <span className={`text-[12px] font-semibold sm:text-[13px] ${finished || current ? "text-[#10182C]" : "text-[#5D6680]"}`}>{label}</span>
           </li>
         );
       })}

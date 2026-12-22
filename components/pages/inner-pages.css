@@ -21,11 +21,11 @@
   background: radial-gradient(
     circle,
     rgba(255, 255, 255, 0) 0 36%,
-    rgba(20, 71, 230, 0.09) 36.4% 36.8%,
+    rgba(0,87,251, 0.09) 36.4% 36.8%,
     rgba(255, 255, 255, 0) 37.2% 52%,
-    rgba(20, 71, 230, 0.065) 52.4% 52.8%,
+    rgba(0,87,251, 0.065) 52.4% 52.8%,
     rgba(255, 255, 255, 0) 53.2% 68%,
-    rgba(20, 71, 230, 0.05) 68.4% 68.8%,
+    rgba(0,87,251, 0.05) 68.4% 68.8%,
     rgba(255, 255, 255, 0) 69.2%
   );
   pointer-events: none;
@@ -43,17 +43,17 @@
 .gv-pg-card {
   background: #fff;
   border-radius: 28px;
-  box-shadow: 0 0 0 1px rgba(20, 71, 230, 0.16), 0 14px 30px -20px rgba(20, 40, 110, 0.25);
+  box-shadow: 0 0 0 1px rgba(0,87,251, 0.16), 0 14px 30px -20px rgba(20, 40, 110, 0.25);
 }
 .gv-pg-card.gv-lift:hover,
 .gv-pg-card.gv-lift:focus-within {
-  box-shadow: 0 0 0 1px rgba(20, 71, 230, 0.34), 0 22px 44px -18px rgba(20, 71, 230, 0.34);
+  box-shadow: 0 0 0 1px rgba(0,87,251, 0.34), 0 22px 44px -18px rgba(0,87,251, 0.34);
 }
 
 /* Table of contents on legal pages. */
 .gv-toc a[aria-current="true"] {
-  color: #1447e6;
-  border-color: #1447e6;
+  color: #0057FB;
+  border-color: #0057FB;
   font-weight: 600;
 }
 
@@ -63,19 +63,19 @@
   min-height: 52px;
   padding: 0 1.1rem;
   font-size: 17px;
-  color: #12161f;
+  color: #10182C;
   background: #fff;
-  border: 1.5px solid rgba(18, 22, 31, 0.28);
+  border: 1.5px solid rgba(16,24,44, 0.28);
   border-radius: 16px;
   transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .gv-field::placeholder {
-  color: #4f5666;
+  color: #5D6680;
 }
 .gv-field:focus {
   outline: none;
-  border-color: #1447e6;
-  box-shadow: 0 0 0 4px rgba(20, 71, 230, 0.14);
+  border-color: #0057FB;
+  box-shadow: 0 0 0 4px rgba(0,87,251, 0.14);
 }
 .gv-field[aria-invalid="true"] {
   border-color: #9b1c1c;

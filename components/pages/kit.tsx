@@ -3,6 +3,8 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn, getAssetPath } from "@/lib/utils";
 import { Section, focusRing, pillCta, pillGhost } from "@/components/home/shared";
+import { ScanDial } from "@/components/motion/ScanDial";
+import "@/app/pages-kit.css";
 import "./inner-pages.css";
 
 export { pillCta, pillGhost };
@@ -104,7 +106,8 @@ export function PageHero({
   children?: React.ReactNode;
 }) {
   return (
-    <Section pad={size === "sm" ? "tight" : "md"} labelledBy={id} className={cn("gv-pg-halo", size === "sm" && "!pb-2 sm:!pb-4")}>
+    <Section pad={size === "sm" ? "tight" : "md"} labelledBy={id} className={cn("gv-hero gv-wash", size === "sm" && "!pb-2 sm:!pb-4")}>
+      <ScanDial tone="light" className="gv-hero-dial" />
       {crumbs && <Crumbs items={crumbs} />}
       <div className={cn("grid grid-cols-1 items-center gap-x-12 gap-y-10", art && "lg:grid-cols-12")}>
         <div className={cn(art && "lg:col-span-7")}>
@@ -112,7 +115,7 @@ export function PageHero({
           <h1
             id={id}
             className={cn(
-              "mt-5 font-display font-semibold tracking-[-0.03em] text-ink",
+              "gv-hero-in gv-hero-in-2 mt-5 font-display font-bold tracking-[-0.035em] text-ink",
               size === "sm" ? "text-[clamp(2.1rem,1.5rem+2.8vw,3.5rem)]" : "text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)]",
               "leading-[1.04]",
               art ? "max-w-[18ch]" : "max-w-[22ch]"
@@ -125,8 +128,10 @@ export function PageHero({
           {children}
         </div>
         {art && (
-          <div className="lg:col-span-5">
-            <Lens src={art.src} alt={art.alt} />
+          <div className="gv-hero-in gv-hero-in-3 lg:col-span-5">
+            <div className="gv-scanring mx-auto max-w-[440px] rounded-full" data-always="">
+              <Lens src={art.src} alt={art.alt} />
+            </div>
           </div>
         )}
       </div>
@@ -148,9 +153,9 @@ export function StepNode({ children }: { children: React.ReactNode }) {
 
 export function StepCard({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
   return (
-    <li className="gv-pg-card gv-lift space-y-3 p-6 sm:p-7">
+    <li className="gv-pg-card gv-lift gv-reveal space-y-3 p-6 sm:p-7">
       <StepNode>{n}</StepNode>
-      <h3 className="font-display text-xl font-semibold leading-tight text-ink">{title}</h3>
+      <h3 className="font-display text-xl font-bold leading-tight text-ink">{title}</h3>
       <p className="text-[15px] leading-relaxed text-ink-muted">{children}</p>
     </li>
   );

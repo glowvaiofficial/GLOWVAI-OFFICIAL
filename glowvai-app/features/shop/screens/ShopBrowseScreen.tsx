@@ -57,7 +57,7 @@ export const ShopBrowseScreen: React.FC = () => {
   const [railCat, setRailCat] = useState('Serums');
   const [selectedBrand, setSelectedBrand] = useState<string | null>(params.brand ?? null);
   // A price point from the home ("Under ₹499") narrows the list to products priced below it.
-  const readMaxPrice = (v: string | undefined) => (v && /^d{2,5}$/.test(v) ? Number(v) : null);
+  const readMaxPrice = (v: string | undefined) => (v && /^\d{2,5}$/.test(v) ? Number(v) : null);
   const [maxPrice, setMaxPrice] = useState<number | null>(readMaxPrice(params.maxPrice));
 
   // A `cat` param opens the dedicated category page instead of filtering here.
@@ -126,6 +126,7 @@ export const ShopBrowseScreen: React.FC = () => {
         products={catalog.filter((p) => !searchQuery || p.name.toLowerCase().includes(searchQuery.toLowerCase()) || p.brand.toLowerCase().includes(searchQuery.toLowerCase()))}
         initial={{ concern: selectedConcern, brand: selectedBrand, maxPrice }}
         scopeChip={searchQuery ? { label: `"${searchQuery}"`, onClear: () => setSearchQuery('') } : null}
+        onConcernChange={(next) => setSelectedConcern(next || 'all')}
         emptyHint={searchQuery || undefined}
         onOpen={(p) => navigate('shop-product', { productId: p.id })}
         searchSlot={
@@ -326,7 +327,7 @@ export const ShopBrowseScreen: React.FC = () => {
                     Clear Filters
                   </button>
                   <button type="button" className="v8b-scanlink" onClick={() => navigate('scan-tab')}>
-                    Not sure what suits you? Take the skin scan
+                    Not sure what suits you? Skin scan is in the GlowVai app
                   </button>
                 </div>
               ) : (

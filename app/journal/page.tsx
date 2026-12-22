@@ -61,13 +61,13 @@ export default function JournalPage() {
         </div>
 
         {publishedArticles.length === 0 ? (
-          <EmptyState title="Guides are on their way" body="We are writing the first skin guides now. Meanwhile, the free face scan reads your skin in about 30 seconds.">
-            <Link href="/face-analysis" className={`mt-2 font-semibold text-brand underline underline-offset-4 rounded ${focusRing}`}>Scan my face, free</Link>
+          <EmptyState title="Guides are on their way" body="We are writing the first skin guides now. Meanwhile, read about the skin scan in the GlowVai app.">
+            <Link href="/face-analysis" className={`mt-2 font-semibold text-brand underline underline-offset-4 rounded ${focusRing}`}>Skin scan in our app</Link>
           </EmptyState>
         ) : (
         <ul className="grid grid-cols-1 gap-6 md:grid-cols-2">
           {publishedArticles.map((article, i) => (
-            <li key={article.id} className={i === 0 && publishedArticles.length > 2 ? "md:col-span-2" : undefined}>
+            <li key={article.id} className={i === 0 && publishedArticles.length > 2 ? "gv-reveal md:col-span-2" : "gv-reveal"}>
               <Link href={`/journal/${article.slug}`} className={`gv-card gv-card-link group grid h-full overflow-hidden ${i === 0 && publishedArticles.length > 2 ? "lg:grid-cols-2" : ""} ${focusRing}`}>
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_70%)] lg:aspect-auto lg:min-h-[260px]">
                   <JournalCover article={article} sizes="(max-width: 768px) 100vw, 600px" />
@@ -78,7 +78,7 @@ export default function JournalPage() {
                     <span>&middot;</span>
                     <span className="text-ink-muted">{article.readTime}</span>
                   </div>
-                  <h2 className="font-display text-[clamp(1.375rem,1.1rem+1.2vw,2rem)] font-semibold leading-tight">{article.title}</h2>
+                  <h2 className="font-display text-[clamp(1.375rem,1.1rem+1.2vw,2rem)] font-bold leading-tight">{article.title}</h2>
                   <p className="mt-3 max-w-[62ch] text-[16px] leading-relaxed text-ink-muted">{article.excerpt}</p>
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-5">
                     <p className="text-[14px] text-ink-light">
@@ -101,7 +101,7 @@ export default function JournalPage() {
           <SectionHead n="02" label="In the works" id="upcoming-title" title="Coming soon" />
           <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2">
             {upcomingArticles.map((article) => (
-              <li key={article.id} className="gv-card space-y-3 p-6">
+              <li key={article.id} className="gv-card gv-reveal space-y-3 p-6">
                 <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">{article.category}</p>
                 <h3 className="font-display text-xl font-semibold leading-snug">{article.title}</h3>
                 <p className="text-[15px] leading-relaxed text-ink-muted">{article.excerpt}</p>

@@ -21,7 +21,7 @@ const StarRow: React.FC<StarRowProps> = ({ label, value, onChange }) => (
   <div className="orders-stars" role="radiogroup" aria-label={label}>
     {[1, 2, 3, 4, 5].map((star) => (
       <button key={star} type="button" role="radio" aria-checked={star === value} aria-label={`${star} star${star === 1 ? '' : 's'}`} onClick={() => onChange(star)}>
-        <Star size={30} fill={star <= value ? '#f5a623' : 'transparent'} color={star <= value ? '#f5a623' : '#b8bfcc'} />
+        <Star size={30} fill={star <= value ? '#0057FB' : 'transparent'} color={star <= value ? '#0057FB' : '#8a93a8'} />
       </button>
     ))}
     <span className="orders-score">{value ? RATING_WORDS[value] : 'Tap to rate'}</span>

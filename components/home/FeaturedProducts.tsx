@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Clock, Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
-import { Section, SectionTitle, ChapterMark, RingNode, chipClass, pillGhost, focusRing } from "./shared";
+import { Section, SectionTitle, RingNode, chipClass, pillGhost, focusRing } from "./shared";
 import { bestsellerProducts } from "@/config/content";
 import { useCartStore } from "@/lib/store/cart";
 import { formatPrice, getAssetPath } from "@/lib/utils";
@@ -61,7 +61,6 @@ export function FeaturedProducts() {
 
   return (
     <Section id="products" labelledBy="products-title" pad="md">
-      <ChapterMark n="03" label="Build your routine" />
       <div className="mb-10 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
         <div>
           <SectionTitle id="products-title">Start with the basics.</SectionTitle>
@@ -79,7 +78,7 @@ export function FeaturedProducts() {
           const mrp = p.data.originalPrice ?? sale;
           const discount = mrp > sale ? Math.round(((mrp - sale) / mrp) * 100) : 0;
           return (
-            <li key={p.slug} data-product-slug={p.slug} className="flex flex-col">
+            <li key={p.slug} data-product-slug={p.slug} className="gv-reveal flex flex-col">
               <p className="mb-3 flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">
                 <RingNode className="h-7 w-7 text-[11px]">{i + 1}</RingNode>
                 <span>{p.step}</span>
@@ -101,7 +100,7 @@ export function FeaturedProducts() {
                   />
                 </div>
 
-                <div className="flex flex-1 flex-col px-1.5 pb-1.5 sm:px-2.5 sm:pb-2.5">
+                <div className="flex flex-1 flex-col p-1.5 pt-0 sm:p-2.5 sm:pt-0">
                   <div className="mb-3">
                     <span className={chipClass}>{p.skin}</span>
                   </div>

@@ -7,15 +7,16 @@ import { ArrowLeft, ArrowRight, MapPin, ScanLine, ChevronDown } from "lucide-rea
 import { Section, SectionTitle, focusRing, pillCta } from "@/components/home/shared";
 import { PageHero, SectionHead, textLink } from "@/components/pages/PageKit";
 import { storyData } from "@/config/story";
+import { ScanDial } from "@/components/motion/ScanDial";
 
 const facts = [
-  { k: "Free", v: "Face scan in about 30 seconds" },
+  { k: "Free", v: "Skin scan in the GlowVai app" },
   { k: "Local", v: "Built in Andhra Pradesh" },
   { k: "Independent", v: "We retail skincare, we do not make it" },
 ];
 
 const faqs = [
-  { q: "What is GLOW VAI?", a: "GLOW VAI is an AI-powered skincare platform from India: a free AI face scan, a routine matched to your skin, and quick delivery." },
+  { q: "What is GLOW VAI?", a: "GLOW VAI is a skincare platform from India: a free skin scan in the GlowVai app, a simple routine, and quick delivery." },
   {
     q: "Who founded GLOW VAI?",
     a: "GLOW VAI was founded by Sardar Musthafa (Founder), Rehmit (Co-Founder and Head of Marketing, Sales and Revenue), and Nalla Satvik (Co-Founder and Technical Lead) in Andhra Pradesh, India.",
@@ -43,12 +44,12 @@ export default function OurStoryClient() {
         label="About GLOW VAI"
         crumbs={[{ label: "Our story" }]}
         title={<>Skincare that starts with a <span className="text-brand">selfie.</span></>}
-        intro="GLOW VAI is an AI-powered skincare platform from India. We pair a free AI face scan with quick ordering, so choosing a routine is clear and quick."
+        intro="GLOW VAI is a skincare platform from India. We pair a free skin scan in the GlowVai app with quick ordering, so choosing a routine is clear and quick."
         actions={
           <>
             <Link href="/face-analysis" className={pillCta}>
               <ScanLine className="h-5 w-5" aria-hidden="true" />
-              <span>Scan my face, free</span>
+              <span>Skin scan in our app</span>
             </Link>
             <Link href="/shop" className={textLink}>
               <span>or browse the shop</span>
@@ -57,10 +58,10 @@ export default function OurStoryClient() {
           </>
         }
         aside={
-          <ul className="gv-card divide-y divide-ink/10 px-6">
+          <ul className="gv-card gv-tilt divide-y divide-ink/10 px-6">
             {facts.map((f) => (
               <li key={f.k} className="py-5">
-                <p className="font-display text-2xl font-semibold text-brand">{f.k}</p>
+                <p className="font-display text-2xl font-bold text-brand">{f.k}</p>
                 <p className="text-[15px] text-ink-muted">{f.v}</p>
               </li>
             ))}
@@ -99,7 +100,7 @@ export default function OurStoryClient() {
             ))}
           </div>
 
-          <div id="founder-panel" role="tabpanel" aria-labelledby={`tab-${founder.id}`} className="lg:col-span-8 gv-card p-6 sm:p-8">
+          <div id="founder-panel" role="tabpanel" aria-labelledby={`tab-${founder.id}`} className="lg:col-span-8 gv-card gv-reveal p-6 sm:p-8">
             <div className="grid grid-cols-1 sm:grid-cols-[200px_1fr] gap-6">
               <div className="relative aspect-[4/5] rounded-[24px] overflow-hidden bg-paper">
                 <Image
@@ -115,7 +116,7 @@ export default function OurStoryClient() {
                   <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
                   {founder.location}
                 </p>
-                <h3 className="mt-2 font-display font-semibold text-3xl leading-tight">{founder.name}</h3>
+                <h3 className="mt-2 font-display font-bold text-3xl leading-tight">{founder.name}</h3>
                 <p className="text-brand font-semibold">{founder.role}</p>
                 <p className="mt-4 text-lg leading-snug text-ink">&ldquo;{founder.tagline}&rdquo;</p>
                 <p className="mt-4 font-display font-semibold text-lg">{founder.storyTitle}</p>
@@ -178,7 +179,7 @@ export default function OurStoryClient() {
           <div id="event-panel" role="tabpanel" aria-labelledby={`ev-${ti}`} className="lg:col-span-8 gv-card p-6 sm:p-8 flex flex-col justify-between gap-10 min-h-[420px]">
             <div>
               <p className="font-mono text-sm uppercase tracking-[0.12em] text-brand">{evt.period}</p>
-              <h3 className="mt-2 font-display font-semibold text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] leading-tight">{evt.title}</h3>
+              <h3 className="mt-2 font-display font-bold text-[clamp(1.75rem,1.3rem+1.6vw,2.5rem)] leading-tight">{evt.title}</h3>
               <ul className="mt-5 space-y-3 text-[17px] leading-relaxed text-ink-muted max-w-[62ch]">
                 {evt.description.map((d, i) => (
                   <li key={i} className="pl-5 relative before:content-[''] before:absolute before:left-0 before:top-[0.7em] before:w-2 before:h-px before:bg-brand">
@@ -242,18 +243,19 @@ export default function OurStoryClient() {
       </Section>
 
       {/* Closing */}
-      <Section tone="ink" labelledBy="story-cta" pad="md">
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
+      <Section tone="ink" labelledBy="story-cta" pad="md" bleed className="relative isolate overflow-hidden">
+        <ScanDial className="gv-band-dial" />
+        <div className="gv-page grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-8">
             <SectionTitle id="story-cta" tone="dark" className="max-w-[22ch]">
-              Free skin checks for everyone with a smartphone.
+              A free skin check, in the GlowVai app.
             </SectionTitle>
             <p className="mt-4 text-white/80 max-w-[52ch]">GLOW VAI Retail, Andhra Pradesh, India.</p>
           </div>
           <div className="md:col-span-4 flex flex-col gap-3">
-            <Link href="/face-analysis" className="inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-semibold text-ink transition-colors hover:bg-paper focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white">
+            <Link href="/face-analysis" className="gv-scanring inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-semibold text-ink transition-colors hover:bg-paper focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white">
               <ScanLine className="h-5 w-5" aria-hidden="true" />
-              <span>Scan my face, free</span>
+              <span>Skin scan in our app</span>
             </Link>
             <Link href="/shop" className="text-white underline underline-offset-[5px] font-medium rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white">
               Explore skincare products

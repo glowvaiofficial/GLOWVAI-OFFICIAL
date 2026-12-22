@@ -10,6 +10,7 @@ are marked where I could not verify the source or licence from inside the reposi
 | react, react-dom | MIT | 19.3.0 | UI library |
 | tailwindcss, postcss, autoprefixer | MIT | 3.4.19 / 8.5.28 / 10.6.1 | Styling build |
 | tailwind-merge, clsx | MIT | 3.7.0 / 2.1.1 | Class name helpers |
+| ogl | Unlicense | 1.0.11 | Small WebGL library for the home page scene |
 | zustand | MIT | 5.0.15 | Cart state |
 | zod | MIT | 4.6.5 | Form and env validation |
 | resend, svix | MIT | 6.32.1 / 2.8.0 | Email sending and webhook signatures (server routes) |
@@ -22,8 +23,7 @@ are marked where I could not verify the source or licence from inside the reposi
 ## Fonts (self-hosted by `next/font`)
 | Font | Licence | Used for | Status |
 |---|---|---|---|
-| Familjen Grotesk | SIL Open Font License 1.1 (as listed on Google Fonts) | Headings and numerals | Licence per Google Fonts listing. Re-check at fonts.google.com before launch. |
-| Inter | SIL Open Font License 1.1 (as listed on Google Fonts) | Body text | Same as above. |
+| Roboto (variable) | SIL Open Font License 1.1 (as listed on Google Fonts) | All website text | Licence per Google Fonts listing. |
 
 ## Images and graphics
 Source, author and commercial-use terms for the files below are **not recorded in this repository**. Until the
@@ -36,6 +36,7 @@ owner records them, treat each as UNCONFIRMED (see Part 9 D5 and D7).
 | `public/images/products/*`, `public/images/hero/product.*`, `public/images/hero/skincare-studio-hero.jpg` | Product photo-style images carrying "GLOW VAI" labels | UNCONFIRMED. Part 4 asks for real product photos. Replace with own photos when available. |
 | `public/favicon.svg`, `public/logo/glowvai-logo.svg`, `public/*.png`, `public/favicon.ico` | Scan-corners mark | Original. Drawn for GLOW VAI on 28 October 2026 from basic shapes. |
 | Hero scan overlay, minute dial, phone frame | Inline SVG and CSS | Original. Drawn for GLOW VAI. |
+| Home page point-cloud face, scan ring, bottles and map (`components/home/scan/`) | WebGL points and inline SVG drawn from coordinates in code | Original. Drawn for GLOW VAI. No third-party model or image. |
 | `app/opengraph-image.tsx` | Share image | Original. Built from the brand mark, text and shapes. |
 
 ## Code

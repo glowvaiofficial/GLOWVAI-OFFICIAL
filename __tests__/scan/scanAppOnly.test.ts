@@ -24,14 +24,21 @@ test('the website has no camera or photo-picker code for scanning', () => {
   assert.doesNotMatch(read('features/scan/ScanInAppScreen.tsx'), /getUserMedia|type="file"/);
 });
 
-test('the app-only screen says the scan is in the app and uses only configured store links', () => {
+test('the app-only screen says the scan is in the app, with the one store switch and no other link', () => {
   const src = read('features/scan/ScanInAppScreen.tsx');
   assert.match(src, /Skin scan is in the GlowVai app/);
-  assert.match(src, /Scan your face with your phone camera for a personalised routine/);
-  assert.match(src, /Search GlowVai on Google Play/);
-  assert.match(src, /Continue shopping/);
-  assert.match(src, /Browse products/);
-  assert.match(src, /footer\.playStoreUrl/);
+  assert.match(src, /What the scan checks/);
+  assert.match(src, /<CosmeticNote \/>/);
+  assert.match(src, /Browse the shop/);
+  assert.match(src, /config\/app'/);
+  assert.match(src, /PLAY_STORE_URL \?/);
+  assert.match(src, /APP_CTA_LABEL/);
   assert.doesNotMatch(src, /https?:\/\//);
   assert.doesNotMatch(src, /not applicable|not supported/i);
+});
+
+test('a saved report can still be opened and deleted', () => {
+  assert.match(read('features/scan/ScanInAppScreen.tsx'), /navigate\('scan-report'\)/);
+  assert.match(read('features/scan/ScanReportScreen.tsx'), /onDelete=\{remove\}/);
+  assert.match(read('features/scan/services/scanHistory.ts'), /removeItem\(HISTORY_KEY\)/);
 });

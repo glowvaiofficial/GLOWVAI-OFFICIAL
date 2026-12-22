@@ -27,40 +27,40 @@ export const metadata: Metadata = {
 const pressFacts = [
   { label: "Company", val: "GLOW VAI (Glow Vai Retail)" },
   { label: "Founded", val: "2025 in Vijayawada, AP" },
-  { label: "Founding Team", val: "Sardar Musthafa (CEO), Nalla Satvik (Tech Lead), Rehmit (Marketing)" },
-  { label: "Core Model", val: "30-second AI face scan + 15-min delivery" },
+  { label: "Founding Team", val: "Sardar Musthafa (Founder), Nalla Satvik (Tech Lead), Rehmit (Marketing)" },
+  { label: "Core Model", val: "Skin scan app + 15-min delivery" },
   { label: "Headquarters", val: "Vijayawada, Andhra Pradesh, India" },
-  { label: "Coverage", val: "Tier-2 & Tier-3 urban centres in South India" },
+  { label: "Delivery area", val: "Vijayawada" },
 ];
 
 const mediaAssets = [
   {
     title: "Official Brand Logos",
-    desc: "Wordmark, full logo and app icon as transparent PNG (blue and white variants).",
+    desc: "Full logo as a transparent PNG. White and icon files are in the brand kit.",
     preview: "/brand/glowvai-logo-full.png",
     isSvg: true,
-    fileSize: "PNG, blue and white",
+    fileSize: "PNG (775x206)",
   },
   {
-    title: "AI Face Scan Mockups",
-    desc: "Clean captures of our 4-marker camera analysis and routine recommendations interface.",
+    title: "Face Scan Image",
+    desc: "A picture of the camera face scan.",
     preview: "/images/face-analysis/camera_scan.png",
     isSvg: false,
-    fileSize: "High-Res PNG (1200x800)",
+    fileSize: "PNG (1024x1024)",
   },
   {
     title: "Curated Routine Lineup",
-    desc: "Studio packshots of our cleanser, active serum, daily moisturiser, and SPF 50 sunscreen.",
+    desc: "A studio picture of a skincare routine.",
     preview: "/images/hero/skincare-studio-hero.jpg",
     isSvg: false,
-    fileSize: "Full Resolution JPEG",
+    fileSize: "JPEG (1024x1024)",
   },
   {
-    title: "Founding Team Headshots",
-    desc: "Official editorial portraits of Sardar Musthafa, Nalla Satvik, and Rehmit.",
+    title: "Founder Portrait",
+    desc: "Portrait of Nalla Satvik, Co-Founder and Technical Lead.",
     preview: "/images/founders/nalla-satvik.jpg",
     isSvg: false,
-    fileSize: "Print-ready portraits",
+    fileSize: "JPEG (1024x1024)",
   },
 ];
 
@@ -75,7 +75,7 @@ export default function PressPage() {
         label="Press & Media"
         crumbs={[{ label: "Press" }]}
         title={<>The story of <span className="text-brand">accessible skin science.</span></>}
-        intro="GLOW VAI is the AI skincare platform redefining routine discovery. We combine on-device smartphone diagnostic intelligence with hyperlocal 15-minute doorstep delivery."
+        intro="GLOW VAI is a skincare platform. We combine a skin scan in our mobile app, a cosmetic skin check, with doorstep delivery in about 15 minutes in Vijayawada."
         actions={
           <>
             <a href={`mailto:${mail}?subject=Media Inquiry: GLOW VAI`} className={pillCta}>
@@ -89,8 +89,8 @@ export default function PressPage() {
           </>
         }
         aside={
-          <div className="gv-card p-6 sm:p-8">
-            <h2 className="mb-4 font-display text-xl font-semibold text-ink">Fast Facts</h2>
+          <div className="gv-card gv-tilt p-6 sm:p-8">
+            <h2 className="mb-4 font-display text-xl font-bold text-ink">Fast Facts</h2>
             <dl className="divide-y divide-ink/10">
               {pressFacts.map((f) => (
                 <div key={f.label} className="flex flex-col gap-0.5 py-3 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
@@ -109,37 +109,37 @@ export default function PressPage() {
           <SectionHead n="02" label="Our Narrative" id="story-summary-title" title="Eliminating skincare guesswork for modern India" className="mb-0" />
           <div className="mt-6 space-y-4 text-ink-muted text-lg leading-relaxed">
             <p>
-              For decades, shopping for skincare meant guessing in supermarket aisles or relying on confusing influencer sponsorships. Millions of Indian consumers waste money on harsh, mismatched formulas that trigger breakouts or barrier damage.
+              Shopping for skincare often means guessing in supermarket aisles or relying on confusing influencer sponsorships.
             </p>
             <p>
-              GLOW VAI began when three founders in Vijayawada, Visakhapatnam, and Hyderabad asked: <span className="font-medium text-ink">What if your smartphone camera could analyze your skin barrier in 30 seconds, and your customized routine arrived at your door in 15 minutes?</span>
+              GLOW VAI began when three founders in Vijayawada, Visakhapatnam, and Hyderabad asked: <span className="font-medium text-ink">What if choosing skincare on your phone took 30 seconds, and your routine arrived at your door in 15 minutes?</span>
             </p>
             <p>
-              By partnering with licensed neighbourhood pharmacies and building proprietary computer-vision models calibrated for South Asian climates and skin tones, GLOW VAI is democratizing personalized dermatology routines across Tier-2 and Tier-3 urban centres.
+              GLOW VAI works with partner stores, so your routine can be packed nearby and brought to you.
             </p>
           </div>
         </div>
 
         <div className="mt-12 grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="gv-card p-6 sm:p-7">
+          <div className="gv-card gv-reveal p-6 sm:p-7">
             <span aria-hidden="true" className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand gv-ring-soft"><Sparkles className="h-5 w-5" /></span>
-            <h3 className="font-display font-semibold text-xl text-ink">Zero Guesswork</h3>
+            <h3 className="font-display font-bold text-xl text-ink">Plain Report</h3>
             <p className="mt-2 text-sm text-ink-muted leading-relaxed">
-              4-marker diagnostics score Hydration, Texture, Tone, and Barrier Clarity without medical quiz fatigue.
+              The app scan marks visible signs on a photo and gives estimates. It is a cosmetic skin check, not a medical diagnosis.
             </p>
           </div>
-          <div className="gv-card p-6 sm:p-7">
+          <div className="gv-card gv-reveal p-6 sm:p-7">
             <span aria-hidden="true" className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand gv-ring-soft"><Shield className="h-5 w-5" /></span>
-            <h3 className="font-display font-semibold text-xl text-ink">Clean Actives</h3>
+            <h3 className="font-display font-bold text-xl text-ink">Clear Prices</h3>
             <p className="mt-2 text-sm text-ink-muted leading-relaxed">
-              Every formula discloses full active percentages (Niacinamide 10%, Centella, Ceramide NP) without marketing hype.
+              Prices are at MRP or lower, and you see the MRP next to our price.
             </p>
           </div>
-          <div className="gv-card p-6 sm:p-7">
+          <div className="gv-card gv-reveal p-6 sm:p-7">
             <span aria-hidden="true" className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand gv-ring-soft"><Award className="h-5 w-5" /></span>
-            <h3 className="font-display font-semibold text-xl text-ink">15-Minute Fleet</h3>
+            <h3 className="font-display font-bold text-xl text-ink">About 15 Minutes</h3>
             <p className="mt-2 text-sm text-ink-muted leading-relaxed">
-              Dispatched directly from licensed partner pharmacies in Vijayawada with real-time route verification.
+              Orders go out from partner stores in Vijayawada, depending on distance and stock, with live order tracking.
             </p>
           </div>
         </div>
@@ -156,7 +156,7 @@ export default function PressPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {mediaAssets.map((asset) => (
-            <div key={asset.title} className="gv-card flex flex-col justify-between overflow-hidden">
+            <div key={asset.title} className="gv-card gv-tilt flex flex-col justify-between overflow-hidden">
               <div className="relative aspect-[16/10] border-b border-ink/10 bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_75%)]">
                 <Image
                   src={getAssetPath(asset.preview)}
@@ -168,7 +168,7 @@ export default function PressPage() {
               </div>
               <div className="p-5 flex-1 flex flex-col justify-between">
                 <div>
-                  <h3 className="font-display font-semibold text-lg text-ink">{asset.title}</h3>
+                  <h3 className="font-display font-bold text-lg text-ink">{asset.title}</h3>
                   <p className="mt-1 text-xs text-ink-muted leading-relaxed">{asset.desc}</p>
                 </div>
                 <div className="mt-4 pt-3 border-t border-ink/10 flex items-center justify-between text-xs">
@@ -197,14 +197,14 @@ export default function PressPage() {
               Journalists may quote the following overview in reporting:
             </p>
             <div className="gv-card p-6 text-base leading-relaxed text-ink">
-              &ldquo;GLOW VAI is an Indian quick-commerce skincare brand founded in Vijayawada, Andhra Pradesh. The company combines an on-device 30-second camera skin diagnostic engine with a 15-minute hyperlocal delivery model powered by licensed pharmacy dark stores. GLOW VAI provides everyday consumers with dermatologically calibrated, transparent skincare routines free of cosmetic guesswork.&rdquo;
+              &ldquo;GLOW VAI is an Indian quick-commerce skincare brand founded in Vijayawada, Andhra Pradesh. It combines a free skin scan in its mobile app, a cosmetic skin check and not a medical diagnosis, with delivery from partner stores in about 15 minutes in Vijayawada. GLOW VAI is an independent retailer and does not manufacture the products it sells.&rdquo;
             </div>
           </div>
 
           <div className="gv-card space-y-5 p-6 sm:p-8 lg:col-span-5">
-            <h3 className="font-display font-semibold text-2xl text-ink">Media Enquiries</h3>
+            <h3 className="font-display font-bold text-2xl text-ink">Media Enquiries</h3>
             <p className="text-sm text-ink-muted">
-              We provide journalist briefings, founder interviews, product sample kits, and regional commerce insights with same-day turnaround.
+              Write or call us for journalist briefings and founder interviews.
             </p>
 
             <ul className="space-y-3 pt-2">
@@ -234,7 +234,7 @@ export default function PressPage() {
           </div>
         </div>
       </Section>
-      <ScanBand id="press-scan" title="See what the scan does." body="Journalists are welcome to try the free face scan before writing about it." secondary={{ href: "/our-story", label: "Read our story" }} />
+      <ScanBand id="press-scan" title="See what the scan does." body="Read how the skin scan works in the GlowVai app." secondary={{ href: "/our-story", label: "Read our story" }} />
     </div>
   );
 }

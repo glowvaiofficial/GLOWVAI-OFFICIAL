@@ -130,7 +130,9 @@ export const EditProfileScreen = ({ embedded = false }: { embedded?: boolean }) 
               <span className="profile-user-phone">{phone ? `+91 ${phone}` : t('profile.phone')}</span>
             </span>
           </section>
+        </div>
 
+        <div className="profile-main">
           <p className="profile-label">{t('profile.title')}</p>
           {!accountSignedIn && !embedded && (
             <p className="v7a-guest-note" data-testid="guest-note">You are browsing as a guest. Adding your name and number is optional, and you can sign in later.</p>
@@ -216,10 +218,9 @@ export const EditProfileScreen = ({ embedded = false }: { embedded?: boolean }) 
               {saving ? t('common.saving') : t('common.save')}
             </button>
           </div>
-        </div>
 
-        <div className="profile-main">
           <p className="profile-label">Demographics (kept on this device)</p>
+          <p className="a9-hint">These choices are kept as you tap them. They are not part of the Save button.</p>
           <section className="profile-card profile-card-body">
             <div className="profile-field">
               <span className="profile-field-label">Gender</span>

@@ -41,7 +41,7 @@ export const OnboardingSuccessScreen: React.FC = () => {
         {userName ? `Welcome to GlowVAI, ${userName}!` : 'Welcome to GlowVAI!'}
       </h1>
       <p className="gva-subtitle">
-        Your profile is set up. Explore products picked for you based on your skin check.
+        Browse skincare in the shop whenever you are ready.
       </p>
 
       <div className="gva-success-foot">

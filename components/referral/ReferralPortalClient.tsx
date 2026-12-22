@@ -215,7 +215,8 @@ export function ReferralPortalClient() {
         }),
       });
       const data = await resp.json();
-      const generatedId = data.driverId || data.partnerId || `GLV-AUTO-${Math.floor(100 + Math.random() * 900)}`;
+      const generatedId = data.driverId || data.partnerId;
+      if (!generatedId) throw new Error("No partner ID returned");
 
       setPartnerId(generatedId);
       setPartnerName(dName.trim());
@@ -229,19 +230,7 @@ export function ReferralPortalClient() {
 
       setView("DASHBOARD");
     } catch {
-      // Fallback local registration if server call encounters network filter
-      const fallbackId = `GLV-AUTO-${Math.floor(100 + Math.random() * 900)}`;
-      setPartnerId(fallbackId);
-      setPartnerName(dName.trim());
-      setPartnerMeta(`${dVehicle.trim().toUpperCase()} • ${dHub}`);
-      setCategory("DRIVER");
-
-      localStorage.setItem("v_partner_id", fallbackId);
-      localStorage.setItem("v_partner_name", dName.trim());
-      localStorage.setItem("v_partner_meta", `${dVehicle.trim().toUpperCase()} • ${dHub}`);
-      localStorage.setItem("v_partner_category", "DRIVER");
-
-      setView("DASHBOARD");
+      setFormError("We could not confirm your registration. Check your connection and try again, or contact us if it keeps happening.");
     } finally {
       setIsSubmitting(false);
     }
@@ -277,7 +266,8 @@ export function ReferralPortalClient() {
         }),
       });
       const data = await resp.json();
-      const generatedId = data.studentId || data.partnerId || `GLV-STUDENT-${Math.floor(100 + Math.random() * 900)}`;
+      const generatedId = data.studentId || data.partnerId;
+      if (!generatedId) throw new Error("No partner ID returned");
 
       setPartnerId(generatedId);
       setPartnerName(sName.trim());
@@ -291,18 +281,7 @@ export function ReferralPortalClient() {
 
       setView("DASHBOARD");
     } catch {
-      const fallbackId = `GLV-STUDENT-${Math.floor(100 + Math.random() * 900)}`;
-      setPartnerId(fallbackId);
-      setPartnerName(sName.trim());
-      setPartnerMeta(`${sCollege.trim()} • Ambassador`);
-      setCategory("STUDENT");
-
-      localStorage.setItem("v_partner_id", fallbackId);
-      localStorage.setItem("v_partner_name", sName.trim());
-      localStorage.setItem("v_partner_meta", `${sCollege.trim()} • Ambassador`);
-      localStorage.setItem("v_partner_category", "STUDENT");
-
-      setView("DASHBOARD");
+      setFormError("We could not confirm your registration. Check your connection and try again, or contact us if it keeps happening.");
     } finally {
       setIsSubmitting(false);
     }
@@ -320,7 +299,7 @@ export function ReferralPortalClient() {
   const shareWhatsApp = () => {
     const link = `${SITE_URL}/?ref=${encodeURIComponent(partnerId)}`;
     const text = encodeURIComponent(
-      `Join GLOW VAI skincare! Scan your face in 30 seconds for a free instant skin report. Use my partner code: ${partnerId}\n${link}`
+      `Join GLOW VAI skincare! Use my partner code: ${partnerId}\n${link}`
     );
     window.open(`https://api.whatsapp.com/send?text=${text}`, "_blank");
   };
@@ -394,12 +373,12 @@ export function ReferralPortalClient() {
 
   return (
     <div className="bg-paper text-ink">
-      <Section pad="md" labelledBy="ref-portal-title">
+      <Section pad="md" labelledBy="ref-portal-title" className="gv-wash">
         <div className="max-w-2xl mx-auto mb-10">
           <button type="button" onClick={() => setView("WELCOME")} className="text-sm font-medium underline underline-offset-4 rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand">
             Back to the referral overview
           </button>
-          <h1 id="ref-portal-title" className="mt-4 font-display font-semibold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]">
+          <h1 id="ref-portal-title" className="mt-4 font-display font-bold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.035em]">
             Partner <span className="text-brand">referral</span> network
           </h1>
         </div>

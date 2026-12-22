@@ -423,13 +423,35 @@ export const OrderTrackingScreen: React.FC = () => {
     </button>
   );
 
+  // One timeline card: the stages, with the server's dated updates folded under them (open when there are no stages).
+  const showSteps = steps.length > 0 && !cancelled;
+  const updates = tracking?.timeline ?? [];
+  const updateList = (
+    <ol className="orders-timeline">
+      {updates.map((entry, index) => (
+        <li key={`${entry.at ?? 'x'}-${index}`}>
+          <b>{entry.label}</b>
+          {entry.at && <small>{timeText(entry.at)}</small>}
+        </li>
+      ))}
+    </ol>
+  );
   const stepsCard =
-    steps.length > 0 && !cancelled ? (
+    showSteps || updates.length > 0 ? (
       <section className="trk-card" aria-labelledby="trk-progress-title">
         <h2 className="trk-section-title" id="trk-progress-title">
-          Progress
+          {showSteps ? 'Progress' : 'Updates'}
         </h2>
-        <Steps steps={steps} />
+        {showSteps && <Steps steps={steps} />}
+        {updates.length > 0 &&
+          (showSteps ? (
+            <details className="trk-updates">
+              <summary>All updates</summary>
+              {updateList}
+            </details>
+          ) : (
+            updateList
+          ))}
       </section>
     ) : null;
 
@@ -484,20 +506,6 @@ export const OrderTrackingScreen: React.FC = () => {
           <button type="button" className="trk-button" onClick={() => void load()}>
             Try again
           </button>
-        </section>
-      )}
-
-      {tracking && tracking.timeline.length > 0 && (
-        <section className="trk-card">
-          <h2 className="trk-section-title">Updates</h2>
-          <ol className="orders-timeline">
-            {tracking.timeline.map((entry, index) => (
-              <li key={`${entry.at ?? 'x'}-${index}`}>
-                <b>{entry.label}</b>
-                {entry.at && <small>{timeText(entry.at)}</small>}
-              </li>
-            ))}
-          </ol>
         </section>
       )}
 
@@ -629,7 +637,7 @@ export const OrderTrackingScreen: React.FC = () => {
                 <Bike size={30} />
               </span>
               <span>
-                <b>Our delivery partner will arrive safely</b>
+                <b>Keep your OTP private</b>
                 <small>Share the OTP only at your door, when you have your order.</small>
               </span>
             </div>

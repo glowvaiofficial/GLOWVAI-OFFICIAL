@@ -13,7 +13,7 @@ export const assetConfig = {
     },
     workingMoment: {
       src: "/images/founders/nalla-satvik.jpg",
-      caption: "Nalla Satvik, Co-Founder & Technical Lead building the AI face scan.",
+      caption: "Nalla Satvik, Co-Founder & Technical Lead building the face scan.",
     },
     productCloseUp: {
       src: "/images/founders/rahimath.jpeg",

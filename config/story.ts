@@ -1,5 +1,3 @@
-import { BRAND_NAME } from "./site";
-
 export interface DetailedStorySection {
   title: string;
   content: string[];
@@ -29,28 +27,13 @@ export interface TimelineEvent {
 }
 
 export const storyData = {
-  tagline: "AI Skin Telemetry + 15-Min Quick-Commerce Dark Store Delivery.",
-  originCity: "Vijayawada & Visakhapatnam, Andhra Pradesh",
-  originCountry: "India",
-
-  eyebrow: "GLOW VAI QUICK-COMMERCE STARTUP STORY",
-  headline: "Not just a skincare store: an AI-powered Quick-Commerce Dark Store network.",
-  intro: "Glow VAI connects AI skin-check technology with hyperlocal micro-hubs (Dark Stores) in Vijayawada. From instant 30-second skin analysis to 15-minute doorstep cosmetic delivery.",
-  problem: "Traditional skincare shopping requires guessing in supermarket aisles or waiting days for e-commerce deliveries. People spend fortunes on wrong products without knowing their actual skin metrics.",
-  turn: "We built GLOW VAI to combine a quick camera skin check with delivery from partner stores in about 15 minutes.",
-  origin: `${BRAND_NAME} began with three founders across Vijayawada, Visakhapatnam, and Hyderabad. What if your phone could analyse skin hydration and barrier depth in 30 seconds, and deliver a matched routine to your doorstep in about 15 minutes?`,
-  howItWorks: "Your camera reads texture, hydration, tone and clarity. A partner store in Vijayawada packs the routine and a rider brings it to you.",
-  mission: "Make choosing skincare simple and fast. A free skin scan, and your routine delivered in about 15 minutes where we cover.",
-  cosmeticNote: "Cosmetic skin insights, not medical advice.",
-  signoff: `Welcome to ${BRAND_NAME} Quick-Commerce.`,
-
   founders: [
     {
       id: "sardhar-musthafa",
       name: "SK Sardar Musthafa",
       role: "Founder (vision and direction)",
-      tagline: "Set the direction and vision of bringing dermatological AI and skincare retail to everyday people.",
-      bio: "Founder of GLOW VAI, leading vision and direction for AI skin analysis and skincare retail in India.",
+      tagline: "Set the direction and vision of bringing a skin check and skincare retail to everyday people.",
+      bio: "Founder of GLOW VAI, leading vision and direction for the face scan and skincare retail in India.",
       image: "/images/founders/sardhar-musthafa.jpeg",
       artDirectionNote: "SK Sardar Musthafa, founder of GLOW VAI.",
       location: "Vijayawada, Andhra Pradesh",
@@ -117,8 +100,7 @@ export const storyData = {
         {
           title: "January 1, 2026: Proof That the Idea Could Become Real (V1 Launch)",
           content: [
-            "On January 1, 2026, Glowvai V1 went live with AI-powered face analysis.",
-            "During an early period, Glowvai recorded more than 600 website visitors and approximately 300 skin analyses tracked by Sardar.",
+            "On January 1, 2026, Glowvai V1 went live with a face scan.",
             "The idea that began with a conversation in February 2025 had become a real digital product."
           ]
         },
@@ -140,7 +122,7 @@ export const storyData = {
           title: "October 2026: Still Here, Still Building",
           content: [
             "By October 2026, Sardar has experienced the full startup cycle: research, public launch, V1 traction, V2 scope traps, team lessons, and technical partnership.",
-            "The story is still being written, focused on execution, customer trust, and 15-minute dark store delivery value."
+            "The story is still being written, focused on execution, customer trust, and 15-minute delivery value."
           ]
         }
       ]
@@ -189,14 +171,13 @@ export const storyData = {
         {
           title: "November 2025 to January 1, 2026: Public Launch & V1",
           content: [
-            "In November 2025, Glowvai was publicly announced. With Work Wizards Innovations connecting in December, Glowvai V1 launched on January 1, 2026.",
-            "Over 600 visitors and 300 skin scans tested the initial platform."
+            "In November 2025, Glowvai was publicly announced. With Work Wizards Innovations connecting in December, Glowvai V1 launched on January 1, 2026."
           ]
         },
         {
           title: "2026: Quick Commerce Expansion & Market Growth",
           content: [
-            "Rehmit continues leading market exploration, expanding Glow VAI's reach from skin checks into Vijayawada hyperlocal dark store delivery and partner referral programs.",
+            "Rehmit continues leading market exploration, expanding Glow VAI's reach from skin checks into Vijayawada hyperlocal delivery and partner referral programs.",
             "The story proves that building a lasting business requires relentless customer focus."
           ]
         }
@@ -206,8 +187,8 @@ export const storyData = {
       id: "nalla-satvik",
       name: "Nalla Satvik",
       role: "Co-Founder & Technical Lead",
-      tagline: "Builds high-speed AI skin analysis telemetry and web infrastructure.",
-      bio: "Co-Founder & Technical Lead at GLOW VAI, building high-speed AI skin analysis telemetry and web infrastructure.",
+      tagline: "Builds the website, face scan and ordering system.",
+      bio: "Co-Founder & Technical Lead at GLOW VAI, building the website, face scan and ordering system.",
       image: "/images/founders/nalla-satvik.jpg",
       artDirectionNote: "Nalla Satvik, Co-Founder & Technical Lead at GLOW VAI.",
       location: "Visakhapatnam, Andhra Pradesh",
@@ -325,8 +306,7 @@ export const storyData = {
       period: "Jan 1, 2026",
       title: "Glowvai V1 Goes Live",
       description: [
-        "Launched AI-powered face & skin analysis experience.",
-        "Achieved 600+ website visitors and 300+ completed skin scans."
+        "Launched the face scan skin check."
       ],
       badge: "V1 LAUNCH",
       isKeyMilestone: true
@@ -335,7 +315,7 @@ export const storyData = {
       period: "Early-Mid 2026",
       title: "The V2 Trap & Quick-Commerce Blueprint",
       description: [
-        "Expanded vision into AI personalization + Hyperlocal Dark Store fulfillment.",
+        "Expanded vision into AI personalization + local partner store fulfillment.",
         "Learned that a startup succeeds by solving the right problem well, not by adding bloated features."
       ],
       badge: "QUICK-COMMERCE SHIFT"
@@ -352,10 +332,10 @@ export const storyData = {
     },
     {
       period: "Oct 2026 to Present",
-      title: "Building the AI Quick-Commerce Dark Store Network",
+      title: "Building the Quick-Commerce Delivery Network",
       description: [
-        "Operating 15-minute express delivery micro-hubs in Vijayawada.",
-        "Combining AI skin checks with direct doorstep fulfillment."
+        "Delivery from partner stores in Vijayawada, about 15 minutes in covered areas.",
+        "Combining the skin scan app with doorstep delivery."
       ],
       badge: "LIVE TODAY",
       isKeyMilestone: true

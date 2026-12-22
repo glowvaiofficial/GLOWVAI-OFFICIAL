@@ -26,7 +26,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          background: "linear-gradient(135deg, #1447E6 0%, #0B2F9E 62%, #0A1F66 100%)",
+          background: "linear-gradient(135deg, #0057FB 0%, #0A2E8A 62%, #081B52 100%)",
           padding: "64px 80px",
           color: "#FFFFFF",
           fontFamily: "sans-serif",

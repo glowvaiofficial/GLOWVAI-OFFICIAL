@@ -55,13 +55,15 @@ export default async function ConcernLandingPage({ params }: { params: Promise<{
             </a>
             <Link href="/face-analysis" className={textLink}>
               <ScanLine className="h-4 w-4" aria-hidden="true" />
-              Not sure? Take the free scan
+              Not sure? See the app's skin scan
             </Link>
           </>
         }
         aside={
-          <div className="relative mx-auto aspect-square w-full max-w-[420px] overflow-hidden rounded-full gv-ring">
-            <Image src={c.image} alt={c.imageAlt} fill priority sizes="(max-width: 1024px) 80vw, 420px" className="object-cover" />
+          <div className="gv-scanring mx-auto max-w-[420px] rounded-full" data-always="">
+            <div className="relative aspect-square w-full overflow-hidden rounded-full gv-ring">
+              <Image src={c.image} alt={c.imageAlt} fill priority sizes="(max-width: 1024px) 80vw, 420px" className="object-cover" />
+            </div>
           </div>
         }
       />
@@ -88,7 +90,7 @@ export default async function ConcernLandingPage({ params }: { params: Promise<{
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10">
           <div className="lg:col-span-5">
             <SectionHead n="02" label="Signs" id="signs-title" title="You might notice" className="mb-6" />
-            <ul className="gv-card divide-y divide-ink/10 px-6">
+            <ul className="gv-card gv-reveal divide-y divide-ink/10 px-6">
               {c.signs.map((s) => (
                 <li key={s} className="py-4 text-lg">{s}</li>
               ))}
@@ -96,10 +98,10 @@ export default async function ConcernLandingPage({ params }: { params: Promise<{
           </div>
           <div className="lg:col-span-7">
             <SectionHead n="03" label="Ingredients" id="look-title" title="What to look for" className="mb-6" />
-            <ul className="gv-card divide-y divide-ink/10 px-6">
+            <ul className="gv-card gv-reveal divide-y divide-ink/10 px-6">
               {c.look.map((l) => (
                 <li key={l.name} className="grid grid-cols-1 gap-x-6 gap-y-1 py-4 sm:grid-cols-[200px_1fr]">
-                  <span className="font-display font-semibold text-lg">{l.name}</span>
+                  <span className="font-display font-bold text-lg">{l.name}</span>
                   <span className="text-ink-muted">{l.why}</span>
                 </li>
               ))}
@@ -124,15 +126,15 @@ export default async function ConcernLandingPage({ params }: { params: Promise<{
         <SectionHead n="05" label="Routine" id="routine-title" title="A simple routine" className="mb-0" />
         <ol className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-8">
           {c.routine.map((r, i) => (
-            <li key={r.step} className="gv-card p-6">
+            <li key={r.step} className="gv-card gv-reveal p-6">
               <span aria-hidden="true" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white font-mono text-xs font-medium text-brand gv-ring-soft">0{i + 1}</span>
-              <h3 className="mt-4 font-display font-semibold text-2xl">{r.step}</h3>
+              <h3 className="mt-4 font-display font-bold text-2xl">{r.step}</h3>
               <p className="mt-1 text-ink-muted">{r.tip}</p>
             </li>
           ))}
         </ol>
         <div className="mt-12 grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-6 border-t border-ink/20 pt-8">
-          <h2 className="lg:col-span-4 font-display font-semibold text-2xl">Try to avoid</h2>
+          <h2 className="lg:col-span-4 font-display font-bold text-2xl">Try to avoid</h2>
           <ul className="lg:col-span-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
             {c.avoid.map((a) => (
               <li key={a} className="rounded-full bg-white px-5 py-3 gv-ring-soft">{a}</li>
