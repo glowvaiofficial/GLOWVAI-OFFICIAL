@@ -257,6 +257,23 @@ export const EmptyState: React.FC<{ Icon: LucideIcon; title: string; body: strin
   </div>
 );
 
+// What is stopping the order, said at the top of the step. Display only: the buttons and their checks are unchanged.
+export const BlockerNote: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <p className="gvp-blocker" role="status">
+    <AlertTriangle size={18} aria-hidden="true" />
+    <span>{children}</span>
+  </p>
+);
+
+// The total and the saving in the phone action bar, beside the primary button.
+export const BarTotal: React.FC<{ totals: CartTotals; tip?: number; label?: string }> = ({ totals, tip = 0, label = 'Total' }) => (
+  <p className="gvp-bar-total">
+    <small>{label}</small>
+    <b>{rupee(totals.grandTotal + tip)}</b>
+    {totals.totalSavings > 0 && <em>You save {rupee(totals.totalSavings)}</em>}
+  </p>
+);
+
 // The three checkout steps (Cart, Delivery, Payment), as in the app. Display only: it navigates nowhere.
 export const CheckoutSteps: React.FC<{ step: 1 | 2 | 3 }> = ({ step }) => (
   <ol className="v2c-steps" aria-label="Checkout progress">
