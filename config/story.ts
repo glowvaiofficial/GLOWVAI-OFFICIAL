@@ -335,7 +335,7 @@ export const storyData = {
       title: "Building the Quick-Commerce Delivery Network",
       description: [
         "Delivery from partner stores in Vijayawada, about 15 minutes in covered areas.",
-        "Combining the face scan with doorstep delivery."
+        "Combining the skin scan app with doorstep delivery."
       ],
       badge: "LIVE TODAY",
       isKeyMilestone: true

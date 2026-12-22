@@ -97,8 +97,8 @@ export function PageHero({
 
 export const textLink = `inline-flex min-h-11 items-center gap-2 rounded font-medium text-ink underline decoration-ink/30 underline-offset-[5px] hover:text-brand hover:decoration-brand ${focusRing}`;
 
-/** The primary pill that sends people to the free scan. */
-export function ScanButton({ className, label = "Scan my face, free" }: { className?: string; label?: string }) {
+/** The primary pill that sends people to the app's skin scan. */
+export function ScanButton({ className, label = "Skin scan in our app" }: { className?: string; label?: string }) {
   return (
     <Link href="/face-analysis" className={cn(pillCta, "gv-scanring", className)}>
       <ScanLine className="h-5 w-5" aria-hidden="true" />
@@ -107,11 +107,11 @@ export function ScanButton({ className, label = "Scan my face, free" }: { classN
   );
 }
 
-/** The closing band on every inner page: the free scan, in the deep blue of the home page. */
+/** The closing band on every inner page: the app's skin scan, in the deep blue of the home page. */
 export function ScanBand({
   id,
-  title = "Find your routine in 30 seconds.",
-  body = "Take the free face scan for an estimated skin report and a daily routine. Photos are stored privately.",
+  title = "The skin scan is in the GlowVai app.",
+  body = "See what it checks and how your photo is handled.",
   secondary = { href: "/shop", label: "Browse the shop" },
 }: {
   id: string;
@@ -140,7 +140,7 @@ export function ScanBand({
             className="gv-scanring inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-semibold text-ink transition-colors duration-200 hover:bg-paper focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
           >
             <ScanLine className="h-5 w-5" aria-hidden="true" />
-            Scan my face, free
+            Skin scan in our app
           </Link>
           <Link
             href={secondary.href}

@@ -12,7 +12,7 @@ const MILESTONE_AT = 100;
 const MILESTONE_BONUS = 1000;
 
 const visuals = [
-  { img: "/images/referral/auto_poster.png", alt: "Seatback QR poster inside an auto", title: "Auto seatback QR poster", body: "Mount our QR poster inside your auto. Passengers scan and check their skin for free." },
+  { img: "/images/referral/auto_poster.png", alt: "Seatback QR poster inside an auto", title: "Auto seatback QR poster", body: "Mount our QR poster inside your auto. Passengers scan the code to visit GLOW VAI." },
   { img: "/images/referral/upi_payout.png", alt: "UPI settlement", title: "₹10 per verified referral", body: "Paid by UPI to Google Pay or PhonePe once the referral is verified." },
   { img: "/images/referral/campus_ambassador.png", alt: "Student campus QR badge", title: "College QR ID badge", body: "Campus ambassadors share their scan badge with classmates." },
   { img: "/images/referral/whatsapp_share.png", alt: "WhatsApp share link", title: "One-tap WhatsApp invites", body: "Send your personal referral link to friends and groups." },
@@ -22,7 +22,7 @@ const visuals = [
 
 const rules = [
   { n: "01", t: "Register", b: "Pick Auto Driver or Campus Ambassador and fill a short form." },
-  { n: "02", t: "Share", b: "Use your QR code or WhatsApp link. Friends do a free face scan." },
+  { n: "02", t: "Share", b: "Use your QR code or WhatsApp link. Friends visit GLOW VAI." },
   { n: "03", t: "Earn", b: "Each verified referral adds ₹10. Hit 100 in a month for the bonus." },
 ];
 
@@ -51,7 +51,7 @@ export function ReferralLanding({
               id="ref-title"
               className="mt-5 font-display font-bold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.03em]"
             >
-              Share a free skin scan. <span className="text-brand">Get paid.</span>
+              Share GLOW VAI. <span className="text-brand">Get paid.</span>
             </h1>
             <p className="mt-7 text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted max-w-[50ch]">
               Earn ₹{PER_REFERRAL} for every verified referral, plus a ₹{MILESTONE_BONUS.toLocaleString("en-IN")} bonus at {MILESTONE_AT} verified referrals in a month. Paid by UPI.

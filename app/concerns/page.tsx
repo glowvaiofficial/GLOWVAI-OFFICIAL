@@ -54,7 +54,7 @@ export default function ConcernsIndexPage() {
           </Link>
         </p>
       </Section>
-      <ScanBand id="concerns-scan" title="Not sure which one is yours?" body="Take the free face scan for an estimated skin report. Photos are stored privately." />
+      <ScanBand id="concerns-scan" title="Not sure which one is yours?" body="The free skin scan in the GlowVai app marks visible signs on your photo." />
     </div>
   );
 }

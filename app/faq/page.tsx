@@ -12,14 +12,14 @@ import { FaqList, type FaqGroup } from "../help/_ui/FaqList";
 
 export const metadata: Metadata = {
   title: "Frequently Asked Questions & Support",
-  description: "Find instant answers regarding GLOW VAI 15-minute quick commerce delivery, the free face scan, return policies, and product formulations.",
+  description: "Find instant answers regarding GLOW VAI 15-minute quick commerce delivery, the app skin scan, return policies, and product formulations.",
   alternates: {
     canonical: `${SITE_URL}/faq`,
   },
   openGraph: {
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "GLOW VAI skincare" }],
     title: "Frequently Asked Questions & Support | GLOW VAI",
-    description: "Instant answers regarding GLOW VAI delivery, face scan, return policies, and product formulations.",
+    description: "Instant answers regarding GLOW VAI delivery, the app skin scan, return policies, and product formulations.",
     url: `${SITE_URL}/faq`,
   },
 };
@@ -30,8 +30,8 @@ const faqList = [
     answer: "Orders are packed at partner stores in Vijayawada and sent by rider. The 15-minute time is an estimate for covered areas and depends on distance, traffic and stock.",
   },
   {
-    question: "Is the face scan free and private?",
-    answer: "Yes. The scan is free. Its scores are estimated for the group you choose, not measured from your photo. Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
+    question: "Is the skin scan free and private?",
+    answer: "Yes. The skin scan is free and is in the GlowVai app, not on this website. It is analysed on your phone, and nothing leaves it unless you choose to save a scan. Delete your data anytime at glowvai.official@gmail.com.",
   },
   {
     question: "What products are available on GLOW VAI?",
@@ -55,7 +55,7 @@ const faqList = [
 // Grouping only changes the order on screen; faqList (and the structured data built from it) stays as it is.
 const faqGroups: FaqGroup[] = [
   { id: "delivery", title: "Delivery", items: [faqList[0], faqList[4]] },
-  { id: "scan", title: "Face scan and your data", items: [faqList[1]] },
+  { id: "scan", title: "Skin scan and your data", items: [faqList[1]] },
   { id: "products", title: "Products and returns", items: [faqList[2], faqList[3]] },
   { id: "partners", title: "Partner programme", items: [faqList[5]] },
 ];
@@ -75,7 +75,7 @@ export default function FAQPage() {
         n="01"
         label="Support center"
         title="Questions, answered."
-        intro="The face scan, express delivery and routine recommendations, in plain words."
+        intro="The app skin scan, express delivery and routine recommendations, in plain words."
         crumbs={[{ label: "FAQ" }]}
         actions={
           <>

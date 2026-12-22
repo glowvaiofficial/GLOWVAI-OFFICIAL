@@ -9,7 +9,7 @@ import { emailFor } from "@/config/emails";
 import { getAssetPath } from "@/lib/utils";
 
 const DESC =
-  "Join GLOW VAI in Andhra Pradesh. We are building a face scan skin check and 15-minute skincare delivery.";
+  "Join GLOW VAI in Andhra Pradesh. We are building a skin scan app and 15-minute skincare delivery.";
 
 export const metadata: Metadata = {
   title: "Careers at GLOW VAI | Join Our Team in Andhra Pradesh",
@@ -95,7 +95,7 @@ export default function CareersPage() {
         label="Join GLOW VAI"
         crumbs={[{ label: "Careers" }]}
         title={<>Build the future of <span className="text-brand">quick-commerce skincare.</span></>}
-        intro="We pair a 30-second camera skin check with 15-minute doorstep delivery in Andhra Pradesh. We are a fast-moving, high-conviction team looking for craft-focused builders."
+        intro="We pair a skin scan app with 15-minute doorstep delivery in Andhra Pradesh. We are a fast-moving, high-conviction team looking for craft-focused builders."
         actions={
           <>
             <a href="#open-roles" className={pillCta}>
@@ -221,7 +221,7 @@ export default function CareersPage() {
           </a>
         </div>
       </Section>
-      <ScanBand id="careers-scan" title="Try what we are building." body="Take the free face scan and see the product from the inside before you apply." secondary={{ href: "/our-story", label: "Read our story" }} />
+      <ScanBand id="careers-scan" title="See what we are building." body="Read about the skin scan in the GlowVai app before you apply." secondary={{ href: "/our-story", label: "Read our story" }} />
     </div>
   );
 }

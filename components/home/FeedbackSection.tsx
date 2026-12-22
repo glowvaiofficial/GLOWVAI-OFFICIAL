@@ -52,7 +52,7 @@ export function FeedbackSection() {
           <div className="lg:col-span-5">
             <SectionTitle id="feedback-title">{"We’re new. Tell us what you think."}</SectionTitle>
             <p className="mt-5 text-ink-muted max-w-[44ch]">
-              Try the scan and share honest feedback. We read every message, and we publish only with your permission.
+              Shop with us and share honest feedback. We read every message, and we publish only with your permission.
             </p>
             <h3 className="mt-10 font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">How we use your feedback</h3>
             <ol className="mt-3 border-t border-ink/20">

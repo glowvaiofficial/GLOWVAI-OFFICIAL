@@ -72,7 +72,7 @@ export const faceScanHonest: JournalArticle = {
       heading: "What happens to your photo",
       paragraphs: [
         "In the app, your scan is saved only if you say yes. Saved scans are kept privately and are not shown to other users. If you want your scan back, or deleted, ask our support team and we will do it.",
-        "The scan described here runs in the GLOW VAI app. The [face scan on this website](/face-analysis) is different: its scores are estimated for the group you choose, not measured from your photo, and your photo is sent to us when you submit your report.",
+        "The scan runs in the GlowVai app, not on this website. You can learn more on the [skin scan page](/face-analysis).",
       ],
     },
   ],

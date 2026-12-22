@@ -29,9 +29,9 @@ const groups: TopicGroup[] = [
     ],
   },
   {
-    title: "Face scan and your data",
+    title: "App skin scan and your data",
     topics: [
-      { title: "Face scan help", href: "/help/face-scan", body: "Get a good result and know where your photo goes." },
+      { title: "App skin scan help", href: "/help/face-scan", body: "Get a good result and know where your photo goes." },
       { title: "Your data", href: "/privacy", body: "Ask us to show or delete your data." },
       { title: "Questions and answers", href: "/faq", body: "Short answers about the scan, orders and privacy." },
     ],

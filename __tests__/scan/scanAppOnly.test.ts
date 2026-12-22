@@ -28,7 +28,7 @@ test('the app-only screen says the scan is in the app and uses only configured s
   const src = read('features/scan/ScanInAppScreen.tsx');
   assert.match(src, /Skin scan is in the GlowVai app/);
   assert.match(src, /Scan your face with your phone camera for a personalised routine/);
-  assert.match(src, /Search GlowVai on Google Play/);
+  assert.match(src, /Coming soon on Google Play/);
   assert.match(src, /Continue shopping/);
   assert.match(src, /Browse products/);
   assert.match(src, /footer\.playStoreUrl/);

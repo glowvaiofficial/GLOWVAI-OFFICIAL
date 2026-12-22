@@ -75,7 +75,7 @@ const tracks = [
     title: "Campus Ambassadors & Auto Rickshaws",
     tagline: "Earn ₹10 per verified skin scan + ₹1,000 monthly bonus",
     summary:
-      "Auto drivers mount QR seatback posters so passengers check their skin during commutes. College students share their personal QR scan code across campus networks.",
+      "Auto drivers mount QR seatback posters so passengers can find out about GLOW VAI during commutes. College students share their personal QR scan code across campus networks.",
     benefits: [
       "₹10 paid by UPI (GPay / PhonePe) per verified completed scan",
       "₹1,000 extra cash bonus on reaching 100 scans in a month",

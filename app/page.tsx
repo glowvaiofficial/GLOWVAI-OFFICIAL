@@ -17,9 +17,9 @@ import { buildHomeGraph } from "@/lib/seo/entity-graph";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata: Metadata = {
-  title: "GLOW VAI | Free Skin Scan and 15-Min Skincare Delivery",
+  title: "GLOW VAI | Skin Scan App and 15-Min Skincare Delivery",
   description:
-    "Free 30-second face scan with an estimated skin report, and a simple routine delivered in about 15 minutes in Vijayawada.",
+    "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 15 minutes in Vijayawada.",
   alternates: {
     canonical: SITE_URL,
   },
@@ -27,16 +27,16 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "GLOW VAI",
     locale: "en_IN",
-    title: "GLOW VAI | Free Skin Scan and 15-Min Skincare Delivery",
+    title: "GLOW VAI | Skin Scan App and 15-Min Skincare Delivery",
     description:
-      "Free 30-second face scan with an estimated skin report, and a simple routine delivered in about 15 minutes in Vijayawada.",
+      "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 15 minutes in Vijayawada.",
     url: SITE_URL,
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "GLOW VAI: skincare that starts with a face scan",
+        alt: "GLOW VAI skincare",
       },
     ],
   },
@@ -44,9 +44,9 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@glowvai",
     creator: "@glowvai",
-    title: "GLOW VAI | Free Skin Scan and 15-Min Skincare Delivery",
+    title: "GLOW VAI | Skin Scan App and 15-Min Skincare Delivery",
     description:
-      "Free 30-second face scan with an estimated skin report, and a simple routine delivered in about 15 minutes in Vijayawada.",
+      "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 15 minutes in Vijayawada.",
     images: ["/opengraph-image"],
   },
 };
@@ -65,8 +65,8 @@ export default async function HomePage() {
       <Section tone="deep" labelledBy="demo-title">
         <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
           <div className="lg:col-span-5">
-            <SectionTitle id="demo-title">Try it on a phone, right here.</SectionTitle>
-            <p className="mt-4 max-w-[44ch] text-ink-muted">Scan, routine, payment, delivery. Tap through the four steps. This is a preview, nothing is sent or charged.</p>
+            <SectionTitle id="demo-title">See it on a phone.</SectionTitle>
+            <p className="mt-4 max-w-[44ch] text-ink-muted">Scan in the app, then routine, payment and delivery. Tap through the four steps. This is a preview, nothing is sent or charged.</p>
           </div>
           <div className="flex justify-center lg:col-span-7">
             <PhoneDemo />

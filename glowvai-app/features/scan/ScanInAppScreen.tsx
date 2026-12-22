@@ -6,7 +6,7 @@ import { useHomeDevice, useHomeLayout } from '../shop/lib/useHomeLayout';
 
 // Skin scanning happens only in the GlowVai app. Every website scan entry (header, home, bottom bar, old scan and face
 // routes) opens this one screen. It never touches the camera or photo files. Store links come from the admin footer
-// settings; none are invented, and with no link set the screen says where to search.
+// settings; none are invented, and with no link set the screen says the app is coming soon.
 export const ScanInAppScreen: React.FC = () => {
   const { navigate } = useApp();
   const footer = useHomeLayout(useHomeDevice()).footer;
@@ -36,7 +36,7 @@ export const ScanInAppScreen: React.FC = () => {
         ) : (
           <p className="gva-notice" role="note">
             <Smartphone size={18} aria-hidden="true" />
-            <span><strong>Get the GlowVai app</strong>Search GlowVai on Google Play</span>
+            <span><strong>GlowVai app</strong>Coming soon on Google Play</span>
           </p>
         )}
 

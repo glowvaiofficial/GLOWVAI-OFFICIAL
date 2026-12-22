@@ -117,18 +117,18 @@ export const bestsellerProducts: Product[] = [
 
 export const faqItems: FAQItemData[] = [
   {
-    question: "How does the face scan work?",
-    answer: "You take or upload a photo and choose who the scan is for. A basic check looks for skin tones in the photo. The hydration, texture, tone and clarity scores are a typical estimate for the group you choose; they are not measured from your photo.",
+    question: "How does the skin scan work?",
+    answer: "The skin scan is in the GlowVai app, not on this website. You take one photo and the app marks visible signs on it, with estimates. It is a cosmetic skin check, not a medical diagnosis.",
     category: "Privacy & Scan",
   },
   {
     question: "Is my photo stored on a server?",
-    answer: "Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
+    answer: "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at glowvai.official@gmail.com.",
     category: "Privacy & Scan",
   },
   {
     question: "What data do you save?",
-    answer: "When you submit your report: your name, mobile number, email if you give it, your answers, scores and photo, with approximate location and device details. If you place an order, we also keep what is needed to deliver it. See the Privacy Policy for the full list.",
+    answer: "If you place an order, we keep what is needed to deliver it, such as your name, phone number and address. See the Privacy Policy for the full list, including the app skin scan.",
     category: "Privacy & Scan",
   },
   {
@@ -143,7 +143,7 @@ export const faqItems: FAQItemData[] = [
   },
   {
     question: "Will it suit my skin type?",
-    answer: "The face scan does not choose products for your skin; every report shows the same routine. Patch test any new product on a small area first, and stop using it if you notice irritation.",
+    answer: "Every skin is different. Patch test any new product on a small area first, and stop using it if you notice irritation.",
     category: "Formulation",
   },
   {
@@ -153,12 +153,12 @@ export const faqItems: FAQItemData[] = [
   },
   {
     question: "Can I use the scan without buying anything?",
-    answer: "Yes. The scan is free and you are under no obligation to buy.",
+    answer: "Yes. The skin scan in the GlowVai app is free and you are under no obligation to buy.",
     category: "Privacy & Scan",
   },
   {
     question: "Does lighting or makeup affect the result?",
-    answer: "Not the scores, which come from the group you choose. Good, even light helps your photo pass the basic skin-tone check.",
+    answer: "Yes. Good, even light and a bare face give a more reliable result in the app scan.",
     category: "Privacy & Scan",
   },
   {

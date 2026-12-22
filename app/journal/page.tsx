@@ -61,8 +61,8 @@ export default function JournalPage() {
         </div>
 
         {publishedArticles.length === 0 ? (
-          <EmptyState title="Guides are on their way" body="We are writing the first skin guides now. Meanwhile, the free face scan gives an estimated skin report in about 30 seconds.">
-            <Link href="/face-analysis" className={`mt-2 font-semibold text-brand underline underline-offset-4 rounded ${focusRing}`}>Scan my face, free</Link>
+          <EmptyState title="Guides are on their way" body="We are writing the first skin guides now. Meanwhile, read about the skin scan in the GlowVai app.">
+            <Link href="/face-analysis" className={`mt-2 font-semibold text-brand underline underline-offset-4 rounded ${focusRing}`}>Skin scan in our app</Link>
           </EmptyState>
         ) : (
         <ul className="grid grid-cols-1 gap-6 md:grid-cols-2">

@@ -261,7 +261,7 @@ export default async function JournalArticlePage({ params }: Props) {
         </p>
         </Section>
       </div>
-      <ScanBand id="article-scan" title="Want to try the skin check?" body="Take the free 30-second face scan. Its scores are estimated for the group you choose, not measured from your photo, and it shows a routine from our shop." />
+      <ScanBand id="article-scan" title="Curious about the skin scan?" body="It is in the GlowVai app. See what it checks and how your photo is handled." />
     </article>
   );
 }

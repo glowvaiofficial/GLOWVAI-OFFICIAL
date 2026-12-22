@@ -1,7 +1,7 @@
 {
   "name": "GLOW VAI",
   "short_name": "GLOW VAI",
-  "description": "Free 30-second face scan with an estimated skin report, and a simple routine delivered in about 15 minutes in Vijayawada.",
+  "description": "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 15 minutes in Vijayawada.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FFFFFF",

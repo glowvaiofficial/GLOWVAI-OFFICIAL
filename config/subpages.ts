@@ -16,7 +16,7 @@ export const careerAreas: SubPageData[] = [
     title: "Marketing, sales and revenue",
     intro: "Grow GLOW VAI in Andhra Pradesh and turn interest into orders.",
     sections: [
-      { title: "What you would do", items: ["Plan and run campaigns for the free face scan.", "Work with partner stores, campus ambassadors and auto partners.", "Track sales and revenue and report what is working."] },
+      { title: "What you would do", items: ["Plan and run campaigns for the free skin scan in our app.", "Work with partner stores, campus ambassadors and auto partners.", "Track sales and revenue and report what is working."] },
       { title: "What we look for", items: ["Clear writing in English, Telugu or both.", "Comfort talking to customers and shop owners.", "Curiosity about numbers."] },
     ],
     apply: { label: "Apply for marketing and sales", emailKey: "careers", subject: "Marketing, sales and revenue" },
@@ -36,9 +36,9 @@ export const careerAreas: SubPageData[] = [
     slug: "engineering-product",
     eyebrow: "Careers",
     title: "Engineering and product",
-    intro: "Build the face scan, the shop and the order system.",
+    intro: "Build the skin scan app, the shop and the order system.",
     sections: [
-      { title: "What you would do", items: ["Work on the Next.js website and its forms.", "Improve the face scan and the results page.", "Keep the site fast, accessible and secure."] },
+      { title: "What you would do", items: ["Work on the Next.js website and its forms.", "Improve the skin scan app and its results screen.", "Keep the site fast, accessible and secure."] },
       { title: "What we look for", items: ["TypeScript and React experience.", "Care for accessibility and privacy.", "Willingness to ship small and often."] },
     ],
     apply: { label: "Apply for engineering", emailKey: "careers", subject: "Engineering and product" },
@@ -84,12 +84,12 @@ export const helpTopics: SubPageData[] = [
   {
     slug: "face-scan",
     eyebrow: "Help center",
-    title: "Face scan help",
-    intro: "Get a good result from the free scan.",
+    title: "App skin scan help",
+    intro: "The skin scan is in the GlowVai app. Get a good result.",
     sections: [
       { title: "Before you scan", items: ["Face a window for even light.", "Remove glasses.", "Keep hair off your face."] },
-      { title: "Your photo", items: ["Your photo is sent to us only when you submit your report, and it is stored privately.", "Delete your data anytime by writing to glowvai.official@gmail.com."] },
-      { title: "If the scan will not start", items: ["Allow camera access in your browser.", "Try another browser or reload the page."] },
+      { title: "Your photo", items: ["Your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan.", "Delete your data anytime by writing to glowvai.official@gmail.com."] },
+      { title: "If the scan will not start", items: ["Allow camera access for the GlowVai app in your phone settings.", "Close other apps that use the camera and try again."] },
     ],
     apply: { label: "Email us about the scan", emailKey: "contact", subject: "Face scan help" },
   },

@@ -55,7 +55,7 @@ export default async function ConcernLandingPage({ params }: { params: Promise<{
             </a>
             <Link href="/face-analysis" className={textLink}>
               <ScanLine className="h-4 w-4" aria-hidden="true" />
-              Not sure? Take the free scan
+              Not sure? See the app's skin scan
             </Link>
           </>
         }

@@ -10,13 +10,13 @@ import { storyData } from "@/config/story";
 import { ScanDial } from "@/components/motion/ScanDial";
 
 const facts = [
-  { k: "Free", v: "Face scan in about 30 seconds" },
+  { k: "Free", v: "Skin scan in the GlowVai app" },
   { k: "Local", v: "Built in Andhra Pradesh" },
   { k: "Independent", v: "We retail skincare, we do not make it" },
 ];
 
 const faqs = [
-  { q: "What is GLOW VAI?", a: "GLOW VAI is a skincare platform from India: a free face scan with an estimated skin report, a simple routine, and quick delivery." },
+  { q: "What is GLOW VAI?", a: "GLOW VAI is a skincare platform from India: a free skin scan in the GlowVai app, a simple routine, and quick delivery." },
   {
     q: "Who founded GLOW VAI?",
     a: "GLOW VAI was founded by Sardar Musthafa (Founder), Rehmit (Co-Founder and Head of Marketing, Sales and Revenue), and Nalla Satvik (Co-Founder and Technical Lead) in Andhra Pradesh, India.",
@@ -44,12 +44,12 @@ export default function OurStoryClient() {
         label="About GLOW VAI"
         crumbs={[{ label: "Our story" }]}
         title={<>Skincare that starts with a <span className="text-brand">selfie.</span></>}
-        intro="GLOW VAI is a skincare platform from India. We pair a free face scan with quick ordering, so choosing a routine is clear and quick."
+        intro="GLOW VAI is a skincare platform from India. We pair a free skin scan in the GlowVai app with quick ordering, so choosing a routine is clear and quick."
         actions={
           <>
             <Link href="/face-analysis" className={pillCta}>
               <ScanLine className="h-5 w-5" aria-hidden="true" />
-              <span>Scan my face, free</span>
+              <span>Skin scan in our app</span>
             </Link>
             <Link href="/shop" className={textLink}>
               <span>or browse the shop</span>
@@ -248,14 +248,14 @@ export default function OurStoryClient() {
         <div className="gv-page grid grid-cols-1 md:grid-cols-12 gap-8 items-center">
           <div className="md:col-span-8">
             <SectionTitle id="story-cta" tone="dark" className="max-w-[22ch]">
-              Free skin checks for everyone with a smartphone.
+              A free skin check, in the GlowVai app.
             </SectionTitle>
             <p className="mt-4 text-white/80 max-w-[52ch]">GLOW VAI Retail, Andhra Pradesh, India.</p>
           </div>
           <div className="md:col-span-4 flex flex-col gap-3">
             <Link href="/face-analysis" className="gv-scanring inline-flex min-h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-semibold text-ink transition-colors hover:bg-paper focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white">
               <ScanLine className="h-5 w-5" aria-hidden="true" />
-              <span>Scan my face, free</span>
+              <span>Skin scan in our app</span>
             </Link>
             <Link href="/shop" className="text-white underline underline-offset-[5px] font-medium rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white">
               Explore skincare products

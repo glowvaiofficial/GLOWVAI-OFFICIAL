@@ -175,7 +175,7 @@ export function ContactClient() {
                     <div>
                       <label htmlFor="c-topic" className={label}>Topic</label>
                       <select id="c-topic" value={form.topic} onChange={(e) => setForm({ ...form, topic: e.target.value as typeof form.topic })} className={`${input} mt-2`}>
-                        <option value="scan">Face scan and report</option>
+                        <option value="scan">App skin scan</option>
                         <option value="order">Orders and delivery</option>
                         <option value="product">Product information</option>
                         <option value="press">Press and partnerships</option>
