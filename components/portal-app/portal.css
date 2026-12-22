@@ -21,6 +21,11 @@
   --gp-green-line: #bfe6d1;
   --gp-red: #c33a48;
   --gp-red-tint: #fdeeef;
+  /* Status colours, the same on both portals: green done or live, blue in progress, indigo needs you, red stopped, grey off. */
+  --gp-need: #3730a3;
+  --gp-need-tint: #eceeff;
+  --gp-need-line: #c9ccf7;
+  --gp-night: var(--gv-night, #050d2e);
   --gp-r-sm: 8px;
   --gp-r-md: 12px;
   --gp-r-lg: 16px;

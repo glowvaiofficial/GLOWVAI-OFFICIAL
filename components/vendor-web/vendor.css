@@ -33,8 +33,11 @@
 /* Signed-in pages: a short fade only, nothing moves. */
 .vw-fade-in { animation: vw-fade 160ms var(--vw-ease); }
 
-/* Splash block (sign-in family): flat brand blue with the Glow Ring arcs. No gradient wash. */
-.vw-brand { background: var(--gp-blue); }
+/* Splash block (sign-in family): the site's deep-blue closing band (.gv-tone-ink) with the Glow Ring arcs. */
+.vw-brand { background: #0a2e8a radial-gradient(700px 380px at 100% 0%, rgba(124, 245, 200, 0.14), rgba(124, 245, 200, 0) 62%); }
+@media (min-width: 1024px) {
+  .vw-brand { background: radial-gradient(900px 420px at 88% 0%, rgba(124, 245, 200, 0.16), rgba(124, 245, 200, 0) 62%), linear-gradient(160deg, #0a2e8a 0%, #081b52 55%, var(--gp-night) 100%); }
+}
 @keyframes vw-ring-breathe { 0%, 100% { transform: scale(1); opacity: 0.9; } 50% { transform: scale(1.03); opacity: 1; } }
 .vw-ring-a { animation: vw-ring-breathe 7s var(--vw-ease) infinite; }
 .vw-ring-b { animation: vw-ring-breathe 7s var(--vw-ease) 1.4s infinite; }
