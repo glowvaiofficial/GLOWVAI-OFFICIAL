@@ -15,7 +15,7 @@ const rupees = (n: number) => `₹${n.toLocaleString("en-IN")}`;
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="gv-pg-card p-4">
+    <div className="gv-pg-card gv-tilt p-4">
       <p className="text-sm text-ink-muted">{label}</p>
       <p className="mt-1 font-display text-2xl font-semibold">{value}</p>
     </div>

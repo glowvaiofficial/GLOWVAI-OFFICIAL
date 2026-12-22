@@ -11,6 +11,7 @@ import { Crumbs, ScanBand } from "@/components/pages/PageKit";
 import { getAssetPath } from "@/lib/utils";
 import Image from "next/image";
 import { JournalCover } from "@/components/journal/JournalCover";
+import { ScanDial } from "@/components/motion/ScanDial";
 import { renderInline, stripInline } from "@/lib/journal-text";
 
 interface Props {
@@ -119,8 +120,8 @@ export default async function JournalArticlePage({ params }: Props) {
       <JsonLd data={breadcrumbSchema} />
       {faqSchema ? <JsonLd data={faqSchema} /> : null}
 
-      <div className="gv-hero">
-        <span aria-hidden="true" className="gv-lens" />
+      <div className="gv-hero gv-wash">
+        <ScanDial tone="light" className="gv-hero-dial" />
         <Section pad="tight" labelledBy="article-title">
         <div className="max-w-[68ch] mx-auto"><Crumbs items={[{ label: "Journal", href: "/journal" }, { label: article.category }]} /></div>
 
@@ -129,7 +130,7 @@ export default async function JournalArticlePage({ params }: Props) {
             <RingNode>01</RingNode>
             <p className="font-mono text-xs uppercase tracking-[0.14em] text-ink-muted">{article.category} · {article.readTime}</p>
           </div>
-          <h1 id="article-title" className="gv-hero-in gv-hero-in-2 font-display font-semibold text-[clamp(2.125rem,1.5rem+3.4vw,3.75rem)] leading-[1.04] tracking-[-0.03em]">
+          <h1 id="article-title" className="gv-hero-in gv-hero-in-2 font-display font-bold text-[clamp(2.125rem,1.5rem+3.4vw,3.75rem)] leading-[1.04] tracking-[-0.03em]">
             {article.title}
           </h1>
           <p className="gv-hero-in gv-hero-in-3 mt-6 text-[clamp(1.0625rem,1rem+0.4vw,1.25rem)] leading-[1.55] text-ink-muted">{article.description}</p>
@@ -157,7 +158,7 @@ export default async function JournalArticlePage({ params }: Props) {
         <div className="max-w-[68ch] mx-auto mt-12 space-y-12">
           {article.sections.map((sec, idx) => (
             <section key={idx} className="space-y-4 border-t border-ink/15 pt-8">
-              <h2 className="font-display font-semibold text-[clamp(1.5rem,1.2rem+1.2vw,2rem)] leading-tight">{sec.heading}</h2>
+              <h2 className="font-display font-bold text-[clamp(1.5rem,1.2rem+1.2vw,2rem)] leading-tight">{sec.heading}</h2>
 
               {sec.paragraphs.map((p, pIdx) => (
                 <p key={pIdx} className="text-[17px] leading-relaxed text-ink-muted">
@@ -211,7 +212,7 @@ export default async function JournalArticlePage({ params }: Props) {
 
         {article.faq && article.faq.length > 0 && (
           <section className="max-w-[68ch] mx-auto mt-14 border-t border-ink/15 pt-8" aria-labelledby="faq-title">
-            <h2 id="faq-title" className="font-display font-semibold text-[clamp(1.5rem,1.2rem+1.2vw,2rem)] leading-tight">Common questions</h2>
+            <h2 id="faq-title" className="font-display font-bold text-[clamp(1.5rem,1.2rem+1.2vw,2rem)] leading-tight">Common questions</h2>
             <dl className="mt-6 space-y-4">
               {article.faq.map((f, i) => (
                 <div key={i} className="gv-card p-5 sm:p-6">
@@ -225,7 +226,7 @@ export default async function JournalArticlePage({ params }: Props) {
 
         {article.sources && article.sources.length > 0 && (
           <section className="max-w-[68ch] mx-auto mt-14 border-t border-ink/15 pt-8" aria-labelledby="sources-title">
-            <h2 id="sources-title" className="font-display font-semibold text-[clamp(1.25rem,1.1rem+0.8vw,1.5rem)] leading-tight">Sources</h2>
+            <h2 id="sources-title" className="font-display font-bold text-[clamp(1.25rem,1.1rem+0.8vw,1.5rem)] leading-tight">Sources</h2>
             <p className="mt-2 text-[15px] text-ink-muted">We read these pages when we wrote this article. Rules and advice can change, so check the originals.</p>
             <ol className="mt-4 list-decimal pl-5 space-y-2 text-[15px] leading-relaxed text-ink-muted">
               {article.sources.map((src) => (
@@ -239,7 +240,7 @@ export default async function JournalArticlePage({ params }: Props) {
 
         {related.length > 0 && (
           <section className="max-w-[68ch] mx-auto mt-14 border-t border-ink/15 pt-8" aria-labelledby="related-title">
-            <h2 id="related-title" className="font-display font-semibold text-[clamp(1.25rem,1.1rem+0.8vw,1.5rem)] leading-tight">Keep reading</h2>
+            <h2 id="related-title" className="font-display font-bold text-[clamp(1.25rem,1.1rem+0.8vw,1.5rem)] leading-tight">Keep reading</h2>
             <ul className="mt-4 space-y-3">
               {related.map((r) => (
                 <li key={r.slug}>
