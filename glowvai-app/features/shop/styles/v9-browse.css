@@ -1,1 +1,52 @@
-/* GlowVai web shop, layer v9: browse. Loaded after v9-foundation.css. Looks only. */
+/* GlowVai web shop, layer v9: browse. Loaded after v9-foundation.css. Looks only.
+   Same look as the redesigned site and the app: pale blue headers, night navy "your skin, read by AI" panels with the
+   glow ring, quick-commerce clarity on product cards. Motion is transform and opacity only. */
+
+/* ==== 1. Shared shell: header, bottom bar, mini cart, product card ==== */
+
+.glowvai-root .web-header { background: var(--v9-header); border-bottom: 1px solid #c3d2f2; }
+.glowvai-root .web-header-back { color: var(--v8-text); }
+.glowvai-root .web-header-brand { color: var(--v9-night); }
+.glowvai-root .web-header-search.gv7-hsearch { border: 1px solid #c3d2f2; border-radius: 999px; background: #fff; }
+.glowvai-root .web-header-search.gv7-hsearch:focus-within { border-color: var(--v8-blue); box-shadow: 0 0 0 3px rgba(0, 87, 251, .22); }
+.glowvai-root .web-header-nav button { border-radius: 999px; color: var(--v8-text); }
+.glowvai-root .web-header-nav button:hover { background: rgba(255, 255, 255, .7); color: var(--v8-ink); }
+.glowvai-root .web-header-nav button[aria-current="page"] { background: #fff; color: var(--v8-blue); }
+.glowvai-root .web-header-nav button[aria-current="page"]::after { display: none; }
+.glowvai-root .web-header-cart { border-radius: 999px; }
+.glowvai-root .web-header button:focus-visible,
+.glowvai-root .web-header a:focus-visible { outline: 3px solid var(--v8-blue); outline-offset: 2px; }
+
+/* Bottom bar: flat white, the active tab in a pale blue pill */
+.glowvai-root .bottom-commerce-shell .quick-bottom-nav { border: 1px solid #c9d6f3; box-shadow: 0 10px 30px -12px rgba(5, 13, 46, .28); }
+.glowvai-root .bottom-commerce-shell .quick-bottom-nav > button { color: var(--v8-muted); }
+.glowvai-root .bottom-commerce-shell .quick-bottom-nav > button.is-active { color: var(--v8-blue); }
+.glowvai-root .bottom-commerce-shell .quick-bottom-nav > button:focus-visible { outline: 3px solid var(--v8-blue); outline-offset: -3px; }
+
+/* Mini cart: night bar, the one thing that stands out above the tabs */
+.glowvai-root .bottom-commerce-shell .mini-cart-bar,
+.glowvai-root .bottom-commerce-shell .mini-cart-bar:hover { border: 0; background: var(--v9-night); color: #fff; box-shadow: 0 14px 30px -14px rgba(5, 13, 46, .6); animation: v9-up .35s var(--v8-ease) both; }
+.glowvai-root .bottom-commerce-shell .mini-cart-bar .mini-cart-copy b,
+.glowvai-root .bottom-commerce-shell .mini-cart-bar .mini-cart-copy small { color: #fff; }
+.glowvai-root .bottom-commerce-shell .mini-cart-bar .mini-cart-icon { background: rgba(255, 255, 255, .14); color: #fff; }
+.glowvai-root .bottom-commerce-shell .mini-cart-bar .mini-cart-action { background: var(--v8-blue); color: #fff; }
+@keyframes v9-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+
+/* Product card: picture stage, brand, name, size, price, and one outlined ADD */
+.glowvai-root .shop-product-card.shop-product-card { border-radius: 18px; box-shadow: 0 0 0 1px var(--v8-line), 0 12px 28px -22px rgba(5, 13, 46, .3); }
+.glowvai-root .shop-product-card.shop-product-card .shop-product-media { border-radius: 14px; aspect-ratio: 1 / 1.08; background: linear-gradient(170deg, #eaf0fd, #fff 110%); }
+.glowvai-root .shop-product-card.shop-product-card .shop-product-brand { color: #0046cc; }
+.glowvai-root .shop-product-card.shop-product-card .shop-product-name { color: var(--v8-ink); font-weight: 500; line-height: 18px; }
+.glowvai-root .shop-product-card.shop-product-card .shop-product-volume { color: var(--v8-muted); }
+.glowvai-root .shop-product-card.shop-product-card .shop-product-price b { color: var(--v8-ink); font-variant-numeric: tabular-nums; }
+.glowvai-root .shop-product-card.shop-product-card .shop-product-add { background: #fff; box-shadow: inset 0 0 0 1.5px var(--v8-blue), 0 8px 16px -10px rgba(0, 87, 251, .5); border-radius: 12px; text-transform: uppercase; letter-spacing: .06em; }
+.glowvai-root .shop-product-card.shop-product-card .shop-stepper:not(.is-inline) { border-radius: 12px; }
+.glowvai-root .shop-product-card.shop-product-card .shop-product-add-btn { border-radius: 12px; box-shadow: inset 0 0 0 1.5px var(--v8-blue); background: #fff; }
+.glowvai-root .shop-product-card.shop-product-card .shop-product-add-btn:hover { background: var(--v8-blue); }
+.glowvai-root .shop-product-card button:focus-visible { outline: 3px solid var(--v8-blue); outline-offset: -3px; }
+
+@media (hover: none) { .glowvai-root .shop-product-card.shop-product-card:hover { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .glowvai-root .bottom-commerce-shell .mini-cart-bar { animation: none; }
+  .glowvai-root .shop-product-card.shop-product-card { animation: none; transition: none; transform: none; }
+}
