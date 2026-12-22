@@ -89,7 +89,7 @@ export const SubscribePanel = ({ productId, productName, variantId = null }: { p
       </div>
       <label className="profile-card-sub">
         Quantity{' '}
-        <select value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} aria-label="Quantity per delivery">
+        <select className="a9-select" value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} aria-label="Quantity per delivery">
           {SUBSCRIBE_QUANTITIES.map((q) => (
             <option key={q} value={q}>
               {q}
@@ -175,6 +175,7 @@ export const SubscriptionsScreen = () => {
                     <label className="profile-card-sub">
                       Quantity{' '}
                       <select
+                        className="a9-select"
                         aria-label={`Quantity for ${s.productName}`}
                         value={s.quantity}
                         disabled={busyId === s.id}

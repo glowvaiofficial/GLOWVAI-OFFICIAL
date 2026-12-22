@@ -138,6 +138,7 @@ export const NotificationsScreen: React.FC = () => {
       <div className="notif-body">
         <PushPrompt />
 
+        <div className="notif-main">
         <div className="notif-chips" role="tablist" aria-label="Filter notifications">
           {FILTER_CHIPS.map((chip) => (
             <button key={chip.key} type="button" role="tab" aria-selected={filter === chip.key} className={filter === chip.key ? 'notif-chip is-active' : 'notif-chip'} onClick={() => setFilter(chip.key)}>
@@ -182,6 +183,7 @@ export const NotificationsScreen: React.FC = () => {
           )}
           {status === 'ready' && error && <p className="notif-error" role="alert">{error}</p>}
         </section>
+        </div>
 
         {prefs && (
           <section className="notif-card" aria-labelledby="notif-prefs-title">

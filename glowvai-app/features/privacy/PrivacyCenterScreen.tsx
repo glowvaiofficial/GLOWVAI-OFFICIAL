@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { Download, Gift, KeyRound, ScrollText, ShieldCheck, Trash2, CreditCard, ChevronRight } from 'lucide-react';
+import { Download, Gift, KeyRound, ScrollText, ShieldCheck, Trash2, CreditCard, ChevronRight, MessageSquare } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import { ProfileHeader } from '../profile/ProfileShared';
 import '../profile/profile.css';
@@ -104,6 +104,7 @@ export const PrivacyCenterScreen = () => {
       <ProfileHeader title="Privacy and security" eyebrow="Your account" onBack={goBack} />
 
       <div className="profile-body">
+        <div className="profile-side">
         {error && <p className="profile-notice privacy-error" role="alert">{error}</p>}
 
         <p className="profile-label">Your data</p>
@@ -156,6 +157,9 @@ export const PrivacyCenterScreen = () => {
           />
         </section>
 
+        </div>
+
+        <div className="profile-main">
         <p className="profile-label">Security and payments</p>
         <section className="profile-card" aria-label="Security and payments">
           <LinkRow icon={<ShieldCheck size={18} />} title="Security and devices" note="See where your account is signed in and sign out other devices" onClick={() => navigate('privacy-devices')} />
@@ -202,7 +206,13 @@ export const PrivacyCenterScreen = () => {
             <span className="profile-list-copy"><span className="profile-list-title">Terms of use</span></span>
             <ChevronRight size={18} className="profile-chevron" />
           </a>
+          <a className="profile-list-item privacy-link" href="/grievance" target="_blank" rel="noopener noreferrer">
+            <span className="profile-list-icon"><MessageSquare size={18} /></span>
+            <span className="profile-list-copy"><span className="profile-list-title">Grievance redressal</span></span>
+            <ChevronRight size={18} className="profile-chevron" />
+          </a>
         </section>
+        </div>
       </div>
 
       {confirmDelete && (
