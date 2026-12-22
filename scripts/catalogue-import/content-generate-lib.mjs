@@ -359,7 +359,7 @@ export function generateFor(doc) {
   const bits = [`${f.full} is ${article(tpl.noun)} ${tpl.noun}${f.brand && !f.full.startsWith(f.brand) ? ` from ${f.brand}` : ""}.`, tpl.what];
   const extra = [];
   if (f.shade) extra.push(`This listing is for the ${f.shade} variant.`);
-  if (f.size) extra.push(`It comes in a ${f.size} pack.`);
+  if (f.size && key !== "hair-colour") extra.push(`It comes in a ${f.size} pack.`);
   const description = clampSentences([...bits, ...extra].join(" "), CAPS.description);
   const usage = clampSentences([...tpl.usage, ...(tpl.patch ? [PATCH] : [])].join(" "), CAPS.usage);
   const benefits = tpl.benefits.slice(0, 4).map((b) => (b.length > CAPS.benefit ? b.slice(0, CAPS.benefit) : b));
