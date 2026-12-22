@@ -25,7 +25,7 @@ export const WelcomeScreen: React.FC = () => {
         <ScanDial className="gva-dial" />
         <GlowRing size="xl" spin><BrandLogo height={30} /></GlowRing>
       </span>
-      <span className="gva-eyebrow">Your skin, read by AI</span>
+      <span className="gva-eyebrow">Skin-first beauty</span>
       <strong className="gva-splash-line">always for you!!</strong>
       <span className="gva-cosmetic">{COSMETIC_NOTE}</span>
     </button>

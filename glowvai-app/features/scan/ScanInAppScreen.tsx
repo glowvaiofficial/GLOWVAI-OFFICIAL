@@ -1,64 +1,70 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { ScanFace, ShoppingBag, Smartphone } from 'lucide-react';
-import { useApp } from '../../context/useApp';
-import { GlowRing } from '../auth/components/GlowRing';
-import { CosmeticNote } from '../auth/components/CosmeticNote';
+import { APP_CTA_LABEL, PLAY_STORE_URL } from '../../../config/app';
 import { ScanDial } from '../../../components/motion/ScanDial';
-import { useHomeDevice, useHomeLayout } from '../shop/lib/useHomeLayout';
+import { useApp } from '../../context/useApp';
+import { CosmeticNote } from '../auth/components/CosmeticNote';
+import { GlowRing } from '../auth/components/GlowRing';
+import { loadLatestScanResult } from './services/scanHistory';
 
-// Skin scanning happens only in the GlowVai app. Every website scan entry (header, home, bottom bar, old scan and face
-// routes) opens this one screen. It never touches the camera or photo files. Store links come from the admin footer
-// settings; none are invented, and with no link set the screen says where to search.
+// What the app's scan looks for: blemish marks, plus the values it shows as estimates.
+const CHECKS = ['Blemish marks', 'Redness', 'Uneven tone', 'Texture and pores', 'Shine', 'Dark circles'];
+
+// The skin scan happens only in the GlowVai app. Every website scan entry (header, home, bottom bar, old scan, camera
+// and result routes) opens this one screen. It never touches the camera or photo files. The install link comes from
+// config/app.ts and there is none while it is null.
 export const ScanInAppScreen: React.FC = () => {
   const { navigate } = useApp();
-  const footer = useHomeLayout(useHomeDevice()).footer;
-  const stores = [
-    { label: 'Google Play', sub: 'Get it on', url: footer.playStoreUrl },
-    { label: 'App Store', sub: 'Download on the', url: footer.appStoreUrl },
-  ].filter((s) => s.url !== '');
+  const [hasReport, setHasReport] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    loadLatestScanResult().then((result) => {
+      if (active) setHasReport(Boolean(result));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
-    <main className="gva-scanapp" aria-labelledby="gv7sa-title">
+    <main className="gva-scanapp" aria-labelledby="gva-scanapp-title">
       <section className="gva-scanapp-copy">
-        <p className="gva-eyebrow">Your skin, read by AI</p>
-        <h1 id="gv7sa-title" className="gva-scanapp-title">Skin scan is in the GlowVai app</h1>
-        <p className="gva-scanapp-text">Scan your face with your phone camera for a personalised routine.</p>
+        <p className="gva-eyebrow">In the mobile app</p>
+        <h1 id="gva-scanapp-title" className="gva-scanapp-title">Skin scan is in the GlowVai app</h1>
+        <p className="gva-scanapp-text">The website does not scan faces, and does not take or analyse face photos.</p>
         <CosmeticNote />
-        <p className="gva-hint">This website does not take or analyse face photos.</p>
 
-        {stores.length > 0 ? (
-          <ul className="gva-stores" aria-label="Get the GlowVai app">
-            {stores.map((s) => (
-              <li key={s.label}>
-                <a href={s.url} target="_blank" rel="noopener noreferrer">
-                  <Smartphone size={20} aria-hidden="true" />
-                  <span><small>{s.sub}</small><strong>{s.label}</strong></span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="gva-notice" role="note">
-            <Smartphone size={18} aria-hidden="true" />
-            <span><strong>Get the GlowVai app</strong>Search GlowVai on Google Play</span>
-          </p>
-        )}
-
-        <ol className="gva-how" aria-label="How it works">
-          <li><span>1</span>Open the GlowVai app</li>
-          <li><span>2</span>Scan your face with the camera</li>
-          <li><span>3</span>Get your skin report and a simple routine</li>
-        </ol>
+        <h2 className="gva-checks-title">What the scan checks</h2>
+        <ul className="gva-checks">
+          {CHECKS.map((check) => (
+            <li key={check}>{check}</li>
+          ))}
+        </ul>
+        <p className="gva-hint">Blemish marks are found by the model. The other values are estimates, not validated.</p>
 
         <div className="gva-scanapp-actions">
-          <button type="button" className="gva-btn gva-btn-primary" onClick={() => navigate('shop-home')}>
+          {PLAY_STORE_URL ? (
+            <a className="gva-btn gva-btn-primary" href={PLAY_STORE_URL} target="_blank" rel="noopener noreferrer">
+              <Smartphone size={18} aria-hidden="true" />
+              {APP_CTA_LABEL}
+            </a>
+          ) : (
+            <p className="gva-soon">
+              <Smartphone size={18} aria-hidden="true" />
+              {APP_CTA_LABEL}
+            </p>
+          )}
+          <button type="button" className="gva-btn gva-btn-secondary" onClick={() => navigate('shop-home')}>
             <ShoppingBag size={18} aria-hidden="true" />
-            Continue shopping
-          </button>
-          <button type="button" className="gva-btn gva-btn-secondary" onClick={() => navigate('shop-browse')}>
-            Browse products
+            Browse the shop
           </button>
         </div>
+        {hasReport && (
+          <button type="button" className="gva-textbtn" onClick={() => navigate('scan-report')}>
+            Open your saved report
+          </button>
+        )}
       </section>
 
       <div className="gva-scanapp-art" aria-hidden="true">

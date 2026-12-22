@@ -7,7 +7,7 @@ import { ScanDial } from '../../../components/motion/ScanDial';
 import '../../responsive/entry-scan.css';
 
 const benefits = [
-  { id: 'analysis', label: 'AI skin check in the app', icon: <ScanFace aria-hidden="true" /> },
+  { id: 'analysis', label: 'Skin scan in the mobile app', icon: <ScanFace aria-hidden="true" /> },
   { id: 'recommendations', label: 'Personalized Recommendations', icon: <Sparkles aria-hidden="true" /> },
   { id: 'delivery', label: 'Quick Delivery', icon: <Truck aria-hidden="true" /> },
 ];
@@ -21,11 +21,11 @@ export const SignInHero: React.FC = () => (
     <div className="gva-sign-brand">
       <BrandLogo height={34} />
       <p>The Beauty Destination<br />for Every Indian</p>
-      <p className="gva-eyebrow">Your skin, read by AI</p>
+      <p className="gva-eyebrow">Skin-first beauty</p>
     </div>
 
     <ul className="gva-points">
-      <li><ScanFace aria-hidden="true" />Skin scan that shows only what it measured</li>
+      <li><ScanFace aria-hidden="true" />Skin scan is in the GlowVai mobile app</li>
       <li><Truck aria-hidden="true" />Skincare delivered to your door</li>
       <li><ShieldCheck aria-hidden="true" />This website never asks for a face photo</li>
     </ul>

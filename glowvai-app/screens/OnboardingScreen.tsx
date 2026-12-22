@@ -11,11 +11,11 @@ import '../responsive/entry-scan.css';
 const steps = [
   {
     icon: ScanFace,
-    orbit: ['Blemishes', 'Shine', 'Redness'],
+    orbit: ['Acne', 'Dryness', 'Oiliness'],
     lead: '',
     highlight: 'Know',
     tail: ' your skin.',
-    body: 'An AI skin check in the GlowVai app shows what it can see on your skin.',
+    body: 'An optional quiz matches picks to your concerns. The skin scan is in the GlowVai mobile app, not on this website.',
     action: 'Next',
   },
   {
@@ -29,11 +29,11 @@ const steps = [
   },
   {
     icon: TrendingUp,
-    orbit: ['Scan', 'Compare', 'Track'],
+    orbit: ['Orders', 'Support', 'Routine'],
     lead: 'Your',
-    highlight: ' progress',
-    tail: ' matters.',
-    body: 'Keep your skin history and compare scans in the app, and get support when you need it.',
+    highlight: ' orders',
+    tail: ', looked after.',
+    body: 'Follow your orders and get support when you need it.',
     action: 'Start My Glow Journey',
   },
 ];
@@ -90,7 +90,7 @@ export const OnboardingScreen: React.FC = () => {
       </div>
 
       <section className="gva-intro-sheet">
-        <p className="gva-eyebrow">Your skin, read by AI</p>
+        <p className="gva-eyebrow">Skin-first beauty</p>
         <h1 aria-live="polite" className="gva-intro-title">
           {item.lead}<span>{item.highlight}</span>{item.tail}
         </h1>

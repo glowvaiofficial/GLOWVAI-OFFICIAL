@@ -20,10 +20,10 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children, footer, onBack, 
       <ScanDial className="gva-dial" />
       <GlowRing size="xl" spin><ScanFace /></GlowRing>
       <span className="gva-shell-wordmark"><BrandLogo height={40} /></span>
-      <p className="gva-shell-promise">Your skin, read by AI.</p>
-      <p className="gva-shell-copy">AI skin check, skincare and doorstep delivery in one place.</p>
+      <p className="gva-shell-promise">Skin-first beauty.</p>
+      <p className="gva-shell-copy">Skincare and doorstep delivery. The skin scan is in the mobile app.</p>
       <ul className="gva-shell-points">
-        <li><ScanFace aria-hidden="true" />Skin scan that shows only what it measured</li>
+        <li><ScanFace aria-hidden="true" />Optional skin quiz for matched picks</li>
         <li><Truck aria-hidden="true" />Skincare delivered to your door</li>
         <li><ShieldCheck aria-hidden="true" />This website never asks for a face photo</li>
       </ul>

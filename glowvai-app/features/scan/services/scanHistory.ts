@@ -13,6 +13,10 @@ export async function saveScanResult(result: SkinAnalysisResult): Promise<void> 
   await storage.setItem(HISTORY_KEY, JSON.stringify({ savedAt: Date.now(), result }));
 }
 
+export async function deleteScanResult(): Promise<void> {
+  await storage.removeItem(HISTORY_KEY);
+}
+
 export async function loadLatestScanResult(): Promise<SkinAnalysisResult | null> {
   const raw = await storage.getItem(HISTORY_KEY);
   if (!raw) return null;

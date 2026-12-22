@@ -5,14 +5,15 @@ import { ShopHomeScreen } from '../features/shop/screens/ShopHomeScreen';
 import { COSMETIC_NOTE } from '../features/auth/components/CosmeticNote';
 import { ScanHeader } from '../features/scan/components/ScanHeader';
 import { ScanResultView } from '../features/scan/components/ScanResultView';
-import { ScanReportEmpty, useLatestScanResult } from '../features/scan/ScanReportScreen';
+import { ScanInAppScreen } from '../features/scan/ScanInAppScreen';
+import { useLatestScanResult } from '../features/scan/ScanReportScreen';
 import '../responsive/entry-scan.css';
 
-// Shows the latest real skin analysis (the same result as scan-report) and then reveals the shop below it.
-// Without a completed analysis it shows an empty state; no sample or placeholder scores are ever shown.
+// Shows the report saved in this browser (the same one as scan-report) and then reveals the shop below it.
+// With no saved report it is the "skin scan is in the app" screen.
 export const SkinReportScreen: React.FC = () => {
   const { navigate, goBack } = useApp();
-  const { result, loaded } = useLatestScanResult();
+  const { result, loaded, remove } = useLatestScanResult();
   const commerceRef = useRef<HTMLDivElement>(null);
   const [commerceVisible, setCommerceVisible] = useState(false);
 
@@ -39,21 +40,17 @@ export const SkinReportScreen: React.FC = () => {
     };
   }, [navigate, result]);
 
+  if (loaded && !result) return <ScanInAppScreen />;
+
   return (
     <div className="scan-screen scan-report-screen skin-report-screen">
-      <ScanHeader title="Your skin report" subtitle={COSMETIC_NOTE} onBack={goBack} />
-      {loaded && (
-        <div className={`scan-body scan-report-body${result ? '' : ' scan-empty'}`}>
-          {result ? (
-            <>
-              <ScanResultView result={result} onRetake={() => navigate('face-prep')} />
-              <p className="skin-report-cue">
-                <ArrowDown size={16} /> Scroll down to keep shopping
-              </p>
-            </>
-          ) : (
-            <ScanReportEmpty />
-          )}
+      <ScanHeader title="Your saved skin report" subtitle={COSMETIC_NOTE} onBack={goBack} />
+      {result && (
+        <div className="scan-body scan-report-body">
+          <ScanResultView result={result} onRetake={() => navigate('face-prep')} onDelete={remove} />
+          <p className="skin-report-cue">
+            <ArrowDown size={16} /> Scroll down to keep shopping
+          </p>
         </div>
       )}
 

@@ -1,5 +1,5 @@
-import React from 'react';
-import { AlertTriangle, RotateCcw } from 'lucide-react';
+import React, { useState } from 'react';
+import { AlertTriangle, Smartphone, Trash2 } from 'lucide-react';
 import type { SkinAnalysisResult } from '../../../core/services/skinModelService';
 import { metricFillPercent, metricLevel, metricScoreText } from '../services/scanDisplay';
 import { RoutineSection } from '../recommendations/RoutineSection';
@@ -27,10 +27,12 @@ const SEVERITY_LABEL: Record<SkinAnalysisResult['concerns'][number]['severity'],
 interface ScanResultViewProps {
   result: SkinAnalysisResult;
   onRetake: () => void;
+  onDelete: () => void;
 }
 
-/** The result of a real analysis: skin type, the five visible concerns and a catalogue routine. */
-export const ScanResultView: React.FC<ScanResultViewProps> = ({ result, onRetake }) => {
+/** A saved result: skin type, the visible concerns and a catalogue routine. */
+export const ScanResultView: React.FC<ScanResultViewProps> = ({ result, onRetake, onDelete }) => {
+  const [confirming, setConfirming] = useState(false);
   const concerns = result.concerns.filter((c) => !(result.hiddenConcerns ?? []).includes(c.key));
   const presentConcerns = concerns.filter((c) => c.present);
   const lowConfidence = result.status === 'low_confidence';
@@ -42,7 +44,7 @@ export const ScanResultView: React.FC<ScanResultViewProps> = ({ result, onRetake
           {lowConfidence && (
             <div className="gva-notice is-warn" role="status">
               <AlertTriangle size={18} />
-              <span>Low confidence result. Lighting or angle may have affected it. Retaking the scan in even light can help.</span>
+              <span>Low confidence result. Lighting or angle may have affected it, so treat it as a rough guide.</span>
             </div>
           )}
 
@@ -132,10 +134,26 @@ export const ScanResultView: React.FC<ScanResultViewProps> = ({ result, onRetake
         <div className="gva-split-side">
           <RoutineSection result={result} />
           <button type="button" className="gva-btn gva-btn-secondary" onClick={onRetake}>
-            <RotateCcw size={18} />
-            Scan again in the app
+            <Smartphone size={18} />
+            About the app skin scan
           </button>
           <p className="gva-hint">{SOURCE_NOTE[result.inferenceMethod] ?? 'Saved in this browser from an earlier web scan.'}</p>
+          {confirming ? (
+            <div className="gva-delete" role="group" aria-label="Delete this report">
+              <p className="gva-hint">Delete this report from this browser? This cannot be undone.</p>
+              <button type="button" className="gva-btn gva-btn-danger" onClick={onDelete}>
+                <Trash2 size={18} />
+                Yes, delete it
+              </button>
+              <button type="button" className="gva-textbtn" onClick={() => setConfirming(false)}>
+                Keep it
+              </button>
+            </div>
+          ) : (
+            <button type="button" className="gva-textbtn" onClick={() => setConfirming(true)}>
+              Delete this report
+            </button>
+          )}
         </div>
       </div>
     </>
