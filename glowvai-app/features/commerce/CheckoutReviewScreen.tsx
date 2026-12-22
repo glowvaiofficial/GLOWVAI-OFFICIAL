@@ -9,7 +9,7 @@ import { computeCartTotals } from './lib/pricing';
 import { useCheckoutSession } from './lib/checkoutSession';
 import { choiceSummary, type PaymentChoice } from './lib/paymentChoice';
 import { useDeliveryAddress } from './components/shared';
-import { AddressBlock, EmptyState, CheckoutSteps, PremiumHeader, PriceSummary, SavingsBanner, Thumb, rupee } from './components/premium';
+import { AddressBlock, BarTotal, BlockerNote, EmptyState, CheckoutSteps, PremiumHeader, PriceSummary, SavingsBanner, Thumb, rupee } from './components/premium';
 import { DeliverySlotPicker } from './components/DeliverySlotPicker';
 import { ShareLocationOption } from './components/ShareLocationOption';
 import { CoinsRedeemCard } from './CoinsRedeemCard';
@@ -72,6 +72,13 @@ export const CheckoutReviewScreen: React.FC = () => {
     navigate('checkout-payment-method');
   };
   const ctaLabel = !address ? 'Add delivery address' : !address.serviceable ? 'Choose another address' : slotId ? 'Continue to Payment' : 'Choose a delivery time';
+  const blocker = !address
+    ? 'Add a delivery address to continue.'
+    : !address.serviceable
+      ? 'We cannot deliver to this address. Choose a Vijayawada address (520xxx) to continue.'
+      : !slotId
+        ? 'Choose a delivery time to continue.'
+        : null;
   const pay = choiceSummary(paymentChoice);
   const PayIcon = CHOICE_ICON[paymentChoice.kind];
   const etaLine = address?.etaMinutes ? `Arriving in about ${address.etaMinutes} mins` : 'Delivered from a nearby GlowVai store';
@@ -92,6 +99,7 @@ export const CheckoutReviewScreen: React.FC = () => {
       <CheckoutSteps step={2} />
       <div className="commerce-body commerce-split gvp-body">
         <div className="commerce-main">
+          {blocker && <BlockerNote>{blocker}</BlockerNote>}
           <AddressBlock
             variant="panel"
             address={address}
@@ -202,6 +210,7 @@ export const CheckoutReviewScreen: React.FC = () => {
       </div>
 
       <footer className="commerce-sticky-bar gvp-bar">
+        <BarTotal totals={totals} />
         <button type="button" className="gvp-btn is-block" onClick={next} disabled={Boolean(address?.serviceable) && !slotId}>
           {ctaLabel} <ArrowRight size={18} aria-hidden="true" />
         </button>
