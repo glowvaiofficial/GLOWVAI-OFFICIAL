@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowUp, Banknote, Clock, RotateCcw, Truck } from 'lucide-react';
 import { siteConfig } from '../../../../config/site';
+import { APP_CTA_LABEL, PLAY_STORE_URL } from '../../../../config/app';
 import { FREE_DELIVERY_ABOVE } from '../../../shared/pricing-rules.mjs';
 import { RETURN_WINDOW_DAYS } from '@/lib/shop/settings/rules';
 import { BrandLogo } from '../../../shared/BrandLogo';
@@ -10,7 +11,8 @@ import type { FooterDetails } from '../lib/useHomeLayout';
 
 // The home's closing block for the phone and the PC home. Brand and promise, a trust row of facts the product already
 // has (delivery area, free delivery rule, cash on delivery, return window), link groups to real pages, and, only when the
-// admin's footer settings (or the site config) give an https address, social links and store badges.
+// admin's footer settings (or the site config) give an https address, social links and the App Store badge. The Google Play
+// link comes from config/app.ts only.
 type IconType = React.ComponentType<{ size?: number; 'aria-hidden'?: boolean }>;
 
 const TRUST: { Icon: IconType; label: string; sub: string }[] = [
@@ -31,7 +33,7 @@ export function ShopHomeFooter({ variant, footer, categories, onNavigate }: Prop
   const socials = configuredSocials(mergeFooterSocials(siteConfig.socials, footer));
   const stores = [
     { label: 'App Store', sub: 'Download on the', url: footer.appStoreUrl },
-    { label: 'Google Play', sub: 'Get it on', url: footer.playStoreUrl },
+    { label: 'Google Play', sub: 'Get it on', url: PLAY_STORE_URL ?? '' },
   ].filter((s) => s.url !== '');
   const toTop = () => {
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -106,6 +108,7 @@ export function ShopHomeFooter({ variant, footer, categories, onNavigate }: Prop
         )}
 
         <div className="gv7f-bottom">
+          {!PLAY_STORE_URL && <span>GlowVai app: {APP_CTA_LABEL}</span>}
           <span>© {new Date().getFullYear()} GlowVai</span>
           {footer.companyLine !== '' && <span>{footer.companyLine}</span>}
           {variant === 'desk' && (

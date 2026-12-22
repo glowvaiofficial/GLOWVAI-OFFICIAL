@@ -64,7 +64,7 @@ export const ShopWishlistScreen: React.FC = () => {
               Browse products
             </button>
             <button type="button" className="v8b-scanlink" onClick={() => navigate('scan-tab')}>
-              Not sure what to save? Take the skin scan
+              Not sure what to save? Skin scan is in the GlowVai app
             </button>
           </div>
         ) : (

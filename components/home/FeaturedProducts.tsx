@@ -100,7 +100,7 @@ export function FeaturedProducts() {
                   />
                 </div>
 
-                <div className="flex flex-1 flex-col px-1.5 pb-1.5 sm:px-2.5 sm:pb-2.5">
+                <div className="flex flex-1 flex-col p-1.5 pt-0 sm:p-2.5 sm:pt-0">
                   <div className="mb-3">
                     <span className={chipClass}>{p.skin}</span>
                   </div>

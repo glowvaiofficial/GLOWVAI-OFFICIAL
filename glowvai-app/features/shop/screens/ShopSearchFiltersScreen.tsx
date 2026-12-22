@@ -394,7 +394,7 @@ export const ShopSearchFiltersScreen: React.FC = () => {
                   Clear search and filters
                 </button>
                 <button type="button" className="v8b-scanlink" onClick={() => navigate('scan-tab')}>
-                  Not sure what suits you? Take the skin scan
+                  Not sure what suits you? Skin scan is in the GlowVai app
                 </button>
               </div>
             )}
