@@ -123,16 +123,17 @@ export const RateProductForm: React.FC<{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
+                minHeight: '44px',
                 padding: '6px 10px',
                 borderRadius: '10px',
-                border: `1.5px solid ${rating === n ? '#2854C5' : '#E2E5EB'}`,
+                border: `1.5px solid ${rating === n ? '#0057FB' : '#E2E7F0'}`,
                 cursor: 'pointer',
                 ...bodyText,
                 color: ink,
               }}
             >
               <input type="radio" name={`${ids}-rating`} value={n} checked={rating === n} onChange={() => setRating(n)} />
-              <Star size={14} color="#F59E0B" fill={n <= rating ? '#F59E0B' : 'none'} aria-hidden="true" />
+              <Star size={14} color="#0057FB" fill={n <= rating ? '#0057FB' : 'none'} aria-hidden="true" />
               <span>{n} {n === 1 ? 'star' : 'stars'}</span>
             </label>
           ))}

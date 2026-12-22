@@ -6,6 +6,7 @@ import { SUPPORT_HOTLINE } from '../../core/utils/whatsapp';
 import { openInvoice } from '../../core/services/shopTracking';
 import { OrdersHeader } from './components/OrdersHeader';
 import { RateProductsSection } from './components/RateProducts';
+import { OrderProgressStrip } from './components/OrderProgressStrip';
 import {
   OrderThumb,
   OrdersEmpty,
@@ -64,6 +65,9 @@ export const OrderDetailsScreen: React.FC = () => {
   const placed = formatOrderDate(order.createdAt);
   const openSupport = () => navigate('profile-support', { orderId: order.orderId });
   const pricing = order.pricing;
+  const outcome = outcomeScreenFor(order);
+  // The one main action of this state; its tile is left out of the grid below so it is not offered twice.
+  const main = outcome ? 'outcome' : tone === 'active' ? 'track' : 'buy';
 
   const confirmCancellation = async () => {
     setCancelling(true);
@@ -106,9 +110,20 @@ export const OrderDetailsScreen: React.FC = () => {
               <strong>#{order.orderId}</strong>
             </div>
             <p className="orders-note">{statusNote(order)}</p>
-            {outcomeScreenFor(order) && (
-              <button type="button" className="orders-secondary-button is-block" onClick={() => navigate(outcomeScreenFor(order)!, { orderId: order.orderId })}>
+            {tone === 'active' && <OrderProgressStrip order={order} />}
+            {main === 'outcome' && outcome && (
+              <button type="button" className="orders-primary-button od-main" onClick={() => navigate(outcome, { orderId: order.orderId })}>
                 What happened to this order
+              </button>
+            )}
+            {main === 'track' && (
+              <button type="button" className="orders-primary-button od-main" onClick={() => navigate('orders-tracking', { orderId: order.orderId })}>
+                <Truck size={16} /> Track order
+              </button>
+            )}
+            {main === 'buy' && (
+              <button type="button" className="orders-primary-button od-main" onClick={() => buyAgain(order)}>
+                <RotateCcw size={16} /> Buy again
               </button>
             )}
             {hasRefund(order) && (
@@ -193,12 +208,16 @@ export const OrderDetailsScreen: React.FC = () => {
           <section className="orders-card orders-actions-card">
             <h2 className="orders-card-title">Need anything else?</h2>
             <div className="orders-action-grid">
-              <button type="button" className="orders-action-tile" onClick={() => navigate('orders-tracking', { orderId: order.orderId })}>
-                <Truck size={18} /> Track order
-              </button>
-              <button type="button" className="orders-action-tile" onClick={() => buyAgain(order)}>
-                <RotateCcw size={18} /> Buy again
-              </button>
+              {main !== 'track' && (
+                <button type="button" className="orders-action-tile" onClick={() => navigate('orders-tracking', { orderId: order.orderId })}>
+                  <Truck size={18} /> Track order
+                </button>
+              )}
+              {main !== 'buy' && (
+                <button type="button" className="orders-action-tile" onClick={() => buyAgain(order)}>
+                  <RotateCcw size={18} /> Buy again
+                </button>
+              )}
               {tone === 'delivered' && (
                 <button type="button" className="orders-action-tile" onClick={() => navigate('orders-rate', { orderId: order.orderId })}>
                   <Star size={18} /> Rate order
