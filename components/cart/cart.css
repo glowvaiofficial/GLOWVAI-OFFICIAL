@@ -1,0 +1,13 @@
+/* The bag slides in from the right. Transform and opacity only; still under reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .gv-cart-panel { animation: gv-cart-in 340ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .gv-cart-scrim { animation: gv-cart-fade 240ms linear; }
+}
+@keyframes gv-cart-in {
+  from { transform: translate3d(100%, 0, 0); }
+  to { transform: none; }
+}
+@keyframes gv-cart-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}

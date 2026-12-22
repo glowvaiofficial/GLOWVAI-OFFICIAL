@@ -7,6 +7,9 @@ import { Section, SectionTitle, focusRing, chipClass } from "@/components/home/s
 import { Crumbs, StepNode, pillGhost, pillCta } from "@/components/pages/kit";
 import { ProductStickyBar } from "@/components/product/ProductStickyBar";
 import { ProductBuyBox } from "@/components/product/ProductBuyBox";
+import { ProductGallery } from "@/components/product/ProductGallery";
+import { StickyActionBar } from "@/components/product/StickyActionBar";
+import { Tilt } from "@/components/product/Tilt";
 import { getProducts, getProductBySlug, getRelatedProducts, computeDiscountPercent } from "@/lib/catalog";
 import { formatPrice, getAssetPath } from "@/lib/utils";
 import { BRAND_NAME, siteConfig } from "@/config/site";
@@ -88,25 +91,38 @@ function SharedProductPage({ product }: { product: NonNullable<Awaited<ReturnTyp
         <Crumbs items={[{ label: "Home", href: "/" }, { label: "Shop", href: "/shop" }, { label: product.name }]} />
         <div className="grid grid-cols-1 items-start gap-x-12 gap-y-10 lg:grid-cols-12">
           <div className="lg:col-span-7">
-            <div className="gv-ring relative aspect-[4/5] w-full overflow-hidden rounded-[32px] bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_75%)]">
-              {product.picture && (
-                // Shop pictures are stored outside the site, so they are shown as plain images.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={product.picture} alt={product.name} className="absolute inset-0 h-full w-full object-cover" />
-              )}
-            </div>
+            <Tilt max={4}>
+              <div className="gv-ring relative aspect-square w-full overflow-hidden rounded-[28px] bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_75%)] sm:aspect-[4/5] sm:rounded-[32px]">
+                {product.picture && (
+                  // Shop pictures are stored outside the site, so they are shown as plain images.
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={product.picture} alt={product.name} className="absolute inset-0 h-full w-full object-cover" />
+                )}
+              </div>
+            </Tilt>
           </div>
           <div className="gv-pg-card gv-ring-soft space-y-5 p-6 sm:p-8 lg:col-span-5">
-            <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">{product.brand}</p>
+            {product.brand && <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">{product.brand}</p>}
             <h1 id="product-title" className="font-display text-[clamp(1.75rem,1.4rem+1.5vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em]">{product.name}</h1>
             {price && <p className="font-display text-3xl font-semibold">{price}</p>}
             {product.description && <p className="text-[17px] leading-relaxed text-ink-muted">{product.description}</p>}
-            <Link href={`/shop?product=${encodeURIComponent(product.id)}`} className={`${pillCta} w-full`}>
-              Open in the GlowVai shop
-            </Link>
+            <div id="shop-action">
+              <Link href={`/shop?product=${encodeURIComponent(product.id)}`} className={`${pillCta} w-full`}>
+                Open in the GlowVai shop
+              </Link>
+            </div>
           </div>
         </div>
       </Section>
+      <StickyActionBar watchId="shop-action">
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold leading-tight text-ink">{product.name}</p>
+          {price && <p className="font-display text-lg font-semibold leading-tight [font-feature-settings:'tnum']">{price}</p>}
+        </div>
+        <Link href={`/shop?product=${encodeURIComponent(product.id)}`} className={`${pillCta} !min-h-[48px] shrink-0 !px-5 !text-[15px]`}>
+          Open in shop
+        </Link>
+      </StickyActionBar>
     </div>
   );
 }
@@ -147,31 +163,12 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
 
         <div className="grid grid-cols-1 items-start gap-x-12 gap-y-10 lg:grid-cols-12">
           {/* Gallery: the picture in a glow ring frame, the other views as round lenses */}
-          <div className="space-y-5 lg:col-span-7">
-            <div className="gv-ring relative aspect-[4/5] w-full overflow-hidden rounded-[32px] bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_75%)]">
-              <Image
-                src={getAssetPath(product.images[0] || "/images/hero/product.webp")}
-                alt={product.name}
-                fill
-                priority
-                sizes="(max-width: 1024px) 100vw, 60vw"
-                className="object-cover"
-              />
-              {discount > 0 && (
-                <span className="gv-ring-soft absolute left-4 top-4 rounded-full bg-white px-3.5 py-1.5 font-mono text-xs font-medium uppercase tracking-[0.1em] text-brand">
-                  {discount}% off
-                </span>
-              )}
-            </div>
-            {product.images.length > 1 && (
-              <ul className="flex flex-wrap gap-4 px-1">
-                {product.images.map((img, idx) => (
-                  <li key={idx} className="gv-ring-soft relative h-20 w-20 overflow-hidden rounded-full bg-white sm:h-24 sm:w-24">
-                    <Image src={getAssetPath(img)} alt={`${product.name}, view ${idx + 1}`} fill sizes="96px" className="object-cover" />
-                  </li>
-                ))}
-              </ul>
-            )}
+          <div className="lg:col-span-7">
+            <ProductGallery
+              name={product.name}
+              images={(product.images.length ? product.images : ["/images/hero/product.webp"]).map((img) => getAssetPath(img))}
+              badge={discount > 0 ? `${discount}% off` : undefined}
+            />
           </div>
 
           {/* Buy box */}
@@ -180,7 +177,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
             <div className="gv-pg-card flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
               <div>
                 <p className="font-display text-lg font-semibold">Not sure this suits you?</p>
-                <p className="text-[15px] text-ink-muted">A 30-second face scan checks your hydration and barrier scores.</p>
+                <p className="text-[15px] text-ink-muted">A 30-second face scan looks at hydration, texture, tone and clarity. It is a cosmetic skin check, not a medical diagnosis.</p>
               </div>
               <Link href="/face-analysis" className={`${pillGhost} min-h-[48px] shrink-0 px-5 font-semibold`}>
                 <ScanLine className="h-5 w-5 text-brand" aria-hidden="true" />
@@ -255,19 +252,23 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       {related.length > 0 && (
         <Section pad="tight" labelledBy="related-title" className="gv-clear-sticky-cta">
           <SectionTitle id="related-title">Pairs well with</SectionTitle>
-          <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-3">
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
             {related.map((rel) => (
-              <li key={rel.id} className="gv-pg-card gv-lift flex flex-col p-3">
-                <Link href={`/product/${rel.slug}`} className={`group block rounded-[22px] ${focusRing}`}>
-                  <div className="relative aspect-square overflow-hidden rounded-[22px] bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_75%)]">
-                    <Image src={getAssetPath(rel.images[0] || "/images/hero/product.webp")} alt={rel.name} fill sizes="(max-width: 640px) 100vw, 33vw" className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]" />
+              <li key={rel.id} className="flex">
+                <Tilt className="flex w-full">
+                  <div className="gv-pg-card gv-lift flex w-full flex-col p-2 sm:p-3">
+                    <Link href={`/product/${rel.slug}`} className={`group block rounded-[22px] ${focusRing}`}>
+                      <div className="relative aspect-square overflow-hidden rounded-[22px] bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_75%)]">
+                        <Image src={getAssetPath(rel.images[0] || "/images/hero/product.webp")} alt={rel.name} fill sizes="(max-width: 640px) 50vw, 33vw" className="object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]" />
+                      </div>
+                      <h3 className="mt-3 px-2 font-display text-[15px] font-semibold leading-snug underline-offset-4 group-hover:underline sm:mt-4 sm:text-lg">{rel.name}</h3>
+                    </Link>
+                    <p className="mt-1 px-2 font-semibold">{formatPrice(rel.price)}</p>
+                    <Link href={`/product/${rel.slug}`} className={`${pillGhost} mx-1 mb-1 mt-auto min-h-[44px] !px-3 font-semibold sm:mx-2 sm:mb-2`}>
+                      View product
+                    </Link>
                   </div>
-                  <h3 className="mt-4 px-2 font-display text-lg font-semibold leading-snug underline-offset-4 group-hover:underline">{rel.name}</h3>
-                </Link>
-                <p className="mt-1 px-2 font-semibold">{formatPrice(rel.price)}</p>
-                <Link href={`/product/${rel.slug}`} className={`${pillGhost} mx-2 mb-2 mt-3 min-h-[44px] font-semibold`}>
-                  View product
-                </Link>
+                </Tilt>
               </li>
             ))}
           </ul>

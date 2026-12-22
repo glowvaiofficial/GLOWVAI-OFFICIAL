@@ -1,0 +1,13 @@
+/* GlowVai web shop, layer v9: the shop in the same look as the redesigned site and the app. Loaded after v8, looks only.
+   Each area has its own file: v9-browse, v9-checkout, v9-orders, v9-account, v9-auth-scan. Shared rules stay here. */
+.glowvai-root {
+  --v8-ink: #10182c;
+  --v8-text: #26314a;
+  --v8-muted: #5d6680;
+  --v8-line: #e2e7f0;
+  /* No orange or yellow in the brand: "needs attention" is indigo. */
+  --v8-amber: #3b49b0;
+  --v8-amber-tint: #eceffd;
+  --v9-night: #050d2e;
+  --v9-header: #dae4f8;
+}
