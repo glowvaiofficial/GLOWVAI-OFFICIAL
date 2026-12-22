@@ -2,18 +2,18 @@
    Same family as the shop (v8-foundation.css) and the native vendor app theme: flat cool page, white cards with a hairline,
    ONE brand blue, Inter, short uppercase labels, and the Glow Ring as the identity mark. Scoped to .vendor-web and .rd. */
 .vendor-web, .rd {
-  --gp-blue: #0057fb;
-  --gp-blue-press: #0046cc;
+  --gp-blue: var(--gv-blue, #0057fb);
+  --gp-blue-press: var(--gv-blue-deep, #0046cc);
   --gp-blue-deep: #0a3fc2;
   --gp-blue-tint: #eef3ff;
   --gp-blue-line: #c7d8ff;
-  --gp-ink: #0f1a33;
+  --gp-ink: var(--gv-ink, #10182c);
   --gp-text: #25314d;
-  --gp-muted: #5d6882;
+  --gp-muted: var(--gv-ink-3, #5d6680);
   --gp-faint: #8a93a8;
-  --gp-line: #e4e9f2;
+  --gp-line: var(--gv-hairline-color, #e2e7f0);
   --gp-line-soft: #eef1f7;
-  --gp-page: #f6f8fc;
+  --gp-page: var(--gv-surface, #f6f8fc);
   --gp-card: #ffffff;
   --gp-green: #16794d;
   --gp-green-on: #16a34a;
@@ -21,6 +21,11 @@
   --gp-green-line: #bfe6d1;
   --gp-red: #c33a48;
   --gp-red-tint: #fdeeef;
+  /* Status colours, the same on both portals: green done or live, blue in progress, indigo needs you, red stopped, grey off. */
+  --gp-need: #3730a3;
+  --gp-need-tint: #eceeff;
+  --gp-need-line: #c9ccf7;
+  --gp-night: var(--gv-night, #050d2e);
   --gp-r-sm: 8px;
   --gp-r-md: 12px;
   --gp-r-lg: 16px;
@@ -94,8 +99,19 @@
 .gp-seg button[aria-pressed="true"] { background: #fff; color: var(--gp-ink); box-shadow: 0 1px 2px rgba(15, 26, 51, 0.12); }
 
 /* Tab bar: brand-blue active label with a small ring-dot indicator */
-.gp-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 60px; flex: 1; min-width: 0; font-size: 11px; font-weight: 600; color: var(--gp-muted); }
+.gp-tab { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-height: 64px; flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--gp-muted); }
 .gp-tab[aria-current="page"], .gp-tab.active { color: var(--gp-blue); }
-.gp-tab[aria-current="page"]::before, .gp-tab.active::before { content: ""; position: absolute; top: 0; left: 50%; width: 26px; height: 3px; margin-left: -13px; border-radius: 0 0 3px 3px; background: var(--gp-blue); }
+.gp-tab svg { box-sizing: content-box; padding: 3px 14px; border-radius: 999px; }
+.gp-tab[aria-current="page"] svg, .gp-tab.active svg { background: var(--gp-blue-tint); }
+.gp-tab:focus-visible { outline-offset: -3px !important; }
+
+/* Data tables: cells never wrap mid-value; on a narrow phone the table scrolls sideways with the first column held in place. */
+.gp-scroll { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+.gp-table { width: 100%; border-collapse: separate; border-spacing: 0; text-align: left; font-size: 14px; color: var(--gp-ink); }
+.gp-table thead th { font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--gp-muted); white-space: nowrap; border-bottom: 1px solid var(--gp-line); }
+.gp-table th, .gp-table td { padding: 11px 12px 11px 0; white-space: nowrap; vertical-align: middle; }
+.gp-table th:last-child, .gp-table td:last-child { padding-right: 0; }
+.gp-table tbody tr + tr > * { border-top: 1px solid var(--gp-line); }
+.gp-table tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--gp-card); }
 
 @media (prefers-reduced-motion: reduce) { .gp-switch, .gp-switch::after, .gp-fab { transition: none; } }

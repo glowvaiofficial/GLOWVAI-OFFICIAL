@@ -20,7 +20,7 @@ export default function CompliancePage() {
     <VendorShell active="profile">
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
         <BackLink href="/vendor/profile" label="Profile" />
-        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Verification</h1>
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#10182C] sm:text-[26px]">Verification</h1>
         {!me && s.loading ? <Skeleton lines={4} /> : null}
         {!me && s.error ? (
           <Notice tone="error" title="Could not load your verification status" onRetry={() => void s.refresh()} retrying={s.loading}>
@@ -31,10 +31,10 @@ export default function CompliancePage() {
           <>
             <Card title="Store status">
               <StatusChip tone={STATE_COPY[me.state].tone}>{STATE_COPY[me.state].label}</StatusChip>
-              <p className="mt-3 text-[15px] leading-relaxed text-[#475569]">{STATE_COPY[me.state].summary}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-[#44506B]">{STATE_COPY[me.state].summary}</p>
               {me.reason ? (
                 <div className="mt-3 rounded-2xl bg-[#F4F7FD] p-4">
-                  <p className="text-[13px] font-semibold text-[#475569]">Note from GlowVai&apos;s team</p>
+                  <p className="text-[13px] font-semibold text-[#44506B]">Note from GlowVai&apos;s team</p>
                   <p className="mt-1 text-[15px]">{me.reason}</p>
                 </div>
               ) : null}

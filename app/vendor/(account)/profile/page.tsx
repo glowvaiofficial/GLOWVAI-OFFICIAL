@@ -51,7 +51,7 @@ export default function VendorProfilePage() {
   return (
     <VendorShell>
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
-        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Profile</h1>
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#10182C] sm:text-[26px]">Profile</h1>
 
         {!app ? (
           <EmptyState
@@ -65,13 +65,13 @@ export default function VendorProfilePage() {
           />
         ) : (
           <>
-            <section className="vw-card flex items-center gap-4 rounded-[24px] border border-[#E2E8F0] bg-white p-5">
+            <section className="vw-card flex items-center gap-4 rounded-[24px] border border-[#E2E7F0] bg-white p-5">
               <span aria-hidden="true" className="gv-ring-soft grid h-14 w-14 shrink-0 place-items-center rounded-full bg-[#0057FB] text-[22px] font-semibold text-white">
                 {(app.storeName || app.ownerName || "G").trim().charAt(0).toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">
                 <p className="break-words text-[18px] font-semibold leading-snug">{app.storeName || "Store name not added"}</p>
-                {app.ownerName ? <p className="text-[14px] text-[#475569]">{app.ownerName}</p> : null}
+                {app.ownerName ? <p className="text-[14px] text-[#44506B]">{app.ownerName}</p> : null}
                 <div className="mt-1.5">
                   <StatusChip tone={STATE_COPY[s.me.state].tone}>{STATE_COPY[s.me.state].label}</StatusChip>
                 </div>

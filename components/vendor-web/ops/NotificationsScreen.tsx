@@ -88,10 +88,10 @@ export function NotificationsScreen() {
 
   return (
     <div className="flex flex-col gap-5">
-      <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Notifications</h1>
+      <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#10182C] sm:text-[26px]">Notifications</h1>
 
       <section aria-labelledby="alerts-h" className="flex flex-col gap-3">
-        <h2 id="alerts-h" className="text-[17px] font-semibold text-[#0F172A]">Recent order updates</h2>
+        <h2 id="alerts-h" className="text-[17px] font-semibold text-[#10182C]">Recent order updates</h2>
         {!loaded && !ordersError ? <Skeleton lines={3} /> : null}
         {ordersError ? (
           <Notice tone={loaded ? "warning" : "error"} onRetry={refresh} retrying={ordersLoading}>
@@ -100,10 +100,10 @@ export function NotificationsScreen() {
         ) : null}
         {loaded && alerts.length === 0 ? <EmptyState title="Nothing yet" body="Updates about your orders appear here: new offers, accepted, packed, delivered and cancelled." /> : null}
         {alerts.length > 0 ? (
-          <ul className="vw-card divide-y divide-[#E2E8F0] overflow-hidden rounded-[24px] border border-[#E2E8F0] bg-white">
+          <ul className="vw-card divide-y divide-[#E2E7F0] overflow-hidden rounded-[24px] border border-[#E2E7F0] bg-white">
             {alerts.map((a) => {
               const Icon = a.tone === "action" ? Bell : a.tone === "success" ? CircleCheck : a.tone === "danger" ? CircleX : Package;
-              const tint = a.tone === "action" ? "bg-[#EEF4FF] text-[#0057FB]" : a.tone === "success" ? "bg-[#E7F7EE] text-[#136C3A]" : a.tone === "danger" ? "bg-[#FDE8E6] text-[#9B2418]" : "bg-[#EEF1F6] text-[#475569]";
+              const tint = a.tone === "action" ? "bg-[#EEF4FF] text-[#0057FB]" : a.tone === "success" ? "bg-[#E7F7EE] text-[#136C3A]" : a.tone === "danger" ? "bg-[#FDE8E6] text-[#9B2418]" : "bg-[#EEF1F6] text-[#44506B]";
               return (
                 <li key={a.id}>
                   <Link href={`/vendor/orders/${encodeURIComponent(a.orderId)}`} className="flex min-h-[60px] items-center gap-3 px-5 py-3 hover:bg-[#F4F6FA]">
@@ -111,8 +111,8 @@ export function NotificationsScreen() {
                       <Icon width={18} height={18} />
                     </span>
                     <span className="min-w-0 flex-1">
-                      <span className="block text-[15px] font-semibold text-[#0F172A]">{a.title}</span>
-                      <span className="block text-[13px] text-[#475569]">{formatDateTime(a.at)}</span>
+                      <span className="block text-[15px] font-semibold text-[#10182C]">{a.title}</span>
+                      <span className="block text-[13px] text-[#44506B]">{formatDateTime(a.at)}</span>
                     </span>
                   </Link>
                 </li>
@@ -123,8 +123,8 @@ export function NotificationsScreen() {
       </section>
 
       <Card title="Order alerts in this browser" description="Get an alert when a new order is offered to your store. You choose this; nothing is asked when the page opens.">
-        {support === "checking" ? <p className="text-[14px] text-[#475569]">Checking this browser…</p> : null}
-        {support === "unavailable" ? <p className="text-[15px] text-[#0F172A]">Notifications are not set up yet.</p> : null}
+        {support === "checking" ? <p className="text-[14px] text-[#44506B]">Checking this browser…</p> : null}
+        {support === "unavailable" ? <p className="text-[15px] text-[#10182C]">Notifications are not set up yet.</p> : null}
         {support === "available" ? (
           <Button loading={busy} disabled={busy} onClick={() => void turnOn()}>
             Turn on notifications

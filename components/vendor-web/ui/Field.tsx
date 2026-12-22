@@ -23,7 +23,7 @@ export function Field({
 }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[12px] font-semibold uppercase tracking-[0.05em] text-[#5D6882]">
+      <label htmlFor={id} className="text-[13px] font-semibold text-[#44506B]">
         {label}
         {optional ? <span className="ml-1 font-normal text-ink-muted">(optional)</span> : null}
       </label>

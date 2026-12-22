@@ -130,17 +130,17 @@ export function OfferScreen({ orderId }: { orderId: string }) {
       />
 
       {o.isOffer && o.offerExpiresAt ? (
-        <section className="flex items-center gap-4 rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+        <section className="flex items-center gap-4 rounded-[16px] border border-[#E2E7F0] bg-white p-4">
           <CountdownRing expiresAt={o.offerExpiresAt} now={now} />
           <div className="min-w-0">
-            <h2 className="text-[16px] font-bold leading-6 text-[#0F1A33]">{o.offerExpiresAt - now > 0 ? "Respond within" : "Offer overdue"}</h2>
-            <p className="text-[14px] leading-5 text-[#475569]">{o.offerExpiresAt - now > 0 ? "Accept to reserve the stock and start packing." : "Accept or decline now. Another store may take it."}</p>
+            <h2 className="text-[16px] font-bold leading-6 text-[#10182C]">{o.offerExpiresAt - now > 0 ? "Respond within" : "Offer overdue"}</h2>
+            <p className="text-[14px] leading-5 text-[#44506B]">{o.offerExpiresAt - now > 0 ? "Accept to reserve the stock and start packing." : "Accept or decline now. Another store may take it."}</p>
           </div>
         </section>
       ) : null}
 
       {!o.isOffer && !o.cancelled ? (
-        <section className="rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+        <section className="rounded-[16px] border border-[#E2E7F0] bg-white p-4">
           <Steps5 order={o} />
         </section>
       ) : null}
@@ -159,9 +159,9 @@ export function OfferScreen({ orderId }: { orderId: string }) {
               <li key={`${it.productId}-${i}`} className="flex items-center gap-3 py-3 first:pt-0 last:pb-0">
                 <Thumb item={it} size={56} />
                 <div className="min-w-0 flex-1">
-                  <p className="text-[15px] font-semibold leading-5 text-[#0F172A]">{it.title}</p>
-                  <p className="text-[13px] leading-5 text-[#475569]">{[it.brand, it.variantLabel].filter(Boolean).join(" · ")}</p>
-                  <p className="text-[13px] leading-5 tabular-nums text-[#475569]">
+                  <p className="text-[15px] font-semibold leading-5 text-[#10182C]">{it.title}</p>
+                  <p className="text-[13px] leading-5 text-[#44506B]">{[it.brand, it.variantLabel].filter(Boolean).join(" · ")}</p>
+                  <p className="text-[13px] leading-5 tabular-nums text-[#44506B]">
                     {it.quantity} × {formatRupees(it.unitPrice)}
                   </p>
                 </div>
@@ -170,20 +170,20 @@ export function OfferScreen({ orderId }: { orderId: string }) {
                     {ok ? <Check width={14} height={14} strokeWidth={3} /> : <X width={14} height={14} strokeWidth={3} />}
                   </span>
                 ) : null}
-                <p className="w-[64px] shrink-0 text-right text-[15px] font-semibold leading-5 tabular-nums text-[#0F172A]">{formatRupees(it.quantity * it.unitPrice)}</p>
+                <p className="w-[64px] shrink-0 text-right text-[15px] font-semibold leading-5 tabular-nums text-[#10182C]">{formatRupees(it.quantity * it.unitPrice)}</p>
               </li>
             );
           })}
         </ul>
-        <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#E2E8F0] pt-3">
-          <span className="text-[14px] text-[#475569]">
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-[#E2E7F0] pt-3">
+          <span className="text-[14px] text-[#44506B]">
             {o.itemCount} {o.itemCount === 1 ? "item" : "items"}
           </span>
-          <span className="text-[16px] font-bold tabular-nums text-[#0F172A]">{formatRupees(o.itemsValue)}</span>
+          <span className="text-[16px] font-bold tabular-nums text-[#10182C]">{formatRupees(o.itemsValue)}</span>
         </div>
         {o.isOffer ? (
           <div className="mt-3 text-[14px] leading-5">
-            {inv.status === "loading" ? <span className="text-[#475569]">Checking your stock...</span> : null}
+            {inv.status === "loading" ? <span className="text-[#44506B]">Checking your stock...</span> : null}
             {inv.status === "error" ? (
               <Notice tone="warning" onRetry={() => void loadInventory()}>
                 Couldn&apos;t load your stock. {inv.error}
@@ -234,7 +234,7 @@ export function OfferScreen({ orderId }: { orderId: string }) {
           ) : null}
           <Card title="Timeline">
             <Timeline order={o} />
-            {o.stageTimes?.deliveredAt ? <p className="mt-3 border-t border-[#E2E8F0] pt-3 text-[14px] text-[#475569]">Completed {formatDateTime(o.stageTimes.deliveredAt)}</p> : null}
+            {o.stageTimes?.deliveredAt ? <p className="mt-3 border-t border-[#E2E7F0] pt-3 text-[14px] text-[#44506B]">Completed {formatDateTime(o.stageTimes.deliveredAt)}</p> : null}
           </Card>
           {(state === "PREPARING" || state === "PACKED" || state === "READY" || state === "RIDER_ASSIGNED") && !o.cancelled ? (
             <StickyBar>

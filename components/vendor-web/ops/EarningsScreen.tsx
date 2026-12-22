@@ -106,9 +106,9 @@ export function EarningsScreen() {
         ) : null}
         {value.data ? (
           <>
-            <p className="text-[24px] font-bold tabular-nums text-[#0F172A]">{formatMoney(value.data.orderValue.amount)}</p>
-            <p className="mt-1 text-[14px] text-[#475569]">Order value, not your earnings</p>
-            {value.data.bounds.truncated ? <p className="mt-1 text-[13px] text-[#475569]">Based on the latest 500 orders</p> : null}
+            <p className="text-[24px] font-bold tabular-nums text-[#10182C]">{formatMoney(value.data.orderValue.amount)}</p>
+            <p className="mt-1 text-[14px] text-[#44506B]">Order value, not your earnings</p>
+            {value.data.bounds.truncated ? <p className="mt-1 text-[13px] text-[#44506B]">Based on the latest 500 orders</p> : null}
           </>
         ) : null}
       </Card>

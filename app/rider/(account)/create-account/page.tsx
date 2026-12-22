@@ -75,7 +75,7 @@ export default function RiderCreateAccountPage() {
           Create account
         </Button>
       </form>
-      <p className="mt-6 text-[14px] text-[#4F5B76]">
+      <p className="mt-6 text-[14px] text-[#44506B]">
         Already have an account?{" "}
         <Link href={RIDER_ROUTES.signIn} className="font-semibold text-[#0057FB] underline underline-offset-2">
           Sign in

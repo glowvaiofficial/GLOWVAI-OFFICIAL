@@ -23,9 +23,9 @@ export function ReadyPickupScreen() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-3">
       <BackLink href="/vendor/orders" label="Orders" />
       <div>
-        <h1 className="text-[22px] font-bold leading-7 tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Ready for pickup</h1>
+        <h1 className="text-[22px] font-bold leading-7 tracking-[-0.02em] text-[#10182C] sm:text-[26px]">Ready for pickup</h1>
         {loaded ? (
-          <p className="text-[14px] leading-5 text-[#475569]">
+          <p className="text-[14px] leading-5 text-[#44506B]">
             {waiting.length} {waiting.length === 1 ? "order" : "orders"} waiting for a rider
           </p>
         ) : null}
@@ -50,20 +50,20 @@ export function ReadyPickupScreen() {
             const ready = o.status === "READY_FOR_PICKUP";
             return (
               <article key={o.orderId} data-testid="ready-card" className="flex flex-col gap-3">
-                <div className="flex flex-col gap-3 rounded-[16px] border border-[#E4E9F2] bg-white p-4">
+                <div className="flex flex-col gap-3 rounded-[16px] border border-[#E2E7F0] bg-white p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
-                      <p className="flex items-center gap-2 text-[16px] font-bold leading-6 tabular-nums text-[#0F172A]">
+                      <p className="flex items-center gap-2 text-[16px] font-bold leading-6 tabular-nums text-[#10182C]">
                         <PackageOpen aria-hidden="true" width={18} height={18} className="shrink-0 text-[#0F8B87]" />
                         {o.reference}
                       </p>
-                      <p className="text-[13px] leading-5 text-[#64748B]">{o.packedAt ? `Packed ${minutesAgo(o.packedAt, now)} min ago` : "Packed"}</p>
+                      <p className="text-[13px] leading-5 text-[#5D6680]">{o.packedAt ? `Packed ${minutesAgo(o.packedAt, now)} min ago` : "Packed"}</p>
                     </div>
                     <StateChip state={orderStateOf(o)} />
                   </div>
                   <div className="flex items-center justify-between gap-3">
                     <ThumbStrip items={o.items} />
-                    <p className="shrink-0 text-right text-[15px] font-semibold leading-5 tabular-nums text-[#0F172A]">
+                    <p className="shrink-0 text-right text-[15px] font-semibold leading-5 tabular-nums text-[#10182C]">
                       {o.itemCount} {o.itemCount === 1 ? "item" : "items"} · {formatRupees(o.itemsValue)}
                     </p>
                   </div>

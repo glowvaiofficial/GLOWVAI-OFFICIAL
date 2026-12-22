@@ -8,7 +8,7 @@ export default function TaxDocumentsPage() {
     <VendorShell active="earnings">
       <div className="mx-auto flex max-w-2xl flex-col gap-4">
         <BackLink href="/vendor/earnings" label="Earnings" />
-        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#0F1A33] sm:text-[26px]">Tax documents</h1>
+        <h1 className="text-[22px] font-bold leading-tight tracking-[-0.02em] text-[#10182C] sm:text-[26px]">Tax documents</h1>
         <StateCard
           icon={FileText}
           title="Statements will appear here"

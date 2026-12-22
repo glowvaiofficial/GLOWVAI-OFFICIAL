@@ -118,12 +118,12 @@ function Onboarding() {
     <div className="mx-auto max-w-2xl space-y-6">
       <header>
         <h1 className="text-[26px] font-semibold leading-tight tracking-[-0.01em] sm:text-[30px]">{me.application ? "Edit your application" : "Become a GlowVai rider"}</h1>
-        <p className="mt-1.5 text-[15px] leading-relaxed text-[#4F5B76]">Seven short steps. Your progress is saved on this device until you send it.</p>
+        <p className="mt-1.5 text-[15px] leading-relaxed text-[#44506B]">Seven short steps. Your progress is saved on this device until you send it.</p>
       </header>
       {!ready ? null : (
         <form onSubmit={onSubmit} noValidate className="space-y-6">
-          <div className="vw-card rounded-[24px] border border-[#0B1B3F]/[0.09] bg-white px-4 py-4 sm:px-6">
-            <div className="flex items-center justify-between text-[13px] font-semibold text-[#4F5B76]">
+          <div className="vw-card rounded-[24px] border border-[#10182C]/[0.09] bg-white px-4 py-4 sm:px-6">
+            <div className="flex items-center justify-between text-[13px] font-semibold text-[#44506B]">
               <span>Step {stepIndex + 1} of {STEPS.length}</span>
               <span className="text-[#0057FB]">{STEPS[stepIndex].label}</span>
             </div>
@@ -145,13 +145,13 @@ function Onboarding() {
                 {t("pincode", "Home pincode", { value: form.pincode, onChange: (v) => set({ pincode: digits(v, 6) }), inputMode: "numeric", auto: "postal-code" })}
                 <div>
                   <p className="text-[14px] font-semibold">Pincodes you want to deliver in</p>
-                  <p className="mt-1 text-[13px] text-[#4F5B76]">Your home pincode is always included. Add up to {MAX_SERVICE_PINCODES - 1} more.</p>
+                  <p className="mt-1 text-[13px] text-[#44506B]">Your home pincode is always included. Add up to {MAX_SERVICE_PINCODES - 1} more.</p>
                   <div className="mt-3 flex flex-wrap gap-2">
                     {PINCODE_RE.test(form.pincode) ? <span className="inline-flex min-h-[36px] items-center rounded-full bg-[#EAF2FF] px-3 text-[13px] font-semibold text-[#0B3B8F]">{form.pincode} (home)</span> : null}
                     {form.extraPincodes.map((p) => (
                       <span key={p} className="inline-flex min-h-[36px] items-center gap-1 rounded-full border border-black/15 bg-white pl-3 text-[13px] font-semibold">
                         {p}
-                        <button type="button" aria-label={`Remove ${p}`} onClick={() => set({ extraPincodes: form.extraPincodes.filter((x) => x !== p) })} className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#4F5B76]">×</button>
+                        <button type="button" aria-label={`Remove ${p}`} onClick={() => set({ extraPincodes: form.extraPincodes.filter((x) => x !== p) })} className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-full text-[#44506B]">×</button>
                       </span>
                     ))}
                   </div>
@@ -187,12 +187,12 @@ function Onboarding() {
                     {INDIAN_STATES.map((st) => <option key={st} value={st}>{st}</option>)}
                   </SelectInput>
                 </Field>
-                <div className="space-y-5 border-t border-[#0B1B3F]/[0.09] pt-5">
+                <div className="space-y-5 border-t border-[#10182C]/[0.09] pt-5">
                   <p className="text-[14px] font-semibold">Emergency contact</p>
                   {t("ecName", "Contact name", { value: form.ecName, onChange: (v) => set({ ecName: v }), field: "emergencyContact.name" })}
                   {t("ecMobile", "Contact mobile", { value: form.ecMobile, onChange: (v) => set({ ecMobile: digits(v, 12) }), inputMode: "numeric", field: "emergencyContact.contactNumber", hint: "A different number from yours." })}
                 </div>
-                <p className="text-[13px] text-[#4F5B76]">You add your profile selfie with your documents in step 4.</p>
+                <p className="text-[13px] text-[#44506B]">You add your profile selfie with your documents in step 4.</p>
               </div>
             </Card>
           ) : null}
@@ -221,7 +221,7 @@ function Onboarding() {
                     {licence ? t("plate", "Registration number", { value: form.vehicleNumber, onChange: (v) => set({ vehicleNumber: v }), upper: true, field: "vehicleNumber", hint: "For example KA01AB1234." }) : null}
                   </>
                 ) : null}
-                <p className="text-[13px] text-[#4F5B76]">You add a photo of the vehicle with your documents in the next step.</p>
+                <p className="text-[13px] text-[#44506B]">You add a photo of the vehicle with your documents in the next step.</p>
               </div>
             </Card>
           ) : null}
@@ -303,7 +303,7 @@ function Onboarding() {
             ) : <span />}
             {step === "review" ? <Button type="submit" loading={busy}>Send application</Button> : <Button type="submit">Next</Button>}
           </div>
-          {step === "review" ? <p className="text-[13px] text-[#4F5B76]">Once sent, the application is locked while our team reviews it.</p> : null}
+          {step === "review" ? <p className="text-[13px] text-[#44506B]">Once sent, the application is locked while our team reviews it.</p> : null}
         </form>
       )}
     </div>
@@ -313,7 +313,7 @@ function Onboarding() {
 function Row({ label, value, onEdit }: { label: string; value: ReactNode; onEdit: () => void }) {
   return (
     <div className="flex items-start justify-between gap-4 py-3">
-      <dt className="w-24 shrink-0 text-[#4F5B76]">{label}</dt>
+      <dt className="w-24 shrink-0 text-[#44506B]">{label}</dt>
       <dd className="min-w-0 flex-1 break-words font-medium">{value}</dd>
       <button type="button" onClick={onEdit} className="min-h-[48px] shrink-0 px-2 text-[14px] font-semibold text-[#0057FB]">Edit</button>
     </div>

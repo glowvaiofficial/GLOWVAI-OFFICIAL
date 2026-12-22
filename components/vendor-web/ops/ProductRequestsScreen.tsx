@@ -131,8 +131,8 @@ export function ProductRequestsScreen() {
           </Field>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="text-[15px] font-medium text-[#0F172A]">Pictures (optional, up to {MAX_PICTURES})</legend>
-            <p className="text-[13px] text-[#475569]">Links must be https and from an image host GlowVai accepts.</p>
+            <legend className="text-[15px] font-medium text-[#10182C]">Pictures (optional, up to {MAX_PICTURES})</legend>
+            <p className="text-[13px] text-[#44506B]">Links must be https and from an image host GlowVai accepts.</p>
             {form.pictureUrls.map((url, i) => (
               <TextInput
                 key={i}
@@ -172,7 +172,7 @@ export function ProductRequestsScreen() {
       </Card>
 
       <section aria-labelledby="pr-list-title" className="flex flex-col gap-3">
-        <h2 id="pr-list-title" className="text-[17px] font-semibold text-[#0F172A]">
+        <h2 id="pr-list-title" className="text-[17px] font-semibold text-[#10182C]">
           Your requests
         </h2>
         {list.status === "error" ? <ErrorState message={list.error ?? ""} onRetry={() => void load()} /> : null}
@@ -189,16 +189,16 @@ export function ProductRequestsScreen() {
           ? list.items.map((r) => (
               <Card key={r.id} className="!p-4">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-[15px] font-semibold text-[#0F172A]">
+                  <p className="text-[15px] font-semibold text-[#10182C]">
                     {r.name} · {r.brand}
                   </p>
                   <StatusChip tone={STATUS_TONE[r.status]}>{REQUEST_STATUS_LABELS[r.status] ?? "Waiting for review"}</StatusChip>
                 </div>
-                <p className="mt-1 text-[13px] text-[#475569]">
+                <p className="mt-1 text-[13px] text-[#44506B]">
                   MRP {formatMoney(r.mrp)}
                   {r.barcode ? ` · Barcode ${r.barcode}` : ""} · Sent {formatDate(r.createdAt)}
                 </p>
-                {r.staffNote ? <p className="mt-2 text-[14px] text-[#0F172A]">GlowVai: {r.staffNote}</p> : null}
+                {r.staffNote ? <p className="mt-2 text-[14px] text-[#10182C]">GlowVai: {r.staffNote}</p> : null}
               </Card>
             ))
           : null}
