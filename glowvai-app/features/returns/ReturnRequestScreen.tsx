@@ -10,7 +10,7 @@ import {
   type ReturnType,
 } from '../../core/services/shopTracking';
 import { OrdersHeader } from '../orders/components/OrdersHeader';
-import { OrderThumb, OrdersEmpty, formatOrderDate, formatRupee, useRequestedOrder } from '../orders/orderUtils';
+import { OrderThumb, OrdersEmpty, OrdersLoadState, formatOrderDate, formatRupee, useRequestedOrder } from '../orders/orderUtils';
 import '../orders/tracking.css';
 
 const NOTE_MAX = 500;
@@ -26,7 +26,7 @@ const newRequestId = (): string => {
 // makes the decision; this screen only shows what it will refuse, so the customer is not surprised.
 export const ReturnRequestScreen: React.FC = () => {
   const { goBack, navigate, showToast, activeParams } = useApp();
-  const { order, requestedId, status: listStatus } = useRequestedOrder();
+  const { order, requestedId, status: listStatus, error: listError, reload: reloadList } = useRequestedOrder();
   const orderId: string | null = (activeParams as { orderId?: string } | null)?.orderId ?? requestedId ?? order?.orderId ?? null;
   const [tracking, setTracking] = useState<OrderTracking | null>(null);
   const [trackingError, setTrackingError] = useState<string | null>(null);
@@ -65,7 +65,11 @@ export const ReturnRequestScreen: React.FC = () => {
       <main className="orders-screen is-detail is-empty">
         <OrdersHeader title="Return or replace" onBack={goBack} />
         <div className="orders-body">
-          <OrdersEmpty title="Choose an order" body="Open a delivered order to ask for a return or a replacement." actionLabel="See my orders" onAction={() => navigate('orders-list')} />
+          {!order && listStatus !== 'ready' ? (
+            <OrdersLoadState status={listStatus} error={listError} onRetry={() => void reloadList()} hasOrders={false} />
+          ) : (
+            <OrdersEmpty title="Choose an order" body="Open a delivered order to ask for a return or a replacement." actionLabel="See my orders" onAction={() => navigate('orders-list')} />
+          )}
         </div>
       </main>
     );

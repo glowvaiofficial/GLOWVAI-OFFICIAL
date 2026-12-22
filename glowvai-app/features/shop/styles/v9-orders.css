@@ -39,7 +39,7 @@
 .glowvai-root .is-return .orders-choice small { color: var(--v8-muted); font-size: 12px; }
 .glowvai-root .is-return .rt-reason label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .glowvai-root .is-return .rt-reason :is(select, textarea) { width: 100%; min-height: 48px; padding: 10px 12px; border: 1px solid var(--v8-line); border-radius: 12px; background: #fff; color: var(--v8-ink); font: inherit; font-size: 16px; }
-.glowvai-root .is-return .orders-choice select { min-height: 40px; border: 1px solid var(--v8-line); border-radius: 8px; font-size: 16px; }
+.glowvai-root .is-return .orders-choice select { min-height: 44px; border: 1px solid var(--v8-line); border-radius: 8px; font-size: 16px; }
 .glowvai-root .is-return .rt-submit { min-height: 52px; }
 
 /* ---- No orange, yellow or pink ---- */
@@ -73,3 +73,7 @@
 
 /* The card clips its overflow, so the focus ring is drawn inside it */
 .glowvai-root .orders-screen .oc-open:focus-visible { outline-offset: -3px; }
+
+/* 44px targets */
+.glowvai-root.glowvai-root .app-viewport .orders-tag { min-height: 44px; }
+.glowvai-root.glowvai-root .app-viewport .orders-screen.is-list .orders-segment button { min-height: 44px; }

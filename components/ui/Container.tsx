@@ -15,7 +15,7 @@ export function Container({
   const sizeClasses = {
     sm: "max-w-4xl",
     md: "max-w-5xl",
-    lg: "max-w-7xl",
+    lg: "max-w-[var(--gv-max)]",
     xl: "max-w-[1400px]",
     full: "max-w-full",
   };
@@ -23,7 +23,7 @@ export function Container({
   return (
     <div
       className={cn(
-        "w-full mx-auto px-4 sm:px-6 lg:px-8",
+        "w-full mx-auto px-[var(--gv-gutter)]",
         sizeClasses[size],
         className
       )}

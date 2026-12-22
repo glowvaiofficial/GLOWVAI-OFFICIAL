@@ -529,7 +529,7 @@ const TABS: { id: TabId; label: string; Icon: LucideIcon }[] = [
   { id: 'for-you', label: 'For You', Icon: Sparkles },
   ...HOME_CATEGORY_TILES.map(({ id, label }) => ({ id: id as TabId, label, Icon: CATEGORY_ICON[id] ?? Sparkles })),
 ];
-// The in-page section links in the sticky header (they show once the page is scrolled); a link to a section not on the page does nothing.
+// The in-page section links in the sticky header (they show once the page is scrolled); only sections on the page get one.
 const JUMPS = [
   { id: 'shop-desk-today-title', label: 'Deals of the day' },
   { id: 'shop-desk-deals-title', label: 'Top deals' },
@@ -893,6 +893,12 @@ export const ShopDesktopHome: React.FC = () => {
   const mainRef = useRef<HTMLDivElement>(null);
   const scrolled = useScrolledPast(topRef);
   useRevealOnScroll(mainRef);
+  // Looked up when the header compacts and when the page's content changes.
+  const [jumps, setJumps] = useState<typeof JUMPS>([]);
+  useEffect(() => {
+    const next = JUMPS.filter((j) => document.getElementById(j.id));
+    setJumps((prev) => (prev.length === next.length && prev.every((j, i) => j.id === next[i].id) ? prev : next));
+  });
 
   // Location and delivery time come from the selected delivery address, so the ETA always matches the place shown.
   const userLocation = [currentAddress?.area, currentAddress?.city].filter(Boolean).join(', ') || 'Set delivery location';
@@ -925,7 +931,7 @@ export const ShopDesktopHome: React.FC = () => {
       subtitle: heroOverride?.subtitle || (deliveryEta ? `Skincare delivered in ${deliveryEta} mins.` : 'Skincare, delivered to your door.'),
       ctaLabel: linkCta(heroOverride?.ctaLabel ?? '', heroOverride?.ctaLink) || 'Shop now',
       image: heroOverride?.image || HERO_IMAGE,
-      imageAlt: heroOverride?.image && heroOverride.title ? heroOverride.title : 'GlowVAI skincare campaign',
+      imageAlt: heroOverride?.image && heroOverride.title ? heroOverride.title : 'GlowVai skincare campaign',
       cover: false,
       background: '',
       textColor: '',
@@ -1095,7 +1101,7 @@ export const ShopDesktopHome: React.FC = () => {
         if (failed) return <FlashDealsPlaceholder />;
         if (loading) return <DeskSkeletonRail title={dealsTitle} accent={accent} />;
         return dealProducts.length > 0 ? (
-          <DeskRail icon={Zap} title={dealsTitle} titleId="shop-desk-deals-title" sub={adminDeals.length > 0 ? 'Picked by GlowVAI' : bestSaving > 0 ? `Priced below MRP, up to ${bestSaving}% off` : 'Priced below their listed MRP'} accent={accent} onSeeAll={() => navigate('shop-browse')}>
+          <DeskRail icon={Zap} title={dealsTitle} titleId="shop-desk-deals-title" sub={adminDeals.length > 0 ? 'Picked by GlowVai' : bestSaving > 0 ? `Priced below MRP, up to ${bestSaving}% off` : 'Priced below their listed MRP'} accent={accent} onSeeAll={() => navigate('shop-browse')}>
             {dealProducts.map((product) => (
               <div key={product.id} className="shop-desk-rail-item">
                 <DeskProductCard product={product} />
@@ -1229,7 +1235,7 @@ export const ShopDesktopHome: React.FC = () => {
     <div className="shop-desk-scan-copy">
       <span className="shop-desk-scan-tag">
         <ScanFace size={14} aria-hidden="true" />
-        FACE SCAN
+        IN THE GLOWVAI APP
       </span>
       <h2 id="shop-desk-scan-title">
         Find the routine that <span>fits your skin</span>
@@ -1286,9 +1292,9 @@ export const ShopDesktopHome: React.FC = () => {
             </div>
             <DeliveryModeSwitch header={headerSettings} wide />
             <nav className="shop-desk-actions" aria-label="Account and cart">
-              <button type="button" className="shop-desk-scan-pill" onClick={() => navigate('scan-tab')}>
+              <button type="button" className="shop-desk-scan-pill" title="Skin scan in the GlowVai app" aria-label="Scan in app: skin scan is in the GlowVai app" onClick={() => navigate('scan-tab')}>
                 <ScanFace size={18} aria-hidden="true" />
-                Skin scan
+                Scan in app
               </button>
               <button type="button" className="shop-desk-action" aria-label="Orders" onClick={() => (canOpenAccount ? navigate('orders-list') : requireSignIn())}>
                 <Package size={20} aria-hidden="true" />
@@ -1332,7 +1338,7 @@ export const ShopDesktopHome: React.FC = () => {
           </div>
           <nav className="shop-desk-jump" aria-label="Jump to a section">
             <div className="shop-desk-jump-inner">
-              {JUMPS.map((j) => (
+              {jumps.map((j) => (
                 <button key={j.id} type="button" onClick={() => jumpTo(j.id, 'start')}>
                   {j.label}
                 </button>

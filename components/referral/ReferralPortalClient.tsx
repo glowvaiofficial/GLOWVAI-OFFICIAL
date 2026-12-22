@@ -67,9 +67,20 @@ export function ReferralPortalClient() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [formError, setFormError] = useState("");
   const [copiedLink, setCopiedLink] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
+  const [statsState, setStatsState] = useState<"loading" | "ok" | "error">("loading");
+  const [qrFailed, setQrFailed] = useState(false);
+  const shownView = useRef<ActiveView>("WELCOME");
 
   // Canvas QR Ref
   const qrCanvasRef = useRef<HTMLCanvasElement | null>(null);
+
+  // A new screen starts at its top: the register buttons at the foot of the overview would otherwise leave the visitor far down.
+  useEffect(() => {
+    if (shownView.current === view) return;
+    shownView.current = view;
+    window.scrollTo(0, 0);
+  }, [view]);
 
   // Restore existing partner session on mount
   useEffect(() => {
@@ -105,6 +116,7 @@ export function ReferralPortalClient() {
   // Poll live metrics periodically when on dashboard
   useEffect(() => {
     if (view !== "DASHBOARD" || !partnerId) return;
+    setStatsState("loading");
 
     const fetchLiveMetrics = async () => {
       try {
@@ -126,9 +138,14 @@ export function ReferralPortalClient() {
           const declined = data.metrics.declinedReferrals || 0;
           const updated = { count, earned, declined };
           setMetrics(updated);
+          setStatsState("ok");
           localStorage.setItem("v_partner_metrics_" + partnerId, JSON.stringify(updated));
+        } else {
+          setStatsState("error");
         }
-      } catch {}
+      } catch {
+        setStatsState("error");
+      }
     };
 
     fetchLiveMetrics();
@@ -158,12 +175,14 @@ export function ReferralPortalClient() {
     ctx.fillRect(0, 0, width, height);
 
     // Load real scannable QR Code image onto canvas
+    setQrFailed(false);
     const img = new window.Image();
     img.crossOrigin = "anonymous";
     img.src = qrApiUrl;
     img.onload = () => {
       ctx.drawImage(img, 0, 0, width, height);
     };
+    img.onerror = () => setQrFailed(true);
   }, [view, partnerId]);
 
   const daysLeftInMonth = () => {
@@ -289,11 +308,18 @@ export function ReferralPortalClient() {
 
   const copyLink = () => {
     const link = `${SITE_URL}/?ref=${encodeURIComponent(partnerId)}`;
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(link);
-      setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2500);
+    setCopyFailed(false);
+    if (!navigator.clipboard) {
+      setCopyFailed(true);
+      return;
     }
+    navigator.clipboard.writeText(link).then(
+      () => {
+        setCopiedLink(true);
+        setTimeout(() => setCopiedLink(false), 2500);
+      },
+      () => setCopyFailed(true)
+    );
   };
 
   const shareWhatsApp = () => {
@@ -356,11 +382,13 @@ export function ReferralPortalClient() {
         onDriver={() => {
           setCategory("DRIVER");
           setDriverStep(1);
+          setFormError("");
           setView("DRIVER_WIZARD");
         }}
         onStudent={() => {
           setCategory("STUDENT");
           setStudentStep(1);
+          setFormError("");
           setView("STUDENT_WIZARD");
         }}
         onLogin={() => {
@@ -375,7 +403,7 @@ export function ReferralPortalClient() {
     <div className="bg-paper text-ink">
       <Section pad="md" labelledBy="ref-portal-title" className="gv-wash">
         <div className="max-w-2xl mx-auto mb-10">
-          <button type="button" onClick={() => setView("WELCOME")} className="text-sm font-medium underline underline-offset-4 rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand">
+          <button type="button" onClick={() => setView("WELCOME")} className="inline-flex min-h-11 items-center text-sm font-medium underline underline-offset-4 rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand">
             Back to the referral overview
           </button>
           <h1 id="ref-portal-title" className="mt-4 font-display font-bold text-[clamp(2.25rem,1.5rem+3.6vw,4.25rem)] leading-[1.04] tracking-[-0.035em]">
@@ -387,26 +415,28 @@ export function ReferralPortalClient() {
         {view === "LOGIN" && (
           <div className="max-w-md mx-auto gv-pg-card p-6 sm:p-8 space-y-5">
             <div className="space-y-1 text-center">
-              <h3 className="font-display font-bold text-xl text-ink">Partner Log In</h3>
-              <p className="text-xs text-ink-muted font-medium">
+              <h2 className="font-display font-bold text-xl text-ink">Partner Log In</h2>
+              <p className="text-sm text-ink-muted">
                 Enter the Partner ID from your registration and the phone number you registered with.
               </p>
             </div>
-            <form onSubmit={handleLogin} className="space-y-4 text-xs">
+            <form onSubmit={handleLogin} className="space-y-4 text-sm">
               <div className="space-y-1">
-                <label className="font-bold text-ink-muted block">Partner ID</label>
+                <label htmlFor="ref-login-id" className="font-bold text-ink-muted block">Partner ID</label>
                 <input
+                  id="ref-login-id"
                   type="text"
                   required
                   value={loginPartnerId}
                   onChange={(e) => setLoginPartnerId(e.target.value)}
-                  placeholder="e.g. GLV-AUTO-001-ABCD or GLV-STUDENT-001-ABCD"
+                  placeholder="e.g. GLV-AUTO-001-ABCD"
                   className="gv-field font-semibold"
                 />
               </div>
               <div className="space-y-1">
-                <label className="font-bold text-ink-muted block">Registered Phone Number</label>
+                <label htmlFor="ref-login-phone" className="font-bold text-ink-muted block">Registered Phone Number</label>
                 <input
+                  id="ref-login-phone"
                   type="tel"
                   required
                   value={loginPhone}
@@ -416,12 +446,12 @@ export function ReferralPortalClient() {
                 />
               </div>
               {loginError && (
-                <div className="bg-paper-deep text-ink p-3 rounded-[10px] border border-ink/20 font-semibold">{loginError}</div>
+                <div role="alert" className="bg-paper-deep text-ink p-3 rounded-2xl border border-ink/20 font-semibold">{loginError}</div>
               )}
               <button
                 type="submit"
                 disabled={loginBusy}
-                className="w-full py-3.5 px-4 rounded-full bg-brand hover:bg-brand-dark text-white font-semibold text-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                className={`w-full min-h-[52px] px-4 rounded-full bg-brand hover:bg-brand-dark text-white font-semibold text-[1.0625rem] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60 ${focusRing}`}
               >
                 <span>{loginBusy ? "Checking..." : "Log In"}</span>
               </button>
@@ -430,7 +460,7 @@ export function ReferralPortalClient() {
               <button
                 type="button"
                 onClick={() => { setLoginError(""); setView("WELCOME"); }}
-                className="text-xs font-semibold text-ink-muted hover:text-brand cursor-pointer"
+                className={`inline-flex min-h-11 items-center rounded text-sm font-semibold text-ink-muted hover:text-brand cursor-pointer ${focusRing}`}
               >
                 New partner? Register instead
               </button>
@@ -449,14 +479,14 @@ export function ReferralPortalClient() {
               </div>
               <button
                 onClick={() => setView("WELCOME")}
-                className="text-xs text-ink/60 hover:text-ink font-semibold"
+                className={`inline-flex min-h-11 min-w-11 items-center justify-end rounded text-sm text-ink-muted hover:text-ink font-semibold ${focusRing}`}
               >
                 Cancel
               </button>
             </div>
 
             {formError && (
-              <div className="bg-coral/10 border border-ink/20 p-3.5 rounded-[10px] text-coral text-xs font-bold flex items-center gap-2">
+              <div role="alert" className="bg-coral/10 border border-ink/20 p-3.5 rounded-2xl text-ink text-sm font-semibold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{formError}</span>
               </div>
@@ -466,8 +496,9 @@ export function ReferralPortalClient() {
               {driverStep === 1 && (
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">Driver Full Name *</label>
+                    <label htmlFor="ref-d-name" className="block text-sm font-bold text-ink">Driver Full Name *</label>
                     <input
+                      id="ref-d-name"
                       type="text"
                       required
                       placeholder="e.g. Rajesh Kumar"
@@ -478,8 +509,9 @@ export function ReferralPortalClient() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">Mobile Phone Number *</label>
+                    <label htmlFor="ref-d-phone" className="block text-sm font-bold text-ink">Mobile Phone Number *</label>
                     <input
+                      id="ref-d-phone"
                       type="tel"
                       required
                       maxLength={10}
@@ -512,8 +544,9 @@ export function ReferralPortalClient() {
               {driverStep === 2 && (
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">Vehicle Registration Number *</label>
+                    <label htmlFor="ref-d-vehicle" className="block text-sm font-bold text-ink">Vehicle Registration Number *</label>
                     <input
+                      id="ref-d-vehicle"
                       type="text"
                       required
                       placeholder="AP 16 XX 1234"
@@ -524,8 +557,8 @@ export function ReferralPortalClient() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">Primary Hub / Stand Location *</label>
-                    <select aria-label="Primary hub or stand location"
+                    <label htmlFor="ref-d-hub" className="block text-sm font-bold text-ink">Primary Hub / Stand Location *</label>
+                    <select id="ref-d-hub"
                       value={dHub}
                       onChange={(e) => setDHub(e.target.value)}
                       className="gv-field bg-white font-medium"
@@ -538,8 +571,9 @@ export function ReferralPortalClient() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">Google Pay / PhonePe UPI ID *</label>
+                    <label htmlFor="ref-d-upi" className="block text-sm font-bold text-ink">Google Pay / PhonePe UPI ID *</label>
                     <input
+                      id="ref-d-upi"
                       type="text"
                       required
                       placeholder="9876543210@ybl"
@@ -554,7 +588,7 @@ export function ReferralPortalClient() {
                       type="button"
                       variant="outline"
                       size="md"
-                      className="w-1/2"
+                      className="w-1/2 px-3 whitespace-normal"
                       onClick={() => setDriverStep(1)}
                     >
                       Back
@@ -563,7 +597,7 @@ export function ReferralPortalClient() {
                       type="button"
                       variant="primary"
                       size="md"
-                      className="w-1/2"
+                      className="w-1/2 px-3 whitespace-normal"
                       onClick={() => {
                         if (!dVehicle.trim() || !dUpi.trim()) {
                           setFormError("Please enter vehicle number and UPI ID.");
@@ -586,11 +620,11 @@ export function ReferralPortalClient() {
 
                     <div className="grid grid-cols-2 gap-3">
                       {/* Selfie Upload */}
-                      <label className="border-2 border-dashed border-ink/20 hover:border-brand rounded-[10px] p-4 flex flex-col items-center justify-center text-center cursor-pointer bg-paper hover:bg-white transition-all">
+                      <label className="relative border-2 border-dashed border-ink/20 hover:border-brand has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-brand rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer bg-paper hover:bg-white transition-all">
                         <input
                           type="file"
                           accept="image/*"
-                          className="hidden"
+                          className="sr-only"
                           onChange={(e) => handlePhotoSelect(e, setDSelfieFile, setDSelfiePreview)}
                         />
                         <Upload className="w-5 h-5 text-brand mb-1" />
@@ -600,11 +634,11 @@ export function ReferralPortalClient() {
                       </label>
 
                       {/* Driving License Upload */}
-                      <label className="border-2 border-dashed border-ink/20 hover:border-brand rounded-[10px] p-4 flex flex-col items-center justify-center text-center cursor-pointer bg-paper hover:bg-white transition-all">
+                      <label className="relative border-2 border-dashed border-ink/20 hover:border-brand has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-brand rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer bg-paper hover:bg-white transition-all">
                         <input
                           type="file"
                           accept="image/*"
-                          className="hidden"
+                          className="sr-only"
                           onChange={(e) => handlePhotoSelect(e, setDLicenseFile, setDLicensePreview)}
                         />
                         <Upload className="w-5 h-5 text-brand mb-1" />
@@ -620,7 +654,7 @@ export function ReferralPortalClient() {
                       type="button"
                       variant="outline"
                       size="md"
-                      className="w-1/2"
+                      className="w-1/2 px-3 whitespace-normal"
                       onClick={() => setDriverStep(2)}
                     >
                       Back
@@ -630,7 +664,7 @@ export function ReferralPortalClient() {
                       variant="primary"
                       size="md"
                       disabled={isSubmitting}
-                      className="w-1/2"
+                      className="w-1/2 px-3 whitespace-normal"
                     >
                       {isSubmitting ? "Generating QR..." : "Get QR Code"}
                     </Button>
@@ -653,14 +687,14 @@ export function ReferralPortalClient() {
               </div>
               <button
                 onClick={() => setView("WELCOME")}
-                className="text-xs text-ink/60 hover:text-ink font-semibold"
+                className={`inline-flex min-h-11 min-w-11 items-center justify-end rounded text-sm text-ink-muted hover:text-ink font-semibold ${focusRing}`}
               >
                 Cancel
               </button>
             </div>
 
             {formError && (
-              <div className="bg-coral/10 border border-ink/20 p-3.5 rounded-[10px] text-coral text-xs font-bold flex items-center gap-2">
+              <div role="alert" className="bg-coral/10 border border-ink/20 p-3.5 rounded-2xl text-ink text-sm font-semibold flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{formError}</span>
               </div>
@@ -670,8 +704,9 @@ export function ReferralPortalClient() {
               {studentStep === 1 && (
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">Full Legal Name *</label>
+                    <label htmlFor="ref-s-name" className="block text-sm font-bold text-ink">Full Legal Name *</label>
                     <input
+                      id="ref-s-name"
                       type="text"
                       required
                       placeholder="e.g. Sai Teja"
@@ -682,8 +717,9 @@ export function ReferralPortalClient() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">Age *</label>
+                    <label htmlFor="ref-s-age" className="block text-sm font-bold text-ink">Age *</label>
                     <input
+                      id="ref-s-age"
                       type="number"
                       required
                       min={16}
@@ -717,8 +753,9 @@ export function ReferralPortalClient() {
               {studentStep === 2 && (
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">College / University Name *</label>
+                    <label htmlFor="ref-s-college" className="block text-sm font-bold text-ink">College / University Name *</label>
                     <input
+                      id="ref-s-college"
                       type="text"
                       required
                       placeholder="e.g. VR Siddhartha Engineering College"
@@ -729,8 +766,9 @@ export function ReferralPortalClient() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">Gmail / Email Address *</label>
+                    <label htmlFor="ref-s-email" className="block text-sm font-bold text-ink">Gmail / Email Address *</label>
                     <input
+                      id="ref-s-email"
                       type="email"
                       required
                       placeholder="student@gmail.com"
@@ -741,8 +779,9 @@ export function ReferralPortalClient() {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">Mobile Phone Number *</label>
+                    <label htmlFor="ref-s-phone" className="block text-sm font-bold text-ink">Mobile Phone Number *</label>
                     <input
+                      id="ref-s-phone"
                       type="tel"
                       required
                       maxLength={10}
@@ -758,7 +797,7 @@ export function ReferralPortalClient() {
                       type="button"
                       variant="outline"
                       size="md"
-                      className="w-1/2"
+                      className="w-1/2 px-3 whitespace-normal"
                       onClick={() => setStudentStep(1)}
                     >
                       Back
@@ -767,7 +806,7 @@ export function ReferralPortalClient() {
                       type="button"
                       variant="primary"
                       size="md"
-                      className="w-1/2"
+                      className="w-1/2 px-3 whitespace-normal"
                       onClick={() => {
                         if (!sCollege.trim() || !sEmail.trim() || !sPhone.trim()) {
                           setFormError("Please enter college name, email, and phone.");
@@ -786,8 +825,9 @@ export function ReferralPortalClient() {
               {studentStep === 3 && (
                 <div className="space-y-4">
                   <div className="space-y-1">
-                    <label className="block text-xs font-bold text-ink">UPI ID for Payouts *</label>
+                    <label htmlFor="ref-s-upi" className="block text-sm font-bold text-ink">UPI ID for Payouts *</label>
                     <input
+                      id="ref-s-upi"
                       type="text"
                       required
                       placeholder="username@upi / mobile@ybl"
@@ -800,11 +840,11 @@ export function ReferralPortalClient() {
                   <div className="space-y-2">
                     <label className="block text-xs font-bold text-ink">Upload Student ID Card *</label>
 
-                    <label className="border-2 border-dashed border-ink/20 hover:border-brand rounded-[10px] p-4 flex flex-col items-center justify-center text-center cursor-pointer bg-paper hover:bg-white transition-all">
+                    <label className="relative border-2 border-dashed border-ink/20 hover:border-brand has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-brand rounded-2xl p-4 flex flex-col items-center justify-center text-center cursor-pointer bg-paper hover:bg-white transition-all">
                       <input
                         type="file"
                         accept="image/*"
-                        className="hidden"
+                        className="sr-only"
                         onChange={(e) => handlePhotoSelect(e, setSIdFile, setSIdPreview)}
                       />
                       <Upload className="w-5 h-5 text-brand mb-1" />
@@ -819,7 +859,7 @@ export function ReferralPortalClient() {
                       type="button"
                       variant="outline"
                       size="md"
-                      className="w-1/2"
+                      className="w-1/2 px-3 whitespace-normal"
                       onClick={() => setStudentStep(2)}
                     >
                       Back
@@ -829,7 +869,7 @@ export function ReferralPortalClient() {
                       variant="primary"
                       size="md"
                       disabled={isSubmitting}
-                      className="w-1/2"
+                      className="w-1/2 px-3 whitespace-normal"
                     >
                       {isSubmitting ? "Generating QR..." : "Get Ambassador QR"}
                     </Button>
@@ -845,11 +885,11 @@ export function ReferralPortalClient() {
           <div className="space-y-8 max-w-2xl mx-auto">
             {/* Header Badge & Partner ID */}
             <div className="gv-pg-card p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-center gap-3">
-                <div className="w-12 h-12 rounded-[10px] bg-brand/10 text-brand flex items-center justify-center text-2xl font-bold">
+              <div className="flex min-w-0 items-center gap-3">
+                <div className="w-12 h-12 shrink-0 rounded-2xl bg-brand/10 text-brand flex items-center justify-center text-2xl font-bold">
                   {category === "STUDENT" ? <GraduationCap className="w-6 h-6 text-brand" /> : <Car className="w-6 h-6 text-brand" />}
                 </div>
-                <div>
+                <div className="min-w-0 break-words">
                   <h2 className="font-display font-bold text-xl text-ink">{partnerName}</h2>
                   <p className="text-xs text-ink/70">{partnerMeta}</p>
                 </div>
@@ -858,10 +898,6 @@ export function ReferralPortalClient() {
               <div className="text-right flex flex-col items-start sm:items-end">
                 <span className="font-mono text-xs font-bold bg-ink text-white px-3 py-1 rounded-[10px]">
                   {partnerId}
-                </span>
-                <span className="text-xs font-semibold text-ink bg-paper-deep px-2 py-0.5 rounded-full flex items-center gap-1 mt-1">
-                  <span className="w-2 h-2 rounded-full bg-brand" />
-                  <span>LIVE ACTIVE</span>
                 </span>
               </div>
             </div>
@@ -875,7 +911,7 @@ export function ReferralPortalClient() {
                 <span className="font-display font-bold text-2xl text-ink block">
                   {metrics.count}
                 </span>
-                <span className="text-xs text-ink/60 block">Verified scans</span>
+                <span className="text-xs text-ink/60 block">Verified referrals</span>
               </div>
 
               <div className="gv-pg-card p-4 space-y-1">
@@ -909,23 +945,31 @@ export function ReferralPortalClient() {
               </div>
             </div>
 
+            {statsState !== "ok" && (
+              <p role="status" className="text-sm text-ink-muted">
+                {statsState === "loading"
+                  ? "Updating your numbers..."
+                  : "We could not update your numbers. Those shown may be out of date; we will keep trying."}
+              </p>
+            )}
+
             {/* Animated Milestone Track (Bright Royal Blue Gradient) */}
-            <div className="bg-brand text-white p-6 rounded-[24px] space-y-4 border border-ink/20">
+            <div className="bg-brand text-white p-6 rounded-[28px] space-y-4 border border-ink/20">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span className="text-white">Target Milestone (₹1,000 Bonus)</span>
-                <span className="text-ink font-semibold px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20">
+                <span className="shrink-0 text-white font-semibold px-2.5 py-0.5 rounded-full bg-white/10 border border-white/20">
                   100 Referrals
                 </span>
               </div>
 
               <div className="relative w-full h-4 bg-white/20 rounded-full overflow-hidden border border-white/30 flex items-center p-0.5">
                 <div
-                  className="h-full bg-brand rounded-full transition-all"
+                  className="h-full bg-white rounded-full transition-all"
                   style={{ width: `${Math.min(100, Math.max(5, (metrics.count / 100) * 100))}%` }}
                 />
               </div>
 
-              <div className="flex justify-between text-xs text-skymist font-bold">
+              <div className="flex justify-between gap-4 text-xs text-skymist font-bold">
                 <span>{metrics.count} Referrals Completed</span>
                 <span>{Math.max(0, 100 - metrics.count)} remaining for ₹1,000 bonus</span>
               </div>
@@ -940,20 +984,28 @@ export function ReferralPortalClient() {
 
               {/* Canvas QR rendering */}
               <div className="flex justify-center py-2">
-                <canvas ref={qrCanvasRef} className="rounded-[10px] border border-ink/10" />
+                <canvas ref={qrCanvasRef} role="img" aria-label="QR code for your referral link" className="max-w-full rounded-2xl border border-ink/10" />
               </div>
+
+              {qrFailed && (
+                <p role="alert" className="text-sm text-ink">
+                  The QR code could not load. Your referral link below still works; reload the page to try the code again.
+                </p>
+              )}
 
               {/* Copy Referral URL Input */}
               <div className="space-y-2 max-w-md mx-auto text-left">
-                <label className="block text-xs font-bold text-ink/60 uppercase tracking-[0.1em]">
+                <label htmlFor="ref-link" className="block text-sm font-bold text-ink/60 uppercase tracking-[0.1em]">
                   Official Referral Link
                 </label>
                 <div className="flex items-center gap-2">
                   <input
+                    id="ref-link"
                     type="text"
                     readOnly
                     value={`${SITE_URL}/?ref=${encodeURIComponent(partnerId)}`}
-                    className="flex-1 px-3 py-2.5 rounded-[10px] border border-ink/20 text-xs font-mono font-bold text-ink bg-paper outline-none"
+                    onFocus={(e) => e.target.select()}
+                    className={`min-h-11 min-w-0 flex-1 px-3 py-2.5 rounded-2xl border border-ink/20 text-xs font-mono font-bold text-ink bg-paper ${focusRing}`}
                   />
                   <Button
                     type="button"
@@ -966,6 +1018,9 @@ export function ReferralPortalClient() {
                     <span>{copiedLink ? "Copied!" : "Copy"}</span>
                   </Button>
                 </div>
+                {copyFailed && (
+                  <p role="alert" className="text-sm text-ink">Could not copy. Select the link and copy it yourself.</p>
+                )}
               </div>
 
               {/* Action Buttons */}

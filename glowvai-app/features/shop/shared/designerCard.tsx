@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Bell, Minus, Plus } from 'lucide-react';
+import { Info, Minus, Plus } from 'lucide-react';
 import { useLiveCatalog } from '../../../core/data/indianSkincareCatalog';
 import type { SkincareProduct } from '../../../core/data/indianSkincareCatalog';
 import { useCartStore } from '../../../core/state/cartStore';
@@ -40,7 +40,7 @@ export function useDesignerCard(product: SkincareProduct, opts: { discount: numb
   const bar = style.stockBar && !soldOut ? stockBar(product) : null;
   const classes = [style.card ? `gvd-card is-${style.card}` : 'gvd-card', soldOut ? 'is-soldout' : ''].filter(Boolean).join(' ');
 
-  const notifyMe = () => notify('Noted. This item is out of stock right now, please check back soon.');
+  const explainSoldOut = () => notify('This item is out of stock right now. Please check back soon.');
   const overlay = (
     <>
       {badges.length > 0 && (
@@ -72,8 +72,8 @@ export function useDesignerCard(product: SkincareProduct, opts: { discount: numb
   let foot: React.ReactNode = null;
   if (soldOut) {
     foot = (
-      <button type="button" className="gvd-notify" onClick={notifyMe}>
-        <Bell size={14} aria-hidden="true" /> Notify me
+      <button type="button" className="gvd-notify" onClick={explainSoldOut}>
+        <Info size={14} aria-hidden="true" /> Out of stock
       </button>
     );
   } else if (style.card === 'stepper' && !opts.hasOptions) {

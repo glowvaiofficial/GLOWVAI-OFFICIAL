@@ -92,9 +92,9 @@ export function MobileHomeHeader({
         )}
         <div className="gvh-search">
           <HeaderSearch hints={header.searchHints} className="gvh-search-box" />
-          <button type="button" className="gvh-scan-in" onClick={() => navigate('scan-tab')}>
+          <button type="button" className="gvh-scan-in" onClick={() => navigate('scan-tab')} aria-label="Scan in app: skin scan is in the GlowVai mobile app">
             <ScanFace size={16} aria-hidden="true" />
-            Skin scan
+            Scan in app
           </button>
         </div>
         <DeliveryModeSwitch header={header} />
@@ -102,9 +102,9 @@ export function MobileHomeHeader({
           <span className="gvh-cart-slot">
             <HeaderCartButton onOpen={() => navigate('cart-tab')} />
           </span>
-          <button type="button" className="gvh-scan-pill gvh-scan-out" onClick={() => navigate('scan-tab')}>
+          <button type="button" className="gvh-scan-pill gvh-scan-out" onClick={() => navigate('scan-tab')} aria-label="Scan in app: skin scan is in the GlowVai mobile app">
             <ScanFace size={16} aria-hidden="true" />
-            Skin scan
+            Scan in app
           </button>
           <button type="button" className="gvh-avatar" onClick={() => navigate('profile-tab')} aria-label={unread > 0 ? `Your account, ${unread} unread notifications` : 'Your account'}>
             {initial ? <span aria-hidden="true">{initial}</span> : <User size={18} aria-hidden="true" />}
@@ -263,7 +263,7 @@ export function HeroCarousel({ hero, deliveryEta, accent }: { hero: (HeroOverrid
       <div className="gvh-hero-track" style={{ transform: `translateX(-${current * 100}%)`, '--gvd-i': current } as React.CSSProperties}>
         <div className="gvh-slide is-hero" aria-hidden={current !== 0} role="group" aria-roledescription="slide" aria-label={`1 of ${count}`}>
           {design.video && <HeroVideo src={design.video} />}
-          <img className={poster ? "is-poster-img" : undefined} src={hero?.image || HERO_IMAGE} srcSet={hero?.image ? undefined : `${HERO_IMAGE_PHONE} 800w, ${HERO_IMAGE} 1600w`} sizes={hero?.image ? undefined : '100vw'} alt={hero?.image && hero.title ? hero.title : 'GlowVAI skincare campaign'} width={1891} height={831} fetchPriority="high" decoding="async" />
+          <img className={poster ? "is-poster-img" : undefined} src={hero?.image || HERO_IMAGE} srcSet={hero?.image ? undefined : `${HERO_IMAGE_PHONE} 800w, ${HERO_IMAGE} 1600w`} sizes={hero?.image ? undefined : '100vw'} alt={hero?.image && hero.title ? hero.title : 'GlowVai skincare campaign'} width={1891} height={831} fetchPriority="high" decoding="async" />
           {!poster && <span className="gvh-slide-shade" aria-hidden="true" />}
           {!poster && (
           <div className="gvh-slide-copy">

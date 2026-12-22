@@ -60,7 +60,11 @@ export function CookieNotice() {
       setShowBanner(true);
     }
 
-    const handleReopen = () => setShowBanner(true);
+    // Asked for again from the footer: show the notice and move focus to it, so keyboard users can answer.
+    const handleReopen = () => {
+      setShowBanner(true);
+      window.setTimeout(() => document.getElementById("btn-accept-analytics")?.focus(), 0);
+    };
     window.addEventListener("gv_open_cookie_settings", handleReopen);
     return () => window.removeEventListener("gv_open_cookie_settings", handleReopen);
   }, []);
@@ -101,11 +105,11 @@ export function CookieNotice() {
       ref={barRef}
       role="dialog"
       aria-label="Privacy and analytics choice"
-      className="gv-consent-banner fixed bottom-24 md:bottom-4 left-3 right-[76px] sm:right-auto z-[60] sm:w-[360px] bg-white text-ink border border-brand/15 rounded-[22px] md:rounded-[24px] p-2 pl-4 md:p-5 shadow-[0_12px_32px_-12px_rgba(0,87,251,.3)] max-md:flex max-md:items-center max-md:gap-2"
+      className="gv-consent-banner fixed bottom-24 md:bottom-4 left-3 right-[76px] sm:right-auto z-[60] sm:w-[360px] bg-white text-ink border border-brand/15 rounded-[22px] md:rounded-[24px] p-3 md:p-5 shadow-[0_12px_32px_-12px_rgba(0,87,251,.3)]"
     >
-      <div className="max-md:min-w-0 max-md:flex-1">
+      <div>
       <h2 className={`${isShopPath(pathname) ? "" : "font-display "}font-semibold text-sm md:text-base text-ink max-md:sr-only`}>Analytics, your choice</h2>
-      <p className="md:mt-1.5 text-xs md:text-sm leading-snug md:leading-relaxed text-ink-muted line-clamp-2 md:line-clamp-none">
+      <p className="md:mt-1.5 text-xs md:text-sm leading-snug md:leading-relaxed text-ink-muted">
         We use analytics to see which pages help people. We never send your name, phone, email or photos.{" "}
         <Link href="/privacy" className="gv-link-inline text-brand underline underline-offset-[3px] font-medium">
           Privacy policy
@@ -113,7 +117,8 @@ export function CookieNotice() {
         .
       </p>
       </div>
-      <div className="max-md:flex max-md:shrink-0 max-md:gap-1.5 md:mt-4 md:grid md:grid-cols-2 md:gap-3">
+      {/* Positioned, so the privacy link's tall tap area never takes a tap meant for a button. */}
+      <div className="relative mt-2 grid grid-cols-2 gap-2 md:mt-4 md:gap-3">
         <button
           id="btn-accept-analytics"
           onClick={() => updateConsent(true)}
@@ -133,11 +138,12 @@ export function CookieNotice() {
   );
 }
 
-export function CookieSettingsButton() {
+export function CookieSettingsButton({ className }: { className?: string }) {
   return (
     <button
+      type="button"
       onClick={() => window.dispatchEvent(new Event("gv_open_cookie_settings"))}
-      className="text-xs text-slate-400 hover:text-blue-400 underline transition-colors focus:outline-none"
+      className={className}
     >
       Cookie settings
     </button>

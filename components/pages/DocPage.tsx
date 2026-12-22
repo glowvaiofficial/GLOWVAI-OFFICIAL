@@ -52,7 +52,7 @@ export function DocPage({
 
 export function DocSection({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
-    <section id={id} aria-labelledby={`${id}-h`} className="gv-pg-card scroll-mt-28 space-y-4 p-6 text-[17px] leading-relaxed text-ink-muted sm:p-8">
+    <section id={id} aria-labelledby={`${id}-h`} className="gv-pg-card space-y-4 p-6 text-[17px] leading-relaxed text-ink-muted sm:p-8">
       <h2 id={`${id}-h`} className="font-display text-2xl font-semibold leading-tight text-ink">
         {title}
       </h2>

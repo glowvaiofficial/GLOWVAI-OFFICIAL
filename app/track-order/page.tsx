@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { MessageCircle } from "lucide-react";
-import { Section } from "@/components/home/shared";
+import { Section, focusRing } from "@/components/home/shared";
 import { InfoHero } from "@/components/pages/InfoPage";
 import { Button } from "@/components/ui/Button";
 import { emailFor } from "@/config/emails";
@@ -62,10 +62,11 @@ export default function TrackOrderPage() {
           <input
             id="order-phone"
             inputMode="numeric"
-            maxLength={10}
             value={phone}
             onChange={(e) => {
-              setPhone(e.target.value.replace(/\D/g, ""));
+              // A pasted or autofilled "+91 ..." number keeps its ten digits instead of being cut short.
+              const digits = e.target.value.replace(/\D/g, "");
+              setPhone((digits.length === 12 && digits.startsWith("91") ? digits.slice(2) : digits).slice(0, 10));
               setSent(false);
             }}
             placeholder="9876543210"
@@ -76,17 +77,26 @@ export default function TrackOrderPage() {
             autoComplete="tel-national"
           />
           {phoneError && <p id="order-phone-error" role="alert" className="mt-1.5 text-sm text-[#9B1C1C]">{phoneError}</p>}
-          <Button type="submit" variant="primary" size="lg" className="mt-6 w-full rounded-full">
+          <Button type="submit" variant="primary" size="lg" className="mt-6 w-full rounded-full px-4 text-base sm:px-9 sm:text-lg">
             <MessageCircle className="w-5 h-5" aria-hidden="true" />
             <span>Check status on WhatsApp</span>
           </Button>
           <p role="status" aria-live="polite" className="mt-3 min-h-6 text-[15px] text-ink-muted">
-            {sent ? "WhatsApp opened with your details. We reply on working days." : ""}
+            {sent ? (
+              <>
+                Send the message in WhatsApp. We reply on working days. Did not open?{" "}
+                <a href={`https://wa.me/918977855998?text=${text}`} target="_blank" rel="noopener noreferrer" className={`gv-link-inline rounded underline underline-offset-4 ${focusRing}`}>
+                  Open WhatsApp
+                </a>
+              </>
+            ) : (
+              ""
+            )}
           </p>
         </form>
         <p className="mt-6 text-ink-muted max-w-[56ch]">
           Problem with an order? Write to{" "}
-          <a className="underline underline-offset-4" href={`mailto:${emailFor("support")}`}>
+          <a className={`gv-link-inline break-all rounded underline underline-offset-4 ${focusRing}`} href={`mailto:${emailFor("support")}`}>
             {emailFor("support")}
           </a>
           .

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight, Clock, Check } from "lucide-react";
@@ -29,6 +29,7 @@ export function FeaturedProducts() {
   const addItem = useCartStore((s) => s.addItem);
   const [added, setAdded] = useState<Record<string, boolean>>({});
   const [toast, setToast] = useState<string | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const items = routine
     .map((r) => ({ ...r, data: bestsellerProducts.find((p) => p.slug === r.slug) }))
@@ -36,7 +37,9 @@ export function FeaturedProducts() {
 
   const flash = (message: string) => {
     setToast(message);
-    setTimeout(() => setToast(null), 5000);
+    // One timer only, so a second add does not inherit the first one's countdown.
+    clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 5000);
   };
 
   const handleAdd = (id: string) => {
@@ -162,8 +165,8 @@ export function FeaturedProducts() {
           <span>Add full routine</span>
         </Button>
       </div>
-      <p className="mt-4 inline-flex items-center gap-1.5 text-[13px] text-ink-light">
-        <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+      <p className="mt-4 flex items-center gap-1.5 text-[13px] text-ink-light">
+        <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         About 15 minutes in Vijayawada, depending on distance and stock.
       </p>
       {brandSourcePlaceholder && <p className="mt-2 max-w-[62ch] text-sm text-ink-light">{brandSourcePlaceholder}</p>}

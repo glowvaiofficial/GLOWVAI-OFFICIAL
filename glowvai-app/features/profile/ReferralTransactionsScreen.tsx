@@ -56,7 +56,9 @@ export const ReferralTransactionsScreen = () => {
         <div className="profile-main">
           <p className="profile-label">Coin activity</p>
           <section className="profile-card">
-            {history.length === 0 ? (
+            {!coins ? (
+              <p className="profile-empty" role="status">{error ? 'Your coin activity could not be loaded.' : 'Loading your coin activity...'}</p>
+            ) : history.length === 0 ? (
               <div className="profile-empty-row">
                 <span className="profile-list-icon"><ReceiptText size={24} /></span>
                 <span className="profile-list-copy">

@@ -6,7 +6,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { Section, focusRing, pillCta } from "@/components/home/shared";
 import { PageHero, ScanBand, SectionHead, textLink } from "@/components/pages/PageKit";
 import { emailFor } from "@/config/emails";
-import { getAssetPath } from "@/lib/utils";
+import { cn, getAssetPath } from "@/lib/utils";
 
 const DESC =
   "Join GLOW VAI in Andhra Pradesh. We are building a skin scan app and 15-minute skincare delivery.";
@@ -30,7 +30,7 @@ const roles = [
     type: "Full-time",
     loc: "Vijayawada / Hybrid",
     summary:
-      "Help build our sub-30-second AI diagnostic engine, real-time rider tracking, and ultra-fast storefront.",
+      "Help build our AI skin check, real-time rider tracking, and fast storefront.",
     skills: ["TypeScript", "Next.js 16", "Node.js", "Tailwind CSS", "Firebase/PostgreSQL"],
   },
   {
@@ -95,7 +95,7 @@ export default function CareersPage() {
         label="Join GLOW VAI"
         crumbs={[{ label: "Careers" }]}
         title={<>Build the future of <span className="text-brand">quick-commerce skincare.</span></>}
-        intro="We pair a skin scan app with 15-minute doorstep delivery in Andhra Pradesh. We are a fast-moving, high-conviction team looking for craft-focused builders."
+        intro="We pair a skin scan app with doorstep delivery in about 15 minutes in Vijayawada. We are a fast-moving, high-conviction team looking for craft-focused builders."
         actions={
           <>
             <a href="#open-roles" className={pillCta}>
@@ -202,7 +202,7 @@ export default function CareersPage() {
             <div key={s.n} className="gv-card gv-reveal p-6">
               <span aria-hidden="true" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white font-mono text-xs font-medium text-brand gv-ring-soft">{s.n}</span>
               <h3 className="mt-2 font-display font-bold text-xl text-ink">{s.t}</h3>
-              <p className="mt-2 text-sm text-ink-muted leading-relaxed">{s.d}</p>
+              <p className="mt-2 text-sm text-ink-muted leading-relaxed [overflow-wrap:anywhere]">{s.d}</p>
             </div>
           ))}
         </div>
@@ -214,10 +214,10 @@ export default function CareersPage() {
           </div>
           <a
             href={`mailto:${mail}?subject=General Career Inquiry`}
-            className={`${pillCta} w-full md:w-auto`}
+            className={cn(pillCta, "w-full py-3 px-4 text-[0.9375rem] sm:px-7 sm:text-[1.0625rem] md:w-auto")}
           >
-            <span>Email glowvai.official@gmail.com</span>
-            <ArrowRight className="w-5 h-5" aria-hidden="true" />
+            <span className="min-w-0 text-center [overflow-wrap:anywhere]">Email glowvai.official@gmail.com</span>
+            <ArrowRight className="w-5 h-5 shrink-0" aria-hidden="true" />
           </a>
         </div>
       </Section>

@@ -228,6 +228,13 @@
   transition: background 0.15s ease;
 }
 
+/* A taller touch area than the drawn track. */
+.settings-switch-control::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
 .settings-switch-control[aria-checked='true'] {
   background: #12b76a;
 }

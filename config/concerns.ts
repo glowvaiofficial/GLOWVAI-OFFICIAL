@@ -21,8 +21,8 @@ export const concernPages: ConcernPage[] = [
     name: "Breakouts and pores",
     title: "Calmer skin, clearer pores.",
     intro: "Products and simple habits for oily skin, blocked pores and the odd breakout.",
-    image: "/images/face-scan/skin_grid.png",
-    imageAlt: "Close view of skin texture and pores",
+    image: "/images/home/concern-breakouts.webp",
+    imageAlt: "Close view of a cheek with a few small breakouts",
     signs: ["Shine by midday", "Blackheads on the nose and chin", "Small bumps that come and go"],
     look: [
       { name: "Salicylic acid", why: "Clears oil from inside pores." },
@@ -43,8 +43,8 @@ export const concernPages: ConcernPage[] = [
     name: "Dullness and glow",
     title: "Bring back the glow.",
     intro: "For skin that looks tired, flat or uneven, especially after sun, heat and late nights.",
-    image: "/images/face-analysis/glow_results.png",
-    imageAlt: "Illustration of a skin score improving",
+    image: "/images/hero/hero-dewy-portrait.webp",
+    imageAlt: "A woman with her face turned to the light beside a serum bottle",
     signs: ["Skin looks flat in photos", "Rough patches", "Make-up sits unevenly"],
     look: [
       { name: "Vitamin C", why: "Helps skin look brighter and more even." },
@@ -65,8 +65,8 @@ export const concernPages: ConcernPage[] = [
     name: "Dehydration",
     title: "Skin that holds its water.",
     intro: "For tight, flaky or rough skin, whether you are dry, oily or in between.",
-    image: "/images/face-analysis/barrier_depth.png",
-    imageAlt: "Illustration of the skin barrier holding moisture",
+    image: "/images/products/moisturiser-2.png",
+    imageAlt: "Moisturiser cream on a wet glass dish",
     signs: ["Tightness after washing", "Flaky patches", "Fine lines that fade after moisturiser"],
     look: [
       { name: "Hyaluronic acid", why: "Draws water into the skin." },
@@ -109,8 +109,8 @@ export const concernPages: ConcernPage[] = [
     name: "Sun protection",
     title: "Your daily shield.",
     intro: "The one step that helps every other concern. Light textures made for Indian heat.",
-    image: "/images/home-ai/express_delivery.png",
-    imageAlt: "A rider out in the sun delivering an order",
+    image: "/images/products/sunscreen-2.png",
+    imageAlt: "Sunscreen spread on a glass plate in sunlight",
     signs: ["You go outside most days", "Spots get darker in summer", "Skin feels hot after sun"],
     look: [
       { name: "SPF 30 or higher", why: "Protects against burning rays." },

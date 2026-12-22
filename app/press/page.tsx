@@ -28,7 +28,7 @@ const pressFacts = [
   { label: "Company", val: "GLOW VAI (Glow Vai Retail)" },
   { label: "Founded", val: "2025 in Vijayawada, AP" },
   { label: "Founding Team", val: "Sardar Musthafa (Founder), Nalla Satvik (Tech Lead), Rehmit (Marketing)" },
-  { label: "Core Model", val: "Skin scan app + 15-min delivery" },
+  { label: "Core Model", val: "Skin scan app + delivery in about 15 minutes" },
   { label: "Headquarters", val: "Vijayawada, Andhra Pradesh, India" },
   { label: "Delivery area", val: "Vijayawada" },
 ];
@@ -162,7 +162,7 @@ export default function PressPage() {
                   src={getAssetPath(asset.preview)}
                   alt={asset.title}
                   fill
-                  sizes="320px"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 300px"
                   className={asset.isSvg ? "object-contain p-6" : "object-cover"}
                 />
               </div>
@@ -207,16 +207,16 @@ export default function PressPage() {
               Write or call us for journalist briefings and founder interviews.
             </p>
 
-            <ul className="space-y-3 pt-2">
+            <ul className="space-y-1">
               <li className="flex items-center gap-3 text-sm">
                 <Mail className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
-                <a href={`mailto:${mail}`} className="font-semibold text-ink hover:text-brand underline underline-offset-4">
+                <a href={`mailto:${mail}`} className={`inline-flex min-h-11 min-w-0 items-center rounded font-semibold text-ink underline underline-offset-4 [overflow-wrap:anywhere] hover:text-brand ${focusRing}`}>
                   {mail}
                 </a>
               </li>
               <li className="flex items-center gap-3 text-sm">
                 <Phone className="h-5 w-5 shrink-0 text-brand" aria-hidden="true" />
-                <a href="tel:+918977855998" className="font-semibold text-ink hover:text-brand underline underline-offset-4">
+                <a href="tel:+918977855998" className={`inline-flex min-h-11 min-w-0 items-center rounded font-semibold text-ink underline underline-offset-4 [overflow-wrap:anywhere] hover:text-brand ${focusRing}`}>
                   +91 89778 55998
                 </a>
               </li>

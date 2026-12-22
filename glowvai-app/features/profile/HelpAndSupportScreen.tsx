@@ -37,7 +37,7 @@ const FAQS = [
   },
   {
     q: 'Is the skin scan private?',
-    a: 'Your face is used only to check the scan position and create cosmetic insights. Identity recognition is not used.',
+    a: 'The skin scan is in the GlowVai mobile app; this website does not scan faces. In the app, your face is used only to check the scan position and create cosmetic insights. Identity recognition is not used.',
   },
 ];
 

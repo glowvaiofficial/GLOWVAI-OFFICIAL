@@ -105,7 +105,8 @@ export const SubscribePanel = ({ productId, productName, variantId = null }: { p
   );
 };
 
-export const SubscriptionsScreen = () => {
+// `embedded` is the desktop Settings panel: the hub already has the header and the back button.
+export const SubscriptionsScreen = ({ embedded = false }: { embedded?: boolean }) => {
   const { goBack, showToast } = useApp();
   const [items, setItems] = useState<SubscriptionView[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -139,10 +140,16 @@ export const SubscriptionsScreen = () => {
 
   return (
     <main className="profile-screen">
-      <ProfileHeader title="Subscriptions" eyebrow="Glow rewards" onBack={goBack} />
+      {embedded ? <h2 className="settings-panel-title">Subscriptions</h2> : <ProfileHeader title="Subscriptions" eyebrow="Glow rewards" onBack={goBack} />}
       <div className="profile-body">
         <div className="profile-main">
-          {error && <p className="profile-card-sub" role="alert">{error}</p>}
+          {error && (
+            <>
+              <p className="profile-card-sub" role="alert">{error}</p>
+              <button type="button" className="profile-button is-outline" onClick={() => void load()}>Try again</button>
+            </>
+          )}
+          {!items && !error && <p className="profile-empty" role="status">Loading your subscriptions...</p>}
           {items && items.length === 0 && (
             <section className="profile-card profile-card-body">
               <p className="profile-card-sub">You have no subscriptions yet. Open a product and choose Subscribe.</p>

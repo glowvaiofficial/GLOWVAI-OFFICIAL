@@ -69,7 +69,7 @@ export function ReferralLanding({
             <button
               type="button"
               onClick={onLogin}
-              className={`mt-5 inline-flex items-center gap-2 font-medium underline underline-offset-[5px] decoration-ink/30 hover:decoration-ink rounded ${focusRing}`}
+              className={`mt-3 inline-flex min-h-11 items-center gap-2 font-medium underline underline-offset-[5px] decoration-ink/30 hover:decoration-ink rounded ${focusRing}`}
             >
               Already registered? Log in
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
@@ -77,7 +77,7 @@ export function ReferralLanding({
           </div>
 
           {/* Interactive earnings estimate */}
-          <div className="gv-pg-card gv-ring-soft gv-tilt p-6 sm:p-8 lg:col-span-5">
+          <div className="gv-pg-card gv-ring-soft p-6 sm:p-8 lg:col-span-5">
             <Eyebrow>Estimate your month</Eyebrow>
             <p className="mt-3 font-display font-bold text-6xl leading-none [font-feature-settings:'tnum']">
               ₹{(base + bonus).toLocaleString("en-IN")}
@@ -97,7 +97,7 @@ export function ReferralLanding({
               step={5}
               value={n}
               onChange={(e) => setN(Number(e.target.value))}
-              className={`mt-2 w-full accent-[#0057FB] rounded ${focusRing}`}
+              className={`mt-1 h-11 w-full cursor-pointer accent-[#0057FB] rounded ${focusRing}`}
             />
             <div className="mt-4 h-2 rounded-full bg-ink/10 overflow-hidden" role="progressbar" aria-label="Progress to the bonus" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100}>
               <div className="h-full bg-brand" style={{ width: `${pct}%` }} />

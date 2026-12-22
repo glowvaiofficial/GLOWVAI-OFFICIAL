@@ -9,7 +9,7 @@ import '../../responsive/entry-scan.css';
 const benefits = [
   { id: 'analysis', label: 'Skin scan in the mobile app', icon: <ScanFace aria-hidden="true" /> },
   { id: 'recommendations', label: 'Personalized Recommendations', icon: <Sparkles aria-hidden="true" /> },
-  { id: 'delivery', label: 'Quick Delivery', icon: <Truck aria-hidden="true" /> },
+  { id: 'delivery', label: 'Doorstep Delivery', icon: <Truck aria-hidden="true" /> },
 ];
 
 // The brand panel at the top of the sign-in screens (phone, code and details).

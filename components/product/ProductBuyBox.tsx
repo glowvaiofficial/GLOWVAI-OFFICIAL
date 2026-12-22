@@ -69,7 +69,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
                 {concernTags.map((t) => (
                   <li key={t.key}>
                     {t.href ? (
-                      <Link href={t.href} className={`${chipClass} min-h-[32px] hover:bg-brand/15 ${focusRing}`}>{t.label}</Link>
+                      <Link href={t.href} className={`${chipClass} min-h-[44px] hover:bg-brand/15 ${focusRing}`}>{t.label}</Link>
                     ) : (
                       <span className={chipClass}>{t.label}</span>
                     )}
@@ -120,7 +120,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
         </fieldset>
       )}
 
-      <div className="flex items-stretch gap-3">
+      <div className="flex flex-wrap items-stretch gap-3">
         <div className="flex items-center gap-2" role="group" aria-label="Quantity">
           <button type="button" onClick={() => setQuantity((q) => Math.max(1, q - 1))} className={stepper} aria-label="Decrease quantity">
             <Minus className="w-4 h-4" aria-hidden="true" />
@@ -135,7 +135,7 @@ export function ProductBuyBox({ product }: ProductBuyBoxProps) {
         <button
           type="button"
           onClick={handleAddToCart}
-          className={`${pillCta} flex-1 !px-5 !text-[15px]`}
+          className={`${pillCta} flex-[1_1_180px] whitespace-nowrap !px-5 !text-[15px]`}
         >
           {isAdded ? <Check className="w-5 h-5" aria-hidden="true" /> : <ShoppingBag className="w-5 h-5" aria-hidden="true" />}
           <span aria-live="polite">{isAdded ? "Added to bag" : "Add to bag"}</span>

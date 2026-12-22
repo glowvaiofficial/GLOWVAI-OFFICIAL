@@ -16,7 +16,7 @@ const facts = [
 ];
 
 const faqs = [
-  { q: "What is GLOW VAI?", a: "GLOW VAI is a skincare platform from India: a free skin scan in the GlowVai app, a simple routine, and quick delivery." },
+  { q: "What is GLOW VAI?", a: "GLOW VAI is a skincare platform from India: a free skin scan in the GlowVai app, a simple routine, and doorstep delivery." },
   {
     q: "Who founded GLOW VAI?",
     a: "GLOW VAI was founded by Sardar Musthafa (Founder), Rehmit (Co-Founder and Head of Marketing, Sales and Revenue), and Nalla Satvik (Co-Founder and Technical Lead) in Andhra Pradesh, India.",
@@ -35,6 +35,14 @@ export default function OurStoryClient() {
 
   const founder = storyData.founders[fi];
   const evt = storyData.timeline[ti];
+
+  // Below lg the period list is stacked above the story, so a tap would change text that is off screen.
+  const pickEvent = (i: number) => {
+    setTi(i);
+    if (window.matchMedia("(max-width: 1023px)").matches) {
+      document.getElementById("event-panel")?.scrollIntoView({ block: "start" });
+    }
+  };
 
   return (
     <div className="bg-paper text-ink">
@@ -168,7 +176,7 @@ export default function OurStoryClient() {
                 aria-selected={i === ti}
                 aria-controls="event-panel"
                 type="button"
-                onClick={() => setTi(i)}
+                onClick={() => pickEvent(i)}
                 className={`w-full text-left py-4 px-5 rounded-[20px] transition-colors ${tabRing} ${i === ti ? "bg-brand text-white" : "bg-white/70 hover:bg-white gv-ring-soft"}`}
               >
                 <span className={`block font-mono text-xs uppercase tracking-[0.12em] ${i === ti ? "text-white/85" : "text-ink-muted"}`}>{e.period}</span>
@@ -257,7 +265,7 @@ export default function OurStoryClient() {
               <ScanLine className="h-5 w-5" aria-hidden="true" />
               <span>Skin scan in our app</span>
             </Link>
-            <Link href="/shop" className="text-white underline underline-offset-[5px] font-medium rounded focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white">
+            <Link href="/shop" className="inline-flex min-h-11 items-center justify-center text-white underline underline-offset-[5px] font-medium rounded-full focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white">
               Explore skincare products
             </Link>
           </div>

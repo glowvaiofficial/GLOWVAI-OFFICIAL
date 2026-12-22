@@ -16,7 +16,8 @@ import "./story.css";
  * scans it, marks the four things the report reads, the points become a four step routine, then the way to your door.
  *
  * All words are plain HTML. The 3D (ogl, ./engine) is fetched only after the page has loaded and is idle. Before that, and
- * whenever motion is reduced, WebGL is missing or the device is too slow, each chapter shows its still drawing instead.
+ * whenever motion is reduced, WebGL is missing or the device is too slow, each chapter shows its still drawing instead. A visitor
+ * who has already scrolled keeps the layout, so the page does not jump: the stage shows the still drawing of the chapter in view.
  */
 const CHAPTERS = 5;
 const smooth = (t: number) => {
@@ -60,12 +61,14 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
     const root = rootRef.current;
     const mount = mountRef.current;
     if (!root || !mount) return;
-    if (reduce.matches || isLite()) {
+    const lite = isLite();
+    if (reduce.matches || (lite && window.scrollY <= 8)) {
       setMode("static");
       return;
     }
 
     let dead = false;
+    let off = lite; // no 3D from here on
     let engine: ScanEngine | null = null;
     let stopWatch = () => {};
     let cancelIdle = () => {};
@@ -95,16 +98,18 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
       onScroll();
     };
     const fail = () => {
+      off = true;
       engine?.destroy();
       engine = null;
       stopWatch();
-      if (!dead) setMode("static");
+      if (!dead) setMode(window.scrollY > 8 ? "wait" : "static");
     };
 
     const start = async () => {
+      if (off) return;
       try {
         const { createScanEngine } = await import("./engine");
-        if (dead) return;
+        if (dead || off) return;
         engine = createScanEngine(mount, { onLost: fail });
         if (!engine) return fail();
         engine.setActive(visible);
@@ -134,6 +139,7 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
     const offLite = onLite(fail);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onResize);
+    onScroll(); // a reload can restore the scroll position part way down
 
     return () => {
       dead = true;
@@ -154,7 +160,7 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
     <div ref={rootRef} id="scan-story" className="gv-story" data-mode={mode} data-stage={stage}>
       <div className="gv-story-stage" aria-hidden="true">
         <div className="gv-story-glow" />
-        <Poster stage={0} className="gv-story-poster" />
+        <Poster stage={stage} className="gv-story-poster" />
         <div ref={mountRef} className="gv-story-gl" />
         <ol className="gv-story-rail">
           {Array.from({ length: CHAPTERS }, (_, i) => (
@@ -237,7 +243,7 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
                 </span>
                 <Link
                   href={`/product/${p.slug}`}
-                  className="min-h-6 text-[15px] leading-snug text-ink hover:text-brand focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-brand"
+                  className="-my-2.5 inline-flex min-h-11 items-center text-[15px] leading-snug text-ink hover:text-brand focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-brand"
                 >
                   {p.name}
                 </Link>

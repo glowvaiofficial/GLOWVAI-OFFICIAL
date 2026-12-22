@@ -8,6 +8,7 @@ import { useLiveCatalog } from '../../../core/data/indianSkincareCatalog';
 import { useCartStore } from '../../../core/state/cartStore';
 import { formatRupee, getProductImageUrl, getProductThumbUrl } from '../shared/shopUtils';
 import '../styles/shop-product-reviews.css';
+import { useCatalogWait } from './useCatalogWait';
 
 // Stars rounded to the nearest half for display. The number shown next to them is the catalogue rating itself.
 const Stars: React.FC<{ value: number; size: number; className: string }> = ({ value, size, className }) => {
@@ -24,7 +25,8 @@ const Stars: React.FC<{ value: number; size: number; className: string }> = ({ v
 // There is no review service yet, so this screen shows only the catalogue's rating summary and says so plainly.
 export const ShopProductReviewsScreen: React.FC = () => {
   const catalog = useLiveCatalog();
-  const { goBack, navigate, activeParams } = useApp();
+  const { goBack, navigate, activeParams, showToast } = useApp();
+  const catalogWait = useCatalogWait();
   const addItem = useCartStore((state) => state.addItem);
   const isPc = useIsPc();
 
@@ -40,16 +42,18 @@ export const ShopProductReviewsScreen: React.FC = () => {
           </button>
           <h1>Reviews &amp; Ratings</h1>
         </header>
-        <div className="shop-empty">
-          <span className="shop-empty-icon">
-            <PackageSearch size={24} />
-          </span>
-          <h3>Product not found</h3>
-          <p>Open a product from the shop to see its ratings.</p>
-          <button type="button" className="shop-btn-primary" onClick={() => navigate('shop-browse')}>
-            Browse products
-          </button>
-        </div>
+        {catalogWait ?? (
+          <div className="shop-empty">
+            <span className="shop-empty-icon">
+              <PackageSearch size={24} />
+            </span>
+            <h3>Product not found</h3>
+            <p>Open a product from the shop to see its ratings.</p>
+            <button type="button" className="shop-btn-primary" onClick={() => navigate('shop-browse')}>
+              Browse products
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -70,6 +74,7 @@ export const ShopProductReviewsScreen: React.FC = () => {
       mrp: product.originalPrice,
       image: getProductImageUrl(product),
     });
+    showToast('Added to your bag');
   };
 
   return (
@@ -95,7 +100,7 @@ export const ShopProductReviewsScreen: React.FC = () => {
                 <div className="shop-reviews-score-meta">
                   <Stars value={product.rating} size={16} className="shop-reviews-stars" />
                   <span className="shop-reviews-total">
-                    {product.rating.toFixed(1)} out of 5 · {reviewCount} reviews
+                    {product.rating.toFixed(1)} out of 5 · {reviewCount} {product.reviewCount === 1 ? 'review' : 'reviews'}
                   </span>
                 </div>
               </>

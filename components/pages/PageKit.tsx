@@ -13,7 +13,7 @@ export function Crumbs({ items }: { items: Crumb[] }) {
   const all: Crumb[] = [{ label: "Home", href: "/" }, ...items];
   return (
     <nav aria-label="Breadcrumb" className="mb-8 sm:mb-10">
-      <ol className="gv-crumb flex-wrap gap-2 text-sm text-ink-muted">
+      <ol className="gv-crumb flex-wrap gap-x-2 gap-y-1 !rounded-[18px] !py-1.5 text-sm text-ink-muted">
         {all.map((c, i) => (
           <React.Fragment key={`${c.label}-${i}`}>
             {i > 0 && (

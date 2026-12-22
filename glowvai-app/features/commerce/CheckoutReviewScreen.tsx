@@ -130,7 +130,7 @@ export const CheckoutReviewScreen: React.FC = () => {
                     <Bike size={30} />
                   </span>
                   <div>
-                    <b>Fast &amp; Safe Delivery</b>
+                    <b>Delivery to your door</b>
                     <p className="gvp-partner-eta">
                       <Zap size={14} aria-hidden="true" fill="currentColor" /> {etaLine}
                     </p>

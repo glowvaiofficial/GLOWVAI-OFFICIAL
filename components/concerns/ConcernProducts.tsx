@@ -36,9 +36,14 @@ export function ConcernProducts({ products }: { products: Product[] }) {
             <h3 className="font-display font-semibold text-base leading-snug">{p.name}</h3>
           </Link>
           <p className="mt-1 text-[14px] text-ink-muted line-clamp-2">{p.tagline}</p>
-          <p className="mt-2 font-semibold">
+          <p className="mt-2 mb-3 font-semibold">
             {formatPrice(p.price)}
-            {p.mrp > p.price && <span className="ml-2 text-sm font-normal text-ink-light line-through">{formatPrice(p.mrp)}</span>}
+            {p.mrp > p.price && (
+              <span className="ml-2 text-sm font-normal text-ink-light line-through">
+                <span className="sr-only">MRP </span>
+                {formatPrice(p.mrp)}
+              </span>
+            )}
           </p>
           <button
             type="button"
@@ -47,10 +52,11 @@ export function ConcernProducts({ products }: { products: Product[] }) {
               setAdded(p.id);
               setTimeout(() => setAdded(null), 1800);
             }}
-            className={`mt-3 inline-flex items-center justify-center gap-2 min-h-[44px] rounded-full bg-brand text-white font-semibold text-sm transition-colors hover:bg-brand-dark ${focusRing}`}
+            className={`mt-auto inline-flex items-center justify-center gap-2 min-h-[44px] rounded-full bg-brand text-white font-semibold text-sm transition-colors hover:bg-brand-dark ${focusRing}`}
           >
             {added === p.id ? <Check className="w-4 h-4" aria-hidden="true" /> : <ShoppingBag className="w-4 h-4" aria-hidden="true" />}
             <span aria-live="polite">{added === p.id ? "Added" : "Add to bag"}</span>
+            <span className="sr-only">: {p.name}</span>
           </button>
         </li>
       ))}

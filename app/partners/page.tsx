@@ -73,11 +73,11 @@ const tracks = [
     id: "ambassadors",
     Icon: Users,
     title: "Campus Ambassadors & Auto Rickshaws",
-    tagline: "Earn ₹10 per verified skin scan + ₹1,000 monthly bonus",
+    tagline: "Earn ₹10 per verified app skin scan + ₹1,000 monthly bonus",
     summary:
       "Auto drivers mount QR seatback posters so passengers can find out about GLOW VAI during commutes. College students share their personal QR scan code across campus networks.",
     benefits: [
-      "₹10 paid by UPI (GPay / PhonePe) per verified completed scan",
+      "₹10 paid by UPI (GPay / PhonePe) per verified completed scan in the GlowVai app",
       "₹1,000 extra cash bonus on reaching 100 scans in a month",
       "Your own QR code and WhatsApp link to share",
       "Zero product selling or inventory handling required",
@@ -201,12 +201,12 @@ export default function PartnersPage() {
               Send us your proposal, store details or brand catalogue.
             </p>
             <div className="pt-2 flex flex-wrap gap-6 text-sm text-ink-muted">
-              <span className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-brand" /> {mail}
-              </span>
-              <span className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-brand" /> +91 89778 55998
-              </span>
+              <a href={`mailto:${mail}`} className={`flex min-h-11 min-w-0 items-center gap-2 break-all rounded hover:text-brand ${focusRing}`}>
+                <Mail className="w-4 h-4 shrink-0 text-brand" aria-hidden="true" /> {mail}
+              </a>
+              <a href="tel:+918977855998" className={`flex min-h-11 items-center gap-2 rounded hover:text-brand ${focusRing}`}>
+                <Phone className="w-4 h-4 shrink-0 text-brand" aria-hidden="true" /> +91 89778 55998
+              </a>
             </div>
           </div>
           <div className="lg:col-span-4 flex flex-col gap-3">
@@ -214,7 +214,7 @@ export default function PartnersPage() {
               href={`mailto:${mail}?subject=Partnership Proposal`}
               className={pillCta}
             >
-              <span>Email glowvai.official@gmail.com</span>
+              <span>Email our team</span>
               <ArrowRight className="w-5 h-5" aria-hidden="true" />
             </a>
           </div>

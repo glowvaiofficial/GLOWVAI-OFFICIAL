@@ -19,6 +19,7 @@ import { ShopProductCard } from '../shared/ShopProductCard';
 import { isServiceablePincode } from '../../commerce/lib/addressStore';
 import { PcProduct } from '../desktop/PcProduct';
 import { useIsPc } from '../desktop/useIsPc';
+import { useCatalogWait } from './useCatalogWait';
 import '../styles/shop-product.css';
 import '../styles/v2-product.css';
 
@@ -35,6 +36,7 @@ const CATEGORY_LABELS: Record<string, string> = {
 export const ShopProductScreen: React.FC = () => {
   const catalog = useLiveCatalog();
   const isPc = useIsPc();
+  const catalogWait = useCatalogWait();
   const { navigate, goBack, activeParams, currentAddress, wishlist, toggleWishlist, showToast } = useApp();
   const rawId = activeParams?.productId ?? activeParams?.id;
   const productId = typeof rawId === 'string' ? rawId : undefined;
@@ -84,16 +86,18 @@ export const ShopProductScreen: React.FC = () => {
             <ArrowLeft size={18} />
           </button>
         </header>
-        <div className="shop-empty">
-          <span className="shop-empty-icon">
-            <PackageSearch size={24} />
-          </span>
-          <h3>Product not found</h3>
-          <p>This product is unavailable right now.</p>
-          <button type="button" className="shop-btn-primary" onClick={goBack}>
-            Go back
-          </button>
-        </div>
+        {catalogWait ?? (
+          <div className="shop-empty">
+            <span className="shop-empty-icon">
+              <PackageSearch size={24} />
+            </span>
+            <h3>Product not found</h3>
+            <p>This product is unavailable right now.</p>
+            <button type="button" className="shop-btn-primary" onClick={goBack}>
+              Go back
+            </button>
+          </div>
+        )}
       </div>
     );
   }
@@ -295,7 +299,7 @@ export const ShopProductScreen: React.FC = () => {
                   {product.rating.toFixed(1)}
                 </span>
                 <button type="button" className="shop-product-reviews-link" onClick={openReviews}>
-                  {product.reviewCount.toLocaleString('en-IN')} reviews
+                  {product.reviewCount.toLocaleString('en-IN')} {product.reviewCount === 1 ? 'review' : 'reviews'}
                   <ChevronRight size={14} />
                 </button>
               </div>
@@ -446,7 +450,7 @@ export const ShopProductScreen: React.FC = () => {
               <Star size={16} fill="currentColor" />
             </span>
             <span className="gvp8-reviewsum-copy">
-              <b>Rated by {product.reviewCount.toLocaleString('en-IN')} customers</b>
+              <b>Rated by {product.reviewCount.toLocaleString('en-IN')} {product.reviewCount === 1 ? 'customer' : 'customers'}</b>
               <small>Read all ratings and reviews</small>
             </span>
             <ChevronRight size={18} />

@@ -19,7 +19,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const product = getProductBySlug(slug);
 
   const productName = product ? product.name : "Product";
-  const tagline = product ? product.tagline : "Authentic Dermaceutical Skincare";
+  const tagline = product ? product.tagline : "Skincare from GlowVai";
   const price = product ? `₹${product.price}` : "";
 
   return new ImageResponse(
@@ -87,7 +87,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
             {price}
           </div>
           <div style={{ fontSize: 22, color: "#64748B" }}>
-            15-Minute Doorstep Delivery
+            glowvai.in
           </div>
         </div>
       </div>

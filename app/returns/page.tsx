@@ -49,13 +49,14 @@ export default function ReturnsPage() {
       <PageHero
         id="returns-hero"
         eyebrow="14-Day Skin Satisfaction Guarantee"
+        crumbs={[{ label: "Home", href: "/" }, { label: "Returns and refunds" }]}
         title={
           <>
             Skincare that fits, or <span className="text-brand">your money back.</span>
           </>
         }
         intro="We want you to feel complete confidence in your routine. If any formula causes skin irritation, discomfort, or fails to meet expectations, request a free exchange or refund within 14 days."
-        art={{ src: "/images/hero/skincare-studio-hero.jpg", alt: "GLOW VAI clean formulas and guarantee" }}
+        art={{ src: "/images/hero/skincare-studio-hero.jpg", alt: "Serum bottles and cream jars on a marble counter" }}
         actions={
           <>
             <a
@@ -87,7 +88,7 @@ export default function ReturnsPage() {
         <Eyebrow className="mb-4">Simple Process</Eyebrow>
         <SectionTitle id="process-title">How to request a return in 3 steps</SectionTitle>
         <p className="mt-3 max-w-xl text-ink-muted">
-          No long phone queues or complicated paperwork. You can initiate a return or exchange in under 60 seconds.
+          No long phone queues or complicated paperwork. Start a return or exchange with one message.
         </p>
 
         <ol className="mt-10 grid grid-cols-1 gap-5 md:grid-cols-3">
@@ -177,7 +178,7 @@ export default function ReturnsPage() {
         <Panel className="mt-10 flex flex-col justify-between gap-6 md:flex-row md:items-center">
           <div>
             <h3 className="font-display text-2xl font-semibold text-ink">Need help with an ongoing return?</h3>
-            <p className="mt-1 text-[15px] text-ink-muted">Our customer happiness team in Vijayawada is ready to assist you right now.</p>
+            <p className="mt-1 text-[15px] text-ink-muted">Our customer happiness team in Vijayawada is ready to help with your return.</p>
           </div>
           <div className="flex flex-wrap gap-3">
             <a href="https://wa.me/918977855998" target="_blank" rel="noopener noreferrer" className={pillCta}>

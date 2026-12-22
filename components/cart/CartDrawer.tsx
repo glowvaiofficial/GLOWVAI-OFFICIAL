@@ -26,16 +26,24 @@ export function CartDrawer() {
 
   const [waitlistEmail, setWaitlistEmail] = useState("");
   const [waitlistSuccess, setWaitlistSuccess] = useState(false);
+  const [waitlistBusy, setWaitlistBusy] = useState(false);
+  const [waitlistError, setWaitlistError] = useState(false);
   const [announcement, setAnnouncement] = useState("");
 
   const closeButton = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLElement>(null);
 
-  // Focus moves into the bag when it opens and goes back to where it was when it closes.
+  // Focus moves into the bag when it opens and goes back to where it was when it closes. The page behind does not scroll.
   useEffect(() => {
     if (!isOpen) return;
     const before = document.activeElement as HTMLElement | null;
     closeButton.current?.focus();
-    return () => before?.focus();
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = overflow;
+      before?.focus();
+    };
   }, [isOpen]);
 
   useEffect(() => {
@@ -44,11 +52,23 @@ export function CartDrawer() {
     }
   }, [isOpen, revalidatePrices]);
 
-  // Escape closes the drawer
+  // Escape closes the drawer, and Tab stays inside it
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape" && isOpen) {
         closeCart();
+      }
+      if (e.key !== "Tab" || !isOpen || !panel.current) return;
+      const list = panel.current.querySelectorAll<HTMLElement>("a[href], button:not([disabled]), input");
+      const first = list[0];
+      const last = list[list.length - 1];
+      const inside = panel.current.contains(document.activeElement);
+      if (e.shiftKey && (!inside || document.activeElement === first)) {
+        e.preventDefault();
+        last?.focus();
+      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+        e.preventDefault();
+        first?.focus();
       }
     };
     window.addEventListener("keydown", handleKeyDown);
@@ -59,12 +79,19 @@ export function CartDrawer() {
 
   const subtotal = getSubtotal();
   const savings = getTotalSavings();
+  // The same count as the bag badge in the header: units, not lines.
+  const units = items.reduce((acc, i) => acc + i.quantity, 0);
+  const canOrder = items.some((i) => i.available);
 
   const handleJoinWaitlist = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (waitlistEmail && waitlistEmail.includes("@")) {
-      await submitPublicForm("Waitlist", { email: waitlistEmail, pincode: "CART", source: "cart", consent: "yes" });
-      setWaitlistSuccess(true);
+    if (!waitlistBusy && waitlistEmail && waitlistEmail.includes("@")) {
+      setWaitlistBusy(true);
+      setWaitlistError(false);
+      const ok = await submitPublicForm("Waitlist", { email: waitlistEmail, pincode: "CART", source: "cart", consent: "yes" });
+      setWaitlistBusy(false);
+      if (ok) setWaitlistSuccess(true);
+      else setWaitlistError(true);
     }
   };
 
@@ -75,7 +102,7 @@ export function CartDrawer() {
       .join("\n")}\n\nTotal: ₹${subtotal}`
   );
 
-  const qtyButton = `w-9 h-9 rounded-full border-[1.5px] border-ink/20 bg-white flex items-center justify-center hover:border-brand hover:text-brand ${focusRing}`;
+  const qtyButton = `w-11 h-11 shrink-0 rounded-full border-[1.5px] border-ink/20 bg-white flex items-center justify-center hover:border-brand hover:text-brand ${focusRing}`;
 
   return (
     <div className="fixed inset-0 z-[200] flex justify-end">
@@ -86,6 +113,7 @@ export function CartDrawer() {
       </div>
 
       <aside
+        ref={panel}
         role="dialog"
         aria-modal="true"
         aria-labelledby="cart-title"
@@ -93,7 +121,7 @@ export function CartDrawer() {
       >
         <div className="px-6 py-5 border-b border-ink/15 flex items-center justify-between">
           <h2 id="cart-title" className="font-display font-semibold text-xl">
-            Your bag <span className="text-ink-muted font-normal">({items.length})</span>
+            Your bag <span className="text-ink-muted font-normal">({units})</span>
           </h2>
           <button
             ref={closeButton}
@@ -106,7 +134,7 @@ export function CartDrawer() {
           </button>
         </div>
 
-        <div className="px-6 py-5 flex-1 overflow-y-auto">
+        <div className="px-4 sm:px-6 py-5 flex-1 overflow-y-auto overscroll-contain">
           {items.length === 0 ? (
             <div className="py-6 space-y-5">
               <div className="relative aspect-[16/10] w-full rounded-[24px] overflow-hidden bg-paper-deep gv-ring-soft">
@@ -136,7 +164,7 @@ export function CartDrawer() {
               {items.map((item) => (
                 <li
                   key={item.id}
-                  className={`p-3 rounded-[22px] border flex gap-4 ${item.available ? "border-brand/15 bg-white" : "border-ink/30 bg-paper-deep"}`}
+                  className={`p-3 rounded-[22px] border flex gap-3 sm:gap-4 ${item.available ? "border-brand/15 bg-white" : "border-ink/30 bg-paper-deep"}`}
                 >
                   <div className="relative w-20 h-20 rounded-[16px] overflow-hidden bg-paper-deep shrink-0">
                     <Image src={item.image} alt="" fill sizes="80px" className="object-cover" />
@@ -154,7 +182,7 @@ export function CartDrawer() {
                           removeItem(item.id);
                           setAnnouncement(`Removed ${item.name} from bag`);
                         }}
-                        className={`w-9 h-9 shrink-0 rounded-full flex items-center justify-center text-ink-muted hover:text-ink ${focusRing}`}
+                        className={`w-11 h-11 -mt-2 -mr-2 shrink-0 rounded-full flex items-center justify-center text-ink-muted hover:text-ink ${focusRing}`}
                         aria-label={`Remove ${item.name}`}
                       >
                         <Trash2 className="w-4 h-4" aria-hidden="true" />
@@ -164,8 +192,8 @@ export function CartDrawer() {
                     {!item.available ? (
                       <p className="text-[14px] font-semibold text-[#9B1C1C]">No longer available</p>
                     ) : (
-                      <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2" role="group" aria-label={`Quantity of ${item.name}`}>
+                      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                        <div className="flex items-center gap-1" role="group" aria-label={`Quantity of ${item.name}`}>
                           <button
                             type="button"
                             onClick={() => {
@@ -190,7 +218,7 @@ export function CartDrawer() {
                             <Plus className="w-4 h-4" aria-hidden="true" />
                           </button>
                         </div>
-                        <div className="text-right">
+                        <div className="ml-auto text-right">
                           <p className="font-semibold">{formatPrice(item.price * item.quantity)}</p>
                           {item.mrp && item.mrp > item.price && (
                             <p className="text-[13px] text-ink-light line-through">{formatPrice(item.mrp * item.quantity)}</p>
@@ -206,7 +234,7 @@ export function CartDrawer() {
         </div>
 
         {items.length > 0 && (
-          <div className="max-h-[60%] overflow-y-auto px-6 py-5 border-t border-brand/15 bg-white space-y-4">
+          <div className="max-h-[60%] overflow-y-auto overscroll-contain px-6 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] border-t border-brand/15 bg-white space-y-4">
             <dl className="space-y-2 text-[15px]">
               <div className="flex justify-between">
                 <dt className="text-ink-muted">Subtotal</dt>
@@ -219,8 +247,8 @@ export function CartDrawer() {
                 </div>
               )}
               <div className="flex justify-between text-[13px] text-ink-light pt-2 border-t border-ink/15">
-                <dt>Taxes and delivery</dt>
-                <dd>Calculated at checkout</dd>
+                <dt>Delivery charge</dt>
+                <dd>Confirmed with your order</dd>
               </div>
             </dl>
 
@@ -230,7 +258,7 @@ export function CartDrawer() {
               </button>
             ) : (
               <div className="space-y-3">
-                {siteConfig.phone && siteConfig.phone.trim() !== "" && (
+                {canOrder && siteConfig.phone && siteConfig.phone.trim() !== "" && (
                   <a
                     href={`https://wa.me/${siteConfig.phone.replace(/[^0-9]/g, "")}?text=${whatsappMessage}`}
                     target="_blank"
@@ -260,10 +288,15 @@ export function CartDrawer() {
                         onChange={(e) => setWaitlistEmail(e.target.value)}
                         className="flex-1 min-h-[44px] px-4 rounded-full border-[1.5px] border-ink/30 text-[15px] focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20"
                       />
-                      <button type="submit" className={`${pillGhost} font-semibold`}>
-                        Notify me
+                      <button type="submit" disabled={waitlistBusy} className={`${pillGhost} font-semibold disabled:opacity-60`}>
+                        {waitlistBusy ? "Sending…" : "Notify me"}
                       </button>
                     </form>
+                  )}
+                  {waitlistError && !waitlistSuccess && (
+                    <p role="alert" className="text-[14px] font-semibold text-[#9B1C1C]">
+                      We could not save your email. Check your connection and try again.
+                    </p>
                   )}
                 </div>
               </div>

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, ExternalLink, Sparkles, X } from 'lucide-react';
 import { useBlockStyle, useDesigner } from './DesignerStyle';
 
@@ -33,6 +33,8 @@ export function HeroVideo({ src }: { src: string }) {
 
 export function HeroExtras({ layout, slides, current, onGo, ms, nativeArrows = false }: { layout: string | undefined; slides: BannerSlide[]; current: number; onGo: (index: number) => void; ms: number; nativeArrows?: boolean }) {
   const [story, setStory] = useState<number | null>(null);
+  // Stable, so a re-render of the carousel does not restart the story's timer.
+  const closeStory = useCallback(() => setStory(null), []);
   const count = slides.length;
   if (layout === 'arrows' && count > 1 && !nativeArrows) {
     return (
@@ -68,7 +70,7 @@ export function HeroExtras({ layout, slides, current, onGo, ms, nativeArrows = f
             </button>
           ))}
         </div>
-        {story !== null && <StoryViewer slides={slides} start={story} onClose={() => setStory(null)} />}
+        {story !== null && <StoryViewer slides={slides} start={story} onClose={closeStory} />}
       </>
     );
   }
@@ -80,6 +82,13 @@ export function HeroExtras({ layout, slides, current, onGo, ms, nativeArrows = f
 function StoryViewer({ slides, start, onClose }: { slides: BannerSlide[]; start: number; onClose: () => void }) {
   const [i, setI] = useState(start);
   const last = slides.length - 1;
+  const closeRef = useRef<HTMLButtonElement>(null);
+  // Keyboard users start on the close button and go back to where they were afterwards.
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
+    return () => before?.focus?.();
+  }, []);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
@@ -104,7 +113,7 @@ function StoryViewer({ slides, start, onClose }: { slides: BannerSlide[]; start:
           </span>
         ))}
       </div>
-      <button type="button" className="gvd-story-close" onClick={onClose} aria-label="Close story">
+      <button type="button" ref={closeRef} className="gvd-story-close" onClick={onClose} aria-label="Close story">
         <X size={22} aria-hidden="true" />
       </button>
       {s.image ? <img className="gvd-story-img" src={s.image} alt="" /> : <span className="gvd-story-blank" aria-hidden="true" />}

@@ -174,7 +174,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
           {/* Buy box */}
           <div className="space-y-5 lg:sticky lg:top-[96px] lg:col-span-5">
             <ProductBuyBox product={product} />
-            <div className="gv-pg-card flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center">
+            <div className="gv-pg-card flex flex-col justify-between gap-4 p-6 sm:flex-row sm:items-center sm:p-8 lg:flex-col lg:items-start">
               <div>
                 <p className="font-display text-lg font-semibold">Not sure this suits you?</p>
                 <p className="text-[15px] text-ink-muted">The skin scan in the GlowVai app marks visible concerns on your photo. A cosmetic skin check, not a medical diagnosis.</p>
@@ -250,7 +250,7 @@ export default async function ProductDetailPage({ params }: ProductPageProps) {
       </Section>
 
       {related.length > 0 && (
-        <Section pad="tight" labelledBy="related-title" className="gv-clear-sticky-cta">
+        <Section pad="tight" labelledBy="related-title">
           <SectionTitle id="related-title">Pairs well with</SectionTitle>
           <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-5">
             {related.map((rel) => (

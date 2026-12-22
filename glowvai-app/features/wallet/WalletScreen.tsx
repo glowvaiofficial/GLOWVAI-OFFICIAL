@@ -186,7 +186,10 @@ export const WalletScreen = () => {
           <section className="profile-card profile-card-body wallet-balance" aria-label="Wallet balance">
             <span className="profile-card-title profile-inline-title"><Coins size={16} /> Balance</span>
             {loadError ? (
-              <p className="profile-card-sub" role="alert">{loadError}</p>
+              <>
+                <p className="profile-card-sub" role="alert">{loadError}</p>
+                <button type="button" className="profile-button is-outline is-small" onClick={() => void loadFirstPage()}>Try again</button>
+              </>
             ) : guestZero ? (
               <>
                 <p className="wallet-balance-value" data-testid="wallet-balance">0 <span>Glow Coins</span></p>
@@ -246,7 +249,11 @@ export const WalletScreen = () => {
                 ? `${inr(amount)} gives you ${coins.toLocaleString('en-IN')} Glow Coins`
                 : limits
                   ? `Choose ${inr(limits.minRupees)} to ${inr(limits.maxRupees)}. ${wallet?.rate.line ?? ''}.`
-                  : ''}
+                  : guestZero
+                    ? 'Sign in to add Glow Coins.'
+                    : loadError
+                      ? 'Amounts are not available until your wallet loads.'
+                      : 'Loading amounts...'}
             </p>
             {limits && (
               <p className="wallet-hint" data-testid="wallet-daily-cap">
@@ -279,7 +286,9 @@ export const WalletScreen = () => {
         <div className="profile-main">
           <p className="profile-label">Wallet activity</p>
           <section className="profile-card" aria-label="Wallet activity">
-            {history.length === 0 ? (
+            {!wallet && !guestZero ? (
+              <p className="profile-empty" role="status">{loadError ? 'Your activity could not be loaded.' : 'Loading your activity...'}</p>
+            ) : history.length === 0 ? (
               <div className="profile-empty-row">
                 <span className="profile-list-icon"><ReceiptText size={24} /></span>
                 <span className="profile-list-copy">

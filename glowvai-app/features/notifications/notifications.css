@@ -125,6 +125,8 @@
   background: var(--ds-line);
   cursor: pointer;
 }
+/* A taller touch area than the drawn track. */
+.glowvai-root .notif-switch::before{ content: ''; position: absolute; inset: -8px 0; }
 .glowvai-root .notif-switch.is-on{ background: var(--primary, var(--gv-blue)); }
 .glowvai-root .notif-switch:disabled{ opacity: .45; cursor: not-allowed; }
 .glowvai-root .notif-switch-knob{
@@ -208,7 +210,7 @@
 .glowvai-root .notif-chips::-webkit-scrollbar{ display: none; }
 .glowvai-root .notif-chip{
   flex: 0 0 auto;
-  min-height: 36px;
+  min-height: 44px;
   padding: 0 14px;
   border: 1px solid var(--ds-line);
   border-radius: 999px;
@@ -220,14 +222,14 @@
 }
 .glowvai-root .notif-chip.is-active{ border-color: var(--primary, var(--gv-blue)); background: var(--primary, var(--gv-blue)); color: #fff; }
 .glowvai-root .notif-row{ position: relative; list-style: none; }
-.glowvai-root .notif-row .notif-item{ padding-right: 44px; }
+.glowvai-root .notif-row .notif-item{ padding-right: 52px; }
 .glowvai-root .notif-dismiss{
   position: absolute;
-  top: 6px;
-  right: 6px;
+  top: 4px;
+  right: 4px;
   display: grid;
-  width: 32px;
-  height: 32px;
+  width: 44px;
+  height: 44px;
   place-items: center;
   border: 0;
   border-radius: 50%;

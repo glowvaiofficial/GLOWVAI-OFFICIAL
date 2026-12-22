@@ -73,7 +73,7 @@
   color: #5D6680;
 }
 .gv-field:focus {
-  outline: none;
+  outline: 2px solid transparent;
   border-color: #0057FB;
   box-shadow: 0 0 0 4px rgba(0,87,251, 0.14);
 }
