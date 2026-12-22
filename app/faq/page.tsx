@@ -4,9 +4,11 @@ import Link from "next/link";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildFAQSchema } from "@/lib/seo/schema/faq";
 import { SITE_URL } from "@/lib/site-url";
-import { Section, focusRing, pillCta, pillGhost } from "@/components/home/shared";
+import { Section, pillCta, pillGhost } from "@/components/home/shared";
 import { PageHero, ScanBand, SectionHead } from "@/components/pages/PageKit";
 import { Mail, Phone } from "lucide-react";
+import { JumpNav } from "../help/_ui/JumpNav";
+import { FaqList, type FaqGroup } from "../help/_ui/FaqList";
 
 export const metadata: Metadata = {
   title: "Frequently Asked Questions & Support",
@@ -50,6 +52,14 @@ const faqList = [
 ];
 
 
+// Grouping only changes the order on screen; faqList (and the structured data built from it) stays as it is.
+const faqGroups: FaqGroup[] = [
+  { id: "delivery", title: "Delivery", items: [faqList[0], faqList[4]] },
+  { id: "scan", title: "Face scan and your data", items: [faqList[1]] },
+  { id: "products", title: "Products and returns", items: [faqList[2], faqList[3]] },
+  { id: "partners", title: "Partner programme", items: [faqList[5]] },
+];
+
 export default function FAQPage() {
   const faqSchema = {
     "@context": "https://schema.org",
@@ -80,21 +90,10 @@ export default function FAQPage() {
           </>
         }
       />
+      <JumpNav items={faqGroups.map(({ id, title }) => ({ id, title }))} />
       <Section pad="tight" labelledBy="faq-list">
         <h2 id="faq-list" className="sr-only">Frequently asked questions</h2>
-        <ul className="mx-auto max-w-[860px] space-y-3">
-          {faqList.map((item, i) => (
-            <li key={item.question}>
-              <details className="gv-acc group gv-card" {...(i === 0 ? { open: true } : {})}>
-                <summary className={`flex cursor-pointer list-none items-center justify-between gap-5 rounded-[24px] px-5 py-5 font-display text-lg font-semibold sm:px-7 sm:text-xl ${focusRing}`}>
-                  <span>{item.question}</span>
-                  <span aria-hidden="true" className="gv-acc-icon inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/[0.08] font-mono text-xl text-brand">+</span>
-                </summary>
-                <p className="px-5 pb-6 pr-12 text-[17px] leading-relaxed text-ink-muted sm:px-7 max-w-[62ch]">{item.answer}</p>
-              </details>
-            </li>
-          ))}
-        </ul>
+        <FaqList groups={faqGroups} />
       </Section>
 
       <Section tone="deep" pad="tight" labelledBy="faq-more">

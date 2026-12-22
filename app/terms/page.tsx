@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BRAND_NAME, siteConfig } from "@/config/site";
 import { DocPage, DocSection } from "@/components/pages/DocPage";
 import { focusRing } from "@/components/home/shared";
+import { MobileContents } from "../help/_ui/MobileContents";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata: Metadata = {
@@ -40,6 +41,8 @@ export default function TermsPage() {
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
+      <MobileContents sections={sections} />
+
       <DocSection id="acceptance" title={sections[0].title}>
         <p>
           By accessing, browsing, or using {BRAND_NAME} (&ldquo;the Platform&rdquo;), operated by {siteConfig.legalName}, you agree to be bound by these Terms &amp; Conditions. If you do not agree, please discontinue using the website and face analysis tools.

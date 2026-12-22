@@ -7,6 +7,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildWebPageSchema } from "@/lib/seo/schema/webpage";
 import { emailFor } from "@/config/emails";
+import { JumpNav } from "../help/_ui/JumpNav";
 
 const DESC =
   "GLOW VAI 14-day Skin Satisfaction Guarantee. Easy reverse pickups in Vijayawada, replacement for transit damage, and instant UPI refund processing.";
@@ -73,8 +74,16 @@ export default function ReturnsPage() {
         }
       />
 
+      <JumpNav
+        items={[
+          { id: "steps", title: "How to return" },
+          { id: "refunds", title: "Refund times" },
+          { id: "eligibility", title: "What qualifies" },
+        ]}
+      />
+
       {/* How It Works: 3 Steps */}
-      <Section tone="deep" pad="tight" labelledBy="process-title">
+      <Section id="steps" tone="deep" pad="tight" labelledBy="process-title">
         <Eyebrow className="mb-4">Simple Process</Eyebrow>
         <SectionTitle id="process-title">How to request a return in 3 steps</SectionTitle>
         <p className="mt-3 max-w-xl text-ink-muted">
@@ -95,7 +104,7 @@ export default function ReturnsPage() {
       </Section>
 
       {/* Refund Timelines Table */}
-      <Section pad="md" labelledBy="refund-timelines-title">
+      <Section id="refunds" pad="tight" labelledBy="refund-timelines-title">
         <div className="mb-8 max-w-[760px]">
           <Eyebrow className="mb-4">Payment Settlement</Eyebrow>
           <SectionTitle id="refund-timelines-title">Refund Processing Times</SectionTitle>
@@ -106,20 +115,20 @@ export default function ReturnsPage() {
 
         <div className="gv-pg-card overflow-hidden">
           <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-left">
-              <thead>
-                <tr className="border-b border-brand/15 bg-[#EEF3FF] text-ink">
-                  <th scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Payment Mode</th>
-                  <th scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Turnaround Time</th>
-                  <th scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Details</th>
+            <table role="table" className="hx-stack w-full border-collapse text-left">
+              <thead role="rowgroup">
+                <tr role="row" className="border-b border-brand/15 bg-[#EEF3FF] text-ink">
+                  <th role="columnheader" scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Payment Mode</th>
+                  <th role="columnheader" scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Turnaround Time</th>
+                  <th role="columnheader" scope="col" className="px-6 py-4 font-mono text-xs font-semibold uppercase tracking-wider">Details</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-ink/10 text-sm">
+              <tbody role="rowgroup" className="divide-y divide-ink/10 text-sm">
                 {refundTimelines.map((row) => (
-                  <tr key={row.method} className="transition-colors hover:bg-[#F7F9FF]">
-                    <td className="min-w-[200px] px-6 py-4 font-semibold text-ink">{row.method}</td>
-                    <td className="min-w-[170px] px-6 py-4 font-mono font-medium text-brand">{row.speed}</td>
-                    <td className="min-w-[240px] px-6 py-4 text-ink-muted">{row.note}</td>
+                  <tr key={row.method} role="row" className="transition-colors hover:bg-[#F7F9FF]">
+                    <td role="cell" className="min-w-[200px] px-6 py-4 font-semibold text-ink">{row.method}</td>
+                    <td role="cell" className="min-w-[170px] px-6 py-4 font-mono font-medium text-brand">{row.speed}</td>
+                    <td role="cell" className="min-w-[240px] px-6 py-4 text-ink-muted">{row.note}</td>
                   </tr>
                 ))}
               </tbody>
@@ -129,7 +138,7 @@ export default function ReturnsPage() {
       </Section>
 
       {/* Eligibility Checklist */}
-      <Section tone="deep" pad="tight" labelledBy="eligibility-title">
+      <Section id="eligibility" tone="deep" pad="tight" labelledBy="eligibility-title">
         <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
           <Panel className="space-y-4 lg:col-span-6">
             <SectionTitle id="eligibility-title" className="!text-[1.75rem]">What qualifies for return?</SectionTitle>

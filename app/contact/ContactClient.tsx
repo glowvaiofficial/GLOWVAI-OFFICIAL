@@ -9,6 +9,7 @@ import { complianceConfig } from "@/config/compliance";
 import { contactFormSchema } from "@/lib/schemas";
 import { Check, Mail, Phone, MapPin, Clock, ArrowRight } from "lucide-react";
 import { PageHero, ScanBand } from "@/components/pages/PageKit";
+import { JumpNav } from "../help/_ui/JumpNav";
 
 const input =
   "w-full min-h-[52px] px-4 text-[17px] text-ink bg-white border-[1.5px] border-ink/25 rounded-[14px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
@@ -77,9 +78,12 @@ export function ContactClient() {
         intro="Ask about your scan report, a routine, or an order. Tell us what you need and we will reply."
         crumbs={[{ label: "Contact" }]}
       />
+      <div className="lg:hidden">
+        <JumpNav items={[{ id: "ways", title: "Email, phone and address" }, { id: "message", title: "Send a message" }]} />
+      </div>
       <Section pad="tight">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-x-12 gap-y-10">
-          <div className="lg:col-span-5">
+          <div id="ways" className="scroll-mt-28 lg:col-span-5">
             <ul className="gv-card divide-y divide-ink/10 px-6">
               {siteConfig.supportEmail && siteConfig.supportEmail.trim() !== "" && (
                 <li className="flex items-start gap-4 py-5">
@@ -89,7 +93,6 @@ export function ContactClient() {
                     <a href={`mailto:${siteConfig.supportEmail}`} className={`inline-flex min-h-11 items-center text-[16px] text-ink-muted underline underline-offset-4 decoration-ink/30 hover:decoration-ink rounded ${focusRing}`}>
                       {siteConfig.supportEmail}
                     </a>
-                    <p className="text-xs text-ink-light mt-0.5">Replies within 2 to 4 business hours</p>
                   </div>
                 </li>
               )}
@@ -131,7 +134,7 @@ export function ContactClient() {
             </div>
           </div>
 
-          <div className="lg:col-span-7">
+          <div id="message" className="scroll-mt-28 lg:col-span-7">
             <div className="gv-card p-6 sm:p-8 lg:p-10">
               {success ? (
                 <div role="status" className="space-y-3 py-8 text-center sm:py-12">

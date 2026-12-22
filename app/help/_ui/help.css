@@ -1,0 +1,53 @@
+/* Shared by the help, support and legal routes. Calm: only colour and small transform changes. */
+
+/* "On this page" chips. */
+.hx-jump { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.hx-jump a, .hx-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 1rem;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0,87,251, 0.18);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  color: #10182C;
+  transition: box-shadow 200ms var(--gv-ease), color 200ms var(--gv-ease);
+}
+.hx-jump a:hover { color: #0057FB; box-shadow: 0 0 0 1px rgba(0,87,251, 0.45); }
+.hx-jump a:focus-visible { outline: 3px solid #0057FB; outline-offset: 2px; }
+
+/* Search box above grouped lists. */
+.hx-search {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 1.25rem;
+  font-size: 17px;
+  color: #10182C;
+  background: #fff;
+  border: 1.5px solid rgba(16,24,44, 0.28);
+  border-radius: 9999px;
+}
+.hx-search::placeholder { color: #5D6680; }
+.hx-search:focus { outline: none; border-color: #0057FB; box-shadow: 0 0 0 4px rgba(0,87,251, 0.14); }
+
+/* Contents list for long documents on phones and tablets. */
+.hx-toc summary { list-style: none; cursor: pointer; }
+.hx-toc summary::-webkit-details-marker { display: none; }
+.hx-toc summary:focus-visible, .hx-toc a:focus-visible { outline: 3px solid #0057FB; outline-offset: -3px; }
+.hx-toc .hx-toc-mark { transition: transform 200ms var(--gv-ease); }
+.hx-toc[open] .hx-toc-mark { transform: rotate(45deg); }
+
+/* A wide table becomes one block per row on phones. */
+@media (max-width: 639px) {
+  .hx-stack, .hx-stack tbody, .hx-stack tr, .hx-stack th, .hx-stack td { display: block; width: 100%; min-width: 0 !important; }
+  .hx-stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .hx-stack tr { padding: 0.875rem 1rem; }
+  .hx-stack th, .hx-stack td { padding: 0.125rem 0 !important; }
+  .hx-stack tbody tr + tr { border-top: 1px solid rgba(16,24,44, 0.1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hx-jump a, .hx-chip, .hx-toc .hx-toc-mark { transition: none; }
+}

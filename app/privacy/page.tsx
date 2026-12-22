@@ -4,6 +4,7 @@ import { siteConfig, BRAND_NAME } from "@/config/site";
 import { DataRequestForm } from "@/components/privacy/DataRequestForm";
 import { DocPage, DocSection, DocList } from "@/components/pages/DocPage";
 import { focusRing } from "@/components/home/shared";
+import { MobileContents } from "../help/_ui/MobileContents";
 import { SITE_URL } from "@/lib/site-url";
 import { emailFor } from "@/config/emails";
 
@@ -43,6 +44,8 @@ export default function PrivacyPage() {
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
+      <MobileContents sections={sections} />
+
       <DocSection id="fiduciary" title={sections[0].title}>
         <p>
           {siteConfig.legalName} (&ldquo;{BRAND_NAME}&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;) runs the {BRAND_NAME} website and the {BRAND_NAME} mobile app (Android). Under India&apos;s Digital Personal Data Protection Act, 2023 (DPDP Act) we are the Data Fiduciary for the personal data described here. This page is the notice we give you before you use the service. It applies to the website, the customer app, and the delivery of your orders.

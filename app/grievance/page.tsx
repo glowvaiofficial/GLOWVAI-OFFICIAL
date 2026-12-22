@@ -6,6 +6,7 @@ import { SITE_URL } from "@/lib/site-url";
 import { Section, SectionTitle, focusRing } from "@/components/home/shared";
 import { Eyebrow, PageHero, StepNode, pillCta } from "@/components/pages/kit";
 import { emailFor } from "@/config/emails";
+import { JumpNav } from "../help/_ui/JumpNav";
 
 const DESC =
   "Official Statutory Grievance Redressal Mechanism for GLOW VAI in compliance with the Consumer Protection (E-Commerce) Rules, 2020 and DPDP Act, 2023.";
@@ -39,8 +40,10 @@ export default function GrievancePage() {
         intro="In compliance with the Consumer Protection (E-Commerce) Rules, 2020 and the Digital Personal Data Protection (DPDP) Act, 2023, GLOW VAI maintains an independent, dedicated grievance redressal mechanism for consumer disputes, order issues, and personal data concerns."
       />
 
+      <JumpNav items={[{ id: "officer", title: "Grievance officer" }, { id: "escalation", title: "Escalation levels" }]} />
+
       {/* Grievance Officer Profile */}
-      <Section tone="deep" pad="tight" labelledBy="officer-title">
+      <Section id="officer" tone="deep" pad="tight" labelledBy="officer-title">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-7 bg-white gv-pg-card p-6 sm:p-8 shadow-2xs space-y-6">
             <div className="flex items-center gap-3">
@@ -131,14 +134,14 @@ export default function GrievancePage() {
       </Section>
 
       {/* 3-Tier Escalation Matrix */}
-      <Section pad="md" labelledBy="matrix-title">
+      <Section id="escalation" pad="tight" labelledBy="matrix-title">
         <Eyebrow className="mb-4">Dispute Resolution</Eyebrow>
         <SectionTitle id="matrix-title">3-Tier Escalation Matrix</SectionTitle>
         <p className="mt-3 text-ink-muted max-w-xl">
           Follow our transparent step-by-step resolution flow to ensure your complaint is handled promptly.
         </p>
 
-        <div className="mt-10 grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="bg-white gv-pg-card p-6 shadow-2xs space-y-3">
             <span className="font-mono text-xs uppercase tracking-wider text-brand font-semibold px-3 py-1 rounded-full bg-brand/10">
               Level 1
