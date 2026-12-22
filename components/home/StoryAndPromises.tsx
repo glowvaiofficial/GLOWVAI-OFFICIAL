@@ -36,7 +36,7 @@ export function StorySection() {
 
         <ul className="flex flex-col gap-3 lg:col-span-5 lg:col-start-8">
           {founderCards.map((f) => (
-            <li key={f.name} className="flex items-center gap-5 rounded-[28px] bg-white/90 p-4 shadow-card">
+            <li key={f.name} className="gv-reveal flex items-center gap-5 border-b border-ink/10 pb-4 pt-1">
               <div className="gv-ring-soft relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-full bg-paper-deep">
                 <Image src={getAssetPath(f.src)} alt={`Photo of ${f.name}, ${f.role}`} fill sizes="72px" className={`object-cover ${f.position}`} />
               </div>
@@ -71,21 +71,20 @@ export function StorySection() {
 // Trust: only promises the site already makes elsewhere (config/home-content.ts), set as four rings.
 export function PromisesSection() {
   return (
-    <Section id="promises" tone="deep" labelledBy="promises-title" pad="tight">
+    <Section id="promises" tone="deep" labelledBy="promises-title">
       <SectionTitle id="promises-title" className="mb-10">
         Plain skincare. Plain promises.
       </SectionTitle>
-      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <ul className="border-t border-ink/15">
         {promises.map((p) => (
-          <li key={p.n} className="gv-lift rounded-[28px] bg-white/90 p-6 shadow-card">
-            <RingNode className="h-11 w-11 text-sm">{p.n}</RingNode>
-            <h3 className="mt-5 font-display text-[clamp(1.25rem,1.1rem+0.8vw,1.5rem)] font-semibold text-ink">{p.title}</h3>
-            <p className="mt-2 text-[15px] leading-relaxed text-ink-muted">{p.body}</p>
+          <li key={p.n} className="gv-reveal grid grid-cols-1 gap-x-8 gap-y-1 border-b border-ink/15 py-6 md:grid-cols-12 md:items-baseline">
+            <h3 className="text-[clamp(1.375rem,1.1rem+1.2vw,2.25rem)] font-bold leading-tight tracking-[-0.02em] text-ink md:col-span-5">{p.title}</h3>
+            <p className="max-w-[56ch] text-ink-muted md:col-span-7">{p.body}</p>
           </li>
         ))}
       </ul>
 
-      <div className="mt-6 grid grid-cols-1 items-center gap-6 rounded-[28px] bg-white/90 p-5 shadow-card sm:p-6 md:grid-cols-12">
+      <div className="mt-12 grid grid-cols-1 items-center gap-6 rounded-[20px] bg-white p-5 ring-1 ring-[#E2E7F0] sm:p-6 md:grid-cols-12">
         <div className="gv-ring relative h-24 w-24 overflow-hidden rounded-full bg-paper md:col-span-2 md:justify-self-center">
           <Image
             src={getAssetPath("/images/home-ai/referral_rewards.png")}

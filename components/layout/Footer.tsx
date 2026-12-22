@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import {
   Mail, Phone, MapPin, ScanLine, Truck, ShieldCheck, Headphones, ArrowRight, ArrowUpRight,
   RotateCcw, Handshake, Briefcase, Newspaper, Scale, MessageCircle, type LucideIcon,
@@ -152,11 +153,12 @@ const socialClass = cn(
 
 export function Footer() {
   const currentYear = new Date().getFullYear();
+  const pathname = usePathname();
 
   return (
     <footer className="border-t border-ink/10">
-      {/* Closing brand moment: the scan ring, one line, one button, and what you get */}
-      <div className="gv-page pt-12 sm:pt-16">
+      {/* Closing brand moment: the scan ring, one line, one button, and what you get. The home page ends with its own. */}
+      <div className={cn("gv-page pt-12 sm:pt-16", pathname === "/" && "hidden")}>
         <div className="gv-reveal-scale relative isolate overflow-hidden rounded-[24px] bg-[#050D2E] px-6 py-10 text-white sm:px-10 sm:py-14 lg:px-16 lg:py-16">
           <ScanDial className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[360px] w-[360px] opacity-70 sm:h-[460px] sm:w-[460px] lg:-right-10 lg:-top-32 lg:h-[560px] lg:w-[560px]" />
           <div className="flex flex-col items-start gap-6">

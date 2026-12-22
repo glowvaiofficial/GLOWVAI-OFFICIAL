@@ -78,7 +78,7 @@ export const heroContent = {
   primaryCTA: "Scan my face, it's free",
   secondaryCTA: "Shop now",
   ratingText: "",
-  customerCountText: "18,000+ happy customers",
+  customerCountText: "",
   deliveryBadge: "Delivered in ~15 min",
   floatingCards: {
     skinScore: {

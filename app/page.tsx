@@ -1,21 +1,14 @@
 import type { Metadata } from "next";
-import { HomeHero } from "@/components/home/HomeHero";
-import { HowItWorks } from "@/components/home/HowItWorks";
-import { DescentSection } from "@/components/home/descent/DescentSection";
-import { PhoneDemo } from "@/components/home/PhoneDemo";
-import { PendulumSection } from "@/components/home/pendulum/PendulumSection";
-import { TaglineReveal } from "@/components/home/TaglineReveal";
-import { Section, ChapterMark } from "@/components/home/shared";
-import { WhatScanChecks } from "@/components/home/WhatScanChecks";
-import { ShopByConcernSection } from "@/components/home/ShopByConcernSection";
+import { ScanStory } from "@/components/home/scan/ScanStory";
 import { FeaturedProducts } from "@/components/home/FeaturedProducts";
-import { Prism } from "@/components/home/prism/Prism";
-import { Aether } from "@/components/home/aether/Aether";
+import { ShopByConcernSection } from "@/components/home/ShopByConcernSection";
+import { PhoneDemo } from "@/components/home/PhoneDemo";
 import { DeliverySection } from "@/components/home/DeliverySection";
+import { PrivacySection } from "@/components/home/PrivacySection";
 import { StorySection, PromisesSection } from "@/components/home/StoryAndPromises";
 import { FeedbackSection } from "@/components/home/FeedbackSection";
 import { FaqHome, FinalCta } from "@/components/home/FaqAndFinalCta";
-import { NovaSection } from "@/components/home/nova/NovaSection";
+import { Section, SectionTitle } from "@/components/home/shared";
 import { HomeTracking } from "@/components/home/HomeTracking";
 import { getLocationFromIP } from "@/lib/location";
 
@@ -66,29 +59,26 @@ export default async function HomePage() {
     <>
       <JsonLd data={homeGraph} />
       <HomeTracking />
-      <HomeHero city={locationData.city} />
-      <PendulumSection />
-      <Section tone="paper" pad="tight" labelledBy="demo-title">
-        <ChapterMark n="01" label="Scan your face" />
-        <h2 id="demo-title" className="sr-only">See the scan flow</h2>
-        <div className="flex justify-center">
-          <PhoneDemo />
+      <ScanStory city={locationData.city} />
+      <FeaturedProducts />
+      <ShopByConcernSection />
+      <Section tone="deep" labelledBy="demo-title">
+        <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <SectionTitle id="demo-title">Try it on a phone, right here.</SectionTitle>
+            <p className="mt-4 max-w-[44ch] text-ink-muted">Scan, routine, payment, delivery. Tap through the four steps. This is a preview, nothing is sent or charged.</p>
+          </div>
+          <div className="flex justify-center lg:col-span-7">
+            <PhoneDemo />
+          </div>
         </div>
       </Section>
-      <HowItWorks />
-      <DescentSection />
-      <TaglineReveal />
-      <WhatScanChecks />
-      <ShopByConcernSection />
-      <FeaturedProducts />
-      <Prism />
-      <Aether />
       <DeliverySection />
+      <PrivacySection />
       <StorySection />
       <PromisesSection />
       <FeedbackSection />
       <FaqHome />
-      <NovaSection />
       <FinalCta />
     </>
   );

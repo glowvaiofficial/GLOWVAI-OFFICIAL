@@ -14,7 +14,10 @@ export function StickyCtaBar() {
     const update = () => {
       const scrolled = window.scrollY > 640;
       const nearEnd = window.innerHeight + window.scrollY > document.documentElement.scrollHeight - 900;
-      setVisible(scrolled && !nearEnd);
+      // On the home page the scan story has its own buttons and uses the bottom of the screen: the bar waits until it is past.
+      const story = document.getElementById("scan-story");
+      const inStory = !!story && story.getBoundingClientRect().bottom > window.innerHeight * 0.5;
+      setVisible(scrolled && !nearEnd && !inStory);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
