@@ -57,7 +57,7 @@ export const ShopBrowseScreen: React.FC = () => {
   const [railCat, setRailCat] = useState('Serums');
   const [selectedBrand, setSelectedBrand] = useState<string | null>(params.brand ?? null);
   // A price point from the home ("Under ₹499") narrows the list to products priced below it.
-  const readMaxPrice = (v: string | undefined) => (v && /^d{2,5}$/.test(v) ? Number(v) : null);
+  const readMaxPrice = (v: string | undefined) => (v && /^\d{2,5}$/.test(v) ? Number(v) : null);
   const [maxPrice, setMaxPrice] = useState<number | null>(readMaxPrice(params.maxPrice));
 
   // A `cat` param opens the dedicated category page instead of filtering here.

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { RETURN_WINDOW_DAYS } from '@/lib/shop/settings/rules';
 import { ChevronRight, FlaskConical, Heart, Minus, Plus, RotateCcw, Share2, ShieldCheck, ShoppingBag, Star, Truck, Zap, MapPin, Check } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { SkincareProduct } from '../../../core/data/indianSkincareCatalog';
@@ -174,7 +175,7 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
 
             <ul className="pcp-highlights">
               {product.deliveryMinutes !== null && <li><Zap size={16} /> Delivered in {product.deliveryMinutes} minutes{p.deliverTo ? ` to ${p.deliverTo}` : ''}</li>}
-              <li><ShieldCheck size={16} /> Sold and shipped by GlowVai</li>
+              <li><ShieldCheck size={16} /> Packed at partner stores in Vijayawada</li>
               <li><RotateCcw size={16} /> Easy returns on eligible items</li>
             </ul>
 
@@ -252,9 +253,9 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
               <button type="button" className="shop-btn-secondary" style={{ minHeight: 42 }} onClick={p.onShare}><Share2 size={16} /> Share</button>
             </div>
             <div className="pcp-trust">
-              <span><Truck size={18} />Fast delivery</span>
-              <span><ShieldCheck size={18} />Genuine products</span>
-              <span><RotateCcw size={18} />Easy returns</span>
+              <span><Truck size={18} />Delivery in Vijayawada</span>
+              <span><ShieldCheck size={18} />Cash on delivery</span>
+              <span><RotateCcw size={18} />{RETURN_WINDOW_DAYS}-day return window</span>
             </div>
           </aside>
         </div>

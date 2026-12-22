@@ -2,6 +2,7 @@ import { SearchSuggestions, OutOfStockSimilar } from '../shared/StateScreens';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, ChevronRight, FlaskConical, Heart, Minus, PackageSearch, Plus, RotateCcw, Share2, ShieldCheck, ShoppingBag, Star, Truck, Zap } from 'lucide-react';
 import { useApp } from '../../../context/useApp';
+import { RETURN_WINDOW_DAYS } from '@/lib/shop/settings/rules';
 import { useLiveCatalog } from '../../../core/data/indianSkincareCatalog';
 import { useCartStore } from '../../../core/state/cartStore';
 import { formatRupee, getDiscountPercent, getProductImageUrl } from '../shared/shopUtils';
@@ -423,9 +424,9 @@ export const ShopProductScreen: React.FC = () => {
             </p>
           )}
           <div className="v2p-trust">
-            <span><Truck size={18} aria-hidden="true" />Fast delivery</span>
-            <span><ShieldCheck size={18} aria-hidden="true" />Genuine products</span>
-            <span><RotateCcw size={18} aria-hidden="true" />Easy returns</span>
+            <span><Truck size={18} aria-hidden="true" />Delivery in Vijayawada</span>
+            <span><ShieldCheck size={18} aria-hidden="true" />Cash on delivery</span>
+            <span><RotateCcw size={18} aria-hidden="true" />{RETURN_WINDOW_DAYS}-day return window</span>
           </div>
         </section>
 
