@@ -135,3 +135,45 @@ test("runGenerate: dry run writes nothing; apply writes with precondition; limit
   assert.equal(conflict.counts.conflicts, 1);
   assert.throws(() => parseArgs(["--nope"]));
 });
+
+const CASES2 = [
+  ["Lavender Essential Oil", "other", "essential-oil"], ["Rose Essential Oil For Skin Toning, Stress & Muscle Relief", "other", "essential-oil"],
+  ["Soothing Massage Oil for Babies", "other", "massage-oil"], ["After-Bath Body Oil", "", "skin-oil"], ["Dry Skin Oil", "", "skin-oil"], ["Almond Beard Oil", "other", "beard-oil"],
+  ["Cold Cream", "cream", "skin-cream"], ["Hydra Glow Cream", "", "skin-cream"], ["Firming Gel", "gel", "skin-gel"],
+  ["Seaweed Cooling Eye Gel", "eye-care", "eye-gel"], ["Watermelon Hydrogel Under Eye Patches", "eye-care", "eye-patch"],
+  ["Refreshing Lavender Wet Wipes", "other", "wipes"], ["Snuggle Baby Wipes", "other", "wipes"], ["Aloe Vera Liposoluble Body Wax", "other", "body-wax"],
+  ["Smoothing Iron Hair Straightener", "other", "hair-tool"], ["Hair Dryer", "other", "hair-tool"], ["Auto Curler", "other", "hair-tool"],
+  ["Fruit Punch Toothpaste", "other", "toothpaste"], ["Watermelon Underarm Roll On", "other", "roll-on"], ["Hand Sanitiser", "other", "hand-sanitiser"],
+  ["Hand Wash", "other", "hand-wash"], ["Gentle Intimate Hygiene Wash", "other", "intimate-wash"], ["Dusting Powder for Babies", "other", "body-powder"],
+  ["Herbcolor Brown", "other", "hair-colour"], ["Hydrating Mist Spray", "toner-mist", "face-mist"], ["Perfect Match Tinted Fluid Susncreen (Honey)", "tinted-sunscreen", "sunscreen"],
+  ["Coconut Body Yogurt", "other", "body-lotion"],
+];
+test("fallback templates: pick the right key, pass the lint, add no numbers or claims", () => {
+  for (const [productName, subcategory, want] of CASES2) {
+    assert.equal(pickTemplate({ productName, subcategory }).key, want, productName);
+    const g = generateFor({ productName, brandName: "Acme", subcategory });
+    assert.equal(g.template, want, productName);
+    for (const t of [g.productDescription, g.usage, ...g.benefits]) assert.deepEqual(lintText(t, productName), [], `${productName}: ${t}`);
+    assert.ok(!/\d/.test(g.productDescription.replace(/\d/g, (d) => (productName.includes(d) ? "" : d))), productName);
+  }
+});
+
+test("fallback guards: lotions, plain oils, hair products and makeup do not fall into the new templates", () => {
+  assert.equal(pickTemplate({ productName: "Baby Daily Lotion With Shea Butter & Massage Oil" }).key, "generic");
+  assert.equal(pickTemplate({ productName: "Brightening Lotion", subcategory: "cream" }).key, "generic");
+  assert.equal(pickTemplate({ productName: "Coconut Oil" }).key, "generic");
+  assert.equal(pickTemplate({ productName: "Onion Hair Styling Cream for Men" }).key, "generic");
+  assert.equal(pickTemplate({ productName: "Aloe Vera Gel for Skin and Hair" }).key, "generic");
+  assert.equal(pickTemplate({ productName: "Shower Gel Fresh" }).key, "body-wash");
+  assert.equal(pickTemplate({ productName: "Neem Face Wash Gel", subcategory: "face-wash" }).key, "face-wash");
+  assert.equal(pickTemplate({ productName: "Matte Gel Cream Lipstick", subcategory: "lipstick" }).key, "lipstick");
+});
+
+test("fallback text drops marketing tails of the name (claims are never repeated)", () => {
+  const g = generateFor({ productName: "Eucalyptus Essential Oil - Ease Cold & Relieves Pain", brandName: "Acme" });
+  assert.match(g.productDescription, /^Acme Eucalyptus Essential Oil is an essential oil\./);
+  assert.doesNotMatch(g.productDescription, /Pain|Ease/);
+  const p = buildGeneratePatch({ state: "STAGED", productName: "Nutmeg Essential Oil (10 ML)", brandName: "Acme", size: "10 ml" }, NOW);
+  assert.ok(p.data && p.template === "essential-oil"); assert.doesNotMatch(p.data.productDescription, /\(\)/);
+  assert.match(p.data.usage, /Do not apply undiluted/);
+});
