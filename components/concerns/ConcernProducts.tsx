@@ -27,7 +27,7 @@ export function ConcernProducts({ products }: { products: Product[] }) {
   return (
     <ul className="grid grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
       {products.map((p) => (
-        <li key={p.id} className="gv-card flex flex-col p-3 sm:p-4">
+        <li key={p.id} className="gv-card gv-tilt gv-reveal flex flex-col p-3 sm:p-4">
           <Link href={`/product/${p.slug}`} className={`block rounded ${focusRing}`}>
             <div className="relative aspect-[4/5] rounded-[18px] overflow-hidden bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_75%)]">
               <Image src={getAssetPath(p.images[0] || "/images/hero/product.webp")} alt={p.name} fill sizes="(max-width: 1024px) 50vw, 25vw" className="object-cover" />

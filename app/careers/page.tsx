@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Briefcase, Sparkles, Zap, Heart, CheckCircle2, MapPin, Clock } from "lucide-react";
+import { ArrowRight, Sparkles, Zap, MapPin, Clock } from "lucide-react";
 import { SITE_URL } from "@/lib/site-url";
 import { Section, focusRing, pillCta } from "@/components/home/shared";
 import { PageHero, ScanBand, SectionHead, textLink } from "@/components/pages/PageKit";
@@ -39,7 +39,7 @@ const roles = [
     type: "Full-time / Contract",
     loc: "Vijayawada / Remote",
     summary:
-      "Train, prune, and deploy lightweight on-device ONNX face analysis models calibrated for Indian skin tones and diverse lighting.",
+      "Train, prune, and deploy lightweight on-device ONNX face analysis models that work in diverse lighting.",
     skills: ["Python", "PyTorch/TensorFlow", "ONNX Runtime", "Computer Vision", "WebGL/WebAssembly"],
   },
   {
@@ -82,16 +82,6 @@ const perks = [
     title: "Real-World Impact",
     body: "Solve authentic consumer pain points by eliminating skincare guesswork for real people in Tier-2 & Tier-3 India.",
   },
-  {
-    Icon: Heart,
-    title: "Competitive Compensation & Equity",
-    body: "Market-rate salaries, early team equity allocations, performance bonuses, and annual health coverage.",
-  },
-  {
-    Icon: Briefcase,
-    title: "Free Skincare Allowance",
-    body: "Monthly product allowances to test and enjoy the exact skincare routines and clean formulas we curate.",
-  },
 ];
 
 export default function CareersPage() {
@@ -128,16 +118,16 @@ export default function CareersPage() {
       <Section tone="deep" pad="tight" labelledBy="why-title">
         <SectionHead n="02" label="Our Culture" id="why-title" title="Why build at GLOW VAI?" intro="We are building tech from Vijayawada that touches everyday lives across Andhra Pradesh. Here is what you can expect working with us." />
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-[860px]">
           {perks.map((p) => {
             const Icon = p.Icon;
             return (
-              <div key={p.title} className="gv-card flex flex-col justify-between p-6">
+              <div key={p.title} className="gv-card gv-tilt flex flex-col justify-between p-6">
                 <div>
                   <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand gv-ring-soft">
                     <Icon className="w-6 h-6" aria-hidden="true" />
                   </div>
-                  <h3 className="font-display font-semibold text-xl text-ink">{p.title}</h3>
+                  <h3 className="font-display font-bold text-xl text-ink">{p.title}</h3>
                   <p className="mt-2 text-sm text-ink-muted leading-relaxed">{p.body}</p>
                 </div>
               </div>
@@ -159,7 +149,7 @@ export default function CareersPage() {
           {roles.map((r) => (
             <div
               key={r.title}
-              className="gv-card gv-card-link flex flex-col justify-between gap-6 p-6 lg:flex-row lg:items-center lg:p-8"
+              className="gv-card gv-card-link gv-reveal flex flex-col justify-between gap-6 p-6 lg:flex-row lg:items-center lg:p-8"
             >
               <div className="space-y-2 max-w-[680px]">
                 <div className="flex flex-wrap items-center gap-3">
@@ -173,7 +163,7 @@ export default function CareersPage() {
                     <MapPin className="h-3.5 w-3.5" aria-hidden="true" /> {r.loc}
                   </span>
                 </div>
-                <h3 className="font-display font-semibold text-2xl text-ink">{r.title}</h3>
+                <h3 className="font-display font-bold text-2xl text-ink">{r.title}</h3>
                 <p className="text-sm text-ink-muted leading-relaxed">{r.summary}</p>
                 <div className="pt-2 flex flex-wrap gap-1.5">
                   {r.skills.map((s) => (
@@ -200,26 +190,26 @@ export default function CareersPage() {
 
       {/* Application Process */}
       <Section tone="deep" pad="tight" labelledBy="process-title">
-        <SectionHead n="04" label="Hiring" id="process-title" title="Our 4-step hiring process" intro="We respect your time. From first application to final decision, our process typically takes less than 7 days." />
+        <SectionHead n="04" label="Hiring" id="process-title" title="Our 4-step hiring process" intro="We respect your time." />
 
         <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {[
             { n: "01", t: "Send CV & Note", d: "Email glowvai.official@gmail.com with your resume and 2 sentences on what you love building." },
             { n: "02", t: "Intro Call (25 min)", d: "A fast conversation with founders to align on mission, role expectations, and mutual fit." },
             { n: "03", t: "Hands-on Challenge", d: "A practical take-home task mirroring real work (no algorithmic puzzle hazing)." },
-            { n: "04", t: "Offer & Welcome", d: "Clear compensation offer, equity paperwork, and fast onboarding in Andhra Pradesh." },
+            { n: "04", t: "Offer & Welcome", d: "Clear compensation offer and onboarding in Andhra Pradesh." },
           ].map((s) => (
-            <div key={s.n} className="gv-card p-6">
+            <div key={s.n} className="gv-card gv-reveal p-6">
               <span aria-hidden="true" className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white font-mono text-xs font-medium text-brand gv-ring-soft">{s.n}</span>
-              <h3 className="mt-2 font-display font-semibold text-xl text-ink">{s.t}</h3>
+              <h3 className="mt-2 font-display font-bold text-xl text-ink">{s.t}</h3>
               <p className="mt-2 text-sm text-ink-muted leading-relaxed">{s.d}</p>
             </div>
           ))}
         </div>
 
-        <div className="gv-card mt-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
+        <div className="gv-card mt-8 flex flex-col md:flex-row md:items-center justify-between gap-6 p-6 sm:p-8">
           <div>
-            <h3 className="font-display font-semibold text-2xl text-ink">Ready to talk?</h3>
+            <h3 className="font-display font-bold text-2xl text-ink">Ready to talk?</h3>
             <p className="text-sm text-ink-muted mt-1">Send your portfolio or CV directly to our founding team.</p>
           </div>
           <a

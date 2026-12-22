@@ -40,8 +40,8 @@ export default function BrandKitPage() {
       <Section pad="tight" labelledBy="kit-files">
         <h2 id="kit-files" className="sr-only">Logo and colours</h2>
         <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-          <div className="gv-card p-6 sm:p-8">
-            <h3 className="font-display text-2xl font-semibold">Logo</h3>
+          <div className="gv-card gv-reveal p-6 sm:p-8">
+            <h3 className="font-display text-2xl font-bold">Logo</h3>
             <div className="relative mt-5 h-44 rounded-[20px] bg-[radial-gradient(circle_at_30%_25%,#ffffff,#DCE5FF_75%)] gv-ring-soft">
               <Image src="/brand/glowvai-logo-full.png" alt="GLOW VAI logo" fill sizes="400px" className="object-contain p-8" />
             </div>
@@ -50,8 +50,8 @@ export default function BrandKitPage() {
               <a className={dl} href="/brand/icon-512.png" download><Download className="h-4 w-4" aria-hidden="true" />Download icon PNG</a>
             </p>
           </div>
-          <div className="gv-card p-6 sm:p-8">
-            <h3 className="font-display text-2xl font-semibold">Colours</h3>
+          <div className="gv-card gv-reveal p-6 sm:p-8">
+            <h3 className="font-display text-2xl font-bold">Colours</h3>
             <ul className="mt-5 grid grid-cols-2 gap-4">
               {colours.map((c) => (
                 <li key={c.hex}>
@@ -70,7 +70,7 @@ export default function BrandKitPage() {
       <Section tone="deep" pad="tight" labelledBy="kit-type">
         <SectionHead n="02" label="Type" id="kit-type" title="Fonts and contact" className="mb-6" />
         <p className="max-w-[60ch] text-ink-muted">
-          Headings use Familjen Grotesk. Body text uses Inter. Both are free under the SIL Open Font License.
+          Headings and body text use Roboto, which is free under the SIL Open Font License.
         </p>
         <p className="mt-4 text-ink-muted">
           Questions: <a className={link} href={`mailto:${emailFor("press")}`}>{emailFor("press")}</a>.{" "}
