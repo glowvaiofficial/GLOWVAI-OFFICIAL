@@ -1,17 +1,19 @@
 import React from "react";
 import { Container } from "@/components/ui/Container";
+import "@/components/pages/inner-pages.css";
 
 export default function ProductLoading() {
   return (
-    <div className="bg-white py-12 sm:py-20 text-ink min-h-screen">
+    <div className="min-h-screen bg-paper py-12 text-ink sm:py-20" role="status">
+      <span className="sr-only">Loading the product</span>
       <Container>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          <div className="lg:col-span-7 aspect-[4/5] bg-paper-deep rounded-[24px]" />
-          <div className="lg:col-span-5 space-y-6">
-            <div className="w-32 h-4 bg-paper-deep rounded-full" />
-            <div className="w-full h-10 bg-paper-deep rounded-[10px]" />
-            <div className="w-48 h-6 bg-paper-deep rounded-[10px]" />
-            <div className="w-full h-14 bg-paper-deep rounded-[10px]" />
+        <div className="grid animate-pulse grid-cols-1 gap-10 motion-reduce:animate-none lg:grid-cols-12" aria-hidden="true">
+          <div className="aspect-square rounded-[28px] bg-paper-deep sm:aspect-[4/5] sm:rounded-[32px] lg:col-span-7" />
+          <div className="gv-pg-card space-y-6 self-start p-6 sm:p-8 lg:col-span-5">
+            <div className="h-4 w-32 rounded-full bg-paper-deep" />
+            <div className="h-10 w-full rounded-full bg-paper-deep" />
+            <div className="h-6 w-48 rounded-full bg-paper-deep" />
+            <div className="h-14 w-full rounded-full bg-paper-deep" />
           </div>
         </div>
       </Container>
