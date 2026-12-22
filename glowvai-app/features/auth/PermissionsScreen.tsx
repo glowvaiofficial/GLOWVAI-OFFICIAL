@@ -73,14 +73,14 @@ export const PermissionsScreen: React.FC = () => {
         </>
       }
     >
-      <h1 className="gva-title">Unlock Personalized Skincare</h1>
+      <h1 className="gva-title">Set up delivery</h1>
       <p className="gva-subtitle">
-        GlowVAI asks your browser for a few permissions so delivery features work. Turn off any you
-        do not want.
+        GlowVAI asks your browser for your location so delivery features work. Turn it off if you do not
+        want to share it.
       </p>
 
       <section className="gva-card">
-        <h2 className="gva-card-title">Why We Ask for Permissions</h2>
+        <h2 className="gva-card-title">Why we ask for location</h2>
         <PermissionToggle
           icon={<MapPin />}
           title="Precise Location"

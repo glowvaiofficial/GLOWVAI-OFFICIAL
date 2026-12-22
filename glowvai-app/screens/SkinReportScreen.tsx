@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ShopHomeScreen } from '../features/shop/screens/ShopHomeScreen';
+import { COSMETIC_NOTE } from '../features/auth/components/CosmeticNote';
 import { ScanHeader } from '../features/scan/components/ScanHeader';
 import { ScanResultView } from '../features/scan/components/ScanResultView';
 import { ScanReportEmpty, useLatestScanResult } from '../features/scan/ScanReportScreen';
@@ -40,7 +41,7 @@ export const SkinReportScreen: React.FC = () => {
 
   return (
     <div className="scan-screen scan-report-screen skin-report-screen">
-      <ScanHeader title="Your skin report" subtitle="Cosmetic skin assessment" onBack={goBack} />
+      <ScanHeader title="Your skin report" subtitle={COSMETIC_NOTE} onBack={goBack} />
       {loaded && (
         <div className={`scan-body scan-report-body${result ? '' : ' scan-empty'}`}>
           {result ? (

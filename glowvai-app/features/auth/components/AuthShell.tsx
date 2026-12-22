@@ -2,6 +2,8 @@ import React from 'react';
 import { ArrowLeft, ScanFace, ShieldCheck, Truck } from 'lucide-react';
 import { BrandLogo } from '../../../shared/BrandLogo';
 import { GlowRing } from './GlowRing';
+import { CosmeticNote } from './CosmeticNote';
+import { ScanDial } from '../../../../components/motion/ScanDial';
 
 interface AuthShellProps {
   children: React.ReactNode;
@@ -15,6 +17,7 @@ interface AuthShellProps {
 export const AuthShell: React.FC<AuthShellProps> = ({ children, footer, onBack, topRight }) => (
   <section className="gva-shell">
     <aside className="gva-shell-brand" aria-hidden="true" hidden>
+      <ScanDial className="gva-dial" />
       <GlowRing size="xl" spin><ScanFace /></GlowRing>
       <span className="gva-shell-wordmark"><BrandLogo height={40} /></span>
       <p className="gva-shell-promise">Your skin, read by AI.</p>
@@ -22,8 +25,9 @@ export const AuthShell: React.FC<AuthShellProps> = ({ children, footer, onBack, 
       <ul className="gva-shell-points">
         <li><ScanFace aria-hidden="true" />Skin scan that shows only what it measured</li>
         <li><Truck aria-hidden="true" />Skincare delivered to your door</li>
-        <li><ShieldCheck aria-hidden="true" />Your photo is used only for your assessment</li>
+        <li><ShieldCheck aria-hidden="true" />This website never asks for a face photo</li>
       </ul>
+      <CosmeticNote />
     </aside>
     <div className="gva-shell-main">
       {(onBack || topRight) && (

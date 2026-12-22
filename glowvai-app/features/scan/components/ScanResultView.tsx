@@ -12,6 +12,12 @@ const SKIN_TYPE_LABEL: Record<SkinAnalysisResult['skinProfile']['skinType'], str
   uncertain: 'Not sure',
 };
 
+// Where a stored report was worked out. The website takes no photos now: these come from earlier web scans only.
+const SOURCE_NOTE: Record<SkinAnalysisResult['inferenceMethod'], string> = {
+  backend_cnn: 'Saved in this browser from an earlier web scan. That photo was analysed on the scan server.',
+  onnx_on_device: 'Saved in this browser from an earlier web scan. That photo was analysed in this browser.',
+};
+
 const SEVERITY_LABEL: Record<SkinAnalysisResult['concerns'][number]['severity'], string> = {
   mild: 'Mild',
   moderate: 'Moderate',
@@ -127,9 +133,9 @@ export const ScanResultView: React.FC<ScanResultViewProps> = ({ result, onRetake
           <RoutineSection result={result} />
           <button type="button" className="gva-btn gva-btn-secondary" onClick={onRetake}>
             <RotateCcw size={18} />
-            Retake scan
+            Scan again in the app
           </button>
-          <p className="gva-hint">Your photo is used only for this skin assessment.</p>
+          <p className="gva-hint">{SOURCE_NOTE[result.inferenceMethod] ?? 'Saved in this browser from an earlier web scan.'}</p>
         </div>
       </div>
     </>
