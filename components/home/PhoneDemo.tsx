@@ -65,10 +65,10 @@ function ScanScreen({ go }: ScreenProps) {
         {!done ? (
           <>
             <div className="flex items-baseline justify-between">
-              <p className="text-sm font-semibold text-ink">Scanning your skin</p>
+              <p className="text-sm font-semibold text-ink">Making your report</p>
               <p className="font-mono text-xs text-ink-muted">{pct}%</p>
             </div>
-            <div className="mt-2 h-1.5 rounded-[3px] bg-ink/10 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Scan progress">
+            <div className="mt-2 h-1.5 rounded-[3px] bg-ink/10 overflow-hidden" role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label="Report progress">
               <div className="h-full bg-brand" style={{ width: `${pct}%` }} />
             </div>
           </>
@@ -81,10 +81,10 @@ function ScanScreen({ go }: ScreenProps) {
               </div>
               <div className="text-right text-xs text-ink-muted space-y-0.5">
                 <p>
-                  Hydration <span className="font-semibold text-ink">92%</span>
+                  Hydration <span className="font-semibold text-ink">82</span>
                 </p>
                 <p>
-                  Oil balance <span className="font-semibold text-ink">71%</span>
+                  Texture <span className="font-semibold text-ink">64</span>
                 </p>
               </div>
             </div>

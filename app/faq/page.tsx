@@ -12,14 +12,14 @@ import { FaqList, type FaqGroup } from "../help/_ui/FaqList";
 
 export const metadata: Metadata = {
   title: "Frequently Asked Questions & Support",
-  description: "Find instant answers regarding GLOW VAI 15-minute quick commerce delivery, AI skin face scan analysis, return policies, and product formulations.",
+  description: "Find instant answers regarding GLOW VAI 15-minute quick commerce delivery, the free face scan, return policies, and product formulations.",
   alternates: {
     canonical: `${SITE_URL}/faq`,
   },
   openGraph: {
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "GLOW VAI skincare" }],
     title: "Frequently Asked Questions & Support | GLOW VAI",
-    description: "Instant answers regarding GLOW VAI delivery, AI face scan, return policies, and product formulations.",
+    description: "Instant answers regarding GLOW VAI delivery, face scan, return policies, and product formulations.",
     url: `${SITE_URL}/faq`,
   },
 };
@@ -30,8 +30,8 @@ const faqList = [
     answer: "Orders are packed at partner stores in Vijayawada and sent by rider. The 15-minute time is an estimate for covered areas and depends on distance, traffic and stock.",
   },
   {
-    question: "Is the AI Face Scan free and private?",
-    answer: "Yes. The scan is free. Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
+    question: "Is the face scan free and private?",
+    answer: "Yes. The scan is free. Its scores are estimated for the group you choose, not measured from your photo. Your photo is sent to us only when you submit your report, and it is stored privately. Delete your data anytime at glowvai.official@gmail.com.",
   },
   {
     question: "What products are available on GLOW VAI?",

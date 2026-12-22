@@ -111,7 +111,7 @@ export function ScanButton({ className, label = "Scan my face, free" }: { classN
 export function ScanBand({
   id,
   title = "Find your routine in 30 seconds.",
-  body = "Take the free face scan and see which products match your results. Photos are stored privately.",
+  body = "Take the free face scan for an estimated skin report and a daily routine. Photos are stored privately.",
   secondary = { href: "/shop", label: "Browse the shop" },
 }: {
   id: string;

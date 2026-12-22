@@ -10,7 +10,7 @@ import { Eyebrow, PageHero, Panel, StepCard, pillCta, pillGhost } from "@/compon
 import { JumpNav } from "../help/_ui/JumpNav";
 
 const DESCRIPTION =
-  "Orders are packed at licensed partner pharmacies in Vijayawada and dispatched by local riders, reaching your doorstep in about 15 minutes in covered areas.";
+  "Orders are packed at partner stores in Vijayawada and dispatched by local riders, reaching your doorstep in about 15 minutes in covered areas.";
 
 export const metadata: Metadata = {
   title: "15-Minute Skincare Delivery in Vijayawada",
@@ -60,7 +60,7 @@ export default function DeliveryPage() {
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </a>
             <Link href="/shop" className={`gv-link-inline rounded font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-brand ${focusRing}`}>
-              Browse in-stock formulas
+              Browse the shop
             </Link>
           </>
         }

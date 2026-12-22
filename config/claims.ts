@@ -26,7 +26,7 @@ export const claims: Record<string, Claim> = {
   verifiedReviews:      { id: 'verifiedReviews', text: 'Verified purchase reviews', verified: false },
   ratingValue:          { id: 'ratingValue', text: '', verified: false },
   customerCount:        { id: 'customerCount', text: '', verified: false },
-  madeForIndianSkin:    { id: 'madeForIndianSkin', text: 'Formulated for Indian climate', verified: true },
+  madeForIndianSkin:    { id: 'madeForIndianSkin', text: 'Formulated for Indian climate', verified: false, proof: 'GLOW VAI is a retailer; needs brand evidence' },
 };
 
 export const isVerified = (id: keyof typeof claims) => claims[id]?.verified === true;
@@ -50,7 +50,7 @@ export const brandValuesClaims = {
   },
   privacyFirst: {
     title: "Privacy First",
-    text: "Your photo is analysed on your phone. Storing it is optional.",
+    text: "Your photo is sent to us only when you submit your report, and it is stored privately.",
     verified: true,
   },
   pricedForRealLife: {
@@ -74,7 +74,7 @@ export const neverList = [
   "Formaldehyde Release Agents",
 ];
 
-export const neverListVerified = true;
+export const neverListVerified = false;
 
 export const deliveryStatsClaims = [
   { id: 'ds1', label: 'Average ETA', value: '~15 min', verified: false },

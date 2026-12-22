@@ -121,7 +121,7 @@ export function buildHomeGraph(): Record<string, any> {
         "@type": "WebPage",
         "@id": `${SITE_URL}/#webpage`,
         "url": `${SITE_URL}/`,
-        "name": "GLOW VAI | Free AI Skin Scan and 15-Min Skincare Delivery",
+        "name": "GLOW VAI | Free Skin Scan and 15-Min Skincare Delivery",
         "description": entityConfig.brand.description,
         "publisher": { "@id": ORG_ID },
         "inLanguage": "en-IN",
@@ -143,7 +143,7 @@ export function buildAboutPageGraph(): Record<string, any> {
         "name": "What is GLOW VAI?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "GLOW VAI is an AI-powered skincare platform from India: a free AI face scan, a routine matched to your skin, and quick delivery.",
+          "text": "GLOW VAI is a skincare platform from India: a free face scan with an estimated skin report, a simple routine, and quick delivery.",
         },
       },
       {

@@ -61,7 +61,7 @@ export default function JournalPage() {
         </div>
 
         {publishedArticles.length === 0 ? (
-          <EmptyState title="Guides are on their way" body="We are writing the first skin guides now. Meanwhile, the free face scan reads your skin in about 30 seconds.">
+          <EmptyState title="Guides are on their way" body="We are writing the first skin guides now. Meanwhile, the free face scan gives an estimated skin report in about 30 seconds.">
             <Link href="/face-analysis" className={`mt-2 font-semibold text-brand underline underline-offset-4 rounded ${focusRing}`}>Scan my face, free</Link>
           </EmptyState>
         ) : (

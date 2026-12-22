@@ -54,7 +54,7 @@ export default function ConcernsIndexPage() {
           </Link>
         </p>
       </Section>
-      <ScanBand id="concerns-scan" title="Not sure which one is yours?" body="Take the free face scan and let it read your skin. Photos are stored privately." />
+      <ScanBand id="concerns-scan" title="Not sure which one is yours?" body="Take the free face scan for an estimated skin report. Photos are stored privately." />
     </div>
   );
 }

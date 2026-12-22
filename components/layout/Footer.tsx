@@ -165,7 +165,7 @@ export function Footer() {
             <Image src={getAssetPath("/brand/glowvai-mark-white.png")} alt="" width={437} height={512} className="h-10 w-auto" />
             <div>
               <p className="text-[clamp(2rem,1.3rem+3vw,3.75rem)] font-bold leading-[1.04] tracking-[-0.03em] text-white">
-                Your skin, read by AI.
+                Skincare starts here.
               </p>
               <p className="mt-3 max-w-md text-[1.0625rem] leading-relaxed text-white/80">
                 Skincare that starts with a selfie. Free skin scan and 15-minute delivery in Vijayawada.

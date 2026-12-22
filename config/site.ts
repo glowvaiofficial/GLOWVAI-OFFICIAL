@@ -5,7 +5,7 @@ export const BRAND_NAME = "GLOW VAI";
 export const siteConfig = {
   name: BRAND_NAME,
   legalName: "GLOW VAI Technologies Pvt. Ltd.",
-  description: "Scan your face for free, get a plain-language skin report, and shop a routine that fits.",
+  description: "Try a free face scan for an estimated skin report, and shop a simple routine.",
   url: SITE_URL,
   ogImage: `${SITE_URL}/opengraph-image`,
   supportEmail: "glowvai.official@gmail.com",

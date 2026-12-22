@@ -9,7 +9,7 @@ import { emailFor } from "@/config/emails";
 import { getAssetPath } from "@/lib/utils";
 
 const DESC =
-  "Join GLOW VAI in Andhra Pradesh. We are building the future of algorithmic skin diagnosis and 15-minute skincare delivery.";
+  "Join GLOW VAI in Andhra Pradesh. We are building a face scan skin check and 15-minute skincare delivery.";
 
 export const metadata: Metadata = {
   title: "Careers at GLOW VAI | Join Our Team in Andhra Pradesh",
@@ -95,7 +95,7 @@ export default function CareersPage() {
         label="Join GLOW VAI"
         crumbs={[{ label: "Careers" }]}
         title={<>Build the future of <span className="text-brand">quick-commerce skincare.</span></>}
-        intro="We pair 30-second camera skin diagnostics with 15-minute doorstep delivery in Andhra Pradesh. We are a fast-moving, high-conviction team looking for craft-focused builders."
+        intro="We pair a 30-second camera skin check with 15-minute doorstep delivery in Andhra Pradesh. We are a fast-moving, high-conviction team looking for craft-focused builders."
         actions={
           <>
             <a href="#open-roles" className={pillCta}>

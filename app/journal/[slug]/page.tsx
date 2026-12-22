@@ -253,7 +253,7 @@ export default async function JournalArticlePage({ params }: Props) {
 
         <div className="max-w-[68ch] mx-auto mt-14 border-t border-ink/20 pt-6 text-[15px] text-ink-muted space-y-1">
           <p className="font-semibold text-ink">Retail disclosure</p>
-          <p>GLOW VAI is an independent skincare retailer in India. We do not manufacture these products, and our recommendations are based on your scan results.</p>
+          <p>GLOW VAI is an independent skincare retailer in India. We do not manufacture these products.</p>
         </div>
 
         <p className="max-w-[68ch] mx-auto mt-10">
@@ -261,7 +261,7 @@ export default async function JournalArticlePage({ params }: Props) {
         </p>
         </Section>
       </div>
-      <ScanBand id="article-scan" title="Want to see what your skin needs?" body="Take the free 30-second camera scan. It estimates hydration and pore health, and suggests a routine from our shop." />
+      <ScanBand id="article-scan" title="Want to try the skin check?" body="Take the free 30-second face scan. Its scores are estimated for the group you choose, not measured from your photo, and it shows a routine from our shop." />
     </article>
   );
 }

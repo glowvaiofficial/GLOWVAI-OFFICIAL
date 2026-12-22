@@ -4,8 +4,8 @@
 
 export const howSteps = [
   { stamp: "0:00", title: "Scan", body: "Open your camera in good light. No filters, no makeup needed.", icon: "scan" },
-  { stamp: "0:30", title: "Score", body: "Get a plain-language breakdown across four skin markers.", icon: "layers" },
-  { stamp: "~15:00", title: "Shop what fits", body: "See products matched to your scores, delivered in about 15 minutes.", icon: "bag" },
+  { stamp: "0:30", title: "Score", body: "See estimated scores for four skin markers, for the group you choose.", icon: "layers" },
+  { stamp: "~15:00", title: "Shop the routine", body: "See a four-step routine from our range, delivered in about 15 minutes.", icon: "bag" },
 ] as const;
 
 export const scanTips = [
@@ -95,7 +95,7 @@ export const deliverySteps = [
 
 export const storyParagraphs = [
   "Buying skincare often means guessing in a shop aisle or waiting days for a delivery. Many people spend money on products that do not match their skin.",
-  "We asked a simple question: what if your phone could read your skin in 30 seconds, and the right products reached you in 15 minutes?",
+  "We asked a simple question: what if your phone could make choosing skincare take 30 seconds, and the right products reached you in 15 minutes?",
   "GLOW VAI began with three founders in Vijayawada, Visakhapatnam and Hyderabad. We are building it in Andhra Pradesh and listening closely to every message we get.",
 ] as const;
 

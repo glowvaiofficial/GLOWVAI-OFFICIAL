@@ -98,7 +98,7 @@ export default function ReturnsPage() {
             In covered Vijayawada pincodes, a rider will collect the package directly from your address. For transit damage, we waive return pickup completely!
           </StepCard>
           <StepCard n="03" title="Instant Refund / Swap">
-            Choose an immediate replacement bottle calibrated to your skin, or receive an instant refund straight to your UPI account or card.
+            Choose an immediate replacement bottle, or receive an instant refund straight to your UPI account or card.
           </StepCard>
         </ol>
       </Section>

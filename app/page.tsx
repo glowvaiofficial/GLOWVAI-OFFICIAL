@@ -17,9 +17,9 @@ import { buildHomeGraph } from "@/lib/seo/entity-graph";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata: Metadata = {
-  title: "GLOW VAI | Free AI Skin Scan and 15-Min Skincare Delivery",
+  title: "GLOW VAI | Free Skin Scan and 15-Min Skincare Delivery",
   description:
-    "Scan your face free in 30 seconds, get a plain-language skin report, and shop a matched routine delivered in about 15 minutes in Vijayawada.",
+    "Free 30-second face scan with an estimated skin report, and a simple routine delivered in about 15 minutes in Vijayawada.",
   alternates: {
     canonical: SITE_URL,
   },
@@ -27,9 +27,9 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "GLOW VAI",
     locale: "en_IN",
-    title: "GLOW VAI | Free AI Skin Scan and 15-Min Skincare Delivery",
+    title: "GLOW VAI | Free Skin Scan and 15-Min Skincare Delivery",
     description:
-      "Scan your face free in 30 seconds, get a plain-language skin report, and shop a matched routine delivered in about 15 minutes in Vijayawada.",
+      "Free 30-second face scan with an estimated skin report, and a simple routine delivered in about 15 minutes in Vijayawada.",
     url: SITE_URL,
     images: [
       {
@@ -44,9 +44,9 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@glowvai",
     creator: "@glowvai",
-    title: "GLOW VAI | Free AI Skin Scan and 15-Min Skincare Delivery",
+    title: "GLOW VAI | Free Skin Scan and 15-Min Skincare Delivery",
     description:
-      "Scan your face free in 30 seconds, get a plain-language skin report, and shop a matched routine delivered in about 15 minutes in Vijayawada.",
+      "Free 30-second face scan with an estimated skin report, and a simple routine delivered in about 15 minutes in Vijayawada.",
     images: ["/opengraph-image"],
   },
 };

@@ -36,7 +36,7 @@ export const metadata: Metadata = {
     default: "GLOW VAI | Skincare that starts with a face scan",
     template: "%s | GLOW VAI",
   },
-  description: "GLOW VAI is an AI skincare platform: scan your face for free, get a plain-language skin report, and shop a routine that fits.",
+  description: "GLOW VAI is a skincare platform: try a free face scan for an estimated skin report, and shop a simple routine.",
   authors: [{ name: siteConfig.name, url: SITE_URL }],
   creator: siteConfig.name,
   icons: {
@@ -54,7 +54,7 @@ export const metadata: Metadata = {
     locale: "en_IN",
     url: SITE_URL,
     title: "GLOW VAI | Skincare that starts with a face scan",
-    description: "GLOW VAI is an AI skincare platform: scan your face for free, get a plain-language skin report, and shop a routine that fits.",
+    description: "GLOW VAI is a skincare platform: try a free face scan for an estimated skin report, and shop a simple routine.",
     siteName: siteConfig.name,
     images: [
       {

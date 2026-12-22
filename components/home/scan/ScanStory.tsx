@@ -166,11 +166,11 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
       <div className="gv-story-steps">
         <Chapter i={0} labelledBy="hero-title">
           <h1 id="hero-title" className="text-[clamp(2.625rem,1.4rem+4.6vw,5.25rem)] font-bold leading-[0.98] tracking-[-0.04em] text-ink">
-            Your skin,
-            <br /> read by <span className="text-brand">AI.</span>
+            Skincare
+            <br /> starts <span className="text-brand">here.</span>
           </h1>
           <p className="mt-4 max-w-[40ch] text-[clamp(1.0625rem,1rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted">
-            A free 30-second face scan, then a routine matched to it, at your door in about 15 minutes in {city}.
+            A free 30-second face scan with an estimated skin report, then a simple routine at your door in about 15 minutes in {city}.
           </p>
           <div className="mt-6 flex flex-col gap-x-7 gap-y-2 sm:flex-row sm:items-center">
             <Link href="/face-analysis" data-track="scan_cta_click" data-track-location="hero" className={cta}>
@@ -186,8 +186,8 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
         </Chapter>
 
         <Chapter i={1} id="how-it-works" labelledBy="how-title">
-          <Title id="how-title">No quiz. Just a selfie and 30 seconds.</Title>
-          <Lede>We look at hydration, texture, tone and clarity, then show you what your skin is asking for.</Lede>
+          <Title id="how-title">A selfie, a few details, your report.</Title>
+          <Lede>Scores for hydration, texture, tone and clarity are estimated for the group you choose. They are not measured from your photo.</Lede>
           <ol className="gv-story-list mt-5">
             {howSteps.map((s) => (
               <li key={s.title} className="flex gap-4 border-t border-ink/10 py-3">
@@ -210,7 +210,7 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
 
         <Chapter i={2} id="what-we-check" labelledBy="checks-title">
           <Title id="checks-title">Four markers. Thirty seconds.</Title>
-          <Lede>Each marker gets a plain-language score and one clear next step.</Lede>
+          <Lede>Each marker gets an estimated score out of 100.</Lede>
           <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-4">
             {scanMarkers.map((m, i) => (
               <li key={m.title} className="border-t-2 border-brand pt-2">
@@ -233,7 +233,7 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
         </Chapter>
 
         <Chapter i={3} labelledBy="routine-title">
-          <Title id="routine-title">Then a routine that fits.</Title>
+          <Title id="routine-title">Then a simple routine.</Title>
           <Lede>Cleanse, treat, moisturise, protect. Four steps is plenty.</Lede>
           <ol className="mt-5">
             {routineProducts.map((p, i) => (

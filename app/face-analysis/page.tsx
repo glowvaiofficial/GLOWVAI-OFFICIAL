@@ -5,15 +5,15 @@ import { buildWebPageSchema } from "@/lib/seo/schema";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata = {
-  title: "Free AI Face Scan & Skin Analysis",
-  description: "Scan your face for free in 30 seconds using your browser camera. Get a plain-language skin report and matching skincare routine.",
+  title: "Free Face Scan & Skin Check",
+  description: "Take a photo in your browser and get a free skin report. Scores are estimated for the group you choose, not measured from your photo.",
   alternates: {
     canonical: `${SITE_URL}/face-analysis`,
   },
   openGraph: {
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "GLOW VAI skincare" }],
-    title: "Free AI Face Scan & Skin Analysis | GLOW VAI",
-    description: "Instant 30-second camera skin check for hydration, barrier depth, and pore health.",
+    title: "Free Face Scan & Skin Check | GLOW VAI",
+    description: "30-second skin check with estimated hydration, texture, tone and clarity scores.",
     url: `${SITE_URL}/face-analysis`,
     siteName: "GLOW VAI",
     type: "website",
@@ -26,8 +26,8 @@ export default function FaceAnalysisPage() {
     "@graph": [
       buildWebPageSchema(
         "/face-analysis",
-        "GLOW VAI | Free AI Face Scan & Skin Report",
-        "Scan your face for free in 30 seconds and get a plain-language skin report for Indian weather."
+        "GLOW VAI | Free Face Scan & Skin Report",
+        "A free 30-second skin check with a plain-language report of estimated scores."
       ),
     ],
   };

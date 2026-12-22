@@ -16,7 +16,7 @@ const facts = [
 ];
 
 const faqs = [
-  { q: "What is GLOW VAI?", a: "GLOW VAI is an AI-powered skincare platform from India: a free AI face scan, a routine matched to your skin, and quick delivery." },
+  { q: "What is GLOW VAI?", a: "GLOW VAI is a skincare platform from India: a free face scan with an estimated skin report, a simple routine, and quick delivery." },
   {
     q: "Who founded GLOW VAI?",
     a: "GLOW VAI was founded by Sardar Musthafa (Founder), Rehmit (Co-Founder and Head of Marketing, Sales and Revenue), and Nalla Satvik (Co-Founder and Technical Lead) in Andhra Pradesh, India.",
@@ -44,7 +44,7 @@ export default function OurStoryClient() {
         label="About GLOW VAI"
         crumbs={[{ label: "Our story" }]}
         title={<>Skincare that starts with a <span className="text-brand">selfie.</span></>}
-        intro="GLOW VAI is an AI-powered skincare platform from India. We pair a free AI face scan with quick ordering, so choosing a routine is clear and quick."
+        intro="GLOW VAI is a skincare platform from India. We pair a free face scan with quick ordering, so choosing a routine is clear and quick."
         actions={
           <>
             <Link href="/face-analysis" className={pillCta}>
