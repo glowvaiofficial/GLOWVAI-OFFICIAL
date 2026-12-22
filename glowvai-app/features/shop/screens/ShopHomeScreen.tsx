@@ -288,7 +288,7 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
       case 'price-points':
         return <PricePoints tiles={pricePoints} onOpen={(max) => navigate('shop-browse', { maxPrice: String(max) })} />;
       case 'bestsellers':
-        return loading ? <SkeletonRow title="Bestsellers" /> : <ProductRow id="gvh-bestsellers-title" title="Bestsellers" sub="Best rated by customers" products={bestsellers} accent={itemAccent(null, 1)} onSeeAll={() => navigate('shop-browse')} />;
+        return loading ? <SkeletonRow title="Bestsellers" /> : <ProductRow id="gvh-bestsellers-title" title="Bestsellers" sub={bestsellers.some((p) => p.rating !== null) ? 'Best rated by customers' : undefined} products={bestsellers} accent={itemAccent(null, 1)} onSeeAll={() => navigate('shop-browse')} />;
       case 'new-launches':
         return loading ? null : <ProductRow id="gvh-new-title" title="New launches" products={newLaunches} accent={itemAccent(null, 2)} onSeeAll={() => navigate('shop-browse')} />;
       case 'skin-today':

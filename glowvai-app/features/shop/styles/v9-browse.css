@@ -50,3 +50,113 @@
   .glowvai-root .bottom-commerce-shell .mini-cart-bar { animation: none; }
   .glowvai-root .shop-product-card.shop-product-card { animation: none; transition: none; transform: none; }
 }
+
+/* ==== 2. Screen headers: the pale blue of the site and the app ==== */
+
+.glowvai-root .shop-home.gvh .gvh-header { background: var(--v9-header); -webkit-backdrop-filter: none; backdrop-filter: none; border-bottom-color: #c3d2f2; }
+.glowvai-root .gvh .gvh-location { background: #fff; }
+.glowvai-root .gvh .gvh-tab { color: var(--v8-text); }
+.glowvai-root .gvh .gvh-tab svg { color: var(--v8-text); }
+.glowvai-root .gvh .gvh-tab.is-on { background: #fff; color: var(--v8-blue); }
+.glowvai-root .gvh .gvh-tab.is-on svg { color: var(--v8-blue); }
+.glowvai-root .shop-screen.shop-desk .shop-desk-header { background: var(--v9-header); border-bottom-color: #c3d2f2; }
+
+.glowvai-root :is(.shop-browse, .shop-category) .v2-bluebar,
+.glowvai-root :is(.shop-search, .shop-product.gvp8, .shop-wishlist, .shop-reviews) > .shop-header { background: var(--v9-header); border-bottom: 1px solid #c3d2f2; }
+.glowvai-root :is(.shop-browse, .shop-category) .v2-bluebar .shop-header { background: transparent; }
+.glowvai-root :is(.shop-browse, .shop-category, .shop-search, .shop-wishlist, .shop-reviews, .shop-product.gvp8) .shop-header :is(h1, .shop-search-title, .shop-product-crumb, .shop-header-sub) { color: var(--v8-ink); }
+.glowvai-root :is(.shop-browse, .shop-category, .shop-search, .shop-wishlist, .shop-reviews, .shop-product.gvp8) .shop-header .shop-icon-btn { background: #fff; color: var(--v8-ink); }
+.glowvai-root :is(.shop-browse, .shop-category, .shop-search, .shop-wishlist, .shop-reviews, .shop-product.gvp8) .shop-header .shop-icon-btn.is-saved { color: var(--v8-blue); }
+.glowvai-root :is(.shop-browse, .shop-category, .shop-search, .shop-wishlist, .shop-reviews, .shop-product.gvp8) :is(button, a, input, select):focus-visible { outline: 3px solid var(--v8-blue); outline-offset: 2px; }
+
+/* ==== 3. Skin-first panels: night navy with the glow ring ==== */
+
+.glowvai-root .gvh .gvh-skintoday,
+.glowvai-root .shop-screen.shop-desk .shop-desk-side.gv7-story,
+.glowvai-root .shop-category .v8b-lens {
+  background: radial-gradient(120% 90% at 0% 0%, rgba(0, 87, 251, .55), transparent 62%), var(--v9-night);
+  color: #fff; box-shadow: 0 18px 40px -22px rgba(5, 13, 46, .75);
+}
+.glowvai-root .gvh .gvh-skintoday h2 { color: #fff; }
+.glowvai-root .gvh .gvh-skintoday p { color: #c8d4f5; }
+.glowvai-root .gvh .gvh-skintoday-chips li { background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .24); color: #fff; }
+.glowvai-root .gvh .gvh-skintoday-alt { background: transparent; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45); color: #fff; }
+.glowvai-root .gvh :is(.gvh-skintoday-main, .gvh-skintoday-alt):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.glowvai-root .shop-desk .gv7-story .gv7-story-title,
+.glowvai-root .shop-desk .gv7-story-steps li { color: #fff; }
+.glowvai-root .shop-desk .gv7-story .gv7-story-kicker { background: rgba(255, 255, 255, .14); color: #fff; }
+.glowvai-root .shop-desk .gv7-story-steps b { background: rgba(255, 255, 255, .16); color: #fff; }
+.glowvai-root .shop-desk .gv7-story .gv7-story-alt { color: #cfdcff; }
+.glowvai-root .shop-desk .gv7-story :is(button):focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+
+.glowvai-root .shop-category .v8b-lens { border: 0; border-radius: 24px; }
+.glowvai-root .shop-category .v8b-lens-copy h2 { color: #fff; }
+.glowvai-root .shop-category .v8b-lens-copy :is(small, span) { color: #c8d4f5; }
+
+/* The two skin scan sections further down use the same night panel, so the scan reads as one thing everywhere */
+.glowvai-root .gvh .shop-home-scan.gvh-scan,
+.glowvai-root .shop-screen.shop-desk .shop-desk-scan { border: 0; border-radius: 28px; background: radial-gradient(90% 120% at 100% 0%, rgba(0, 87, 251, .55), transparent 60%), var(--v9-night); color: #fff; }
+.glowvai-root .shop-screen :is(.gvh-scan, .shop-desk-scan) :is(h2, h2 span) { color: #fff; }
+.glowvai-root .shop-screen :is(.gvh-scan, .shop-desk-scan) :is(p, p span, p svg) { color: #c8d4f5; }
+.glowvai-root .shop-screen :is(.gvh-scan, .shop-desk-scan) :is(.shop-home-scan-tag, .shop-desk-scan-tag) { background: rgba(255, 255, 255, .14); color: #fff; }
+.glowvai-root .gvh-scan .shop-home-scan-privacy,
+.glowvai-root .shop-screen.shop-desk .shop-desk-scan .shop-desk-scan-privacy { background: rgba(255, 255, 255, .08); }
+.glowvai-root .gvh-scan .shop-home-scan-btn,
+.glowvai-root .shop-screen.shop-desk .shop-desk-scan button { background: #fff; color: #0046cc; }
+.glowvai-root .shop-screen :is(.gvh-scan, .shop-desk-scan) button:focus-visible { outline: 3px solid #8db8ff; outline-offset: 3px; }
+
+/* ==== 4. Home, categories, category, search ==== */
+
+.glowvai-root :is(.gvh, .shop-desk) { --h8-ink: #10182c; --h8-muted: #5d6680; --h8-line: #e2e7f0; }
+.glowvai-root :is(.shop-browse, .shop-category, .shop-search, .shop-wishlist, .shop-reviews, .pc-browse) { --b8-ink: #10182c; --b8-muted: #5d6680; --b8-line: #e2e7f0; }
+.glowvai-root .gvh .gvh-card { border-radius: 18px; }
+.glowvai-root .gvh .gvh-card-media { border-radius: 14px; aspect-ratio: 1 / 1.08; }
+.glowvai-root .gvh .gvh-add { border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--v8-blue); }
+.glowvai-root .gvh .gvh-add:hover,
+.glowvai-root .gvh .gvh-add:active { background: var(--v8-blue); }
+.glowvai-root .gvh .gvh-stepper { border-radius: 12px; }
+.glowvai-root .shop-desk .shop-desk-card { border-radius: 20px; }
+.glowvai-root .shop-desk .shop-desk-card-media { border-radius: 16px; }
+.glowvai-root .shop-desk .shop-desk-add { border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1.5px var(--v8-blue); }
+.glowvai-root .shop-desk .shop-desk-add:hover { background: var(--v8-blue); }
+.glowvai-root :is(.gvh, .shop-desk) :is(button, a, [role="button"]):focus-visible { outline: 3px solid var(--v8-blue); outline-offset: 2px; }
+
+/* Filter chips stay reachable while the list scrolls under them */
+.glowvai-root .shop-category .shop-category-toolbar .shop-category-sort-btn,
+.glowvai-root .shop-search .shop-search-sort select { border-radius: 999px; background: #fff; }
+.glowvai-root :is(.shop-category, .shop-search) .v8b-chip { min-height: 40px; }
+
+/* ==== 5. Product, reviews, wishlist ==== */
+
+.glowvai-root .gvp8 .shop-product-hero.gvp8-lens { background: radial-gradient(70% 60% at 50% 40%, #fff, var(--v9-header)); }
+.glowvai-root .gvp8 .shop-product-panel { border-radius: 20px; }
+.glowvai-root .gvp8 .shop-product-title { color: var(--v8-ink); letter-spacing: -.015em; }
+.glowvai-root .gvp8 .shop-product-section-title { color: var(--v8-ink); font-size: 18px; letter-spacing: -.01em; }
+.glowvai-root .gvp8 .v2p-trust span { text-align: center; line-height: 1.3; }
+.glowvai-root .pcp .pcp-stage { background: radial-gradient(70% 60% at 50% 40%, #fff, var(--v9-header)); }
+
+.glowvai-root .shop-reviews .shop-reviews-summary,
+.glowvai-root .shop-reviews .shop-reviews-buybar,
+.glowvai-root .shop-wishlist .shop-wishlist-row { border-radius: 20px; }
+.glowvai-root .shop-wishlist .shop-wishlist-row { animation: v9-up .4s var(--v8-ease) both; }
+.glowvai-root :is(.shop-wishlist, .shop-reviews) .shop-btn-primary { border-radius: 12px; }
+
+/* ==== 6. Motion: sections arrive as they scroll in ==== */
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .glowvai-root .gvh .gvh-section,
+    .glowvai-root .gvp8 .shop-product-more { animation: v9-reveal linear both; animation-timeline: view(); animation-range: entry 0% entry 90px; }
+  }
+}
+@keyframes v9-reveal { from { opacity: .35; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+
+@media (min-width: 1024px) {
+  .glowvai-root .shop-screen.shop-desk .shop-desk-head h2,
+  .glowvai-root .pc-browse .pc-title-row h1 { color: var(--v8-ink); font-size: 28px; letter-spacing: -.02em; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glowvai-root .shop-wishlist .shop-wishlist-row { animation: none; }
+}
