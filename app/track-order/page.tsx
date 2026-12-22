@@ -15,7 +15,7 @@ export default function TrackOrderPage() {
   const [sent, setSent] = useState(false);
   const [touched, setTouched] = useState({ order: false, phone: false });
   const orderError = touched.order && orderId.trim().length < 3 ? "Enter the order number from your order message." : "";
-  const phoneError = touched.phone && !/^d{10}$/.test(phone) ? "Enter a 10-digit phone number, numbers only." : "";
+  const phoneError = touched.phone && !/^\d{10}$/.test(phone) ? "Enter a 10-digit phone number, numbers only." : "";
   const valid = orderId.trim().length >= 3 && /^\d{10}$/.test(phone);
 
   const text = encodeURIComponent(`Hello GLOW VAI, please share the status of my order ${orderId.trim()}. Phone: ${phone}`);
