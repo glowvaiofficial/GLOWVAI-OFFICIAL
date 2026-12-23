@@ -83,3 +83,8 @@ export const sortProducts = <T extends { price: number; rating?: number | null }
 
 // The white GlowVai mark, drawn on brand-blue tiles.
 export const BRAND_MARK_URL = '/brand/glowvai-mark-white.png';
+
+// Marks a wide picture (a 16:9 brand poster) once it has loaded, so the CSS gives its tile a wider shape and shows it whole.
+export const markWidePic = (img: HTMLImageElement): void => {
+  img.classList.toggle('is-wide-pic', img.naturalWidth > img.naturalHeight * 1.4);
+};

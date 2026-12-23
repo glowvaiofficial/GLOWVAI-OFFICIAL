@@ -3,13 +3,18 @@
 // changes visually until the admin picks something. The allow-lists are copied from the admin repo (src/data/layoutStyle.ts),
 // not imported across repos. The API route and the client both use these readers, so a value is checked twice.
 
-export const BANNER_BLOCKS = ["hero", "banners", "festival-strip", "mini-banners", "sponsored"] as const;
-export const ROW_BLOCKS = ["product-rails", "deals", "recommended", "recently-viewed", "reorder", "brands", "partners", "categories", "promos", "offers", "bank-offers", "cashback", "help-gift"] as const;
+export const BANNER_BLOCKS = ["hero", "banners", "sponsored"] as const;
+export const ROW_BLOCKS = ["product-rails", "deals", "recommended", "recently-viewed", "reorder", "concern-lenses", "mini-banners", "festival-strip", "categories", "brands", "partners", "promos", "offers", "bank-offers", "cashback", "help-gift"] as const;
 export const PRODUCT_BLOCKS = ["product-rails", "deals", "recommended", "recently-viewed", "reorder"] as const;
-export const NO_STYLE_BLOCKS = ["footer", "skin-today", "concern-lenses", "ingredients"] as const;
+// Sections made of the admin's (or built-in) items: they can be drawn as a row or as banners.
+export const ITEM_BLOCKS = ["concern-lenses", "mini-banners", "festival-strip", "categories", "brands", "partners", "promos", "offers", "bank-offers", "cashback", "help-gift"] as const;
+export const NO_STYLE_BLOCKS = ["footer", "skin-today", "ingredients"] as const;
 
 export const BANNER_LAYOUTS = ["auto-slide", "arrows", "progress-bars", "story-strip", "full-bleed", "split", "video", "peek", "stacked", "parallax"] as const;
-export const ROW_LAYOUTS = ["rail", "grid", "two-column", "stacked-list", "banner-strip"] as const;
+// "posters" is "Big posters": wide 16:9 picture cards in a sideways snap row.
+export const ROW_LAYOUTS = ["rail", "posters", "grid", "two-column", "stacked-list", "banner-strip"] as const;
+const ITEM_LAYOUTS: readonly string[] = [...ROW_LAYOUTS, ...BANNER_LAYOUTS.filter((l) => l !== "video")];
+const PRODUCT_LAYOUTS: readonly string[] = ROW_LAYOUTS.filter((l) => l !== "posters");
 export const CARD_STYLES = ["clean", "stepper", "price-band", "compact-row", "quick-add"] as const;
 export const BADGES = ["discount", "new", "bestseller", "low-stock", "delivery-time", "sponsored"] as const;
 export const BADGES_MAX = 6;
@@ -57,11 +62,14 @@ export function styleFamily(id: string): StyleFamily {
   return "other";
 }
 export const takesStyle = (id: string): boolean => !has(NO_STYLE_BLOCKS, id);
+// Blocks whose chosen layout the home draws on their items (the sponsored banner is drawn the same way).
+export const drawsItemLayout = (id: string): boolean => has(ITEM_BLOCKS, id) || id === "sponsored";
 export const isProductBlock = (id: string): boolean => has(PRODUCT_BLOCKS, id);
 
 export function layoutOptionsFor(id: string): readonly string[] {
-  const f = styleFamily(id);
-  return f === "banner" ? BANNER_LAYOUTS : f === "row" ? ROW_LAYOUTS : [];
+  if (has(ITEM_BLOCKS, id)) return ITEM_LAYOUTS;
+  if (has(PRODUCT_BLOCKS, id)) return PRODUCT_LAYOUTS;
+  return styleFamily(id) === "banner" ? BANNER_LAYOUTS : [];
 }
 
 export function isIsoDateTime(v: unknown): v is string {

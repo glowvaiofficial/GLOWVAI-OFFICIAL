@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readBlockStyles, readHeroVideo, readLook, sanitizeBlockStyle, sanitizeLook, sanitizeVideoUrl } from "@/lib/shop/layoutStyle";
+import { BANNER_LAYOUTS, ITEM_BLOCKS, PRODUCT_BLOCKS, ROW_LAYOUTS, drawsItemLayout, layoutOptionsFor, readBlockStyles, readHeroVideo, readLook, styleFamily, sanitizeBlockStyle, sanitizeLook, sanitizeVideoUrl } from "@/lib/shop/layoutStyle";
 import { readLayoutResponse } from "@/glowvai-app/features/shop/lib/useHomeLayout";
 import { badgeSets, badgesFor, campaignKeys, campaignRawPalette, campaignPalette, countdownLabel, feedbackEnabled, isSoldOut, lowStockLeft, stockBar, stockOf } from "@/glowvai-app/features/shop/lib/designerStyle";
 import { isWarmColour } from "@/lib/shop/theme";
@@ -109,4 +109,27 @@ test("feedback runs only once a look is saved, with the contract defaults", () =
   assert.equal(feedbackEnabled({ campaign: "sale" }, "toast"), true);
   assert.equal(feedbackEnabled({ campaign: "sale" }, "confetti"), false);
   assert.equal(feedbackEnabled({ feedback: { toast: false } }, "toast"), false);
+});
+
+test("layout options per block follow the contract", () => {
+  assert.deepEqual(ROW_LAYOUTS, ["rail", "posters", "grid", "two-column", "stacked-list", "banner-strip"]);
+  assert.deepEqual(ITEM_BLOCKS, ["concern-lenses", "mini-banners", "festival-strip", "categories", "brands", "partners", "promos", "offers", "bank-offers", "cashback", "help-gift"]);
+  const items = [...ROW_LAYOUTS, ...BANNER_LAYOUTS.filter((l) => l !== "video")];
+  for (const id of ITEM_BLOCKS) {
+    assert.deepEqual(layoutOptionsFor(id), items, id);
+    assert.equal(styleFamily(id), "row", id);
+    assert.equal(drawsItemLayout(id), true, id);
+    assert.deepEqual(sanitizeBlockStyle(id, { layout: "posters" }), { layout: "posters" }, id);
+    assert.deepEqual(sanitizeBlockStyle(id, { layout: "parallax" }), { layout: "parallax" }, id);
+    assert.equal(sanitizeBlockStyle(id, { layout: "video" }), undefined, id);
+  }
+  for (const id of PRODUCT_BLOCKS) assert.deepEqual(layoutOptionsFor(id), ROW_LAYOUTS.filter((l) => l !== "posters"), id);
+  for (const id of ["hero", "banners", "sponsored"]) assert.deepEqual(layoutOptionsFor(id), BANNER_LAYOUTS, id);
+  for (const id of ["footer", "skin-today", "ingredients", "trust", "stories", "scan"]) assert.deepEqual(layoutOptionsFor(id), [], id);
+});
+
+test("concern lenses and blocks with items keep their style through the server and the client", () => {
+  const styles = readBlockStyles({ blocks: [{ id: "concern-lenses", enabled: true, settings: { items: [], style: { layout: "posters" } } }, { id: "brands", enabled: true, settings: { style: { layout: "rail" } } }] });
+  assert.deepEqual(styles, { "concern-lenses": { layout: "posters" }, brands: { layout: "rail" } });
+  assert.deepEqual(readLayoutResponse({ styles }).styles, styles);
 });

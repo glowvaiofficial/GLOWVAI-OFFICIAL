@@ -229,3 +229,8 @@ test("a switched-off promos block is not served; a shown one is, and offers are 
   assert.equal(shownSettings(all, ["offers", "promos", "footer"]).promos?.items.length, 1);
   assert.equal(all.promos?.items.length, 1);
 });
+
+test("a brand with no link opens that brand's products", () => {
+  const got = readBlockSettings({ blocks: [{ id: "brands", enabled: true, position: 0, settings: { title: "", background: "", textColor: "", items: [{ label: "The Derma Co", sub: "", link: "", image: "" }] } }] });
+  assert.equal(got.brands?.items[0]?.link, "/shop?brand=The%20Derma%20Co");
+});

@@ -274,3 +274,73 @@
 .glowvai-root .gvd-oos { margin: 16px 0; max-width: none; }
 .glowvai-root .gvd-card.is-compact-row :is(.gvh-heart, .shop-desk-heart),
 .glowvai-root .gvd-block[data-gv-layout="stacked-list"] .gvd-card :is(.gvh-heart, .shop-desk-heart) { width: 28px; height: 28px; top: 4px; right: 4px; }
+
+/* ---------------------------------------------------------------- Wide brand pictures (16:9 posters), with or without a layout */
+.glowvai-root .gvh .gvh-brands:has(img.is-wide-pic) { grid-template-columns: repeat(2, minmax(0, 1fr)); --gvd-w: 200px; }
+.glowvai-root .gvh .gvh-brands:has(img.is-wide-pic) .gvh-brand { aspect-ratio: 16 / 9; padding: 0; }
+.glowvai-root .shop-desk .shop-desk-live-grid:has(img.is-wide-pic) { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); --gvd-w: 280px; }
+.glowvai-root .shop-screen.shop-desk .shop-desk-live-grid .shop-desk-live-tile:has(img.is-wide-pic) { max-width: none; aspect-ratio: 16 / 9; padding: 0; }
+.glowvai-root .shop-desk .shop-desk-live-tile img.is-wide-pic { width: 100%; height: 100%; }
+@media (min-width: 700px) {
+  .glowvai-root .gvh .gvh-brands:has(img.is-wide-pic) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* ---------------------------------------------------------------- Item sections (categories, brands, offers and the like) */
+/* Every chosen layout starts as a sideways snap row; grid, two columns, list and stacked then override it. */
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { display: flex; flex-direction: row; flex-wrap: nowrap; align-items: stretch; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--gv-gutter, 16px); }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout] :is(.gvh-promos, .shop-desk-promos) { scroll-padding-inline: 0; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > * { scroll-snap-align: start; }
+.glowvai-root .shop-desk .gvd-block.gvd-block[data-gv-items][data-gv-layout] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { scroll-padding-inline: 0; padding-bottom: 8px; scrollbar-width: thin; }
+
+/* Sideways row: sections whose tiles come from a grid get a tile width; rows that already scroll keep theirs. */
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .gvh-concerns { --gvd-w: 100px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .gvh-cats { --gvd-w: 84px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .gvh-brands { --gvd-w: 96px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .gvh-brands:has(img.is-wide-pic) { --gvd-w: 200px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .gvh-promos { --gvd-w: min(72%, 280px); }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .gvh-plus-list { --gvd-w: min(86%, 340px); }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .shop-desk-concerns { --gvd-w: 150px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .shop-desk-cats { --gvd-w: 140px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .shop-desk-brand-row { --gvd-w: 180px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] :is(.shop-desk-live-grid, .shop-desk-promos) { --gvd-w: 280px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] .shop-desk-live-grid:has(img.is-wide-pic) { --gvd-w: 280px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="rail"] :is(.gvh-concerns, .gvh-cats, .gvh-brands, .gvh-promos, .gvh-plus-list, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > * { flex: 0 0 var(--gvd-w); width: var(--gvd-w); min-width: 0; }
+
+/* Wide snap cards, big posters and the full-width carousel. */
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { --gvd-w: 76%; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="banner-strip"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { --gvd-w: min(92%, 520px); }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="peek"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { --gvd-w: min(84%, 460px); }
+.glowvai-root .gvd-block.gvd-block[data-gv-items]:is([data-gv-layout="auto-slide"], [data-gv-layout="arrows"], [data-gv-layout="progress-bars"], [data-gv-layout="full-bleed"], [data-gv-layout="split"], [data-gv-layout="parallax"], [data-gv-layout="story-strip"], [data-gv-layout="stacked"]) :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { --gvd-w: 100%; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items]:is([data-gv-layout="posters"], [data-gv-layout="banner-strip"], [data-gv-layout="peek"], [data-gv-layout="auto-slide"], [data-gv-layout="arrows"], [data-gv-layout="progress-bars"], [data-gv-layout="full-bleed"], [data-gv-layout="split"], [data-gv-layout="parallax"], [data-gv-layout="story-strip"]) :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > * { flex: 0 0 var(--gvd-w); width: var(--gvd-w); min-width: 0; max-width: none; }
+@media (min-width: 700px) {
+  .glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { --gvd-w: calc((100% - 24px) / 2.3); }
+}
+@media (min-width: 1000px) {
+  .glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { --gvd-w: calc((100% - 24px) / 3); }
+}
+@media (min-width: 1440px) {
+  .glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { --gvd-w: calc((100% - 36px) / 4); }
+}
+
+/* Grid, two columns, list, and banners stacked under each other. */
+.glowvai-root .gvd-block.gvd-block[data-gv-items]:is([data-gv-layout="grid"], [data-gv-layout="two-column"], [data-gv-layout="stacked-list"], [data-gv-layout="stacked"]) :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { display: grid; overflow: visible; scroll-snap-type: none; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="grid"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); }
+.glowvai-root .shop-desk .gvd-block.gvd-block[data-gv-items][data-gv-layout="grid"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="two-column"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.glowvai-root .gvd-block.gvd-block[data-gv-items]:is([data-gv-layout="stacked-list"], [data-gv-layout="stacked"]) :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) { grid-template-columns: minmax(0, 1fr); }
+.glowvai-root .gvd-block.gvd-block[data-gv-items]:is([data-gv-layout="grid"], [data-gv-layout="two-column"], [data-gv-layout="stacked-list"], [data-gv-layout="stacked"]) :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > * { width: auto; min-width: 0; max-width: none; }
+
+/* Full-width layouts: pictures are shown whole in a wide frame, never a huge square. */
+.glowvai-root .gvd-block.gvd-block[data-gv-items]:is([data-gv-layout="posters"], [data-gv-layout="auto-slide"], [data-gv-layout="arrows"], [data-gv-layout="progress-bars"], [data-gv-layout="full-bleed"], [data-gv-layout="split"], [data-gv-layout="parallax"], [data-gv-layout="story-strip"], [data-gv-layout="stacked"]) :is(.gvh-brand, .gvh-cat-media, .gvh-trend-media, .shop-desk-live-tile, .shop-desk-cat-media, .shop-desk-live-trend-media) { width: 100%; max-width: none; aspect-ratio: 16 / 9; max-height: 280px; border-radius: 16px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items]:is([data-gv-layout="posters"], [data-gv-layout="auto-slide"], [data-gv-layout="arrows"], [data-gv-layout="progress-bars"], [data-gv-layout="full-bleed"], [data-gv-layout="split"], [data-gv-layout="parallax"], [data-gv-layout="story-strip"], [data-gv-layout="stacked"]) :is(.gvh-brand, .gvh-cat-media, .gvh-trend-media, .shop-desk-live-tile, .shop-desk-cat-media, .shop-desk-live-trend-media) img { width: 100%; height: 100%; min-height: 0; padding: 0; object-fit: contain; }
+
+/* Big posters: a card with a wide picture is the picture itself, shown whole (its words are inside it); the text stays for
+   screen readers. A card with no wide picture keeps its words, in a 16:9 shape that grows if the words need it. */
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > * { position: relative; height: auto; aspect-ratio: 16 / 9; border-radius: 16px; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > :has(img.is-wide-pic) { display: block; min-height: 0; overflow: hidden; padding: 0; background: #fff; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > :has(img.is-wide-pic)::before,
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > :has(img.is-wide-pic)::after { content: none; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > * :has(img.is-wide-pic) { display: contents; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > :has(img.is-wide-pic) :not(img, :has(img.is-wide-pic)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > :has(img.is-wide-pic) img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border-radius: 0; object-fit: contain; mix-blend-mode: normal; }
+.glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] .shop-desk-live-card.has-picture { aspect-ratio: 16 / 9; min-height: 0; background-repeat: no-repeat; background-position: center; background-size: contain; }
