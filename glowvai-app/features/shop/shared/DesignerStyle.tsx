@@ -108,12 +108,55 @@ function Countdown({ endsAt }: { endsAt: string }) {
   );
 }
 
+// Blocks whose tiles keep their name in view, so a wide picture never replaces the whole tile.
+const NAMED_TILES = ['brands', 'categories', 'mini-banners', 'concern-lenses'];
+const WIDE_LAYOUTS = ['posters', 'auto-slide', 'arrows', 'progress-bars', 'story-strip', 'full-bleed', 'split', 'peek', 'stacked', 'parallax', 'banner-strip'];
+export const drawsWidePictures = (blockId: string, layout?: string): boolean => Boolean(layout) && WIDE_LAYOUTS.includes(layout as string) && !NAMED_TILES.includes(blockId);
+
+const AUTO_SLIDE_MS = 4500;
+// "Auto slide" on a row of items: moves on by one card while the row is on screen. It stops for good as soon as someone
+// touches, scrolls or focuses the row, waits while the mouse is over it, and never runs with reduced motion.
+function useAutoSlide(on: boolean) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = ref.current;
+    if (!on || !root || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    let hovering = false;
+    let timer = 0;
+    const stop = () => window.clearInterval(timer);
+    const enter = () => { hovering = true; };
+    const leave = () => { hovering = false; };
+    timer = window.setInterval(() => {
+      if (hovering || document.hidden) return;
+      const row = [...root.querySelectorAll<HTMLElement>('*')].find((el) => el.children.length > 1 && el.scrollWidth > el.clientWidth + 8 && getComputedStyle(el).overflowX === 'auto');
+      if (!row) return;
+      const box = row.getBoundingClientRect();
+      if (box.bottom < 0 || box.top > window.innerHeight) return;
+      const step = (row.children[1] as HTMLElement).offsetLeft - (row.children[0] as HTMLElement).offsetLeft;
+      const atEnd = row.scrollLeft + row.clientWidth >= row.scrollWidth - 8;
+      row.scrollTo({ left: atEnd ? 0 : row.scrollLeft + step, behavior: 'smooth' });
+    }, AUTO_SLIDE_MS);
+    root.addEventListener('pointerover', enter);
+    root.addEventListener('pointerout', leave);
+    const stops = ['pointerdown', 'touchstart', 'wheel', 'focusin'] as const;
+    stops.forEach((e) => root.addEventListener(e, stop, { passive: true }));
+    return () => {
+      stop();
+      root.removeEventListener('pointerover', enter);
+      root.removeEventListener('pointerout', leave);
+      stops.forEach((e) => root.removeEventListener(e, stop));
+    };
+  }, [on]);
+  return ref;
+}
+
 // Wraps one homepage block with its style as data attributes (the CSS does the rest) and its context. display: contents, so
 // the page layout is unchanged. Blocks with no style are returned as they are.
 export function StyledBlock({ id, children }: { id: string; children: React.ReactNode }) {
   const { styles } = useDesigner();
   const blockId = blockOfModule(id);
   const s = styles[blockId];
+  const slideRef = useAutoSlide(drawsItemLayout(blockId) && s?.layout === 'auto-slide');
   if (!s) return <>{children}</>;
   // Item sections keep every chosen layout (their default is often a grid, so "rail" and "auto-slide" change them too).
   const items = drawsItemLayout(blockId);
@@ -121,11 +164,13 @@ export function StyledBlock({ id, children }: { id: string; children: React.Reac
   return (
     <BlockCtx.Provider value={s}>
       <div
+        ref={slideRef}
         className="gvd-block"
         data-gv-block={blockId}
         data-gv-family={styleFamily(blockId)}
         data-gv-layout={layout}
         data-gv-items={items && layout ? 'on' : undefined}
+        data-gv-wide={items && drawsWidePictures(blockId, layout) ? 'on' : undefined}
         onLoadCapture={items && layout ? (e) => e.target instanceof HTMLImageElement && markWidePic(e.target) : undefined}
         data-gv-card={s.card}
         data-gv-motion={s.motion && s.motion !== 'none' ? s.motion : undefined}
