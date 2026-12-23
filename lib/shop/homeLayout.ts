@@ -328,6 +328,16 @@ export function readBlockSettings(raw: unknown): Partial<Record<HomeBlockId, Blo
   return out;
 }
 
+// The settings to serve beside the block list. A switched-off promos block is left out: the app draws offers and promos
+// as one row, so promos items served while the block is off would still show there. The website draws each block only
+// when it is in the list, so it is unaffected. A live preset that turns the block on keeps its settings.
+export function shownSettings(settings: Partial<Record<HomeBlockId, BlockSettings>>, blocks: readonly string[]): Partial<Record<HomeBlockId, BlockSettings>> {
+  if (blocks.includes("promos")) return settings;
+  const out = { ...settings };
+  delete out.promos;
+  return out;
+}
+
 // The section accent of every block that has a valid one, including blocks with no items (which readBlockSettings leaves
 // out so they keep their placeholder), such as product rows, built-in category tiles or deals, and the hero.
 export function readSectionAccents(raw: unknown): Partial<Record<HomeBlockId, string>> {
