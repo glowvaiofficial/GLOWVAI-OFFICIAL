@@ -140,7 +140,7 @@ describe("rate limits for the create route", () => {
 
   test("the route applies both limits through the shared limiter", () => {
     const source = read("app/api/shop/account/create/route.ts");
-    assert.match(source, /limitByIpShared\(req, "account-create", 10, HOUR/);
+    assert.match(source, /limitByIpShared\(req, "account-create", 200, HOUR/);
     assert.match(source, /limitByUserShared\(checked\.uid, "account-create", 5, HOUR/);
   });
 
