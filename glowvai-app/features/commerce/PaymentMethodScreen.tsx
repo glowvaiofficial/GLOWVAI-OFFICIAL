@@ -163,12 +163,11 @@ export const PaymentMethodScreen: React.FC = () => {
 
           <div className="gvp-pay" role="radiogroup" aria-label="Payment option">
             <div className="gvp-section-head">
-              <h2>Recommended for you</h2>
-              <span className="gvp-pill is-green">Fastest</span>
+              <h2>Recommended</h2>
             </div>
             {option(
               { kind: 'upi', app: null },
-              'UPI. Pay instantly with any UPI app',
+              'UPI. Pay with any UPI app',
               <>
                 <span className="gvp-reco-icon" aria-hidden="true">
                   <Zap size={24} fill="currentColor" />
@@ -177,8 +176,7 @@ export const PaymentMethodScreen: React.FC = () => {
                   <b>
                     UPI <BadgeCheck size={16} aria-hidden="true" />
                   </b>
-                  <span>Instant | Safe | Reliable</span>
-                  <small>Pay with any UPI app for a faster checkout.</small>
+                  <small>Pay with any UPI app.</small>
                 </span>
                 <Radio on={selected({ kind: 'upi', app: null })} />
               </>,
@@ -357,7 +355,7 @@ export const PaymentMethodScreen: React.FC = () => {
         <aside className="commerce-aside">
           <section className="gvp-card gvp-tip" aria-labelledby="tip-title">
             <h2 id="tip-title">Tip your delivery partner</h2>
-            <p className="gvp-muted">Optional. 100% goes to the delivery partner who brings your order.</p>
+            <p className="gvp-muted">Optional. A tip for the delivery partner who brings your order.</p>
             <div className="gvp-tip-options" role="radiogroup" aria-label="Tip amount">
               {TIP_OPTIONS.map((amount) => (
                 <button key={amount} type="button" role="radio" aria-checked={tip === amount} className={`gvp-tip-chip${tip === amount ? ' is-on' : ''}`} onClick={() => setTip(amount)}>
@@ -394,7 +392,7 @@ export const PaymentMethodScreen: React.FC = () => {
       </footer>
 
       {confirming ? (
-        <div className="commerce-confirm-backdrop gvp-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-order-title">
+        <div className="commerce-confirm-backdrop gvp-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-order-title" onKeyDown={(e) => e.key === 'Escape' && setConfirming(false)}>
           <div className="commerce-confirm-sheet">
             <h2 id="confirm-order-title">Confirm your order</h2>
             <p>

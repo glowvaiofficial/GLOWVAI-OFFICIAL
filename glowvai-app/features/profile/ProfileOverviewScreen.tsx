@@ -102,7 +102,7 @@ export const ProfileOverviewScreen = () => {
           <button type="button" className="profile-tile" onClick={() => navigate(report ? 'scan-report' : 'scan-intro')}>
             <span className="profile-tile-top"><span className="profile-tile-icon"><ScanFace size={19} /></span></span>
             <span className="profile-tile-label">Skin reports</span>
-            <span className="profile-tile-note">{skinReports.length ? countLabel(skinReports.length, 'report') : 'Scan to get one'}</span>
+            <span className="profile-tile-note">{skinReports.length ? countLabel(skinReports.length, 'report') : 'Scan in the app'}</span>
           </button>
           <button type="button" className="profile-tile" onClick={() => navigate('profile-referrals')}>
             <span className="profile-tile-top"><span className="profile-tile-icon"><Gift size={19} /></span></span>

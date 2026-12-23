@@ -18,6 +18,10 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
+// "2026-11-28" reads as "28 November 2026". UTC, so the day does not shift with the server's time zone.
+const readableDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+
 export async function generateStaticParams() {
   return journalArticles
     .filter((a) => a.status === "published")
@@ -135,7 +139,7 @@ export default async function JournalArticlePage({ params }: Props) {
           </h1>
           <p className="gv-hero-in gv-hero-in-3 mt-6 text-[clamp(1.0625rem,1rem+0.4vw,1.25rem)] leading-[1.55] text-ink-muted">{article.description}</p>
           <p className="mt-6 pb-6 border-b border-ink/15 text-[15px] text-ink-muted">
-            By <span className="font-semibold text-ink">{article.author.name}</span>, {article.author.role}. Published {article.datePublished}, updated {article.dateModified}.
+            By <span className="font-semibold text-ink">{article.author.name}</span>, {article.author.role}. Published <time dateTime={article.datePublished}>{readableDate(article.datePublished)}</time>, updated <time dateTime={article.dateModified}>{readableDate(article.dateModified)}</time>.
           </p>
 
           <div className="mt-8 relative aspect-[16/9] w-full rounded-[28px] overflow-hidden gv-ring">
@@ -187,7 +191,7 @@ export default async function JournalArticlePage({ params }: Props) {
 
               {sec.table && (
                 <div className="gv-card mt-2 overflow-x-auto p-2 sm:p-3">
-                  <table className="w-full min-w-[480px] text-left">
+                  <table className="w-full text-left">
                     <thead>
                       <tr className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">
                         {sec.table.headers.map((h, hIdx) => (

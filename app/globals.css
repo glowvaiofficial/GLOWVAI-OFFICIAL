@@ -536,3 +536,9 @@ html[data-gv-onboarding] .gv-consent-banner { display: none; }
   .gv-consent-banner, .gv-float-chat { transition: translate 300ms cubic-bezier(0.22, 1, 0.36, 1); }
   [data-gv-sticky-down] :is(.gv-consent-banner, .gv-float-chat) { translate: 0 var(--gv-sticky-cta); }
 }
+
+/* Phones: the shop is one fixed-height frame that scrolls inside. Room added to the body for the cookie notice would let
+   the whole frame scroll away, bottom bar included. */
+@media (max-width: 719px) {
+  html[data-gv-consent-open] body:has(.glowvai-root .app-viewport) { padding-bottom: 0; }
+}

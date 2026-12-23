@@ -19,6 +19,7 @@ export const GiftCardsScreen = () => {
   const [cards, setCards] = useState<GiftCardView[]>([]);
   const [enabled, setEnabled] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   const [amount, setAmount] = useState<number>(500);
   const [custom, setCustom] = useState('');
@@ -38,6 +39,7 @@ export const GiftCardsScreen = () => {
     if (res.ok && res.data) {
       setCards(res.data.cards);
       setEnabled(res.data.enabled);
+      setLoaded(true);
       setLoadError(null);
     } else {
       setLoadError(res.error || 'Your gift cards could not be loaded.');
@@ -127,7 +129,12 @@ export const GiftCardsScreen = () => {
       <ProfileHeader title="Gift cards" eyebrow="GlowVai" onBack={goBack} />
       <div className="profile-body">
         <div className="profile-side">
-        {loadError && <p className="profile-notice privacy-error" role="alert">{loadError}</p>}
+        {loadError && (
+          <>
+            <p className="profile-notice privacy-error" role="alert">{loadError}</p>
+            <button type="button" className="profile-button is-outline" onClick={() => void load()}>Try again</button>
+          </>
+        )}
 
         <p className="profile-label">Redeem a code</p>
         <form className="profile-card profile-card-body" onSubmit={redeem} aria-label="Redeem a gift card">
@@ -222,7 +229,11 @@ export const GiftCardsScreen = () => {
               </div>
             </div>
           ))}
-          {cards.length === 0 && <p className="profile-card-sub privacy-empty">You have no gift cards yet.</p>}
+          {cards.length === 0 && (
+            <p className="profile-card-sub privacy-empty">
+              {loaded ? 'You have no gift cards yet.' : loadError ? 'Your gift cards could not be loaded.' : 'Loading your gift cards...'}
+            </p>
+          )}
         </section>
         </div>
       </div>

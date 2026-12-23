@@ -41,6 +41,13 @@ export function VoiceSearchButton({ onResult }: { onResult: (text: string) => vo
     };
   }, []);
 
+  // The message floats over the page, so it goes away by itself.
+  useEffect(() => {
+    if (!message) return;
+    const id = window.setTimeout(() => setMessage(''), 6000);
+    return () => window.clearTimeout(id);
+  }, [message]);
+
   const stop = () => {
     recognitionRef.current?.abort?.();
     recognitionRef.current = null;

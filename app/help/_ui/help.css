@@ -30,7 +30,7 @@
   border-radius: 9999px;
 }
 .hx-search::placeholder { color: #5D6680; }
-.hx-search:focus { outline: none; border-color: #0057FB; box-shadow: 0 0 0 4px rgba(0,87,251, 0.14); }
+.hx-search:focus { outline: 3px solid transparent; border-color: #0057FB; box-shadow: 0 0 0 4px rgba(0,87,251, 0.14); }
 
 /* Contents list for long documents on phones and tablets. */
 .hx-toc summary { list-style: none; cursor: pointer; }

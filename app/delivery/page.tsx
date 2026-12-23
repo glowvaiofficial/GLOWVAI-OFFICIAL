@@ -46,13 +46,14 @@ export default function DeliveryPage() {
       <PageHero
         id="delivery-hero"
         eyebrow="Hyperlocal Quick Commerce"
+        crumbs={[{ label: "Home", href: "/" }, { label: "Delivery" }]}
         title={
           <>
             Fresh skincare at your door in <span className="text-brand">about 15 minutes.</span>
           </>
         }
         intro="Orders are packed at partner stores in Vijayawada and sent by rider. The 15-minute time is an estimate for covered areas and depends on distance, traffic and stock."
-        art={{ src: "/images/home-ai/express_delivery.png", alt: "15-minute rider delivery in Vijayawada" }}
+        art={{ src: "/images/home/how-3-delivery.webp", alt: "A rider handing an order to a customer at the door" }}
         actions={
           <>
             <a href="#pincode-checker" className={pillCta}>

@@ -111,7 +111,7 @@ export default async function ConcernLandingPage({ params }: { params: Promise<{
       </Section>
 
       {/* Products */}
-      <Section id="products" pad="tight" labelledBy="products-title">
+      <Section id="products" pad="tight" labelledBy="products-title" className="scroll-mt-0">
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
           <SectionHead n="04" label="Products" id="products-title" title={`Products for ${c.name.toLowerCase()}`} className="mb-0" />
           <Link href={`/shop?concern=${c.key}`} className={textLink}>

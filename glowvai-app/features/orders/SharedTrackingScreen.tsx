@@ -16,6 +16,7 @@ export const SharedTrackingScreen: React.FC = () => {
     tracking: null,
     error: null,
   });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let alive = true;
@@ -27,7 +28,7 @@ export const SharedTrackingScreen: React.FC = () => {
     return () => {
       alive = false;
     };
-  }, [orderId, token]);
+  }, [orderId, token, attempt]);
 
   const t = state.tracking;
   const slot = t?.expectedWindow ?? null;
@@ -51,9 +52,14 @@ export const SharedTrackingScreen: React.FC = () => {
             </span>
             <h2 className="orders-card-title">This link is not available</h2>
             <p className="orders-note">{state.error || 'This tracking link is no longer valid. Ask the customer for a new link.'}</p>
-            <button type="button" className="orders-primary-button" onClick={() => navigate('home')}>
-              Go to GlowVai
-            </button>
+            <div className="orders-card-actions">
+              <button type="button" className="orders-primary-button" onClick={() => setAttempt((n) => n + 1)}>
+                Try again
+              </button>
+              <button type="button" className="orders-secondary-button" onClick={() => navigate('home')}>
+                Go to GlowVai
+              </button>
+            </div>
           </section>
         )}
 

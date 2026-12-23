@@ -54,7 +54,7 @@ export const settingsSections: SettingsSection[] = [
   { id: 'addresses', icon: icon(MapPin), titleKey: 'section.addresses.title', descKey: 'section.addresses.desc', route: 'address-list', Panel: AddressesPanel },
   { id: 'language', icon: icon(Languages), titleKey: 'section.language.title', descKey: 'section.language.desc', route: 'settings-language', Panel: () => <LanguageSettings embedded /> },
   { id: 'notifications', icon: icon(Bell), titleKey: 'section.notifications.title', descKey: 'section.notifications.desc', route: 'settings-notifications', Panel: () => <NotificationSettings embedded /> },
-  { id: 'subscriptions', icon: icon(Repeat), titleKey: 'section.subscriptions.title', descKey: 'section.subscriptions.desc', route: 'profile-subscriptions', Panel: SubscriptionsScreen },
+  { id: 'subscriptions', icon: icon(Repeat), titleKey: 'section.subscriptions.title', descKey: 'section.subscriptions.desc', route: 'profile-subscriptions', Panel: () => <SubscriptionsScreen embedded /> },
   { id: 'wallet', icon: icon(Wallet), titleKey: 'section.wallet.title', descKey: 'section.wallet.desc', route: 'wallet-home', Panel: WalletPanel },
   { id: 'giftCards', icon: icon(Gift), titleKey: 'section.giftCards.title', descKey: 'section.giftCards.desc', route: 'gift-cards', Panel: GiftCardsPanel },
   { id: 'privacy', icon: icon(ShieldCheck), titleKey: 'section.privacy.title', descKey: 'section.privacy.desc', route: 'privacy-center', Panel: PrivacyPanel },

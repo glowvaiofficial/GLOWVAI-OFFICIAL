@@ -15,6 +15,7 @@ import { submitPublicForm } from "@/lib/forms/submit";
 import { track } from "@/lib/analytics";
 import { cn, getAssetPath } from "@/lib/utils";
 import { ScanDial } from "@/components/motion/ScanDial";
+import { CookieSettingsButton } from "@/components/consent/CookieNotice";
 
 const focusRing =
   "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand";
@@ -28,7 +29,7 @@ function FooterColumn({ title, links }: { title: string; links: { title: string;
           <li key={item.title}>
             <Link
               href={item.href}
-              className={`inline-flex items-center min-h-11 md:min-h-10 text-[15px] text-ink-muted transition-colors duration-200 hover:text-brand rounded-full ${focusRing}`}
+              className={`inline-flex items-center min-h-11 text-[15px] text-ink-muted transition-colors duration-200 hover:text-brand rounded-full ${focusRing}`}
             >
               {item.title}
             </Link>
@@ -137,12 +138,12 @@ function NewsletterForm() {
 
 const departments: { key: string; Icon: LucideIcon; label: string; href: string; desc: string; email: string }[] = [
   { key: "contact", Icon: MessageCircle, label: "General enquiries", href: "/contact", desc: "Questions about scans, routines & care", email: "glowvai.official@gmail.com" },
-  { key: "support", Icon: Truck, label: "Orders & delivery", href: "/delivery", desc: "15-min delivery areas & live rider status", email: "glowvai.official@gmail.com" },
+  { key: "support", Icon: Truck, label: "Orders & delivery", href: "/delivery", desc: "Delivery areas and order tracking", email: "glowvai.official@gmail.com" },
   { key: "returns", Icon: RotateCcw, label: "Returns & refunds", href: "/returns", desc: "14-day guarantee & UPI refund timelines", email: "glowvai.official@gmail.com" },
   { key: "partners", Icon: Handshake, label: "Partners & brands", href: "/partners", desc: "Retail pharmacy hubs & brand listings", email: "glowvai.official@gmail.com" },
   { key: "careers", Icon: Briefcase, label: "Careers", href: "/careers", desc: "Engineering, operations & beauty advisor jobs", email: "glowvai.official@gmail.com" },
   { key: "press", Icon: Newspaper, label: "Press & media", href: "/press", desc: "Official company facts & downloadable brand kit", email: "glowvai.official@gmail.com" },
-  { key: "privacy", Icon: ShieldCheck, label: "Privacy & data", href: "/privacy", desc: "Face scan data controls & DPDP compliance", email: "glowvai.official@gmail.com" },
+  { key: "privacy", Icon: ShieldCheck, label: "Privacy & data", href: "/privacy", desc: "App skin scan data and your privacy choices", email: "glowvai.official@gmail.com" },
   { key: "grievance", Icon: Scale, label: "Grievance officer", href: "/grievance", desc: "Consumer protection & regulatory redressal", email: "glowvai.official@gmail.com" },
 ];
 
@@ -159,7 +160,7 @@ export function Footer() {
     <footer className="border-t border-ink/10">
       {/* Closing brand moment: the scan ring, one line, one button, and what you get. The home page ends with its own. */}
       <div className={cn("gv-page pt-12 sm:pt-16", pathname === "/" && "hidden")}>
-        <div className="gv-reveal-scale relative isolate overflow-hidden rounded-[24px] bg-[#050D2E] p-6 py-10 text-white sm:p-10 sm:py-14 lg:p-16">
+        <div className="gv-reveal-scale relative isolate overflow-hidden rounded-[28px] bg-[#050D2E] p-6 py-10 text-white sm:p-10 sm:py-14 lg:p-16">
           <ScanDial className="pointer-events-none absolute -right-24 -top-24 -z-10 h-[360px] w-[360px] opacity-70 sm:h-[460px] sm:w-[460px] lg:-right-10 lg:-top-32 lg:h-[560px] lg:w-[560px]" />
           <div className="flex flex-col items-start gap-6">
             <Image src={getAssetPath("/brand/glowvai-mark-white.png")} alt="" width={437} height={512} className="h-10 w-auto" />
@@ -168,7 +169,7 @@ export function Footer() {
                 Skincare starts here.
               </p>
               <p className="mt-3 max-w-md text-[1.0625rem] leading-relaxed text-white/80">
-                Free skin scan in the GlowVai app. 15-minute delivery in Vijayawada.
+                Free skin scan in the GlowVai app. Delivery in about 15 minutes in covered areas of Vijayawada.
               </p>
             </div>
             <Link
@@ -294,7 +295,8 @@ export function Footer() {
         </div>
 
         {/* Legal */}
-        <div className="border-t border-ink/10 py-6 flex flex-col gap-3 text-[13px] text-ink-muted text-center md:text-left lg:flex-row lg:items-center lg:justify-between">
+        {/* The extra space below keeps the floating chat button off these links until the page is wide enough. */}
+        <div className="border-t border-ink/10 pt-6 pb-24 xl:pb-6 flex flex-col gap-3 text-[13px] text-ink-muted text-center md:text-left lg:flex-row lg:items-center lg:justify-between">
           <p>&copy; {currentYear} {BRAND_NAME}. All rights reserved.</p>
           <p className="max-w-xl lg:text-center">{MEDICAL_NOTE}</p>
           <ul className="flex flex-wrap items-center justify-center gap-x-5 gap-y-0 lg:justify-end">
@@ -305,6 +307,9 @@ export function Footer() {
                 </Link>
               </li>
             ))}
+            <li>
+              <CookieSettingsButton className={`inline-flex items-center min-h-11 cursor-pointer transition-colors hover:text-brand rounded-full ${focusRing}`} />
+            </li>
           </ul>
         </div>
       </div>

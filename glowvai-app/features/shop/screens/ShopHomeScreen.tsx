@@ -337,7 +337,7 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
   <section className="shop-home-scan gvh-scan" aria-labelledby="shop-home-scan-title">
     <span className="shop-home-scan-tag">
       <ScanFace size={12} />
-      FACE SCAN
+      IN THE GLOWVAI APP
     </span>
     <h2 id="shop-home-scan-title">
       Find the routine that
@@ -401,6 +401,7 @@ export const ShopMobileHome: React.FC<ShopHomeScreenProps> = ({ embedded = false
 // Resizing across 1024px switches between them without a reload.
 export const ShopHomeScreen: React.FC<ShopHomeScreenProps> = ({ embedded = false }) => {
   const device = useHomeDevice();
-  if (device === 'desktop' && !embedded) return <React.Suspense fallback={<div aria-busy="true" />}><ShopDesktopHome /></React.Suspense>;
+  // The desktop home is fetched on demand; the app's Suspense around every screen shows the wait.
+  if (device === 'desktop' && !embedded) return <ShopDesktopHome />;
   return <ShopMobileHome embedded={embedded} />;
 };

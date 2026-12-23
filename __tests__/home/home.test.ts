@@ -79,7 +79,9 @@ describe("home section order", () => {
       assert.ok(at > last, name + " must be in the header area, in order");
       last = at;
     }
-    assert.ok(homeSource.includes("homeSequence(layoutOrder).filter((id) => id !== 'footer').map("));
+    assert.ok(homeSource.includes("const sequence = homeSequence(layoutOrder).filter((id) => id !== 'footer')"));
+    // Blocks lifted next to the hero are drawn there, every other one in the published order.
+    assert.match(homeSource, /\{sequence\.filter\(\(id\) => !hoisted\.includes\(id\)[^\n]*\)\.map\(\(id\) => \(/);
     for (const id of ["hero", "mini-banners", "offers", "categories", "promos", "deals", "reorder", "product-rails", "brands", "trust", "help-gift", "footer", "price-points", "bestsellers", "new-launches", "concerns", "recent", "scan"]) {
       assert.match(homeSource, new RegExp("case '" + id + "':"), "block " + id + " is missing");
     }

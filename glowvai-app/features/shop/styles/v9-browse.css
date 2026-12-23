@@ -160,3 +160,21 @@
 @media (prefers-reduced-motion: reduce) {
   .glowvai-root .shop-wishlist .shop-wishlist-row { animation: none; }
 }
+
+/* ==== 7. Touch size and contrast ==== */
+
+.glowvai-root .gvh .gvh-add,
+.glowvai-root .gvh .gvh-tab,
+.glowvai-root .gvh .gvh-scan-in { min-height: 44px; }
+.glowvai-root .gvh .gvh-stepper,
+.glowvai-root .gvh .gvh-stepper button { height: 44px; }
+.glowvai-root.glowvai-root :is(.shop-quiz-banner-cta, .gvn-mode, .gvd-offline button, .gvd-state-chips button) { min-height: 44px; }
+/* The clear button keeps its size; only the area that takes the tap grows. */
+.glowvai-root .gv7-hsearch-clear { position: relative; }
+.glowvai-root .gv7-hsearch-clear::after { content: ''; position: absolute; inset: -6px; }
+/* The struck price was too faint to read on white. */
+.glowvai-root .gvh .gvh-card-price s { color: var(--v8-muted); }
+
+/* A picture-only hero from the admin is a finished poster with its own words: show all of it, never crop the sides. */
+.glowvai-root .shop-desk .shop-desk-slide.is-poster .shop-desk-slide-media { background: linear-gradient(180deg, #e3ecff, #eef3ff); }
+.glowvai-root .shop-desk .shop-desk-slide.is-poster .shop-desk-slide-media img { object-fit: contain; }

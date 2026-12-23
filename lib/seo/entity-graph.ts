@@ -143,7 +143,7 @@ export function buildAboutPageGraph(): Record<string, any> {
         "name": "What is GLOW VAI?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "GLOW VAI is a skincare platform from India: a free skin scan in the GlowVai app, a simple routine, and quick delivery.",
+          "text": "GLOW VAI is a skincare platform from India: a free skin scan in the GlowVai app, a simple routine, and doorstep delivery.",
         },
       },
       {

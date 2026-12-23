@@ -84,7 +84,13 @@ export const PaymentMethodsScreen = () => {
     <main className="profile-screen privacy-screen">
       <ProfileHeader title="Saved payment methods" eyebrow="Privacy" onBack={goBack} />
       <div className="profile-body">
-        {error && <p className="profile-notice privacy-error" role="alert">{error}</p>}
+        {error && (
+          <>
+            <p className="profile-notice privacy-error" role="alert">{error}</p>
+            <button type="button" className="profile-button is-outline" onClick={() => void load()}>Try again</button>
+          </>
+        )}
+        {enabled === null && !error && <p className="profile-empty" role="status">Loading your saved methods...</p>}
 
         {enabled === false && (
           <section className="profile-card profile-card-body" aria-label="Not available">

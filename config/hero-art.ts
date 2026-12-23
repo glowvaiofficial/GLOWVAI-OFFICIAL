@@ -61,8 +61,8 @@ export const HOME_ART = {
     position: "50% 35%",
   },
   deliveryRider: {
-    src: "/images/home-ai/express_delivery.png",
-    alt: "A delivery rider in a blue shirt holding a blue GLOW VAI box",
+    src: "/images/home/how-3-delivery.webp",
+    alt: "A rider in a blue cap handing a wrapped box to a customer",
     position: "62% 40%",
   },
   deliveryStore: {
@@ -86,8 +86,8 @@ export const HOME_ART = {
     position: "30% 40%",
   },
   finalDoorstep: {
-    src: "/images/home-ai/express_delivery.png",
-    alt: "A delivery rider handing over a blue GLOW VAI box",
+    src: "/images/home/how-3-delivery.webp",
+    alt: "A rider in a blue cap handing a wrapped box to a customer",
     position: "62% 40%",
   },
   /** One picture per concern lens, keyed by the concern slug. */

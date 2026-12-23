@@ -54,7 +54,7 @@ export function FaqHome() {
                 {item.question === "What is your returns policy?" && (
                   <>
                     {" "}
-                    <Link href="/returns" className="font-medium text-brand underline underline-offset-[3px]">
+                    <Link href="/returns" className={`gv-link-inline rounded font-medium text-brand underline underline-offset-[3px] ${focusRing}`}>
                       Returns and refunds
                     </Link>
                   </>

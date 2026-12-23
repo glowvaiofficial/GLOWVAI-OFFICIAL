@@ -21,6 +21,7 @@ export function DeliverySection() {
   const [contact, setContact] = useState("");
   const [waitlistDone, setWaitlistDone] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [waitlistError, setWaitlistError] = useState("");
 
   const handleCheck = (e: React.FormEvent) => {
     e.preventDefault();
@@ -41,17 +42,24 @@ export function DeliverySection() {
   };
 
   const handleWaitlist = async () => {
-    if (!contact.trim()) return;
+    if (busy) return;
+    if (!contact.trim()) {
+      setWaitlistError("Enter your phone number or email.");
+      document.getElementById("waitlist-contact")?.focus();
+      return;
+    }
+    setWaitlistError("");
     setBusy(true);
     const value = contact.trim();
-    await submitPublicForm("Waitlist", {
+    const ok = await submitPublicForm("Waitlist", {
       email: value.includes("@") ? value : "",
       pincode,
       source: value.includes("@") ? "delivery-section" : `delivery-section phone:${value.replace(/[^\d+]/g, "")}`,
       consent: "yes",
     });
     setBusy(false);
-    setWaitlistDone(true);
+    if (ok) setWaitlistDone(true);
+    else setWaitlistError("We could not send that. Check your connection and try again.");
   };
 
   return (
@@ -88,6 +96,8 @@ export function DeliverySection() {
                 onChange={(e) => {
                   setPincode(e.target.value.replace(/\D/g, ""));
                   setStatus("idle");
+                  setWaitlistDone(false);
+                  setWaitlistError("");
                 }}
                 placeholder="520001"
                 aria-invalid={status === "invalid"}
@@ -119,7 +129,18 @@ export function DeliverySection() {
                       <input
                         id="waitlist-contact"
                         value={contact}
-                        onChange={(e) => setContact(e.target.value)}
+                        onChange={(e) => {
+                          setContact(e.target.value);
+                          setWaitlistError("");
+                        }}
+                        onKeyDown={(e) => {
+                          // This field sits inside the pincode form: Enter must send the number, not re-check the pincode.
+                          if (e.key !== "Enter") return;
+                          e.preventDefault();
+                          void handleWaitlist();
+                        }}
+                        aria-invalid={Boolean(waitlistError)}
+                        aria-describedby={waitlistError ? "waitlist-error" : undefined}
                         placeholder="Phone number or email"
                         className={inputClass}
                       />
@@ -127,6 +148,11 @@ export function DeliverySection() {
                         <span>{busy ? "Sending..." : "Notify me"}</span>
                       </Button>
                     </div>
+                  )}
+                  {waitlistError && (
+                    <p id="waitlist-error" className="text-[#9B1C1C]">
+                      {waitlistError}
+                    </p>
                   )}
                 </div>
               )}

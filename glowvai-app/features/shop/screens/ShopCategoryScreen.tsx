@@ -10,6 +10,7 @@ import '../styles/v2-browse.css';
 import { SearchSuggestions } from '../shared/StateScreens';
 import { CONCERN_KEYWORDS } from '../lib/firstVisit';
 import { getProductThumbUrl } from '../shared/shopUtils';
+import { useCatalogWait } from './useCatalogWait';
 
 const CATEGORY_LABELS: Record<string, string> = {
   Serums: 'Serums & Actives',
@@ -48,6 +49,7 @@ export const ShopCategoryScreen: React.FC = () => {
   const categoryId: string = activeParams?.categoryId ?? activeParams?.id ?? '';
 
   const isPc = useIsPc();
+  const catalogWait = useCatalogWait();
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState('popularity');
   const [sortMenuOpen, setSortMenuOpen] = useState(false);
@@ -104,7 +106,7 @@ export const ShopCategoryScreen: React.FC = () => {
       <PcListing
         key={categoryId}
         title={categoryLabel}
-        subtitle={`${inCategory.length} ${inCategory.length === 1 ? 'product' : 'products'} in ${categoryLabel}`}
+        subtitle={catalogWait ? undefined : `${inCategory.length} ${inCategory.length === 1 ? 'product' : 'products'} in ${categoryLabel}`}
         crumbs={[
           { label: 'Home', onClick: () => navigate('shop-home') },
           { label: 'All Categories', onClick: () => navigate('shop-browse') },
@@ -118,7 +120,7 @@ export const ShopCategoryScreen: React.FC = () => {
         searchSlot={
           <label className="shop-input shop-category-search">
             <Search size={18} />
-            <input type="text" placeholder={`Search in ${categoryLabel}`} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <input type="text" placeholder={`Search in ${categoryLabel}`} aria-label={`Search in ${categoryLabel}`} value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             {searchQuery && (
               <button type="button" className="shop-input-clear" onClick={() => setSearchQuery('')} aria-label="Clear search">
                 <X size={16} />
@@ -167,6 +169,7 @@ export const ShopCategoryScreen: React.FC = () => {
           <input
             type="text"
             placeholder={`Search in ${categoryLabel}`}
+            aria-label={`Search in ${categoryLabel}`}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
           />
@@ -218,7 +221,7 @@ export const ShopCategoryScreen: React.FC = () => {
 
       <div className="shop-category-toolbar">
         <div className="shop-category-sort-row">
-          <span className="shop-category-count">{products.length} {products.length === 1 ? 'product' : 'products'}</span>
+          <span className="shop-category-count">{catalogWait ? '' : `${products.length} ${products.length === 1 ? 'product' : 'products'}`}</span>
           <div className="shop-category-sort">
             <button
               type="button"
@@ -257,7 +260,7 @@ export const ShopCategoryScreen: React.FC = () => {
       </div>
 
       <main className="shop-category-main">
-        {products.length === 0 ? (
+        {catalogWait ?? (products.length === 0 ? (
           <div className="shop-empty v2-empty">
             <span className="shop-empty-icon">
               <Search size={24} />
@@ -289,7 +292,7 @@ export const ShopCategoryScreen: React.FC = () => {
               />
             ))}
           </div>
-        )}
+        ))}
       </main>
     </div>
   );

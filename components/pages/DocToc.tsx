@@ -31,7 +31,7 @@ export function DocToc({ sections }: { sections: { id: string; title: string }[]
   }, [sections]);
 
   return (
-    <nav aria-label="On this page" className="gv-toc hidden lg:sticky lg:top-[96px] lg:col-span-3 lg:block">
+    <nav aria-label="On this page" className="gv-toc hidden lg:sticky lg:top-[96px] lg:col-span-3 lg:block lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto px-1.5 py-1">
       <p className="mb-3 font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">On this page</p>
       <ol className="-ml-px space-y-1 border-l border-brand/20">
         {sections.map((s) => (
@@ -39,7 +39,7 @@ export function DocToc({ sections }: { sections: { id: string; title: string }[]
             <a
               href={`#${s.id}`}
               aria-current={active === s.id ? "true" : undefined}
-              className={`-ml-px block rounded-r border-l-2 border-transparent py-1.5 pl-4 text-[15px] leading-snug text-ink-muted transition-colors duration-200 hover:text-ink ${focusRing}`}
+              className={`-ml-px flex min-h-11 items-center rounded-r border-l-2 border-transparent py-1.5 pl-4 text-[15px] leading-snug text-ink-muted transition-colors duration-200 hover:text-ink ${focusRing}`}
             >
               {s.title}
             </a>

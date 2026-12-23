@@ -11,6 +11,7 @@ import { useIsPc } from '../desktop/useIsPc';
 import '../styles/shop-search-filters.css';
 import '../styles/v2-browse.css';
 import { CONCERN_KEYWORDS } from '../lib/firstVisit';
+import { useCatalogWait } from './useCatalogWait';
 
 const SUGGEST_LIST_ID = 'shop-search-suggestions';
 const REAL_CATEGORIES = ['Serums', 'Cleansers', 'Moisturizers', 'Suncare', 'Treatments'];
@@ -40,6 +41,7 @@ export const ShopSearchFiltersScreen: React.FC = () => {
   const filterGroups = FILTER_GROUPS.map((g) => (g.key === 'brand' ? { ...g, options: ['All', ...STOCKED_BRANDS] } : g));
   const { navigate, goBack, activeParams } = useApp();
   const isPc = useIsPc();
+  const catalogWait = useCatalogWait();
 
   // A query handed over from the home voice search starts the search.
   const [query, setQuery] = useState<string>(() => (typeof activeParams?.q === 'string' ? activeParams.q : ''));
@@ -162,7 +164,7 @@ export const ShopSearchFiltersScreen: React.FC = () => {
   };
 
   const count = results.length;
-  const showResults = () => resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const showResults = () => resultsRef.current?.scrollIntoView({ behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
 
   const searchBar = (
   <div className="shop-search-bar-wrap">
@@ -337,7 +339,7 @@ export const ShopSearchFiltersScreen: React.FC = () => {
             <div className="shop-search-toolbar">
               <div>
                 <h2>
-                  {count} {count === 1 ? 'product' : 'products'} found
+                  {catalogWait ? 'Search results' : `${count} ${count === 1 ? 'product' : 'products'} found`}
                 </h2>
                 <p>{query.trim() ? `Results for "${query.trim()}"` : 'Showing all products'}</p>
               </div>
@@ -365,7 +367,7 @@ export const ShopSearchFiltersScreen: React.FC = () => {
               )}
             </div>
 
-            {count > 0 ? (
+            {catalogWait ?? (count > 0 ? (
               <div className="shop-product-grid shop-search-grid">
                 {results.map((product) => (
                   <ShopProductCard
@@ -397,17 +399,19 @@ export const ShopSearchFiltersScreen: React.FC = () => {
                   Not sure what suits you? Skin scan is in the GlowVai app
                 </button>
               </div>
-            )}
+            ))}
           </section>
         </div>
       </div>
 
       {/* Phones: filters sit above the results, so this jumps down to them. */}
-      <div className="shop-search-bottom">
-        <button type="button" className="shop-btn-primary" onClick={showResults}>
-          Show {count} {count === 1 ? 'result' : 'results'}
-        </button>
-      </div>
+      {!catalogWait && (
+        <div className="shop-search-bottom">
+          <button type="button" className="shop-btn-primary" onClick={showResults}>
+            Show {count} {count === 1 ? 'result' : 'results'}
+          </button>
+        </div>
+      )}
     </div>
   );
 };

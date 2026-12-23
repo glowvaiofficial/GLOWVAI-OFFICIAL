@@ -290,10 +290,10 @@ function DeliverScreen({ go }: ScreenProps) {
       </div>
 
       <div className="px-4 pt-3 pb-5 flex flex-col gap-3 bg-white">
-        <div className="flex items-end justify-between">
+        <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">{delivered ? "Status" : "Arriving in"}</p>
-            <p className="font-display font-semibold text-ink leading-none text-[40px]">
+            <p className={`font-display font-semibold text-ink leading-none ${delivered ? "text-[28px]" : "text-[40px]"}`}>
               {delivered ? (
                 "Delivered"
               ) : (
@@ -361,11 +361,15 @@ export function PhoneDemo() {
   return (
     <div className="flex flex-col items-center">
       {/* Handset: graphite frame, side keys, island, status bar, home bar */}
-      <div className="relative h-[min(560px,calc(100svh-290px))] min-h-[440px] aspect-[9/18.5] rounded-[46px] bg-[#16181D] p-[9px] ring-1 ring-black/40">
+      {/* Any touch or keyboard focus inside the phone stops the auto play, so a screen never changes under the visitor. */}
+      <div
+        onPointerDown={() => setAuto(false)}
+        onFocus={() => setAuto(false)}
+        className="relative h-[min(560px,calc(100svh-290px))] min-h-[440px] aspect-[9/18.5] rounded-[46px] bg-[#16181D] p-[9px] ring-1 ring-black/40">
         <span aria-hidden="true" className="absolute -left-[3px] top-[96px] w-[3px] h-8 rounded-l bg-[#2A2D35]" />
         <span aria-hidden="true" className="absolute -left-[3px] top-[142px] w-[3px] h-12 rounded-l bg-[#2A2D35]" />
         <span aria-hidden="true" className="absolute -right-[3px] top-[120px] w-[3px] h-16 rounded-r bg-[#2A2D35]" />
-        <div className="relative w-full h-full rounded-[38px] overflow-hidden bg-white flex flex-col" aria-live="polite">
+        <div className="relative w-full h-full rounded-[38px] overflow-hidden bg-white flex flex-col" aria-live={auto ? "off" : "polite"}>
           <div aria-hidden="true" className="absolute top-0 inset-x-0 h-11 z-20 flex items-center justify-between px-6 text-[12px] font-semibold text-ink pointer-events-none">
             <span className="bg-white/70 rounded px-1">9:41</span>
             <span className="flex items-center gap-1 bg-white/70 rounded px-1">
@@ -389,7 +393,7 @@ export function PhoneDemo() {
             type="button"
             aria-selected={i === active}
             onClick={() => go(i)}
-            className={`inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-[10px] border text-[13px] font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand ${
+            className={`inline-flex items-center gap-1.5 min-h-[44px] px-3.5 rounded-full border text-[13px] font-semibold focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand ${
               i === active ? "bg-brand border-brand text-white" : "bg-white border-ink/20 text-ink hover:border-ink"
             }`}
           >

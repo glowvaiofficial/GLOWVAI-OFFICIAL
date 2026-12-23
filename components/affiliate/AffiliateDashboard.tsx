@@ -25,6 +25,7 @@ function Stat({ label, value }: { label: string; value: string }) {
 export function AffiliateDashboard() {
   const [state, setState] = useState<{ loading: boolean; error: string | null; data: DashboardData | null }>({ loading: true, error: null, data: null });
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -47,7 +48,7 @@ export function AffiliateDashboard() {
       <div className="gv-pg-card p-6">
         <p className="text-ink">{a.statusMessage}</p>
         {eligibility.eligible ? (
-          <Link href="/affiliate/apply" className={`mt-4 inline-block min-h-[52px] items-center justify-center rounded-full bg-brand px-7 font-semibold text-white hover:bg-brand-dark ${focusRing}`}>Apply to the affiliate programme</Link>
+          <Link href="/affiliate/apply" className={`mt-4 inline-flex min-h-[52px] items-center justify-center rounded-full bg-brand px-7 font-semibold text-white hover:bg-brand-dark ${focusRing}`}>Apply to the affiliate programme</Link>
         ) : (
           <p className="mt-3 text-ink-light">Verify your email, or use your GlowVai account for 7 days, before you apply.</p>
         )}
@@ -85,11 +86,13 @@ export function AffiliateDashboard() {
   if (a.state === "APPROVED" && a.link) {
     const link = a.link;
     const copy = async () => {
+      setCopyFailed(false);
       try {
         await navigator.clipboard.writeText(link.url);
         setCopied(true);
       } catch {
         setCopied(false);
+        setCopyFailed(true);
       }
     };
     return (
@@ -99,8 +102,9 @@ export function AffiliateDashboard() {
           <h2 className="font-display text-xl font-semibold">Your affiliate link</h2>
           <p className="mt-2 break-all font-mono text-[15px]">{link.url}</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <button type="button" onClick={copy} className={`rounded-full border border-ink px-5 py-2 font-medium ${focusRing}`}>Copy link</button>
+            <button type="button" onClick={copy} className={`min-h-11 rounded-full border border-ink px-5 py-2 font-medium ${focusRing}`}>Copy link</button>
             {copied && <span role="status" className="text-sm text-ink-light">Copied</span>}
+            {copyFailed && <span role="alert" className="text-sm text-ink">Could not copy. Select the link above and copy it.</span>}
             {!link.active && <span className="text-sm text-ink-light">This link is switched off at the moment.</span>}
           </div>
           <p className="mt-3 text-sm text-ink-muted">Orders placed within {a.orders.attributionWindowDays} days of a click on your link, from a different account, are attributed to you. The most recent click counts.</p>
@@ -132,7 +136,7 @@ export function AffiliateDashboard() {
       {status}
       {profile}
       {a.state === "REJECTED" && (
-        <Link href="/affiliate/apply" className={`inline-block min-h-[52px] items-center justify-center rounded-full bg-brand px-7 font-semibold text-white hover:bg-brand-dark ${focusRing}`}>Apply again</Link>
+        <Link href="/affiliate/apply" className={`inline-flex min-h-[52px] items-center justify-center rounded-full bg-brand px-7 font-semibold text-white hover:bg-brand-dark ${focusRing}`}>Apply again</Link>
       )}
     </div>
   );

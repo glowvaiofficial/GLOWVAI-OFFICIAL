@@ -158,7 +158,7 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
               <div className="pcp-rate">
                 <span className="shop-product-rating"><Star size={12} fill="currentColor" />{product.rating.toFixed(1)}</span>
                 <button type="button" className="shop-product-reviews-link" onClick={() => goTo('reviews')}>
-                  {product.reviewCount.toLocaleString('en-IN')} reviews
+                  {product.reviewCount.toLocaleString('en-IN')} {product.reviewCount === 1 ? 'review' : 'reviews'}
                 </button>
               </div>
             )}
@@ -218,9 +218,9 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
                 <input inputMode="numeric" maxLength={6} value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setPinState('idle'); }} placeholder="Enter 6-digit pincode" aria-label="Delivery pincode" />
                 <button type="submit">Check</button>
               </div>
-              {pinState === 'ok' && <span className="pcp-pin-msg is-ok"><Check size={13} style={{ verticalAlign: '-2px' }} /> Delivery available{product.deliveryMinutes ? ` in ${product.deliveryMinutes} minutes` : ''}</span>}
-              {pinState === 'bad' && <span className="pcp-pin-msg is-bad">Not delivering to this pincode yet.</span>}
-              {pinState === 'invalid' && <span className="pcp-pin-msg is-bad">Enter a valid 6-digit pincode.</span>}
+              {pinState === 'ok' && <span role="status" className="pcp-pin-msg is-ok"><Check size={13} style={{ verticalAlign: '-2px' }} /> Delivery available{product.deliveryMinutes ? ` in ${product.deliveryMinutes} minutes` : ''}</span>}
+              {pinState === 'bad' && <span role="status" className="pcp-pin-msg is-bad">Not delivering to this pincode yet.</span>}
+              {pinState === 'invalid' && <span role="status" className="pcp-pin-msg is-bad">Enter a valid 6-digit pincode.</span>}
               {pinState === 'idle' && p.deliverTo && <span className="pcp-pin-msg" style={{ color: 'var(--ds-muted)', fontWeight: 600 }}>Delivering to {p.deliverTo}</span>}
             </form>
 
@@ -247,10 +247,10 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
               </button>
             )}
             <div style={{ display: 'flex', gap: 8 }}>
-              <button type="button" className={`shop-btn-secondary${p.isWishlisted ? ' is-saved' : ''}`} style={{ minHeight: 42 }} onClick={p.onToggleWishlist} aria-pressed={p.isWishlisted}>
+              <button type="button" className={`shop-btn-secondary${p.isWishlisted ? ' is-saved' : ''}`} style={{ minHeight: 44 }} onClick={p.onToggleWishlist} aria-pressed={p.isWishlisted}>
                 <Heart size={16} fill={p.isWishlisted ? 'currentColor' : 'none'} /> {p.isWishlisted ? 'Saved' : 'Wishlist'}
               </button>
-              <button type="button" className="shop-btn-secondary" style={{ minHeight: 42 }} onClick={p.onShare}><Share2 size={16} /> Share</button>
+              <button type="button" className="shop-btn-secondary" style={{ minHeight: 44 }} onClick={p.onShare}><Share2 size={16} /> Share</button>
             </div>
             <div className="pcp-trust">
               <span><Truck size={18} />Delivery in Vijayawada</span>

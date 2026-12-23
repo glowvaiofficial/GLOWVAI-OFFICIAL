@@ -3,7 +3,7 @@ import { Check, MessageCircle, MessageSquare, Star } from 'lucide-react';
 import { useApp } from '../../context/useApp';
 import { openWhatsAppSupport } from '../../core/utils/whatsapp';
 import { OrdersHeader } from './components/OrdersHeader';
-import { OrderThumb, OrdersEmpty, formatOrderDate, itemCountLabel, orderTone, useRequestedOrder } from './orderUtils';
+import { OrderThumb, OrdersEmpty, OrdersLoadState, formatOrderDate, itemCountLabel, orderTone, useRequestedOrder } from './orderUtils';
 
 const DELIVERY_TAGS = ['On time', 'Friendly', 'Careful with the bag', 'Easy to reach'];
 const PRODUCT_TAGS = ['Sealed packaging', 'Matched the listing', 'Good value'];
@@ -50,7 +50,7 @@ const TagRow: React.FC<TagRowProps> = ({ tags, selected, onToggle }) => (
 
 export const RateOrderDeliveryScreen: React.FC = () => {
   const { goBack, navigate } = useApp();
-  const { order, requestedId } = useRequestedOrder();
+  const { order, requestedId, status, error, reload } = useRequestedOrder();
   const [deliveryRating, setDeliveryRating] = useState(0);
   const [productRating, setProductRating] = useState(0);
   const [deliveryTags, setDeliveryTags] = useState<string[]>([]);
@@ -63,12 +63,16 @@ export const RateOrderDeliveryScreen: React.FC = () => {
       <main className="orders-screen is-rate is-empty">
         <OrdersHeader title="Rate your order" onBack={goBack} />
         <div className="orders-body">
-          <OrdersEmpty
-            title={order ? 'Not delivered yet' : requestedId ? 'Order not found' : 'Nothing to rate yet'}
-            body={order ? 'You can rate this order once it has been delivered.' : 'Delivered orders can be rated from your orders page.'}
-            actionLabel="See my orders"
-            onAction={() => navigate('orders-list')}
-          />
+          {!order && status !== 'ready' ? (
+            <OrdersLoadState status={status} error={error} onRetry={() => void reload()} hasOrders={false} />
+          ) : (
+            <OrdersEmpty
+              title={order ? 'Not delivered yet' : requestedId ? 'Order not found' : 'Nothing to rate yet'}
+              body={order ? 'You can rate this order once it has been delivered.' : 'Delivered orders can be rated from your orders page.'}
+              actionLabel="See my orders"
+              onAction={() => navigate('orders-list')}
+            />
+          )}
         </div>
       </main>
     );

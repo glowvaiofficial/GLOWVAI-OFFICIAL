@@ -68,3 +68,36 @@
   .glowvai-root.glowvai-root .app-viewport .commerce-aside > * { flex-shrink: 0; }
   .glowvai-root.glowvai-root .app-viewport :is(.gvp-cart, .gvp-review, .gvp-payment) .commerce-aside .gvp-card { position: static; }
 }
+
+/* Only one main button: v8 sets display on every primary button, which also showed the summary's button beside the pinned bar */
+@media (max-width: 1023px) {
+  .glowvai-root.glowvai-root.glowvai-root .app-viewport .commerce-screen .commerce-aside-cta.commerce-aside-cta { display: none; }
+}
+@media (min-width: 720px) {
+  .glowvai-root.glowvai-root.glowvai-root .app-viewport .commerce-addresses > .commerce-sticky-bar.commerce-phone-only { display: none; }
+}
+@media (min-width: 1024px) {
+  .glowvai-root.glowvai-root.glowvai-root .app-viewport :is(.commerce-addresses.has-aside, .commerce-location-picker) > .commerce-sticky-bar { display: none; }
+}
+
+/* 44px targets */
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-round, .commerce-icon-btn) { width: 44px; height: 44px; }
+.glowvai-root.glowvai-root .app-viewport :is(.v7-locate, .commerce-segment > *, .gvp-tip-options > *) { min-height: 44px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-stepper { height: 44px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-stepper button { width: 44px; min-width: 44px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line-actions .gvp-icon-btn { width: 44px; height: 44px; }
+.glowvai-root.glowvai-root .app-viewport .gvp-line .gvp-heart { top: 0; left: 0; width: 44px; height: 44px; background: radial-gradient(circle, rgba(255, 255, 255, .92) 0 13px, transparent 13.5px); box-shadow: none; }
+.glowvai-root.glowvai-root .app-viewport .gvp-switch::after { content: ''; position: absolute; inset: -6px 0; }
+/* Narrow phones: quantity and remove go under the name, so the name keeps its room */
+@media (max-width: 599px) {
+  .glowvai-root.glowvai-root .app-viewport .gvp-line { grid-template-columns: 72px minmax(0, 1fr); }
+  .glowvai-root.glowvai-root .app-viewport .gvp-line-actions { grid-column: 2; flex-direction: row; align-items: center; justify-content: space-between; }
+}
+.glowvai-root.glowvai-root .app-viewport .commerce-address-actions { flex-wrap: wrap; row-gap: 0; }
+
+/* 16px stops iOS zooming into the coupon box */
+.glowvai-root.glowvai-root .app-viewport .gvp-input input { font-size: 16px; }
+
+/* Readable grey for small text */
+.glowvai-root.glowvai-root .app-viewport :is(.gvp-confirm-label, .v7-coords, .gvp-line-brand) { color: var(--v8-muted); }
+.glowvai-root.glowvai-root .app-viewport .v2c-step:not(.is-on, .is-done) .v2c-step-dot { color: var(--v8-muted); }

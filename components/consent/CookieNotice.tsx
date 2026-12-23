@@ -60,7 +60,11 @@ export function CookieNotice() {
       setShowBanner(true);
     }
 
-    const handleReopen = () => setShowBanner(true);
+    // Asked for again from the footer: show the notice and move focus to it, so keyboard users can answer.
+    const handleReopen = () => {
+      setShowBanner(true);
+      window.setTimeout(() => document.getElementById("btn-accept-analytics")?.focus(), 0);
+    };
     window.addEventListener("gv_open_cookie_settings", handleReopen);
     return () => window.removeEventListener("gv_open_cookie_settings", handleReopen);
   }, []);
@@ -105,15 +109,18 @@ export function CookieNotice() {
     >
       <div className="max-md:min-w-0 max-md:flex-1">
       <h2 className={`${isShopPath(pathname) ? "" : "font-display "}font-semibold text-sm md:text-base text-ink max-md:sr-only`}>Analytics, your choice</h2>
-      <p className="md:mt-1.5 text-xs md:text-sm leading-snug md:leading-relaxed text-ink-muted line-clamp-2 md:line-clamp-none">
-        We use analytics to see which pages help people. We never send your name, phone, email or photos.{" "}
+      <p className="md:mt-1.5 text-xs md:text-sm leading-snug md:leading-relaxed text-ink-muted">
+        {/* Phones get one short line, so the notice stays a slim row and does not cover the main button. */}
+        <span className="md:hidden">Allow analytics? </span>
+        <span className="max-md:hidden">We use analytics to see which pages help people. We never send your name, phone, email or photos. </span>
         <Link href="/privacy" className="gv-link-inline text-brand underline underline-offset-[3px] font-medium">
           Privacy policy
         </Link>
         .
       </p>
       </div>
-      <div className="max-md:flex max-md:shrink-0 max-md:gap-1.5 md:mt-4 md:grid md:grid-cols-2 md:gap-3">
+      {/* Positioned, so the privacy link's tall tap area never takes a tap meant for a button. */}
+      <div className="relative max-md:flex max-md:shrink-0 max-md:gap-1.5 md:mt-4 md:grid md:grid-cols-2 md:gap-3">
         <button
           id="btn-accept-analytics"
           onClick={() => updateConsent(true)}
@@ -133,11 +140,12 @@ export function CookieNotice() {
   );
 }
 
-export function CookieSettingsButton() {
+export function CookieSettingsButton({ className }: { className?: string }) {
   return (
     <button
+      type="button"
       onClick={() => window.dispatchEvent(new Event("gv_open_cookie_settings"))}
-      className="text-xs text-slate-400 hover:text-blue-400 underline transition-colors focus:outline-none"
+      className={className}
     >
       Cookie settings
     </button>

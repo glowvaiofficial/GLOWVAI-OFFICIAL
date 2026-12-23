@@ -385,7 +385,7 @@ export const PcListing: React.FC<PcListingProps> = ({ title, subtitle, crumbs, p
               <div className="pc-state">
                 <span className="pc-state-icon"><PackageSearch size={26} /></span>
                 <h2>{emptyHint ? `No products found for "${emptyHint}"` : chips.length > 0 ? 'No products match these filters' : 'No products here yet'}</h2>
-                <p>{chips.length > 0 ? 'Try removing a filter or widening the price range.' : 'Check back soon, new products are added often.'}</p>
+                <p>{chips.length > 0 ? 'Try removing a filter or widening the price range.' : 'Check back soon, or browse all categories.'}</p>
                 {emptyHint && <SearchSuggestions />}
                 {chips.length > 0 && (
                   <>

@@ -152,7 +152,7 @@ export function FeedbackSection() {
                 </Button>
                 <p className="text-[13px] text-ink-light">
                   We will not share your details. See our{" "}
-                  <Link href="/privacy" className="gv-link-inline underline underline-offset-[3px]">
+                  <Link href="/privacy" className={`gv-link-inline rounded underline underline-offset-[3px] ${focusRing}`}>
                     Privacy policy
                   </Link>
                   .

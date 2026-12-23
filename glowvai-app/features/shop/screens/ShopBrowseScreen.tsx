@@ -13,6 +13,7 @@ import { PcListing } from '../desktop/PcListing';
 import { useIsPc } from '../desktop/useIsPc';
 import '../styles/shop-browse.css';
 import '../styles/v2-browse.css';
+import { useCatalogWait } from './useCatalogWait';
 
 // Each tile shows the first full-size catalogue product in that category, as on the shop home.
 const categoryImage = (catalog: SkincareProduct[], id: string) => {
@@ -47,6 +48,7 @@ export const ShopBrowseScreen: React.FC = () => {
   const categoryItems = CATEGORY_ITEMS.map((item) => ({ ...item, imageUri: categoryImage(catalog, item.id) }));
   const { navigate, activeParams } = useApp();
   const isPc = useIsPc();
+  const catalogWait = useCatalogWait();
   const params: Record<string, string | undefined> = activeParams ?? {};
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -120,6 +122,8 @@ export const ShopBrowseScreen: React.FC = () => {
   if (isPc) {
     return (
       <PcListing
+        // A new filter from a link while this page is open starts the list again with it.
+        key={`${params.concern ?? ''}|${params.brand ?? ''}|${params.maxPrice ?? ''}`}
         title={selectedConcern !== 'all' ? concernLabel : 'All products'}
         subtitle="Browse the full GlowVai range. Filter by category, brand, concern, price and more."
         crumbs={[{ label: 'Home', onClick: () => navigate('shop-home') }, { label: 'All Categories' }]}
@@ -132,7 +136,7 @@ export const ShopBrowseScreen: React.FC = () => {
         searchSlot={
           <label className="shop-input shop-browse-search">
             <Search size={18} />
-            <input type="text" placeholder="Search categories, products & active ingredients..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
+            <input type="text" placeholder="Search categories, products & active ingredients..." aria-label="Search products" value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)} />
             {searchQuery && (
               <button type="button" className="shop-input-clear" onClick={() => setSearchQuery('')} aria-label="Clear search">
                 <X size={16} />
@@ -163,7 +167,7 @@ export const ShopBrowseScreen: React.FC = () => {
     { id: '__all', name: 'All products', full: 'All products', count: catalog.length, img: catalog[0] ? getProductThumbUrl(catalog[0]) : '', Icon: LayoutGrid },
   ];
   const activeRail = railItems.find((r) => r.id === railCat) ?? railItems[0];
-  const loadingCatalog = catalog.length === 0;
+  const loadingCatalog = catalogWait !== null;
   const concernCount = (id: string) => {
     const kws = CONCERN_KEYWORDS[id];
     if (!kws) return catalog.length;
@@ -311,17 +315,17 @@ export const ShopBrowseScreen: React.FC = () => {
               <div className="shop-section-head shop-browse-products-head">
                 <h2>{selectedConcern !== 'all' ? concernLabel : 'All products'}</h2>
                 <span>
-                  {filteredProducts.length} {filteredProducts.length === 1 ? 'result' : 'results'}
+                  {catalogWait ? '' : `${filteredProducts.length} ${filteredProducts.length === 1 ? 'result' : 'results'}`}
                 </span>
               </div>
 
-              {filteredProducts.length === 0 ? (
+              {catalogWait ?? (filteredProducts.length === 0 ? (
                 <div className="shop-empty v2-empty">
                   <span className="shop-empty-icon">
                     <Search size={24} />
                   </span>
                   <h3>No products found</h3>
-                  <p>We couldn't find any products matching "{emptyHint}".</p>
+                  <p>{emptyHint ? `We couldn't find any products matching "${emptyHint}".` : 'No products are listed yet.'}</p>
                   <SearchSuggestions />
                   <button type="button" className="shop-btn-primary" onClick={clearFilters}>
                     Clear Filters
@@ -340,7 +344,7 @@ export const ShopBrowseScreen: React.FC = () => {
                     />
                   ))}
                 </div>
-              )}
+              ))}
             </section>
           )}
         </main>

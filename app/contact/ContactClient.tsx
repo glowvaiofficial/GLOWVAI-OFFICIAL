@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { submitPublicForm, normalizePhone } from "@/lib/forms/submit";
 import { Section, focusRing } from "@/components/home/shared";
@@ -31,6 +31,14 @@ export function ContactClient() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
+  const successRef = useRef<HTMLDivElement>(null);
+
+  // The thank-you card is much shorter than the form, so bring it into view instead of leaving the reader below it.
+  useEffect(() => {
+    if (!success) return;
+    successRef.current?.focus({ preventScroll: true });
+    successRef.current?.scrollIntoView({ block: "center" });
+  }, [success]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -43,6 +51,9 @@ export function ContactClient() {
         if (i.path[0]) errMap[i.path[0].toString()] = i.message;
       });
       setErrors(errMap);
+      // The send button is far below the first fields on a phone: move to the first field that needs fixing.
+      const first = ["name", "email", "message", "consent"].find((k) => errMap[k]);
+      if (first) document.getElementById(`c-${first}`)?.focus();
       return;
     }
 
@@ -75,7 +86,7 @@ export function ContactClient() {
         n="01"
         label="Get in touch"
         title="We reply on working days."
-        intro="Ask about your scan report, a routine, or an order. Tell us what you need and we will reply."
+        intro="Ask about a skin scan in the GlowVai app, a routine, or an order. Tell us what you need and we will reply."
         crumbs={[{ label: "Contact" }]}
       />
       <div className="lg:hidden">
@@ -137,11 +148,11 @@ export function ContactClient() {
           <div id="message" className="scroll-mt-28 lg:col-span-7">
             <div className="gv-card p-6 sm:p-8 lg:p-10">
               {success ? (
-                <div role="status" className="space-y-3 py-8 text-center sm:py-12">
+                <div ref={successRef} tabIndex={-1} role="status" className="space-y-3 py-8 text-center focus:outline-none sm:py-12">
                   <span aria-hidden="true" className="mx-auto inline-flex h-16 w-16 items-center justify-center rounded-full bg-white text-brand gv-ring gv-breathe"><Check className="h-7 w-7" /></span>
                   <h2 className="font-display font-semibold text-2xl">Thanks. Your message is with us.</h2>
                   <p className="text-ink-muted">We will reply to the email you gave. Working days only.</p>
-                  <Link href="/" className={`inline-block pt-2 font-semibold underline underline-offset-4 rounded ${focusRing}`}>
+                  <Link href="/" className={`inline-flex min-h-11 items-center font-semibold underline underline-offset-4 rounded ${focusRing}`}>
                     Back to the home page
                   </Link>
                 </div>
@@ -157,13 +168,13 @@ export function ContactClient() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     <div>
                       <label htmlFor="c-name" className={label}>Name</label>
-                      <input id="c-name" type="text" required autoComplete="name" placeholder="Ananya Roy" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-invalid={!!errors.name} className={`${input} mt-2`} />
-                      {errors.name && <p className={err} role="alert">{errors.name}</p>}
+                      <input id="c-name" type="text" required autoComplete="name" placeholder="Ananya Roy" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} aria-invalid={!!errors.name} aria-describedby={errors.name ? "c-name-error" : undefined} className={`${input} mt-2`} />
+                      {errors.name && <p id="c-name-error" className={err} role="alert">{errors.name}</p>}
                     </div>
                     <div>
                       <label htmlFor="c-email" className={label}>Email</label>
-                      <input id="c-email" type="email" required autoComplete="email" placeholder="ananya@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-invalid={!!errors.email} className={`${input} mt-2`} />
-                      {errors.email && <p className={err} role="alert">{errors.email}</p>}
+                      <input id="c-email" type="email" required autoComplete="email" placeholder="ananya@example.com" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} aria-invalid={!!errors.email} aria-describedby={errors.email ? "c-email-error" : undefined} className={`${input} mt-2`} />
+                      {errors.email && <p id="c-email-error" className={err} role="alert">{errors.email}</p>}
                     </div>
                   </div>
 
@@ -198,26 +209,30 @@ export function ContactClient() {
                       value={form.message}
                       onChange={(e) => setForm({ ...form, message: e.target.value })}
                       aria-invalid={!!errors.message}
+                      aria-describedby={errors.message ? "c-message-error" : undefined}
                       className="mt-2 w-full px-4 py-3 text-[17px] text-ink bg-white border-[1.5px] border-ink/25 rounded-[14px] placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20"
                     />
-                    {errors.message && <p className={err} role="alert">{errors.message}</p>}
+                    {errors.message && <p id="c-message-error" className={err} role="alert">{errors.message}</p>}
                   </div>
 
                   <div>
                     <label className="flex items-start gap-3 text-[15px] text-ink-muted cursor-pointer min-h-11">
                       <input
+                        id="c-consent"
                         type="checkbox"
                         required
+                        aria-invalid={!!errors.consent}
+                        aria-describedby={errors.consent ? "c-consent-error" : undefined}
                         checked={form.consent}
                         onChange={(e) => setForm({ ...form, consent: e.target.checked })}
                         className="mt-1 w-[22px] h-[22px] shrink-0 accent-brand"
                       />
                       <span>
                         I agree to GLOW VAI storing my details to reply to my message. Read our{" "}
-                        <Link href="/privacy" className="text-ink underline underline-offset-4 font-semibold rounded">Privacy policy</Link>.
+                        <Link href="/privacy" target="_blank" className={`gv-link-inline text-ink underline underline-offset-4 font-semibold rounded ${focusRing}`}>Privacy policy</Link>.
                       </span>
                     </label>
-                    {errors.consent && <p className={err} role="alert">{errors.consent}</p>}
+                    {errors.consent && <p id="c-consent-error" className={err} role="alert">{errors.consent}</p>}
                   </div>
 
                   {errors.form && (

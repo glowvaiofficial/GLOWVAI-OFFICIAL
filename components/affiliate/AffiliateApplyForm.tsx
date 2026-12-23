@@ -84,7 +84,7 @@ export function AffiliateApplyForm() {
       <div role="status" className="gv-pg-card p-6">
         <h2 className="font-display text-2xl font-semibold">Application received</h2>
         <p className="mt-2 text-ink-light">Your application is waiting for review. You can follow its status on your dashboard.</p>
-        <Link href="/affiliate/dashboard" className={`mt-4 inline-block underline underline-offset-4 rounded ${focusRing}`}>Go to your dashboard</Link>
+        <Link href="/affiliate/dashboard" className={`mt-2 inline-flex min-h-11 items-center underline underline-offset-4 rounded ${focusRing}`}>Go to your dashboard</Link>
       </div>
     );
   }
@@ -92,7 +92,7 @@ export function AffiliateApplyForm() {
     return (
       <div className="gv-pg-card p-6">
         <p className="text-ink">{current.affiliate.statusMessage}</p>
-        <Link href="/affiliate/dashboard" className={`mt-4 inline-block underline underline-offset-4 rounded ${focusRing}`}>Go to your dashboard</Link>
+        <Link href="/affiliate/dashboard" className={`mt-2 inline-flex min-h-11 items-center underline underline-offset-4 rounded ${focusRing}`}>Go to your dashboard</Link>
       </div>
     );
   }
@@ -175,7 +175,7 @@ export function AffiliateApplyForm() {
           {AFFILIATE_CONFIG.categories.map((c) => {
             const on = categories.includes(c);
             return (
-              <label key={c} className={`cursor-pointer rounded-full border px-4 py-2 text-[15px] ${on ? "border-brand bg-brand text-white" : "border-ink/25 bg-white text-ink hover:border-brand"} has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-brand`}>
+              <label key={c} className={`inline-flex min-h-11 cursor-pointer items-center rounded-full border px-4 py-2 text-[15px] ${on ? "border-brand bg-brand text-white" : "border-ink/25 bg-white text-ink hover:border-brand"} has-[:focus-visible]:outline has-[:focus-visible]:outline-[3px] has-[:focus-visible]:outline-brand`}>
                 <input type="checkbox" className="sr-only" checked={on} onChange={() => toggleCategory(c)} />
                 {CATEGORY_LABELS[c]}
               </label>
@@ -196,6 +196,10 @@ export function AffiliateApplyForm() {
           Read the <Link href="/affiliate/terms" className={`gv-link-inline underline underline-offset-4 rounded ${focusRing}`}>affiliate terms</Link>.
         </p>
       </div>
+
+      {Object.values(errors)[0] && (
+        <p role="alert" className="text-sm text-red-700">Please check your application: {Object.values(errors)[0]}</p>
+      )}
 
       <button type="submit" disabled={submitting} className={`min-h-[52px] items-center justify-center rounded-full bg-brand px-7 font-semibold text-white hover:bg-brand-dark disabled:opacity-60 ${focusRing}`}>
         {submitting ? "Sending..." : "Send application"}
