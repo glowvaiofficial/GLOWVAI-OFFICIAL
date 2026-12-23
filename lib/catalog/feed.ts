@@ -39,6 +39,10 @@ export interface FeedRow {
   updatedAt: number;
   /** Sizes or packs with their own prices (the admin's `variants`, passed through as is): the app's add-to-cart needs them. Absent when none. */
   variants?: unknown[];
+  /** Skin facts as stored on the product. Each is absent when the product has none. */
+  concerns?: string[];
+  keyActives?: string[];
+  skinType?: string;
 }
 
 export type RawDoc = Record<string, unknown>;
@@ -89,6 +93,39 @@ function compactVariants(v: unknown): unknown[] | undefined {
   }
 }
 
+const MAX_FACTS = 12;
+const MAX_FACT_LENGTH = 60; // longer is a sentence, not a tag: left out rather than cut
+
+// A stored tag list (an array, or the admin form's comma / new-line text) as trimmed, unique, bounded strings.
+function factList(v: unknown): string[] {
+  const parts = Array.isArray(v) ? v : typeof v === "string" ? v.split(/[\n,]/) : [];
+  const out: string[] = [];
+  const seen = new Set<string>();
+  for (const p of parts) {
+    const t = str(p);
+    if (!t || t.length > MAX_FACT_LENGTH || seen.has(t.toLowerCase())) continue;
+    seen.add(t.toLowerCase());
+    out.push(t);
+    if (out.length >= MAX_FACTS) break;
+  }
+  return out;
+}
+
+// The product's tags (`attributes`, saved by the admin and vendor forms) win; the older text fields fill what they leave
+// empty, as in lib/shop/recommend/rules.ts. The long `ingredients` text is never used here.
+function skinFacts(d: RawDoc): Pick<FeedRow, "concerns" | "keyActives" | "skinType"> {
+  const a = (d.attributes && typeof d.attributes === "object" ? d.attributes : {}) as RawDoc;
+  const first = (...values: unknown[]) => values.map(factList).find((list) => list.length > 0) ?? [];
+  const concerns = first(a.concerns, d.concerns);
+  const keyActives = first(a.keyIngredients, a.ingredientTags, d.keyActives);
+  const skinType = first(a.skinTypes, d.skinType).join(", ");
+  return {
+    ...(concerns.length ? { concerns } : {}),
+    ...(keyActives.length ? { keyActives } : {}),
+    ...(skinType ? { skinType } : {}),
+  };
+}
+
 /** The card row of a product, or null when it cannot be listed (not published, no name, no price, no picture). */
 export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
   if (!isPublished(d.status)) return null;
@@ -119,6 +156,7 @@ export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
     createdAt,
     updatedAt: toMillis(d.updatedAt) ?? createdAt ?? 0,
     ...(variants ? { variants } : {}),
+    ...skinFacts(d),
   };
 }
 
@@ -136,7 +174,11 @@ const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id 
 
 function versionOf(rows: FeedRow[], tombstones: Map<string, number>): string {
   const h = createHash("sha1");
-  for (const r of rows) h.update(`${r.id}:${r.updatedAt}:${r.price}:${r.stock ?? ""}|`);
+  for (const r of rows) {
+    h.update(`${r.id}:${r.updatedAt}:${r.price}:${r.stock ?? ""}|`);
+    // So a release that starts sending these never answers 304 to a copy saved without them.
+    if (r.concerns || r.keyActives || r.skinType) h.update(JSON.stringify([r.concerns, r.keyActives, r.skinType]));
+  }
   for (const [id, at] of tombstones) h.update(`x${id}:${at}|`);
   return h.digest("hex").slice(0, 16);
 }
