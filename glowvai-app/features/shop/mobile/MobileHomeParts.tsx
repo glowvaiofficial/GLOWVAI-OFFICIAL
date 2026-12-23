@@ -16,6 +16,8 @@ import { DeliveryModeSwitch } from '../shared/NewBlocks';
 import { HOME_TABS, ctaLabelForLink, endsInText, linkCta, noScanPromise, SCAN_APP_CTA, safeInternalLink, type HomeTab } from './homeChrome';
 import { BrandLogo } from '../../../shared/BrandLogo';
 import { useDesignerCard } from '../shared/designerCard';
+import { AvailabilityTag } from '../availability/AvailabilityTag';
+import { useProductAvailability } from '../availability/useAvailability';
 import { HeroExtras, HeroVideo, useHeroDesign } from '../shared/DesignerBanner';
 import { accentVars, itemAccent, readableTextOn, tintOf } from './accentTheme';
 
@@ -401,7 +403,8 @@ export function HomeProductCard({ product, sale, accent }: { product: SkincarePr
   const saved = wishlist.includes(product.id);
   const open = () => navigate('shop-product', { productId: product.id });
   const add = () => addItem({ productId: product.id, name: product.name, brand: product.brand, image: getProductImageUrl(product), price: product.price, mrp: product.originalPrice });
-  const ds = useDesignerCard(product, { discount, hasOptions: options, add, open, names: { add: options ? `Choose options for ${product.name}` : `Add ${product.name} to cart` } });
+  const unavailable = useProductAvailability(product.id).state === 'unavailable';
+  const ds = useDesignerCard(product, { discount, hasOptions: options, unavailable, add, open, names: { add: options ? `Choose options for ${product.name}` : `Add ${product.name} to cart` } });
 
   return (
     <article className={`gvh-card${ds.cls ? ` ${ds.cls}` : ''}`} style={varsStyle(accent)}>
@@ -438,7 +441,9 @@ export function HomeProductCard({ product, sale, accent }: { product: SkincarePr
         )}
         {ds.extra}
         <div className="gvh-card-foot">
-          {ds.foot ?? (!options && quantity > 0 ? (
+          {ds.foot ?? (unavailable ? (
+            <AvailabilityTag className="gvh-add" />
+          ) : !options && quantity > 0 ? (
             <span className="gvh-stepper" aria-label={`${quantity} in cart`}>
               <button type="button" onClick={() => decrementItem(product.id)} aria-label={`Remove one ${product.name}`}>
                 <Minus size={14} aria-hidden="true" />

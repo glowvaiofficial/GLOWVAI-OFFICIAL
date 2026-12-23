@@ -34,11 +34,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({
           ) : showLocation ? (
             <button onClick={onLocationClick} style={{ width: '100%', textAlign: 'left' }} aria-label="Change delivery location">
               <span style={{ display: 'block', color: currentAddress.serviceable ? 'var(--success)' : 'var(--warning)', fontSize: 11, fontWeight: 800, letterSpacing: '.15px' }}>
-                {currentAddress.serviceable ? `Delivery in ${currentAddress.deliveryMinutes} minutes` : 'Standard delivery'}
+                {currentAddress.serviceable && currentAddress.deliveryMinutes > 0 ? `Delivery in ${currentAddress.deliveryMinutes} minutes` : 'Standard delivery'}
               </span>
               <span style={{ display: 'flex', alignItems: 'center', gap: 4, marginTop: 2 }}>
                 <MapPin size={14} color="var(--primary)" fill="var(--primary-light)" />
-                <strong className="line-clamp-1" style={{ maxWidth: 190, fontSize: 14 }}>{currentAddress.area}, Vijayawada</strong>
+                <strong className="line-clamp-1" style={{ maxWidth: 190, fontSize: 14 }}>{currentAddress.area}, {currentAddress.city}</strong>
                 <ChevronDown size={15} color="var(--text-secondary)" />
               </span>
             </button>

@@ -16,7 +16,11 @@ import { SubscribePanel } from '../../profile/SubscriptionsScreen';
 // Most units one customer can add in one go (the server enforces the same cap).
 const MAX_QTY = 10;
 import { ShopProductCard } from '../shared/ShopProductCard';
-import { isServiceablePincode } from '../../commerce/lib/addressStore';
+import { useAddressStore } from '../../commerce/lib/addressStore';
+import { areaCheck, isValidPincode } from '../../commerce/lib/areaCheck';
+import { useAreaCheck } from '../../commerce/lib/useAreaCheck';
+import { CARD_TAG } from '../availability/availabilityRules';
+import { useAvailability, useProductAvailability } from '../availability/useAvailability';
 import { PcProduct } from '../desktop/PcProduct';
 import { useIsPc } from '../desktop/useIsPc';
 import { useCatalogWait } from './useCatalogWait';
@@ -54,7 +58,15 @@ export const ShopProductScreen: React.FC = () => {
   const [variantId, setVariantId] = useState<string | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
   const [pin, setPin] = useState('');
-  const [pinState, setPinState] = useState<'idle' | 'ok' | 'bad' | 'invalid'>('idle');
+  const [pinState, setPinState] = useState<'idle' | 'ok' | 'invalid'>('idle');
+  // Products with sizes, shades or packs: the selected option drives price, MRP, stock and the cart line.
+  const options: Variant[] | null = product?.variants && product.variants.length > 0 ? product.variants : null;
+  const selected: Variant | null = options ? options.find((v) => v.id === variantId) ?? defaultVariant(options) : null;
+  // Can an open store near the customer supply this product (and option)? The pincode typed below is asked separately.
+  const nearby = useProductAvailability(product?.id ?? '', selected?.id);
+  const typedPin = useAvailability(product ? [{ productId: product.id, variantId: selected?.id }] : [], pinState === 'ok' ? pin : null);
+  const typedArea = useAreaCheck(pinState === 'ok' ? pin : null);
+  const hasSavedAddress = useAddressStore((s) => s.addresses.length > 0);
   const similar = useMemo(() => {
     if (!product) return [];
     const same = catalog.filter((c) => c.id !== product.id && c.category === product.category);
@@ -102,14 +114,14 @@ export const ShopProductScreen: React.FC = () => {
     );
   }
 
-  // Products with sizes, shades or packs: the selected option drives price, MRP, stock and the cart line.
-  const options: Variant[] | null = product.variants && product.variants.length > 0 ? product.variants : null;
-  const selected: Variant | null = options ? options.find((v) => v.id === variantId) ?? defaultVariant(options) : null;
   const price = selected ? selected.price : product.price;
   const mrp = selected ? selected.mrp : product.originalPrice;
   const discount = selected ? (mrp > price ? Math.round(((mrp - price) / mrp) * 100) : 0) : getDiscountPercent(product);
   const stockState = selected ? variantStockState(selected) : null;
   const canBuy = selected ? isSellable(selected) : true;
+  // Sold out everywhere is said first; this is about the customer's own area.
+  const awayNearby = canBuy && nearby.state === 'unavailable';
+  const canAdd = canBuy && !awayNearby;
   // Subscribe is offered only for products the admin marked subscribable (the server refuses the rest).
   const showSubscribe = showSubscribePanel(product);
   // Units known to be left, or null when the shop does not track them.
@@ -123,6 +135,7 @@ export const ShopProductScreen: React.FC = () => {
   const lineQty = cartItems[lineKey]?.quantity ?? 0;
   const savings = mrp > price ? mrp - price : 0;
   const heroImage = getProductImageUrl(product);
+  const awayAtPin = pinState === 'ok' && (typedArea.state === 'unserved' || typedPin.viewOf(product.id, selected?.id).state === 'unavailable');
   const isWishlisted = wishlist.includes(product.id);
   const deliverTo = [currentAddress?.area, currentAddress?.city].filter(Boolean).join(', ');
   const categoryLabel = CATEGORY_LABELS[product.category] ?? product.category;
@@ -146,7 +159,7 @@ export const ShopProductScreen: React.FC = () => {
   };
 
   const handleAddToCart = () => {
-    if (!canBuy) return;
+    if (!canAdd) return;
     const line = selected
       ? { productId: product.id, variantId: selected.id, variantLabel: selected.label, price: selected.price, mrp: selected.mrp }
       : { productId: product.id, price: product.price, mrp: product.originalPrice };
@@ -196,6 +209,15 @@ export const ShopProductScreen: React.FC = () => {
     ) : null
   );
 
+  const nearbyNode = awayNearby ? (
+    <p className="shop-product-stock is-out" role="status">
+      {CARD_TAG} right now.{' '}
+      <button type="button" className="shop-product-reviews-link" onClick={() => navigate(hasSavedAddress ? 'address-list' : 'location-setup')}>
+        Change location
+      </button>
+    </p>
+  ) : null;
+
   const subscribeNode = canBuy && showSubscribe ? <SubscribePanel productId={product.id} productName={product.name} variantId={selected?.id ?? null} /> : null;
 
   if (isPc) {
@@ -213,6 +235,8 @@ export const ShopProductScreen: React.FC = () => {
         hasOptions={Boolean(options)}
         stockState={stockState}
         canBuy={canBuy}
+        nearbyNode={nearbyNode}
+        variantId={selected?.id ?? null}
         qty={qty}
         maxQty={maxQty}
         setQuantity={setQuantity}
@@ -314,7 +338,8 @@ export const ShopProductScreen: React.FC = () => {
             </div>
             {savings > 0 && <p className="gvp8-save">You save {formatRupee(savings * qty)}</p>}
             <p className="shop-product-tax">Inclusive of all taxes · {optionNoun}</p>
-            {stockState && (
+            {nearbyNode}
+            {stockState && !awayNearby && (
               <p className={`shop-product-stock is-${stockState.state}`} role="status" aria-live="polite">
                 {stockState.state === 'out' ? 'Out of stock' : stockState.state === 'low' ? `Only ${stockState.count} left` : 'In stock'}
               </p>
@@ -339,11 +364,11 @@ export const ShopProductScreen: React.FC = () => {
             </div>
 
             <div className="shop-product-actions">
-              <button type="button" className="shop-btn-primary shop-product-add-btn" onClick={handleAddToCart} disabled={!canBuy}>
+              <button type="button" className="shop-btn-primary shop-product-add-btn" onClick={handleAddToCart} disabled={!canAdd}>
                 <ShoppingBag size={18} />
-                {canBuy ? `Add to cart · ${formatRupee(price * qty)}` : 'Out of stock'}
+                {canAdd ? `Add to cart · ${formatRupee(price * qty)}` : canBuy ? CARD_TAG : 'Out of stock'}
               </button>
-              <button type="button" className="shop-btn-secondary shop-product-buynow" onClick={handleBuyNow} disabled={!canBuy}>
+              <button type="button" className="shop-btn-secondary shop-product-buynow" onClick={handleBuyNow} disabled={!canAdd}>
                 Buy now
               </button>
             </div>
@@ -361,7 +386,7 @@ export const ShopProductScreen: React.FC = () => {
             )}
           </div>
 
-          {product.deliveryMinutes !== null && (
+          {product.deliveryMinutes !== null && !awayNearby && (
             <div className="shop-product-eta">
               <span className="shop-product-eta-icon">
                 <Zap size={18} fill="currentColor" />
@@ -421,8 +446,9 @@ export const ShopProductScreen: React.FC = () => {
             className="v2p-check-form"
             onSubmit={(e) => {
               e.preventDefault();
-              const v = pin.trim();
-              setPinState(!/^\d{6}$/.test(v) ? 'invalid' : isServiceablePincode(v) ? 'ok' : 'bad');
+              setPinState(isValidPincode(pin) ? 'ok' : 'invalid');
+              // Pressing Check again after a failed check asks again.
+              void areaCheck.request(pin);
             }}
             noValidate
           >
@@ -430,12 +456,12 @@ export const ShopProductScreen: React.FC = () => {
             <button type="submit" className="shop-btn-primary">Check</button>
           </form>
           {pinState !== 'idle' && (
-            <p className={`v2p-check-msg is-${pinState}`} role="status">
-              {pinState === 'ok' ? 'Delivery is available to this pincode.' : pinState === 'bad' ? 'We do not deliver to this pincode yet.' : 'Enter a valid 6-digit pincode.'}
+            <p className={`v2p-check-msg is-${awayAtPin ? 'bad' : pinState === 'invalid' ? 'invalid' : typedArea.state === 'served' ? 'ok' : 'wait'}`} role="status">
+              {awayAtPin ? 'This product is unavailable near this pincode right now.' : pinState === 'invalid' ? 'Enter a valid 6-digit pincode.' : typedArea.state === 'served' ? 'Delivery is available to this pincode.' : typedArea.state === 'checking' ? 'Checking…' : 'We could not check this pincode right now. Try again in a moment.'}
             </p>
           )}
           <div className="v2p-trust">
-            <span><Truck size={18} aria-hidden="true" />Delivery in Vijayawada</span>
+            <span><Truck size={18} aria-hidden="true" />Delivery from a nearby store</span>
             <span><ShieldCheck size={18} aria-hidden="true" />Cash on delivery</span>
             <span><RotateCcw size={18} aria-hidden="true" />{RETURN_WINDOW_DAYS}-day return window</span>
           </div>
@@ -473,7 +499,7 @@ export const ShopProductScreen: React.FC = () => {
         )}
       </div>
 
-      <div className={`shop-product-buybar gvp8-bar${lineQty > 0 && canBuy ? ' is-stepper' : ''}`}>
+      <div className={`shop-product-buybar gvp8-bar${lineQty > 0 && canAdd ? ' is-stepper' : ''}`}>
         <div className="shop-product-buybar-price">
           <div>
             <span className="shop-product-price-now">{formatRupee(price)}</span>
@@ -482,10 +508,10 @@ export const ShopProductScreen: React.FC = () => {
           <small>
             {inCartCount > 0
               ? `${inCartCount} in your cart`
-              : [discount > 0 ? `${discount}% OFF` : '', product.deliveryMinutes ? `Delivered in ${product.deliveryMinutes} mins` : ''].filter(Boolean).join(' · ')}
+              : [discount > 0 ? `${discount}% OFF` : '', product.deliveryMinutes && !awayNearby ? `Delivered in ${product.deliveryMinutes} mins` : ''].filter(Boolean).join(' · ')}
           </small>
         </div>
-        {lineQty > 0 && canBuy ? (
+        {lineQty > 0 && canAdd ? (
           <>
             <span className="gvp8-stepper" role="group" aria-label={`${lineQty} in your cart`}>
               <button type="button" onClick={() => decrementItem(lineKey)} aria-label="Remove one">
@@ -501,8 +527,8 @@ export const ShopProductScreen: React.FC = () => {
             </button>
           </>
         ) : (
-          <button type="button" className="shop-btn-primary shop-product-buybar-btn" onClick={handleAddToCart} disabled={!canBuy}>
-            {canBuy ? 'Add to cart' : 'Out of stock'}
+          <button type="button" className="shop-btn-primary shop-product-buybar-btn" onClick={handleAddToCart} disabled={!canAdd}>
+            {canAdd ? 'Add to cart' : canBuy ? CARD_TAG : 'Out of stock'}
           </button>
         )}
       </div>

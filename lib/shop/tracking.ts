@@ -1,7 +1,7 @@
 // The customer's tracking view of one order: a projection built from an allow-list, so internal fields (vendor ids,
 // stock reservations, payment ids, the admin's notes, staff names in events, the tracking number of the admin) never leave
 // the server. Pure functions (no server imports).
-import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, offerCloseOf } from "../vendor/offerWindow";
+import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, offerCloseOf, offerStartOf } from "../vendor/offerWindow";
 import { DAY_MS, customerStatus, deliveredAtOf, isCancelled, toMillis, type Doc } from "./orderState";
 import { preferenceChangeBlock, parseSubstitutionPreference, SUBSTITUTION_LABELS, type SubstitutionPreference } from "./preferences";
 import { DELAY_BANNER_TTL_MS, isDelayReason, type DelayReason } from "./delayRules";
@@ -498,9 +498,12 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   const { cancelled, stage } = result;
   const riderFirstName = input.riderFirstName || null;
   // Still waiting for any store long after the offer closed: say so plainly (the customer can cancel and try again).
-  const placedAt = toMillis(order.createdAt);
+  const offeredAt = offerStartOf({ offerStartedAt: order.offerStartedAt, createdAt: toMillis(order.createdAt) });
+  // Not while staff have it on offer to one store: that store may still accept (same rule as lib/shop/expireRules.ts).
+  const dispatch = (order.dispatch ?? {}) as Doc;
+  const staffOffer = Boolean(dispatch.targetVendorUid) && Number(dispatch.targetUntil) > now;
   const storeSearchEnded =
-    !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && !(typeof order.vendorId === "string" && order.vendorId) && placedAt !== null && now - placedAt >= offerCloseOf(order);
+    !staffOffer && !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && !(typeof order.vendorId === "string" && order.vendorId) && offeredAt > 0 && now - offeredAt >= offerCloseOf(order);
 
   let title: string;
   let subtitle: string;

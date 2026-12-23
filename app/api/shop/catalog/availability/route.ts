@@ -1,5 +1,7 @@
 import { NextRequest } from "next/server";
-import { json, limitByIp } from "@/lib/shop/server";
+import { db, json, limitByIp } from "@/lib/shop/server";
+import { deferAfterResponse } from "@/lib/shop/afterResponse";
+import { sweepExpiredOrders } from "@/lib/shop/expireOrders";
 import { MAX_AVAILABILITY_BODY_BYTES, availabilityFor, parseAvailabilityRequest } from "@/lib/catalog/availability";
 import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
 
@@ -9,6 +11,7 @@ export const dynamic = "force-dynamic";
 // available yes/no per product and never names a store or a stock count. Fails open (available, degraded) on any error.
 // Limit: 30 requests a minute per IP address, 4 KB body, at most 40 products. Cost: at most 1 query + 1 getAll for options
 // + one getAll per store (20 max); cached 30 s per pincode and product set.
+// After the answer it also closes cash orders no store accepted (at most once per 30 s per server instance).
 export async function POST(req: NextRequest) {
   const limited = limitByIp(req, "catalog-availability", 30);
   if (limited) return limited;
@@ -23,5 +26,6 @@ export async function POST(req: NextRequest) {
   const parsed = parseAvailabilityRequest(body);
   if (!parsed.ok) return json({ ok: false, error: parsed.error }, 400);
   const result = await availabilityFor(firestoreAvailabilityReader, parsed.value);
+  deferAfterResponse(async () => sweepExpiredOrders(db()));
   return json(result);
 }

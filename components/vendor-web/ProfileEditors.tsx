@@ -182,6 +182,7 @@ export function HoursEditor({ app, onSaved }: { app: VendorApplicationView; onSa
           )}
         </dd>
       </div>
+      <p className="px-4 pb-3 text-[13px] text-[#44506B]">Opening hours do not open or close your store. Only the online switch on Home does.</p>
       {locked ? <TeamNote /> : null}
       {toast ? <Toast message={toast} onDismiss={() => setToast(null)} /> : null}
     </div>

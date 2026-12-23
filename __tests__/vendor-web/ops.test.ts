@@ -1,5 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { ordersPollDelay, heartbeatActive, ORDERS_POLL_ONLINE_MS, ORDERS_POLL_OFFLINE_MS, HEARTBEAT_MS } from "../../lib/vendor-web/ops/poll";
 import { applyOrdersPage, nextSince, upsertOrder, dropOrder, ordersInTab, tabCounts, tabOf, type OrderBook } from "../../lib/vendor-web/ops/merge";
 import { allTicked, checkedProductIds, packLines } from "../../lib/vendor-web/ops/pack";
@@ -357,6 +358,40 @@ describe("user-facing copy", () => {
     const now = Date.UTC(2026, 10, 12, 10, 0); // 15:30 IST
     const start = istDayStart(now);
     assert.equal(new Date(start).toISOString(), "2026-11-11T18:30:00.000Z");
+  });
+});
+
+describe("heartbeat never changes the store switch", () => {
+  const read = (f: string) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
+  const route = read("app/api/vendor/status/route.ts");
+  const beat = route.slice(route.indexOf("if (heartbeat) {"), route.indexOf("// Going offline is always"));
+
+  test("the server's heartbeat branch writes only lastSeenAt and returns the saved switch", () => {
+    assert.match(beat, /\.update\(\{ lastSeenAt: seenAt \}\)/);
+    assert.equal(beat.match(/\.update\(/g)?.length, 1);
+    assert.equal(beat.match(/return \{ isOnline: vendor\.isOnline,/g)?.length, 2);
+    assert.match(route, /loadVendor\(me\.uid, \{ fresh: true \}\)/);
+  });
+
+  test("a body without the flag still needs isOnline and still writes the switch", () => {
+    assert.match(route, /!heartbeat && typeof body\.isOnline !== "boolean"/);
+    assert.match(route, /\? \{ isOnline, lastSeenAt: now, updatedAt: now, pauseReason: null, pausedAt: null \}/);
+  });
+
+  test("the portal timer sends heartbeat: true and adopts the answer; the real switch sends the plain body", () => {
+    const api = read("lib/vendor-web/ops/api.ts");
+    assert.match(api, /body: \{ isOnline: true, heartbeat: true \}/);
+    assert.match(api, /body: reason \? \{ isOnline, reason \} : \{ isOnline \}/);
+    const provider = read("components/vendor-web/ops/OrdersProvider.tsx");
+    assert.doesNotMatch(provider, /setOnline\(/);
+    assert.match(provider, /if \(active && current && res\.isOnline !== current\.isOnline\) setVendorMe\(/);
+  });
+
+  test("accept reads the store fresh and never asks to keep the app open", () => {
+    const accept = read("app/api/vendor/orders/[orderId]/accept/route.ts");
+    assert.match(accept, /operatorOf\(await loadVendor\(me\.uid, \{ fresh: true \}\)\)/);
+    assert.match(accept, /so it is closed\. Keep notifications on and your phone off silent\."/);
+    assert.doesNotMatch(accept, /keep the app open/i);
   });
 });
 

@@ -18,7 +18,7 @@ import {
 const gateNavigation = (account: AccountState, target: ScreenTarget) => gateNavigationWith(account, target, true);
 const requiresSignIn = (action: string) => requiresSignInWith(action, true);
 const startScreenFor = (account: AccountState) => startScreenForWith(account, true);
-import { guestAreaAddress, isServiceableAreaPincode, parseGuestArea, readGuestArea, saveGuestArea } from "../../glowvai-app/features/commerce/lib/guestArea";
+import { guestAreaAddress, parseGuestArea, readGuestArea, saveGuestArea } from "../../glowvai-app/features/commerce/lib/guestArea";
 import { holdAction, takeHeldAction } from "../../glowvai-app/features/auth/resumeAction";
 
 const root = join(import.meta.dirname, "..", "..");
@@ -273,14 +273,19 @@ describe("the delivery area kept for a guest", () => {
   test("keeps the area name and pincode, rejects bad data", () => {
     const store = new Map<string, string>();
     const storage = { getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => void store.set(k, v) };
-    saveGuestArea({ area: "Benz Circle, Vijayawada", pincode: "520010" }, storage);
-    assert.deepEqual(readGuestArea(storage), { area: "Benz Circle", pincode: "520010" });
+    saveGuestArea({ area: "Benz Circle, Vijayawada", pincode: "520010", city: "Vijayawada" }, storage);
+    assert.deepEqual(readGuestArea(storage), { area: "Benz Circle", pincode: "520010", city: "Vijayawada" });
+    // An area saved before other cities were accepted keeps working.
+    assert.equal(parseGuestArea(JSON.stringify({ area: "Benz Circle", pincode: "520010" }))?.city, "Vijayawada");
     assert.equal(parseGuestArea("{bad"), null);
     assert.equal(parseGuestArea(JSON.stringify({ area: "X", pincode: "12" })), null);
   });
-  test("serviceability is 520xxx and the header address has no street", () => {
-    assert.equal(isServiceableAreaPincode("520010"), true);
-    assert.equal(isServiceableAreaPincode("560001"), false);
+  test("any Indian pincode is kept with its own city, and the header address has no street", () => {
+    const vizag = guestAreaAddress({ area: "MVP Colony", pincode: "530017", city: "Visakhapatnam" });
+    assert.equal(vizag.serviceable, true);
+    assert.equal(vizag.city, "Visakhapatnam");
+    assert.equal(vizag.deliveryMinutes, 0); // no estimate is known there, so none is shown
+    assert.equal(guestAreaAddress({ area: "X", pincode: "030017" }).serviceable, false);
     assert.equal(guestAreaAddress({ area: "Benz Circle", pincode: "520010" }).street, "");
   });
 });

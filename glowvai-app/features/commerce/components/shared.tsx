@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, ArrowLeft, Check, MapPin, Plus, Zap } from 'lucide-react';
 import { useApp } from '../../../context/useApp';
 import { useAddressStore, toDeliveryAddress, novAddressToDelivery, type DeliveryAddress } from '../lib/addressStore';
+import { useAreaCheck } from '../lib/useAreaCheck';
 import type { CartTotals } from '../lib/pricing';
 import { formatAddressForDisplay } from '../lib/displayText';
 
@@ -55,7 +56,7 @@ export const CheckoutSteps: React.FC<{ step: 1 | 2 | 3 }> = ({ step }) => (
 const SAMPLE_ADDRESS_IDS = new Set(['addr-default-1', 'addr-work-2']);
 
 // Selected saved address, then the header address the customer chose. Null when there is no real address yet.
-export const useDeliveryAddress = (): DeliveryAddress | null => {
+const useChosenAddress = (): DeliveryAddress | null => {
   const { currentAddress, customerDetails, user } = useApp();
   const saved = useAddressStore((s) => s.addresses.find((a) => a.id === s.selectedId));
   if (saved) return toDeliveryAddress(saved);
@@ -67,6 +68,15 @@ export const useDeliveryAddress = (): DeliveryAddress | null => {
     customerDetails?.phoneNumber || user?.phoneNumber || '',
     customerDetails?.fullName || user?.name || ''
   );
+};
+
+// The chosen address with the server's answer for its pincode, so checkout stops before payment where nobody delivers.
+export const useDeliveryAddress = (): DeliveryAddress | null => {
+  const address = useChosenAddress();
+  const area = useAreaCheck(address?.pincode);
+  if (!address) return null;
+  if (!address.serviceable) return { ...address, serviceNote: 'This address does not have a valid pincode. Edit it or choose another address.' };
+  return area.state === 'unserved' ? { ...address, serviceable: false, serviceNote: area.message } : address;
 };
 
 // The customer's saved details. The account itself is the Firebase session the server reads from the ID token.
@@ -118,7 +128,7 @@ export const DeliveryAddressCard: React.FC<{ address: DeliveryAddress | null; on
       </div>
       {!address.serviceable && (
         <p className="commerce-warn" role="alert">
-          <AlertTriangle size={14} /> We deliver only to Vijayawada pincodes (520xxx) right now. Choose another address to continue.
+          <AlertTriangle size={14} /> {address.serviceNote}
         </p>
       )}
     </section>

@@ -3,7 +3,7 @@
 // Privacy (PRD 3.3, 9.1): the projection is built from an allow-list. The customer's phone, address, landmark,
 // coordinates, email, userId, payment ids and tracking id are never copied. The customer's first name is added only
 // once this vendor has accepted the order.
-import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, offerCloseOf, offerWindowOf } from "./offerWindow";
+import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, offerCloseOf, offerStartOf, offerWindowOf } from "./offerWindow";
 import { codeIssuedForThisStore } from "./pickup";
 import { lineKeyOf } from "../shop/variants";
 import { parseSubstitutionPreference, type SubstitutionPreference } from "../shop/preferences";
@@ -46,7 +46,7 @@ export interface VendorOrder extends OrderFlowView {
   substitutionPreference: SubstitutionPreference | null;
   /** Stages reached so far (my orders only). */
   timeline: TimelineEntry[];
-  /** Offers: when the offer window ends (placedAt + 10 minutes). The order stays open to accept after that, until another store takes it. */
+  /** Offers: when the offer window ends (offerStartOf + offerWindowOf). The order stays open to accept after that, until another store takes it. */
   offerExpiresAt?: number;
   /** Pickup code state for my order (the code itself comes only from GET /orders/{id}/pickup). */
   pickup?: { issued: boolean; verifiedAt: number | null };
@@ -86,9 +86,9 @@ export function offerBlock(order: Doc, vendor: OperatingVendor, now: number): Of
   if (str(order.status) !== "PLACED") return "NOT_PLACED";
   // A new order is offered for OFFER_CLOSE_MS only. An old, never-accepted order must not turn up days later and be mixed up
   // with a new one. Staff can still send it to one store on purpose (dispatch.targetVendorUid until targetUntil).
-  const placedAt = num(order.createdAt);
+  const offeredAt = offerStartOf(order);
   const staffTarget = str(((order.dispatch ?? {}) as Doc).targetVendorUid) === vendor.uid && num(((order.dispatch ?? {}) as Doc).targetUntil) > now;
-  if (placedAt > 0 && now - placedAt > offerCloseOf(order) && !staffTarget) return "EXPIRED";
+  if (offeredAt > 0 && now - offeredAt > offerCloseOf(order) && !staffTarget) return "EXPIRED";
   if (!vendor.canOperate) return "NOT_OPERATING";
   if (!vendor.isOnline) return "OFFLINE";
   const pin = orderPincode(order);
@@ -221,7 +221,7 @@ export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean;
       if (first) out.customerFirstName = first;
     }
   }
-  if (out.isOffer) out.offerExpiresAt = out.placedAt + offerWindowOf(order);
+  if (out.isOffer) out.offerExpiresAt = offerStartOf(order) + offerWindowOf(order);
   if (mine) {
     const p = (order.pickup ?? {}) as Doc;
     out.pickup = { issued: codeIssuedForThisStore(order), verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };

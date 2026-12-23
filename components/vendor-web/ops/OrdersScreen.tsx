@@ -24,7 +24,7 @@ const ReturnsPanel = dynamic(() => import("./ReturnsPanel").then((m) => m.Return
 const TAB_TEXT: Record<ScreenOrderTab, string> = { offers: "Offers", preparing: "Preparing", packed: "Packed", completed: "Completed" };
 
 const EMPTY_COPY: Record<ScreenOrderTab, { title: string; body: string }> = {
-  offers: { title: "No offers right now", body: "Keep this page open." },
+  offers: { title: "No offers right now", body: "This page rings only while it is open." },
   preparing: { title: "Nothing to prepare", body: "Orders you accept show here until you mark them packed." },
   packed: { title: "No packed orders", body: "Packed orders show here until a rider collects them." },
   completed: { title: "No completed orders yet", body: "Delivered and cancelled orders show here." },

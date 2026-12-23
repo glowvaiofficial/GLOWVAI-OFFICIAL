@@ -8,6 +8,8 @@ import { useLiveCatalog } from '../../../core/data/indianSkincareCatalog';
 import { useCartStore } from '../../../core/state/cartStore';
 import { formatRupee, getProductImageUrl, getProductThumbUrl } from '../shared/shopUtils';
 import '../styles/shop-product-reviews.css';
+import { AvailabilityTag } from '../availability/AvailabilityTag';
+import { useProductAvailability } from '../availability/useAvailability';
 import { useCatalogWait } from './useCatalogWait';
 
 // Stars rounded to the nearest half for display. The number shown next to them is the catalogue rating itself.
@@ -32,6 +34,7 @@ export const ShopProductReviewsScreen: React.FC = () => {
 
   const rawId = activeParams?.productId ?? activeParams?.id;
   const product = catalog.find((p) => p.id === rawId);
+  const away = useProductAvailability(product?.id ?? '').state === 'unavailable';
 
   if (!product) {
     return (
@@ -119,9 +122,13 @@ export const ShopProductReviewsScreen: React.FC = () => {
                 {product.originalPrice > product.price && <s>{formatRupee(product.originalPrice)}</s>}
               </span>
             </button>
-            <button type="button" className="shop-btn-primary shop-reviews-add" onClick={handleAddToCart}>
-              Add to cart
-            </button>
+            {away ? (
+              <AvailabilityTag className="shop-btn-primary shop-reviews-add" />
+            ) : (
+              <button type="button" className="shop-btn-primary shop-reviews-add" onClick={handleAddToCart}>
+                Add to cart
+              </button>
+            )}
           </section>
         </aside>
 

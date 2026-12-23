@@ -7,6 +7,8 @@ import { useCustomerStore } from '../../core/state/customerStore';
 import { computeCartTotals } from './lib/pricing';
 import { useCheckoutSession } from './lib/checkoutSession';
 import { placeCartOrder } from './lib/orderPlacement';
+import { refusedProductIds } from './lib/unavailableLines';
+import { areaCheck } from './lib/areaCheck';
 import { PAY_METHOD_LABEL, decidePlacement, parsePayMethod, toApiPaymentMethod, type PayMethod } from './lib/paymentMethod';
 import { getLiveCatalog } from '../../core/data/indianSkincareCatalog';
 import { setSubstitutionPreference } from '../../core/services/shopTracking';
@@ -228,6 +230,17 @@ export const PaymentProcessingScreen: React.FC = () => {
         });
       } else {
         showToast('The order could not be placed');
+        // No store near the customer can supply these items: the cart names them, so they can be removed there.
+        const unavailableProductIds = refusedProductIds(result);
+        if (unavailableProductIds.length > 0) {
+          leave('cart-tab', { unavailableProductIds });
+          return;
+        }
+        // The pincode is not served: the delivery step says so and offers another address.
+        if (areaCheck.noteRefusal(address.pincode, result)) {
+          leave('checkout-review');
+          return;
+        }
         fail(decision.error, method);
       }
     };

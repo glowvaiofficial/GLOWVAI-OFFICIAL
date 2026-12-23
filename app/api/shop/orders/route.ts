@@ -253,7 +253,7 @@ export async function POST(req: NextRequest) {
     startPayment: online ? (amount, orderId) => createRazorpayOrder(amount, orderId) : undefined,
   }));
   // The app reads `code` (orderCore's OrderFailure) to decide what to show; `error` is the customer message.
-  if (!result.ok) return json({ ok: false, code: result.code, error: result.error }, result.status);
+  if (!result.ok) return json({ ok: false, code: result.code, error: result.error, ...(result.unavailableProductIds ? { unavailableProductIds: result.unavailableProductIds } : {}) }, result.status);
   invalidateOrdersCache(customer.uid);
   return json(result.body);
 }

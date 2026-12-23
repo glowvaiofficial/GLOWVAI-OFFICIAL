@@ -74,8 +74,8 @@ export const PaymentMethodScreen: React.FC = () => {
         <div className="commerce-body gvp-body">
           <EmptyState
             Icon={noItems ? ShoppingBag : MapPin}
-            title={noItems ? 'Your cart is empty' : 'Add a delivery address first'}
-            body={noItems ? 'Add a product before you pay.' : 'We need a Vijayawada address (520xxx pincode) before you can pay.'}
+            title={noItems ? 'Your cart is empty' : address ? 'Check your delivery address' : 'Add a delivery address first'}
+            body={noItems ? 'Add a product before you pay.' : address?.serviceNote ?? 'We need a delivery address before you can pay.'}
             action={noItems ? 'Start shopping' : 'Back to delivery details'}
             onAction={() => navigate(noItems ? 'home' : 'checkout-review')}
           />

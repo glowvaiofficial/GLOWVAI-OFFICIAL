@@ -16,7 +16,7 @@ import type { FooterDetails } from '../lib/useHomeLayout';
 type IconType = React.ComponentType<{ size?: number; 'aria-hidden'?: boolean }>;
 
 const TRUST: { Icon: IconType; label: string; sub: string }[] = [
-  { Icon: Clock, label: 'Delivery in Vijayawada', sub: 'To your door' },
+  { Icon: Clock, label: 'Delivery from a nearby store', sub: 'To your door' },
   { Icon: Truck, label: 'Free delivery', sub: `On orders above ₹${FREE_DELIVERY_ABOVE}` },
   { Icon: Banknote, label: 'Cash on delivery', sub: 'Or pay online, securely' },
   { Icon: RotateCcw, label: 'Easy returns', sub: `${RETURN_WINDOW_DAYS}-day return window` },

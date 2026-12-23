@@ -8,6 +8,7 @@ import { notifyCustomer } from "@/lib/shop/notify";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
+import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { topupWebhookLive } from "@/lib/shop/wallet/live";
 import { qrEventFacts } from "@/lib/rider/codQr";
 import { handleQrWebhook } from "@/lib/rider/codQrStore";
@@ -87,6 +88,10 @@ export async function POST(req: NextRequest) {
   // is not placed: it is refunded (lib/shop/latePayment.ts). The order is read inside the transaction before anything
   // is written.
   await store.runTransaction(async (tx) => {
+    // Firestore runs this again when verify writes the order at the same moment: start clean, so only the call that really
+    // placed the order rings the stores and tells the customer.
+    notice = null;
+    offerPool = null;
     lateRefund = false;
     const snap = await tx.get(doc.ref);
     const o = snap.data();
@@ -105,6 +110,8 @@ export async function POST(req: NextRequest) {
       arrival.commit();
       tx.update(doc.ref, {
         status: "PLACED",
+        // Stores are offered the order from now, not from when checkout began (lib/vendor/offerWindow.ts).
+        offerStartedAt: now,
         "payment.status": "PAID",
         "payment.paymentId": entity.id ?? null,
         transactionId: entity.id ?? null,
@@ -133,7 +140,8 @@ export async function POST(req: NextRequest) {
   if (notice?.uid) await notifyCustomer(notice.uid, { type: notice.type, relatedId: doc.id });
   if (notice) await logOrderEvent(doc.id, notice.type === "payment_failed" ? "payment_failed" : "payment_success", "Payment provider");
   const pool = offerPool as { orderId: string; pincode: string } | null;
-  if (pool) await notifyOfferPool(store, pool.orderId, pool.pincode);
+  // After the answer, like verify: Razorpay must not wait for the store pushes.
+  if (pool) deferAfterResponse(() => notifyOfferPool(store, pool.orderId, pool.pincode));
   return json({ ok: true });
 }
 

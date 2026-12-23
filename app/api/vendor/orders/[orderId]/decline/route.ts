@@ -1,11 +1,16 @@
+import { activeTarget, forgetRings } from "@/app/api/shop/internal/ring-offer/ringOffer";
+import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
-import { declinedBy, isMine, offerBlock } from "@/lib/vendor/orders";
+import { notifyOfferPool } from "@/lib/vendor/notify";
+import { declinedBy, isMine, offerBlock, orderPincode } from "@/lib/vendor/orders";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { ORDER_ID_RE, parseDecline } from "@/lib/vendor/validation";
 
 export const dynamic = "force-dynamic";
+// When staff had sent the order to this store alone, the other stores are rung after the answer (lib/vendor/notify.ts keepRinging).
+export const maxDuration = 300;
 
 type Doc = Record<string, unknown>;
 
@@ -21,11 +26,12 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: per
 
   const store = db();
   const ref = store.collection("orders").doc(orderId);
-  await store.runTransaction(async (tx) => {
+  // The pincode to offer the order to next, only when this store was the one staff had sent it to.
+  const openTo = await store.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const order = snap.exists ? (snap.data() as Doc) : null;
     if (!order) throw new VendorError("NOT_FOUND", 404, "We could not find that order.");
-    if (declinedBy(order).includes(me.uid)) return; // Already declined: nothing to do.
+    if (declinedBy(order).includes(me.uid)) return null; // Already declined: nothing to do.
     if (order.status === "CANCELLED") throw new VendorError("ORDER_CANCELLED", 409);
     if (isMine(order, me.uid)) throw new VendorError("INVALID_STATE", 409, "You already accepted this order.");
     const now = Date.now();
@@ -37,16 +43,28 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: per
     const dispatch = (order.dispatch ?? {}) as Doc;
     const entry: Doc = { vendorUid: me.uid, reason: parsed.value.reason, at: now };
     if (parsed.value.note) entry.note = parsed.value.note;
+    const wasTarget = activeTarget(order, now) === me.uid;
     tx.update(ref, {
       "dispatch.declinedBy": [...declinedBy(order), me.uid],
       "dispatch.declines": [...(Array.isArray(dispatch.declines) ? dispatch.declines : []), entry],
+      // Held for this store alone until now: the others may take it, with the full time to accept. Any other decline leaves
+      // the clock alone.
+      ...(wasTarget ? { "dispatch.targetVendorUid": null, "dispatch.targetUntil": null, offerStartedAt: now } : {}),
       updatedAt: now,
       events: [
         ...(Array.isArray(order.events) ? order.events : []),
         { at: now, actor: `Vendor ${vendor.storeName}`, event: `Order declined by the store (${parsed.value.reason})` },
       ],
     });
+    return wasTarget ? orderPincode(order) : null;
   });
+  if (openTo !== null) {
+    // This store is in dispatch.declinedBy now, so it is not rung.
+    deferAfterResponse(async () => {
+      await forgetRings(store, orderId);
+      await notifyOfferPool(store, orderId, openTo);
+    });
+  }
   return { orderId };
 });
 

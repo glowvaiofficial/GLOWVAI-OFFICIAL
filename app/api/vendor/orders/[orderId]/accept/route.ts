@@ -18,7 +18,8 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "accept", ip: perM
   const orderId = String(params.orderId ?? "");
   if (!ORDER_ID_RE.test(orderId)) throw new VendorError("NOT_FOUND", 404, "We could not find that order.");
 
-  const vendor = operatorOf(await loadVendor(me.uid));
+  // Read fresh, so a store that was just switched on (or paused) is judged by its real state.
+  const vendor = operatorOf(await loadVendor(me.uid, { fresh: true }));
   if (!vendor.canOperate) throw new VendorError("NOT_APPROVED", 403);
 
   const store = db();
@@ -38,7 +39,7 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "accept", ip: perM
     if (block === "ASSIGNED") throw new VendorError("ORDER_ALREADY_ASSIGNED", 409);
     if (block === "OFFLINE") throw new VendorError("NOT_ELIGIBLE", 403, "Go online to accept orders.");
     // The offer window has closed (nobody accepted in time): say so plainly instead of a generic refusal.
-    if (block === "EXPIRED") throw new VendorError("NOT_ELIGIBLE", 409, "This order was not accepted in time, so it is closed. Turn on notifications and keep the app open to catch new orders.");
+    if (block === "EXPIRED") throw new VendorError("NOT_ELIGIBLE", 409, "This order was not accepted in time, so it is closed. Keep notifications on and your phone off silent.");
     if (block) throw new VendorError("NOT_ELIGIBLE", 403);
 
     const need = neededStock(order);

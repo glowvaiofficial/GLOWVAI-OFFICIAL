@@ -5,10 +5,12 @@ import { readFileSync } from "node:fs";
 import {
   availabilityFor,
   computeAvailability,
+  nearbyShortfall,
   parseAvailabilityRequest,
   resetAvailabilityCache,
   storeCanServe,
   AVAILABILITY_CACHE_MS,
+  MAX_STORES_PER_PINCODE,
   type AvailabilityReader,
   type StockEntry,
 } from "../../lib/catalog/availability";
@@ -113,6 +115,44 @@ describe("fail-open and cache", () => {
     assert.equal(counter.calls, 2);
     await availabilityFor(rd, { ...input, pincode: "560001" }, NOW + AVAILABILITY_CACHE_MS + 2);
     assert.equal(counter.calls, 3);
+  });
+});
+
+describe("one store must fill the whole order", () => {
+  const order = (...items: [string, number, string?][]) => ({ items: items.map(([productId, quantity, variantId]) => ({ productId, quantity, variantId: variantId ?? null })) });
+  const check = (r: AvailabilityReader, o: Record<string, unknown>) => nearbyShortfall(r, o, PIN, NOW);
+  test("a store that is on with enough stock passes, however long ago its app was seen", async () => {
+    const rd = reader([vendor("a", { lastSeenAt: NOW - 9 * 86_400_000 })], { a: { p1: line(2), "p2::red": line(1) } });
+    assert.deepEqual(await check(rd, order(["p1", 2], ["p2", 1, "red"])), []);
+  });
+  test("no store, or only a store that is off: every product", async () => {
+    assert.deepEqual(await check(reader([], {}), order(["p1", 1], ["p2", 1])), ["p1", "p2"]);
+    assert.deepEqual(await check(reader([vendor("a", { isOnline: false })], { a: { p1: line(5) } }), order(["p1", 1])), ["p1"]);
+  });
+  test("two stores that only fill it together: the fewest products to remove", async () => {
+    const rd = reader([vendor("a"), vendor("b")], { a: { p1: line(5) }, b: { p2: line(5), p3: line(5) } });
+    assert.deepEqual(await check(rd, order(["p1", 1], ["p2", 1], ["p3", 1])), ["p1"]);
+  });
+  test("quantity counts, and the same product on two lines is added up", async () => {
+    const rd = reader([vendor("a")], { a: { p1: line(2), p2: line(9) } });
+    assert.deepEqual(await check(rd, order(["p1", 3], ["p2", 1])), ["p1"]);
+    assert.deepEqual(await check(rd, order(["p1", 1], ["p1", 2])), ["p1"]);
+  });
+  test("a store that declined the order does not count", async () => {
+    const rd = reader([vendor("a")], { a: { p1: line(5) } });
+    assert.deepEqual(await check(rd, { ...order(["p1", 1]), dispatch: { declinedBy: ["a"] } }), ["p1"]);
+  });
+  test("a failed read, or more stores than are read, lets the order through", async () => {
+    const down = { ...reader([vendor("a")], {}), async stockLines(): Promise<never> { throw new Error("down"); } };
+    assert.deepEqual(await check(down, order(["p1", 1])), []);
+    assert.deepEqual(await check(reader(Array.from({ length: MAX_STORES_PER_PINCODE }, (_, i) => vendor(`v${i}`)), {}), order(["p1", 1])), []);
+  });
+  test("reads fresh every time", async () => {
+    const counter = { calls: 0 };
+    const rd = reader([vendor("a")], { a: { p1: line(5) } }, {}, counter);
+    await check(rd, order(["p1", 1]));
+    await check(rd, order(["p1", 1]));
+    assert.equal(counter.calls, 2);
   });
 });
 

@@ -43,7 +43,7 @@ const faqList = [
   },
   {
     question: "What locations do you currently service?",
-    answer: "We deliver in covered areas of Vijayawada. Check your pincode on the homepage or the delivery page to see if we reach you.",
+    answer: "We deliver wherever an open GlowVai store serves your pincode. Check your pincode on the homepage or the delivery page to see if we reach you.",
   },
   {
     question: "How can I join the GLOW VAI partner referral program?",
