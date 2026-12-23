@@ -135,6 +135,8 @@ export const isDeviceHash = (v: unknown): v is string => typeof v === "string" &
 export function coarseDeviceName(userAgent: unknown): string {
   const ua = typeof userAgent === "string" ? userAgent : "";
   if (!ua) return "Unknown device";
+  // The native Android app sends its network library's name, not a browser's.
+  if (/^okhttp\//i.test(ua)) return "GlowVai app on Android";
   let browser = "Browser";
   if (/Edg(e|A|iOS)?\//.test(ua)) browser = "Edge";
   else if (/OPR\/|Opera/.test(ua)) browser = "Opera";
