@@ -23,6 +23,7 @@ describe("coarse device names", () => {
     assert.equal(coarseDeviceName(UA.safariMac), "Safari on Mac");
     assert.equal(coarseDeviceName(UA.samsung), "Samsung Internet on Android");
     assert.equal(coarseDeviceName(UA.chromeWindows), "Chrome on Windows");
+    assert.equal(coarseDeviceName("okhttp/4.12.0"), "GlowVai app on Android");
   });
 
   test("never shows a version number, a model or a raw user agent", () => {
