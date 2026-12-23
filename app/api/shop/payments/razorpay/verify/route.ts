@@ -43,6 +43,9 @@ export async function POST(req: NextRequest) {
   await store.runTransaction(async (tx) => {
     const snap = await tx.get(doc.ref);
     const cur = snap.data();
+    // Firestore runs this again when the webhook writes the order at the same moment: start clean, so only the call that
+    // really placed the order rings the stores and tells the customer.
+    confirmed = false;
     lateRefund = false;
     if (!snap.exists || !cur) return;
     // The order was closed (expired, replaced or cancelled) before this payment: it is not placed; the payment is
@@ -64,6 +67,8 @@ export async function POST(req: NextRequest) {
     arrival.commit();
     tx.update(doc.ref, {
       status: "PLACED",
+      // Stores are offered the order from now, not from when checkout began (lib/vendor/offerWindow.ts).
+      offerStartedAt: now,
       "payment.status": "PAID",
       "payment.paymentId": paymentId,
       transactionId: paymentId,

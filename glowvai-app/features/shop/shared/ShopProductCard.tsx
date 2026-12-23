@@ -4,6 +4,8 @@ import type { SkincareProduct } from '../../../core/data/indianSkincareCatalog';
 import { useApp } from '../../../context/useApp';
 import { useCartStore } from '../../../core/state/cartStore';
 import { fromPrice } from '../../../../lib/shop/variants';
+import { AvailabilityTag } from '../availability/AvailabilityTag';
+import { useProductAvailability } from '../availability/useAvailability';
 import { formatRupee, getDiscountPercent, getProductImageUrl, getProductThumbUrl, PRODUCT_FALLBACK_URL } from './shopUtils';
 
 interface ShopProductCardProps {
@@ -23,6 +25,7 @@ export const ShopProductCard: React.FC<ShopProductCardProps> = ({ product, onOpe
   const addItem = useCartStore((state) => state.addItem);
   const incrementItem = useCartStore((state) => state.incrementItem);
   const decrementItem = useCartStore((state) => state.decrementItem);
+  const unavailable = useProductAvailability(product.id).state === 'unavailable';
   const discount = getDiscountPercent(product);
   // A product with sizes or shades is chosen on its page: the card shows "from" and opens the page.
   const options = product.variants && product.variants.length > 0 ? product.variants : null;
@@ -72,7 +75,9 @@ export const ShopProductCard: React.FC<ShopProductCardProps> = ({ product, onOpe
             <Heart size={16} fill={isSaved ? 'currentColor' : 'none'} />
           </button>
         )}
-        {rich ? null : !options && quantity > 0 ? (
+        {rich ? null : unavailable ? (
+          <AvailabilityTag className="shop-product-add" />
+        ) : !options && quantity > 0 ? (
           <span className="shop-stepper" aria-label={`${quantity} in cart`}>
             <button onClick={() => decrementItem(product.id)} aria-label={`Remove one ${product.name}`}>
               <Minus size={14} />
@@ -124,7 +129,9 @@ export const ShopProductCard: React.FC<ShopProductCardProps> = ({ product, onOpe
         ) : null}
         {rich && (
           <div className="shop-product-cta">
-            {!options && quantity > 0 ? (
+            {unavailable ? (
+              <AvailabilityTag className="shop-product-add-btn" />
+            ) : !options && quantity > 0 ? (
               <span className="shop-stepper is-inline" aria-label={`${quantity} in cart`}>
                 <button onClick={() => decrementItem(product.id)} aria-label={`Remove one ${product.name}`}>
                   <Minus size={14} />

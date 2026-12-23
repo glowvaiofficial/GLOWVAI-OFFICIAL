@@ -42,7 +42,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (!parsed.ok) return json({ ok: false, error: parsed.error }, 400);
 
   const result = await addItemsCore(db(), { uid: customer.uid, orderId: id, lines: parsed.lines, requestId: body.requestId });
-  if (!result.ok) return json({ ok: false, code: result.code, error: result.error }, result.status);
+  if (!result.ok) return json({ ok: false, code: result.code, error: result.error, ...(result.unavailableProductIds ? { unavailableProductIds: result.unavailableProductIds } : {}) }, result.status);
   invalidateOrdersCache(customer.uid);
   return json({ ok: true, replay: result.replay, pricing: result.pricing, items: result.items });
 }

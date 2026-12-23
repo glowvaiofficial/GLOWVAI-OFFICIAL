@@ -1,16 +1,16 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Section, SectionTitle, ArtSlot, pillGhost } from "./shared";
 import { HOME_ART } from "@/config/hero-art";
-import { serviceablePincodes } from "@/config/serviceablePincodes";
+import { areaCheck } from "@/glowvai-app/features/commerce/lib/areaCheck";
 import { submitPublicForm } from "@/lib/forms/submit";
 import { track } from "@/lib/analytics";
 
-type Status = "idle" | "available" | "unavailable" | "invalid" | "pending-list";
+type Status = "idle" | "available" | "unavailable" | "invalid" | "checking" | "unknown";
 
 const inputClass =
   "w-full min-h-[52px] px-5 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-full placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
@@ -23,7 +23,10 @@ export function DeliverySection() {
   const [busy, setBusy] = useState(false);
   const [waitlistError, setWaitlistError] = useState("");
 
-  const handleCheck = (e: React.FormEvent) => {
+  const pincodeRef = useRef("");
+
+  // Asks the server, like the shop does: is there an open store that serves this pincode?
+  const handleCheck = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!/^\d{6}$/.test(pincode)) {
       track("pincode_check", { result: "invalid" });
@@ -31,14 +34,13 @@ export function DeliverySection() {
       document.getElementById("pincode")?.focus();
       return;
     }
-    if (serviceablePincodes.length === 0) {
-      track("pincode_check", { result: "not_serviceable" });
-      setStatus("pending-list");
-      return;
-    }
-    const ok = serviceablePincodes.includes(pincode);
-    track("pincode_check", { result: ok ? "serviceable" : "not_serviceable" });
-    setStatus(ok ? "available" : "unavailable");
+    pincodeRef.current = pincode;
+    setStatus("checking");
+    await areaCheck.request(pincode);
+    if (pincodeRef.current !== pincode) return; // the pincode was changed meanwhile
+    const { state } = areaCheck.get(pincode);
+    if (state === "served" || state === "unserved") track("pincode_check", { result: state === "served" ? "serviceable" : "not_serviceable" });
+    setStatus(state === "served" ? "available" : state === "unserved" ? "unavailable" : "unknown");
   };
 
   const handleWaitlist = async () => {
@@ -95,6 +97,7 @@ export function DeliverySection() {
                 value={pincode}
                 onChange={(e) => {
                   setPincode(e.target.value.replace(/\D/g, ""));
+                  pincodeRef.current = "";
                   setStatus("idle");
                   setWaitlistDone(false);
                   setWaitlistError("");
@@ -104,7 +107,7 @@ export function DeliverySection() {
                 aria-describedby="pincode-result"
                 className={inputClass}
               />
-              <Button type="submit" variant="primary" size="md" className="rounded-full sm:shrink-0">
+              <Button type="submit" disabled={status === "checking"} variant="primary" size="md" className="rounded-full sm:shrink-0">
                 <span>Check availability</span>
               </Button>
             </div>
@@ -112,12 +115,11 @@ export function DeliverySection() {
             <div id="pincode-result" aria-live="polite" className="mt-3 min-h-6 text-[15px]">
               {status === "available" && <p className="font-semibold text-[#0B5C3B]">Delivery is available in your area.</p>}
               {status === "invalid" && <p className="text-[#9B1C1C]">Enter a 6-digit pincode.</p>}
-              {(status === "unavailable" || status === "pending-list") && (
+              {status === "unknown" && <p className="text-ink-muted">We could not check this pincode right now. Try again in a moment.</p>}
+              {status === "unavailable" && (
                 <div className="space-y-3">
                   <p className="text-ink-muted">
-                    {status === "pending-list"
-                      ? `We are still adding delivery areas. Leave your number and we will tell you if we deliver to ${pincode}.`
-                      : "Not available here yet. Leave your number and we will tell you when we arrive."}
+                    Unavailable near you right now. Leave your number and we will tell you when we deliver to {pincode}.
                   </p>
                   {waitlistDone ? (
                     <p className="font-semibold text-ink">Thanks. We will be in touch.</p>

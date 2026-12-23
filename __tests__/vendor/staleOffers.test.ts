@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { OFFER_CLOSE_MS, OFFER_WINDOW_MS, offerBlock } from "../../lib/vendor/orders";
+import { OFFER_CLOSE_MS, OFFER_WINDOW_MS, offerBlock, toVendorOrder } from "../../lib/vendor/orders";
 import type { OperatingVendor } from "../../lib/vendor/state";
 import { NO_STORE_AFTER_MS, liveTrackingView } from "../../lib/shop/tracking";
 
@@ -69,8 +69,10 @@ describe("a store is told which waiting orders it cannot fill", () => {
   });
 });
 
-import { cleanVendorRouting, offerCloseOf, offerWindowOf } from "../../lib/vendor/offerWindow";
+import { cleanVendorRouting, offerCloseOf, offerStartOf, offerWindowOf } from "../../lib/vendor/offerWindow";
 import { isExpiredUnaccepted } from "../../lib/shop/expireRules";
+import { orderStillRinging } from "../../lib/vendor/offerRing";
+import { readFileSync } from "node:fs";
 
 test("offer window: 5 minutes by default, 3 to 5 allowed, per order", () => {
   assert.equal(offerWindowOf({}), 5 * 60_000);
@@ -90,4 +92,63 @@ test("only an unaccepted cash-on-delivery order past its window is closed by the
   assert.equal(isExpiredUnaccepted({ ...base, payment: { method: "ONLINE" } }, NOW), false);
   assert.equal(isExpiredUnaccepted({ ...base, status: "VENDOR_ACCEPTED" }, NOW), false);
   assert.equal(isExpiredUnaccepted({ ...base, subscriptionId: "s1" }, NOW), false);
+});
+
+test("a cash-on-delivery order staff sent to one store stays open until that offer runs out", () => {
+  const base = { status: "PLACED", payment: { method: "COD" }, createdAt: NOW - 60 * 60_000 };
+  assert.equal(isExpiredUnaccepted({ ...base, dispatch: { targetVendorUid: "v1", targetUntil: NOW + 1 } }, NOW), false);
+  assert.equal(isExpiredUnaccepted({ ...base, dispatch: { targetVendorUid: "v1", targetUntil: NOW } }, NOW), true);
+  assert.equal(isExpiredUnaccepted({ ...base, dispatch: { targetVendorUid: null, targetUntil: NOW + 60_000 } }, NOW), true);
+});
+
+describe("the offer clock starts when the order is offered, not when checkout began", () => {
+  test("offerStartOf: offerStartedAt when it is a real time, else createdAt, else 0", () => {
+    assert.equal(offerStartOf({ createdAt: 5, offerStartedAt: 9 }), 9);
+    for (const bad of [undefined, null, 0, -1, NaN, Infinity, "9"]) assert.equal(offerStartOf({ createdAt: 5, offerStartedAt: bad }), 5);
+    assert.equal(offerStartOf({}), 0);
+    assert.equal(offerStartOf({ createdAt: "x" }), 0);
+    assert.equal(offerStartOf(undefined), 0);
+  });
+  test("an order paid long after checkout began gets its full window, then closes", () => {
+    const paid = order(20 * 60_000, { offerStartedAt: NOW - 60_000, payment: { method: "ONLINE", status: "PAID" } });
+    assert.equal(offerBlock(paid, vendor, NOW), null);
+    assert.equal(orderStillRinging(paid, NOW), true);
+    assert.equal(view(paid).phase, "confirming");
+    const shown = toVendorOrder(paid, { uid: "v1", isOffer: true });
+    assert.equal(shown.offerExpiresAt, NOW - 60_000 + OFFER_WINDOW_MS);
+    assert.equal(shown.placedAt, NOW - 20 * 60_000, "the placed time is unchanged");
+    const late = { ...paid, offerStartedAt: NOW - OFFER_CLOSE_MS - 1000 };
+    assert.equal(offerBlock(late, vendor, NOW), "EXPIRED");
+    assert.equal(orderStillRinging(late, NOW), false);
+    assert.equal(view(late).phase, "no_store");
+  });
+});
+
+test("the customer is not told the search ended while staff have the order on offer to one store", () => {
+  const old = order(60 * 60_000, { dispatch: { targetVendorUid: "v1", targetUntil: NOW + 1 } });
+  assert.equal(view(old).phase, "confirming");
+  assert.equal(view({ ...old, dispatch: { targetVendorUid: "v1", targetUntil: NOW } }).phase, "no_store");
+});
+
+// Firestore runs the callback again when verify and the webhook meet. A result left from the first run would ring the stores twice.
+test("payment routes clear their result at the start of every transaction run", () => {
+  const flags = { verify: ["confirmed = false;", "lateRefund = false;"], webhook: ["notice = null;", "offerPool = null;", "lateRefund = false;"] };
+  for (const [name, resets] of Object.entries(flags)) {
+    const src = readFileSync(`app/api/shop/payments/razorpay/${name}/route.ts`, "utf8");
+    const start = src.slice(src.indexOf("runTransaction(async (tx) =>"));
+    const beforeChecks = start.slice(0, start.indexOf("isClosedUnpaid("));
+    for (const reset of resets) assert.ok(beforeChecks.includes(reset), `${name}: ${reset}`);
+  }
+});
+
+test("an order a store gives back is offered to the other stores for a full new window, and they are rung", () => {
+  const accepted = order(20 * 60_000, { payment: { method: "COD" }, dispatch: { declinedBy: ["v1"] } });
+  assert.equal(offerBlock(accepted, { ...vendor, uid: "v2" }, NOW), "EXPIRED", "without a new clock nobody could take it");
+  const returned = { ...accepted, offerStartedAt: NOW };
+  assert.equal(offerBlock(returned, { ...vendor, uid: "v2" }, NOW), null);
+  assert.equal(offerBlock(returned, vendor, NOW), "DECLINED");
+  assert.equal(isExpiredUnaccepted(returned, NOW + 60_000), false);
+  const route = readFileSync(new URL("../../app/api/vendor/orders/[orderId]/cancel/route.ts", import.meta.url), "utf8");
+  assert.match(route, /status: "PLACED",[^}]*offerStartedAt: now/);
+  assert.match(route, /deferAfterResponse\(async \(\) => \{\s*await forgetRings\(store, orderId\);\s*await notifyOfferPool\(store, orderId, pincode\);/);
 });

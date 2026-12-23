@@ -29,7 +29,7 @@ const FAQS = [
   },
   {
     q: 'Which areas do you deliver to?',
-    a: 'We deliver to covered areas of Vijayawada. Your address is checked at checkout, and the delivery page lists the areas.',
+    a: 'We deliver wherever an open GlowVai store serves your pincode. Enter your pincode on a product page to check.',
   },
   {
     q: 'Can I cancel an order?',

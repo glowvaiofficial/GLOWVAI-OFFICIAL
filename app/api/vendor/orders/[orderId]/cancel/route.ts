@@ -1,11 +1,16 @@
+import { forgetRings } from "@/app/api/shop/internal/ring-offer/ringOffer";
+import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
-import { declinedBy, isMine, isStaffCancelled } from "@/lib/vendor/orders";
+import { notifyOfferPool } from "@/lib/vendor/notify";
+import { declinedBy, isMine, isStaffCancelled, orderPincode } from "@/lib/vendor/orders";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { ORDER_ID_RE, PRODUCT_ID_RE, parseDecline } from "@/lib/vendor/validation";
 
 export const dynamic = "force-dynamic";
+// The other stores are rung after the answer, for as long as the new offer lasts (lib/vendor/notify.ts keepRinging).
+export const maxDuration = 300;
 
 type Doc = Record<string, unknown>;
 
@@ -23,7 +28,7 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "cancel", ip: perM
   const store = db();
   const ref = store.collection("orders").doc(orderId);
   const ovRef = store.collection("admin_orders").doc(orderId);
-  await store.runTransaction(async (tx) => {
+  const pincode = await store.runTransaction(async (tx) => {
     const [snap, ovSnap] = await tx.getAll(ref, ovRef);
     const order = snap.exists ? (snap.data() as Doc) : null;
     if (!order || !isMine(order, me.uid)) throw new VendorError("NOT_FOUND", 404, "We could not find that order.");
@@ -52,6 +57,8 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "cancel", ip: perM
     if (parsed.value.note) entry.note = parsed.value.note;
     tx.update(ref, {
       status: "PLACED",
+      // The other stores get the full time to accept from now (lib/vendor/offerWindow.ts).
+      offerStartedAt: now,
       vendorId: null,
       vendorUid: null,
       vendorName: null,
@@ -60,6 +67,9 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "cancel", ip: perM
       vendorPackedAt: null,
       "stockReservation.vendorUid": null,
       "stockReservation.items": [],
+      // Staff may have sent the order to this store alone: that ends here, or no other store could take it.
+      "dispatch.targetVendorUid": null,
+      "dispatch.targetUntil": null,
       "dispatch.declinedBy": [...declinedBy(order), me.uid],
       "dispatch.declines": [...(Array.isArray(dispatch.declines) ? dispatch.declines : []), entry],
       updatedAt: now,
@@ -68,6 +78,12 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "cancel", ip: perM
         { at: now, actor: `Vendor ${vendor.storeName}`, event: `Store gave the order back (${parsed.value.reason}); offered to other stores` },
       ],
     });
+    return orderPincode(order);
+  });
+  // This store is in dispatch.declinedBy now, so it is not rung.
+  deferAfterResponse(async () => {
+    await forgetRings(store, orderId);
+    await notifyOfferPool(store, orderId, pincode);
   });
   return { orderId };
 });

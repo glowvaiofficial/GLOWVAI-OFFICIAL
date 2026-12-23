@@ -5,8 +5,12 @@ import type { ScreenName } from '../../context/contextDefinition';
 import { isNoSessionError } from '../../core/services/customerSession';
 import { safeHapticSelection } from '../../core/utils/haptics';
 import type { SavedAddressInput, SavedAddressLabel, SavedAddressView } from '../../core/services/shopApi';
-import { useAddressStore, toNovAddress, isServiceablePincode, type SavedAddress } from './lib/addressStore';
+import { useAddressStore, toNovAddress, type SavedAddress } from './lib/addressStore';
+import { INVALID_PINCODE_MESSAGE, isValidPincode } from './lib/areaCheck';
+import { useAreaCheck } from './lib/useAreaCheck';
+import { GUEST_AREA_ID } from './lib/guestArea';
 import { makeDefaultAddress, refreshSavedAddresses, removeSavedAddress, saveSavedAddress } from './lib/savedAddresses';
+import { CARD_TAG } from '../shop/availability/availabilityRules';
 import { FlowHeader } from './components/shared';
 
 // Up to five saved addresses. The server enforces the same limit; this only shapes the screen.
@@ -20,6 +24,10 @@ export const readReturnTo = (params: unknown): ScreenName | undefined => {
   const value = (params as { returnTo?: string } | null)?.returnTo;
   return RETURN_SCREENS.find((screen) => screen === value);
 };
+
+// Shown on a saved address that nobody serves right now.
+const AreaTag: React.FC<{ pincode: string }> = ({ pincode }) =>
+  useAreaCheck(pincode).state === 'unserved' ? <i className="commerce-tag is-warn">{CARD_TAG}</i> : null;
 
 // The address book (also the picker at checkout). Everything is read from and written to the server.
 export const AddressListScreen: React.FC = () => {
@@ -114,7 +122,6 @@ export const AddressListScreen: React.FC = () => {
         {addresses.map((address) => {
           const Icon = LABEL_ICON[address.label] ?? MoreHorizontal;
           const isSelected = address.id === selectedId;
-          const serviceable = isServiceablePincode(address.pincode);
           const busy = busyId === address.id;
           return (
             <article className={isSelected ? 'commerce-card commerce-address is-selected' : 'commerce-card commerce-address'} key={address.id}>
@@ -127,7 +134,7 @@ export const AddressListScreen: React.FC = () => {
                     <b>{address.label}</b>
                     {isSelected && <i className="commerce-tag">Selected</i>}
                     {address.isDefault && <i className="commerce-tag">Default</i>}
-                    {!serviceable && <i className="commerce-tag is-warn">Not serviceable</i>}
+                    <AreaTag pincode={address.pincode} />
                   </span>
                   <span className="commerce-muted">
                     {address.recipientName} · {address.phone}
@@ -200,7 +207,7 @@ const LABELS: SavedAddressLabel[] = ['Home', 'Work', 'Other'];
 
 // Adds a new address, or edits one (addressId in the params). Saves to the server, then to the header.
 export const AddAddressScreen: React.FC = () => {
-  const { activeParams, goBack, navigate, addAddress, showToast, customerDetails, user } = useApp();
+  const { activeParams, goBack, navigate, addAddress, showToast, customerDetails, user, currentAddress } = useApp();
   const params = (activeParams || {}) as { addressId?: string; address?: string; pincode?: string; landmark?: string; city?: string };
   const returnTo = readReturnTo(activeParams);
   const addresses = useAddressStore((s) => s.addresses);
@@ -208,6 +215,8 @@ export const AddAddressScreen: React.FC = () => {
   const selectSaved = useAddressStore((s) => s.selectAddress);
   const existing: SavedAddressView | undefined = params.addressId ? addresses.find((a) => a.id === params.addressId) : undefined;
   const editing = Boolean(params.addressId);
+  // A new address with nothing carried over starts from the area the visitor picked before signing in.
+  const guest = params.address === undefined && currentAddress?.id === GUEST_AREA_ID ? currentAddress : undefined;
 
   const [label, setLabel] = useState<SavedAddressLabel>(existing?.label ?? 'Home');
   const [recipientName, setRecipientName] = useState(existing?.recipientName ?? (customerDetails?.fullName || user?.name || ''));
@@ -215,8 +224,9 @@ export const AddAddressScreen: React.FC = () => {
     existing?.phone ?? (customerDetails?.phoneNumber || user?.phoneNumber || '').replace(/^\+91\s*/, '').replace(/\D/g, '').slice(-10)
   );
   const [fullAddress, setFullAddress] = useState(existing?.fullAddress ?? params.address ?? '');
-  const [city, setCity] = useState(existing?.city ?? params.city ?? 'Vijayawada');
-  const [pincode, setPincode] = useState(existing?.pincode ?? params.pincode ?? '');
+  const [city, setCity] = useState(existing?.city ?? params.city ?? guest?.city ?? '');
+  const [pincode, setPincode] = useState(existing?.pincode ?? params.pincode ?? guest?.pincode ?? '');
+  const area = useAreaCheck(pincode);
   const [landmark, setLandmark] = useState(existing?.landmark ?? params.landmark ?? '');
   // The first address is always the default. Later ones become the default only when the customer asks.
   const [makeDefault, setMakeDefault] = useState(existing ? existing.isDefault : addresses.length === 0);
@@ -235,7 +245,7 @@ export const AddAddressScreen: React.FC = () => {
     if (!/^[6-9]\d{9}$/.test(phone.trim())) next.phone = 'Enter a valid 10-digit mobile number';
     if (fullAddress.trim().length < 8) next.fullAddress = 'Enter the full address (house, street and area)';
     if (!city.trim()) next.city = 'City is required';
-    if (!/^\d{6}$/.test(pincode.trim())) next.pincode = 'Enter a 6-digit pincode';
+    if (!isValidPincode(pincode)) next.pincode = INVALID_PINCODE_MESSAGE;
     setErrors(next);
     return Object.keys(next).length === 0;
   };
@@ -270,9 +280,10 @@ export const AddAddressScreen: React.FC = () => {
       addAddress(toNovAddress(saved));
     }
     showToast('Address saved');
-    if (returnTo && isServiceablePincode(pincode.trim())) navigate(returnTo, { returnTo });
-    else if (params.address !== undefined) navigate('location-serviceability', returnTo ? { returnTo } : undefined);
-    else navigate('address-list', returnTo ? { returnTo } : undefined);
+    // Checkout checks the area again and says so there when nobody serves it.
+    if (returnTo) navigate(returnTo, { returnTo });
+    else if (params.address !== undefined) navigate('location-serviceability');
+    else navigate('address-list');
   };
 
   if (editing && loaded && !existing) {
@@ -317,8 +328,8 @@ export const AddAddressScreen: React.FC = () => {
             <Field label="City" error={errors.city}>
               <input value={city} maxLength={60} onChange={(e) => setCity(e.target.value)} autoComplete="address-level2" />
             </Field>
-            {pincode.length === 6 && !isServiceablePincode(pincode) && (
-              <p className="commerce-warn">We deliver only to Vijayawada pincodes (520xxx) right now. You can still save this address.</p>
+            {area.state === 'unserved' && (
+              <p className="commerce-warn" role="status">{area.message} You can still save this address.</p>
             )}
           </section>
         </div>

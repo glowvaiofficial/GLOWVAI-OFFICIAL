@@ -35,6 +35,8 @@ import { formatRupee, getDiscountPercent, getProductImageUrl, getProductThumbUrl
 import { DesignerStyleProvider, StyledBlock } from '../shared/DesignerStyle';
 import { HeroExtras, HeroVideo, useHeroDesign } from '../shared/DesignerBanner';
 import { useDesignerCard } from '../shared/designerCard';
+import { AvailabilityTag } from '../availability/AvailabilityTag';
+import { useProductAvailability } from '../availability/useAvailability';
 import '../styles/shop-desktop-home.css';
 import '../styles/v2-home-pc.css';
 import '../styles/shop-type.css';
@@ -359,7 +361,8 @@ function DeskProductCard({ product, sale }: { product: SkincareProduct; sale?: {
   };
   const price = sale ? sale.price : options ? fromPrice(options).price : product.price;
   const mrp = sale ? sale.mrp : options ? 0 : product.originalPrice;
-  const ds = useDesignerCard(product, { discount, hasOptions: Boolean(options), add, open, names: { add: options ? `Add ${product.name}: choose options` : `Add ${product.name} to bag` } });
+  const unavailable = useProductAvailability(product.id).state === 'unavailable';
+  const ds = useDesignerCard(product, { discount, hasOptions: Boolean(options), unavailable, add, open, names: { add: options ? `Add ${product.name}: choose options` : `Add ${product.name} to bag` } });
 
   return (
     <article className={`shop-desk-card${ds.cls ? ` ${ds.cls}` : ''}`}>
@@ -400,7 +403,7 @@ function DeskProductCard({ product, sale }: { product: SkincareProduct; sale?: {
         )}
         {ds.extra}
         <div className="shop-desk-card-foot">
-          {product.deliveryMinutes ? (
+          {product.deliveryMinutes && !unavailable ? (
             <span className="shop-desk-card-eta">
               <Clock size={12} aria-hidden="true" />
               {product.deliveryMinutes} mins
@@ -408,7 +411,9 @@ function DeskProductCard({ product, sale }: { product: SkincareProduct; sale?: {
           ) : (
             <span />
           )}
-          {ds.foot ?? (!options && quantity > 0 ? (
+          {ds.foot ?? (unavailable ? (
+            <AvailabilityTag className="shop-desk-add" />
+          ) : !options && quantity > 0 ? (
             <span className="shop-desk-stepper" role="group" aria-label={`${product.name}: ${quantity} in bag`}>
               <button type="button" onClick={() => decrementItem(product.id)} aria-label={`Remove one ${product.name}`}>
                 <Minus size={14} aria-hidden="true" />

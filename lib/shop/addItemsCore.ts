@@ -6,10 +6,12 @@ import { writeVariantStockChanges } from "./variantStockTx";
 import { currentUnitPrice, orderItemFor, orderReservationFor, planOrderStock, type CartLine, type ProductDoc } from "./variants";
 import { canAddItems, mergeItems, mergeReservation, repriced, type Pricing } from "./addItems";
 import { OrderBlocked } from "./orderCore";
+import { UNAVAILABLE_NEARBY_MESSAGE, nearbyShortfall, type AvailabilityReader } from "@/lib/catalog/availability";
+import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
 
 export type AddItemsResult =
   | { ok: true; pricing: Pricing; items: Record<string, unknown>[]; replay: boolean }
-  | { ok: false; status: number; code: string; error: string };
+  | { ok: false; status: number; code: string; error: string; unavailableProductIds?: string[] };
 
 const KEEP_REQUESTS = 5;
 
@@ -18,11 +20,21 @@ const KEEP_REQUESTS = 5;
  * lines are priced and stocked from fresh product reads, stock is taken, and items, totals and reservation are updated
  * together. `requestId` makes a retry harmless: a request already applied returns the order as it is.
  */
-export async function addItemsCore(store: Firestore, input: { uid: string; orderId: string; lines: CartLine[]; requestId: string; now?: number }): Promise<AddItemsResult> {
+export async function addItemsCore(store: Firestore, input: { uid: string; orderId: string; lines: CartLine[]; requestId: string; now?: number; availability?: AvailabilityReader }): Promise<AddItemsResult> {
   const now = input.now ?? Date.now();
   const fail = (status: number, code: string, error: string): AddItemsResult => ({ ok: false, status, code, error });
   const productIds = [...new Set(input.lines.map((l) => l.productId))];
   const ref = store.collection("orders").doc(input.orderId);
+  // One store must be able to fill the order with the new items in it. Only looked at for an order that can still take items
+  // and a request not applied yet; every other case is answered by the transaction below, as before.
+  const before = (await ref.get()).data() as Record<string, unknown> | undefined;
+  const applied = Array.isArray(before?.addItemRequests) && (before.addItemRequests as unknown[]).includes(input.requestId);
+  if (before && before.userId === input.uid && !applied && canAddItems(before).ok) {
+    const items = [...(Array.isArray(before.items) ? before.items : []), ...input.lines];
+    const pincode = String((before.shippingAddress as { pincode?: unknown } | undefined)?.pincode ?? "").trim();
+    const unavailableProductIds = await nearbyShortfall(input.availability ?? firestoreAvailabilityReader, { items, dispatch: before.dispatch }, pincode, now);
+    if (unavailableProductIds.length > 0) return { ok: false, status: 409, code: "UNAVAILABLE_NEARBY", error: UNAVAILABLE_NEARBY_MESSAGE, unavailableProductIds };
+  }
   try {
     return await store.runTransaction(async (tx) => {
       const snap = await tx.get(ref);

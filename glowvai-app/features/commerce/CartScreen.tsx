@@ -7,8 +7,11 @@ import { safeHapticImpact, safeHapticSelection } from '../../core/utils/haptics'
 import { computeCartTotals, FREE_DELIVERY_ABOVE, normaliseCoupon } from './lib/pricing';
 import { useCheckoutSession } from './lib/checkoutSession';
 import { quoteBag } from './lib/bagQuote';
+import { readUnavailableIds, unavailableNote } from './lib/unavailableLines';
+import { CARD_TAG } from '../shop/availability/availabilityRules';
+import { useAvailability } from '../shop/availability/useAvailability';
 import { useDeliveryAddress } from './components/shared';
-import { AddressBlock, BarTotal, CheckoutSteps, EmptyState, FreeDeliveryCard, HelpRow, PremiumHeader, PriceSummary, Thumb, rupee } from './components/premium';
+import { AddressBlock, BarTotal, BlockerNote, CheckoutSteps, EmptyState, FreeDeliveryCard, HelpRow, PremiumHeader, PriceSummary, Thumb, rupee } from './components/premium';
 
 type SkippedItem = { name: string; reason: string };
 
@@ -58,6 +61,14 @@ export const CartScreen: React.FC = () => {
 
   const cartItems = Object.values(items);
 
+  // Items no open store near the delivery pincode has: checkout stops until they are removed or the address changes.
+  // Items the server refused on the last try are named too, but the order can be sent again.
+  const refusedIds = readUnavailableIds(activeParams);
+  const { viewOf } = useAvailability(cartItems, address?.pincode);
+  const isAway = (item: (typeof cartItems)[number]) => viewOf(item.productId, item.variantId).state === 'unavailable';
+  const blocked = cartItems.some(isAway);
+  const flagged = cartItems.filter((item) => isAway(item) || refusedIds.includes(item.productId));
+
   const totals = computeCartTotals(cartItems, couponCode, address?.fullAddress, bagQuote);
 
   const applyCoupon = async (e: React.FormEvent) => {
@@ -102,7 +113,12 @@ export const CartScreen: React.FC = () => {
 
   const checkout = () => {
     safeHapticImpact();
-    navigate('checkout-review');
+    if (blocked) {
+      showToast(`Remove items marked "${CARD_TAG}" or change your address`);
+      return;
+    }
+    // Empty params, so the refused items are not carried along and shown again later.
+    navigate('checkout-review', refusedIds.length > 0 ? {} : undefined);
   };
 
   if (cartItems.length === 0) {
@@ -201,6 +217,7 @@ export const CartScreen: React.FC = () => {
         <div className="commerce-main">
           {/* Items that could not be added come first, with the reason. */}
           <ReorderNotice items={skipped} />
+          {flagged.length > 0 && <BlockerNote>{unavailableNote(flagged, !blocked)}</BlockerNote>}
           <AddressBlock
             address={address}
             heading="Deliver to"
@@ -247,6 +264,7 @@ export const CartScreen: React.FC = () => {
                       {item.brand && <b className="gvp-line-brand">{item.brand}</b>}
                       <h3>{item.name}</h3>
                       {item.variantLabel && <small>{item.variantLabel}</small>}
+                      {flagged.includes(item) && <em className="gvp-error">{CARD_TAG}</em>}
                       <p className="gvp-line-price">
                         <b>{rupee(item.price * item.quantity)}</b>
                         {item.mrp && item.mrp > item.price && <s>{rupee(item.mrp * item.quantity)}</s>}

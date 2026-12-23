@@ -3,6 +3,7 @@ import { Info, Minus, Plus } from 'lucide-react';
 import { useLiveCatalog } from '../../../core/data/indianSkincareCatalog';
 import type { SkincareProduct } from '../../../core/data/indianSkincareCatalog';
 import { useCartStore } from '../../../core/state/cartStore';
+import { CARD_TAG } from '../availability/availabilityRules';
 import { badgeSets, badgesFor, isSoldOut, stockBar } from '../lib/designerStyle';
 import { useBlockStyle, useDesigner } from './DesignerStyle';
 
@@ -22,7 +23,7 @@ export interface DesignerCardParts {
 
 const NONE: DesignerCardParts = { cls: '', overlay: null, extra: null, foot: null, soldOut: false };
 
-export function useDesignerCard(product: SkincareProduct, opts: { discount: number; hasOptions: boolean; add: () => void; open: () => void; names: { add: string } }): DesignerCardParts {
+export function useDesignerCard(product: SkincareProduct, opts: { discount: number; hasOptions: boolean; unavailable?: boolean; add: () => void; open: () => void; names: { add: string } }): DesignerCardParts {
   const style = useBlockStyle();
   const { notify } = useDesigner();
   const catalog = useLiveCatalog();
@@ -53,7 +54,9 @@ export function useDesignerCard(product: SkincareProduct, opts: { discount: numb
         </span>
       )}
       {soldOut && <span className="gvd-soldout-tag">Sold out</span>}
-      {!soldOut && style.card === 'quick-add' && (
+      {/* The quick-add card has no button row, so "Unavailable near you" takes the spot of its round button. */}
+      {!soldOut && opts.unavailable && style.card === 'quick-add' && <span className="gvd-soldout-tag">{CARD_TAG}</span>}
+      {!soldOut && !opts.unavailable && style.card === 'quick-add' && (
         <button type="button" className="gvd-quick" onClick={opts.hasOptions ? opts.open : opts.add} aria-label={opts.names.add}>
           <Plus size={18} aria-hidden="true" />
         </button>
@@ -76,7 +79,7 @@ export function useDesignerCard(product: SkincareProduct, opts: { discount: numb
         <Info size={14} aria-hidden="true" /> Out of stock
       </button>
     );
-  } else if (style.card === 'stepper' && !opts.hasOptions) {
+  } else if (style.card === 'stepper' && !opts.hasOptions && !opts.unavailable) {
     foot = (
       <span className="gvd-stepper" role="group" aria-label={`${product.name}: ${qty} in bag`}>
         <button type="button" onClick={() => dec(product.id)} disabled={qty === 0} aria-label={`Remove one ${product.name}`}>

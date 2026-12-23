@@ -30,6 +30,11 @@ export function setOnline(isOnline: boolean, reason?: string): Promise<StatusRes
   return vendorFetch<StatusResponse>("/status", { method: "POST", body: reason ? { isOnline, reason } : { isOnline }, idempotent: true });
 }
 
+/** Says "this store is here". It never changes the switch; the answer carries the switch as saved on the server. */
+export function sendHeartbeat(): Promise<StatusResponse> {
+  return vendorFetch<StatusResponse>("/status", { method: "POST", body: { isOnline: true, heartbeat: true }, idempotent: true });
+}
+
 /** since undefined = full list. Otherwise only what changed after `since`. */
 export function fetchOrders(since?: number): Promise<OrdersPage & { ok?: true }> {
   const path = since === undefined ? "/orders" : `/orders?since=${Math.max(0, Math.floor(since))}`;

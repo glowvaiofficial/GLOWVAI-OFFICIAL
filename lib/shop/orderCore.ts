@@ -28,8 +28,10 @@ import { resolveBag } from "./offerResolve";
 import { applyFlashSales } from "./flashPricing";
 import { effectiveProfile } from "./profileOverlay";
 import { IDEMPOTENCY_COLLECTION, bagFingerprint, idempotentOrderId } from "./pendingPayment";
-import { existingOrderReply, idempotencyRecord, settlePendingBeforeOrder } from "./pendingOrders";
+import { existingOrderReply, idempotencyRecord, idempotentReplay, settlePendingBeforeOrder } from "./pendingOrders";
 import { serviceVerdict } from "./serviceAreas";
+import { UNAVAILABLE_NEARBY_MESSAGE, nearbyShortfall, type AvailabilityReader } from "@/lib/catalog/availability";
+import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
 import { RESTRICTED_COLLECTION, RESTRICTED_MESSAGE, isCustomerRestricted } from "./restriction";
 
 // Thrown inside the order transaction to stop it with a customer message and an HTTP status.
@@ -59,6 +61,7 @@ export type OrderFailure =
   | "TOTAL_TOO_LOW"
   | "ACCOUNT_RESTRICTED"
   | "UNAVAILABLE"
+  | "UNAVAILABLE_NEARBY"
   | "NO_PRICE"
   | "OUT_OF_STOCK"
   | "PRICE_CHANGED"
@@ -90,12 +93,14 @@ export interface PlaceOrderInput extends ParsedOrderRequest {
   showsFees?: boolean;
   // Runs the order's pushes after the answer is sent (the route passes after()); left out, they are awaited (cron).
   defer?: DeferFn;
+  // Reads the nearby stores and their shelves; left out, the live Firestore reader (tests pass a stub).
+  availability?: AvailabilityReader;
   now?: number;
 }
 
 export type PlaceOrderResult =
   | { ok: true; body: Record<string, unknown> }
-  | { ok: false; status: number; code: OrderFailure; error: string };
+  | { ok: false; status: number; code: OrderFailure; error: string; unavailableProductIds?: string[] };
 
 const UNAVAILABLE = UNAVAILABLE_PRODUCT_MESSAGE;
 
@@ -170,6 +175,10 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   const pre = planOrderStock(lines, snapshotStock);
   if (!pre.ok) return fail(409, "OUT_OF_STOCK", pre.message);
 
+  // Can one open store near this pincode fill the whole order? Read beside the pricing below, checked before any payment
+  // or write. It never throws, and a failed read lets the order through.
+  const nearbyRead = nearbyShortfall(input.availability ?? firestoreAvailabilityReader, { items }, address.pincode, now);
+
   // Flash sales: units inside a live sale (and the sale limit) get the sale price; the rest keep their price.
   const flashed = await applyFlashSales(store, items.map((it) => ({ productId: String(it.productId), quantity: Number(it.quantity), unitPrice: Number(it.unitPrice), totalPrice: Number(it.totalPrice) })), input.uid, now);
   flashed.forEach((f, i) => {
@@ -206,6 +215,17 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   if (grandTotal < 1) return fail(400, "TOTAL_TOO_LOW", "This order total is too low after the coupon and coins. Use fewer coins or remove the coupon.");
   const online = input.paymentMethod === "ONLINE";
   const idempotencyDocId = input.idempotencyDocId ?? null;
+
+  // Before the unpaid orders are touched below: a refusal closes nothing, and an unpaid order no store can fill any more is
+  // not handed back to be paid. A request whose order was already created (a repeated subscription run, or the same
+  // Idempotency-Key at the same moment) gets that answer, not a refusal.
+  const unavailableProductIds = await nearbyRead;
+  if (unavailableProductIds.length > 0) {
+    if (input.orderId && (await store.collection("orders").doc(input.orderId).get()).exists) return fail(409, "DUPLICATE", "This order was already created.");
+    const earlier = idempotencyDocId ? await idempotentReplay(store, input.uid, idempotencyDocId, now) : null;
+    if (earlier) return { ok: true, body: earlier };
+    return { ok: false, status: 409, code: "UNAVAILABLE_NEARBY", error: UNAVAILABLE_NEARBY_MESSAGE, unavailableProductIds };
+  }
 
   // The customer's other unpaid online orders (checkout only, not the subscription run): an expired one is closed, one
   // for a different bag is closed (its stock and coins come back before this order takes them), and one for this same

@@ -7,10 +7,10 @@ import { MAX_STORES_PER_PINCODE, type AvailabilityReader, type StockEntry } from
 type Doc = Record<string, unknown>;
 
 export const firestoreAvailabilityReader: AvailabilityReader = {
-  async storesServing(pincode) {
+  async storesServing(pincode, opts) {
     const snap = await db().collection("vendorApplications").where("servicePincodes", "array-contains", pincode).limit(MAX_STORES_PER_PINCODE).get();
     const uids = snap.docs.filter((d) => d.id.startsWith("VAPP-")).map((d) => d.id.slice(5));
-    return Promise.all(uids.map(async (uid) => operatorOf(await loadVendor(uid))));
+    return Promise.all(uids.map(async (uid) => operatorOf(await loadVendor(uid, opts))));
   },
   async optionIds(productIds) {
     const out = new Map<string, string[]>();

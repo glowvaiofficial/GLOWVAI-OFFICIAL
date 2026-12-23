@@ -1,0 +1,9 @@
+/* "Unavailable near you" in place of a card's Add button. The Add button's own class gives the size and the spot; this
+   only mutes it. The repeated class outranks the button colours of every style layer, whatever order they load in. */
+.glowvai-root.glowvai-root .gva-tag.gva-tag.gva-tag.gva-tag {
+  box-sizing: border-box; max-width: 100%; padding: 0 6px; justify-content: center; align-items: center; border-color: transparent;
+  background: #f1f4fa; box-shadow: none; color: #56607a; font-size: 11.5px; font-weight: 600; letter-spacing: 0; line-height: 1.2;
+  text-align: center; text-transform: none; white-space: normal; pointer-events: none;
+}
+/* These are plain buttons, which centre their label on their own; a span needs it said. */
+.glowvai-root .gva-tag:is(.shop-product-add-btn, .shop-wishlist-add, .shop-reviews-add) { display: flex; }

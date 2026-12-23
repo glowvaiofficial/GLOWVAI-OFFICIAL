@@ -74,7 +74,7 @@ export function storeStateCopy(state: StoreStateName | string): { title: string;
 export function bannerCopy(state: StoreStateName | string, online: boolean): { title: string; caption: string } {
   if (state === "APPROVED_ACTIVE") {
     return online
-      ? { title: "Store open", caption: "Accepting orders. Keep this page open to hear offers." }
+      ? { title: "Store open", caption: "Open until you switch it off. This page rings only while it is open." }
       : { title: "Store closed", caption: "Switch on to receive orders. Accepted orders can still be finished." };
   }
   if (state === "APPROVED_PAUSED") return { title: "Paused by GlowVai", caption: "You cannot go live now. Accepted orders can still be finished." };

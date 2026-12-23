@@ -5,8 +5,8 @@
 // heartbeat once a minute while online and visible. Nothing runs on screens that do not show orders (except the heartbeat).
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
-import { useVendorMe } from "../../../lib/vendor-web/session";
-import { fetchOrders, setOnline } from "../../../lib/vendor-web/ops/api";
+import { setVendorMe, useVendorMe } from "../../../lib/vendor-web/session";
+import { fetchOrders, sendHeartbeat } from "../../../lib/vendor-web/ops/api";
 import { messageFor } from "../../../lib/vendor-web/ops/copy";
 import { applyOrdersPage, dropOrder, nextSince, upsertOrder, type OrderBook } from "../../../lib/vendor-web/ops/merge";
 import { HEARTBEAT_MS, heartbeatActive, ordersPollDelay } from "../../../lib/vendor-web/ops/poll";
@@ -128,23 +128,34 @@ export function OrdersProvider({ children }: { children: ReactNode }) {
     return () => clearTimeout(timer);
   }, [enabled, visible, online, failures, loaded, lastOkAt, cycle, runFetch]);
 
-  // Heartbeat: keeps offers visible to this store. Never in the background, never while offline. It beats once right away
-  // (so a store that has just opened the page is fresh at once) and then every minute. refreshMe is read through a ref: if
-  // it were an effect dependency, every re-render (the orders poll re-renders every few seconds) would restart the timer
-  // and the minute would never finish.
+  // Heartbeat: records when the store was last seen (it no longer decides whether the store is open). Never in the
+  // background, never while offline. It beats once right away and then every minute. It never changes the switch: the
+  // answer carries the saved one, so a store switched off on another device shows as off here too. me and refreshMe are
+  // read through refs: as effect dependencies, every re-render (the orders poll re-renders every few seconds) would
+  // restart the timer and the minute would never finish.
+  const meRef = useRef(me);
+  meRef.current = me;
   const refreshMeRef = useRef(refreshMe);
   refreshMeRef.current = refreshMe;
   useEffect(() => {
     if (!heartbeatActive({ visible, online })) return;
+    let active = true;
     const beat = () => {
-      setOnline(true).catch((err: unknown) => {
+      sendHeartbeat().then((res) => {
+        // An answer that arrives after the switch was used here is old, so it is ignored.
+        const current = meRef.current;
+        if (active && current && res.isOnline !== current.isOnline) setVendorMe({ ...current, isOnline: res.isOnline, lastSeenAt: res.lastSeenAt });
+      }).catch((err: unknown) => {
         // A refused heartbeat (for example, the store was paused) means the shared state is out of date.
         if ((err as { code?: unknown } | null)?.code === "NOT_APPROVED") void refreshMeRef.current();
       });
     };
     beat();
     const timer = setInterval(beat, HEARTBEAT_MS);
-    return () => clearInterval(timer);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, [visible, online]);
 
   // New offers: the first load only records what is waiting; later ones raise one alert each.

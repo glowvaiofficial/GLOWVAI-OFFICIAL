@@ -3,6 +3,8 @@ import { ArrowLeft, Heart, ShoppingBag } from 'lucide-react';
 import { useApp } from '../../../context/useApp';
 import { useLiveCatalog, type SkincareProduct } from '../../../core/data/indianSkincareCatalog';
 import { useCartStore } from '../../../core/state/cartStore';
+import { AvailabilityTag } from '../availability/AvailabilityTag';
+import { useAvailability } from '../availability/useAvailability';
 import { formatRupee, getProductThumbUrl } from '../shared/shopUtils';
 import { fromPrice, isSellable } from '../../../../lib/shop/variants';
 import '../styles/shop-wishlist.css';
@@ -19,6 +21,7 @@ export const ShopWishlistScreen: React.FC = () => {
 
   const rows = wishlist.map((id) => ({ id, product: catalog.find((p) => p.id === id) }));
   const catalogReady = catalog.length > 0;
+  const availability = useAvailability(rows.flatMap(({ product }) => (product ? [{ productId: product.id }] : [])));
 
   const addToBag = (product: SkincareProduct) => {
     if (product.variants && product.variants.length > 0) {
@@ -111,9 +114,13 @@ export const ShopWishlistScreen: React.FC = () => {
                     )}
                   </div>
                   <div className="shop-wishlist-actions">
-                    <button type="button" className="shop-btn-primary shop-wishlist-add" onClick={() => addToBag(product)} disabled={!canAdd}>
-                      {!canAdd ? 'Out of stock' : variants ? 'Choose option' : 'Add to bag'}
-                    </button>
+                    {canAdd && availability.viewOf(product.id).state === 'unavailable' ? (
+                      <AvailabilityTag className="shop-btn-primary shop-wishlist-add" />
+                    ) : (
+                      <button type="button" className="shop-btn-primary shop-wishlist-add" onClick={() => addToBag(product)} disabled={!canAdd}>
+                        {!canAdd ? 'Out of stock' : variants ? 'Choose option' : 'Add to bag'}
+                      </button>
+                    )}
                     <button type="button" className="shop-wishlist-remove" onClick={() => toggleWishlist(product.id)} aria-label={`Remove ${product.name} from wishlist`}>
                       Remove
                     </button>

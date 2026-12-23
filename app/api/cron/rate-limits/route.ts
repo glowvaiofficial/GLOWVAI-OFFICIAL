@@ -4,6 +4,7 @@ import { db, json } from "@/lib/shop/server";
 import { RATE_LIMIT_COLLECTION } from "@/lib/shop/rateLimit";
 import { bearerToken, sameSecret } from "@/lib/shop/growth/secrets";
 import { sweepUnpaidOrders } from "@/lib/shop/pendingOrders";
+import { sweepExpiredOrders } from "@/lib/shop/expireOrders";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export const dynamic = "force-dynamic";
 // closed (stock and coins back) and expired Idempotency-Key records are deleted. Orders are also expired lazily when
 // the customer reads them or places a new order, so this run only catches the ones nobody looked at. It also retries
 // automatic refunds of late payments on closed orders that were started but never recorded.
+// It also closes cash orders no store accepted, if every faster way (lib/shop/expireOrders.ts) missed them.
 const PAGE = 300;
 const ROUNDS = 10;
 
@@ -61,5 +63,7 @@ export async function GET(req: NextRequest) {
     console.error("[cron] unpaid order sweep failed", err instanceof Error ? err.message : err);
   }
 
-  return json({ ok: true, deleted, truncated, unpaid });
+  const unaccepted = await sweepExpiredOrders(store, now);
+
+  return json({ ok: true, deleted, truncated, unpaid, unaccepted });
 }

@@ -35,5 +35,16 @@ export function offerWindowOf(order: { offerWindowMs?: unknown } | null | undefi
   return Number.isFinite(n) && n >= OFFER_WINDOW_MIN_MS && n <= OFFER_WINDOW_MAX_MS ? Math.round(n) : OFFER_WINDOW_DEFAULT_MS;
 }
 
+/**
+ * When stores started being offered the order. An online order is offered once its payment is confirmed (offerStartedAt), not
+ * when checkout began. Cash orders and older orders have no such field: they are offered from the moment they were placed.
+ */
+export function offerStartOf(order: { offerStartedAt?: unknown; createdAt?: unknown } | null | undefined): number {
+  const started = order?.offerStartedAt;
+  if (typeof started === "number" && Number.isFinite(started) && started > 0) return started;
+  const created = Number(order?.createdAt);
+  return Number.isFinite(created) ? created : 0;
+}
+
 /** When stores stop being offered the order (and the customer is told no store took it). */
 export const offerCloseOf = (order: { offerWindowMs?: unknown } | null | undefined): number => offerWindowOf(order) + OFFER_GRACE_MS;

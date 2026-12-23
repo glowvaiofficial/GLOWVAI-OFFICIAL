@@ -1,7 +1,8 @@
 // An order no store accepted in time is closed for the customer: cash-on-delivery orders are cancelled by the system, the
 // stock and coins they held go back, and the customer is told. Online-paid orders are left for the customer or staff (a
-// refund is involved). Runs from the vendor order list (every poll, throttled) and the customer's own tracking read, so no
-// scheduler is needed. Every step is idempotent: a second run finds the order already cancelled and does nothing.
+// refund is involved). Runs from app/api/shop/internal/close-unaccepted a second after the offer ends. The vendor order list,
+// the availability check (both throttled), the customer's own tracking read and the daily cron are the backstops.
+// Every step is idempotent: a second run finds the order already cancelled and does nothing.
 import { logOrderEvent } from "./orderEventLogStore";
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
@@ -14,6 +15,7 @@ import { writeVariantStockChanges } from "./variantStockTx";
 import { notifyCustomer } from "./notify";
 import { invalidateOrdersCache } from "./ordersCache";
 import { isExpiredUnaccepted } from "./expireRules";
+import { offerStartOf } from "@/lib/vendor/offerWindow";
 import { repeatOfferRings } from "@/lib/vendor/notify";
 
 type Doc = Record<string, unknown>;
@@ -72,18 +74,39 @@ export async function expireUnacceptedOrder(store: Firestore, orderId: string, n
 
 let lastSweep = 0;
 const SWEEP_GAP_MS = 30_000;
+const SWEEP_LIMIT = 100;
+
+type PlacedRow = { id: string; order: Doc };
+
+// Oldest first. When the page is full, cash orders are also read on their own, so orders that are never closed here (paid
+// online) cannot hide them. Two equality filters need no composite index.
+async function readPlaced(store: Firestore): Promise<PlacedRow[]> {
+  const placed = store.collection("orders").where("status", "==", "PLACED");
+  const rows = new Map<string, Doc>();
+  const snap = await placed.limit(SWEEP_LIMIT).get();
+  for (const d of snap.docs) rows.set(d.id, d.data() as Doc);
+  if (snap.size === SWEEP_LIMIT) {
+    try {
+      const cash = await placed.where("payment.method", "==", "COD").limit(SWEEP_LIMIT).get();
+      for (const d of cash.docs) rows.set(d.id, d.data() as Doc);
+    } catch (err) {
+      console.error("[expire-order] cash order read failed", (err as { code?: string })?.code ?? "UNKNOWN");
+    }
+  }
+  return [...rows].map(([id, order]) => ({ id, order })).sort((a, b) => offerStartOf(a.order) - offerStartOf(b.order));
+}
 
 /** Closes every expired, unaccepted cash-on-delivery order and rings the stores again for the ones still waiting (at most once per 30 s per server instance). Never throws. */
 export async function sweepExpiredOrders(store: Firestore, now = Date.now()): Promise<number> {
   if (now - lastSweep < SWEEP_GAP_MS) return 0;
   lastSweep = now;
   try {
-    const snap = await store.collection("orders").where("status", "==", "PLACED").limit(100).get();
+    const placed = await readPlaced(store);
     let closed = 0;
-    for (const d of snap.docs) {
-      if (isExpiredUnaccepted(d.data() as Doc, now) && (await expireUnacceptedOrder(store, d.id, now))) closed += 1;
+    for (const p of placed) {
+      if (isExpiredUnaccepted(p.order, now) && (await expireUnacceptedOrder(store, p.id, now))) closed += 1;
     }
-    await repeatOfferRings(store, snap.docs.map((d) => ({ id: d.id, order: d.data() as Doc })));
+    await repeatOfferRings(store, placed);
     return closed;
   } catch {
     return 0;

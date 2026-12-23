@@ -2,7 +2,8 @@
 // named address: it has no street, so checkout still asks for a real saved address. Pure parsing and building here;
 // the storage calls take the storage object, so the rules are tested without a browser.
 import type { Address } from '../../../types';
-import { DELIVERY_ETA_MINUTES } from '../../../../lib/shop/delivery';
+import { isValidPincode } from './areaCheck';
+import { defaultEtaMinutes } from './deliveryEta';
 
 export const GUEST_AREA_KEY = 'glowvai_guest_area_v1';
 export const GUEST_AREA_ID = 'guest-area';
@@ -10,10 +11,8 @@ export const GUEST_AREA_ID = 'guest-area';
 export interface GuestArea {
   area: string;
   pincode: string;
+  city?: string;
 }
-
-// Vijayawada pincodes (520xxx), the same rule as the address store.
-export const isServiceableAreaPincode = (pincode: string): boolean => /^520\d{3}$/.test(pincode.trim());
 
 // The short area name shown in the header: the first part of the typed address.
 export function areaNameOf(text: string): string {
@@ -26,8 +25,10 @@ export function parseGuestArea(raw: string | null): GuestArea | null {
     const v = JSON.parse(raw) as Partial<GuestArea>;
     const area = typeof v.area === 'string' ? areaNameOf(v.area) : '';
     const pincode = typeof v.pincode === 'string' ? v.pincode.trim() : '';
-    if (!area || !/^\d{6}$/.test(pincode)) return null;
-    return { area, pincode };
+    if (!area || !isValidPincode(pincode)) return null;
+    // Areas saved before other cities were accepted have no city: they were always in Vijayawada (520xxx).
+    const city = typeof v.city === 'string' ? areaNameOf(v.city) : pincode.startsWith('520') ? 'Vijayawada' : '';
+    return { area, pincode, city };
   } catch {
     return null;
   }
@@ -45,7 +46,7 @@ export function readGuestArea(storage: StorageLike | undefined = safeStorage()):
 
 export function saveGuestArea(value: GuestArea, storage: StorageLike | undefined = safeStorage()): void {
   try {
-    storage?.setItem(GUEST_AREA_KEY, JSON.stringify({ area: areaNameOf(value.area), pincode: value.pincode.trim() }));
+    storage?.setItem(GUEST_AREA_KEY, JSON.stringify({ area: areaNameOf(value.area), pincode: value.pincode.trim(), city: areaNameOf(value.city ?? '') }));
   } catch {
     // Storage blocked: the area is kept for this visit only.
   }
@@ -66,10 +67,10 @@ export function guestAreaAddress(value: GuestArea): Address {
     label: 'Other',
     street: '',
     area: value.area,
-    city: 'Vijayawada',
+    city: value.city ?? '',
     pincode: value.pincode,
-    serviceable: isServiceableAreaPincode(value.pincode),
-    deliveryMinutes: DELIVERY_ETA_MINUTES,
+    serviceable: isValidPincode(value.pincode),
+    deliveryMinutes: defaultEtaMinutes(value.pincode),
     isDefault: false,
   };
 }

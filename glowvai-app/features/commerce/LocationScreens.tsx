@@ -5,12 +5,14 @@ import { VIJAYAWADA_AREAS } from '../../data/serviceability';
 import { locateDevice, reversePlace, searchPlaces, type PlaceResult } from './lib/places';
 import { NO_ADDRESS_TEXT, SEARCH_DEBOUNCE_MS, fillUntouched, type AddressFields } from './lib/placeRules';
 import { PinMap } from './components/PinMap';
-import { isServiceablePincode, useAddressStore } from './lib/addressStore';
+import { useAddressStore } from './lib/addressStore';
 import { FlowHeader, useDeliveryAddress } from './components/shared';
 import { readReturnTo } from './AddressScreens';
-import { areaNameOf, guestAreaAddress, isServiceableAreaPincode, saveGuestArea } from './lib/guestArea';
+import { areaNameOf, guestAreaAddress, saveGuestArea } from './lib/guestArea';
+import { INVALID_PINCODE_MESSAGE, isValidPincode, type AreaView } from './lib/areaCheck';
+import { useAreaCheck } from './lib/useAreaCheck';
 
-// Areas we deliver to (data/serviceability.ts). Coordinates are not stored for them, so picking one fills the area and pincode.
+// Shortcuts to well-known areas (data/serviceability.ts), not a limit: any pincode can be typed. Coordinates are not stored for them, so picking one fills the area and pincode.
 const SERVICE_AREAS = VIJAYAWADA_AREAS.filter((area) => area.quickCommerceAvailable);
 
 // Step 1 of adding an address: search, use the device location, or pick a service area.
@@ -146,14 +148,14 @@ export const LocationSetupScreen: React.FC = () => {
         </div>
 
         <div className="commerce-aside">
-          <section className="commerce-card commerce-suggest" aria-label="Areas we deliver to">
-            <h2>Areas we deliver to</h2>
-            <p className="commerce-muted">Vijayawada, pincodes 520xxx</p>
+          <section className="commerce-card commerce-suggest" aria-label="Areas in Vijayawada">
+            <h2>Areas in Vijayawada</h2>
+            <p className="commerce-muted">Somewhere else? Search, or enter your pincode, and we will check it.</p>
             {SERVICE_AREAS.map((area) => (
               <button
                 className="commerce-suggest-row"
                 key={area.id}
-                onClick={() => navigate('location-map-picker', { ...carry, address: `${area.name}, Vijayawada`, pincode: area.pincode })}
+                onClick={() => navigate('location-map-picker', { ...carry, address: `${area.name}, Vijayawada`, city: 'Vijayawada', pincode: area.pincode })}
               >
                 <span className="commerce-suggest-icon">
                   <MapPin size={16} />
@@ -188,12 +190,15 @@ const GEO_NOTE: Record<Exclude<GeoState, 'idle' | 'asking'>, string> = {
   insecure: 'Your browser only shares location on secure pages. Search a place or drag the map instead.',
 };
 
-// Delivery message from the delivery-area data (data/serviceability.ts) and the pincode rule.
-export const serviceMessage = (pincode: string): { ok: boolean; text: string } | null => {
+// Delivery message for the typed pincode, from the server's answer.
+const serviceMessage = (pincode: string, view: AreaView): { tone: string; text: string } | null => {
   if (pincode.length < 6) return null;
-  if (!isServiceablePincode(pincode)) return { ok: false, text: 'We do not deliver to this pincode yet. We deliver to Vijayawada (520xxx) right now.' };
+  if (view.state === 'none') return { tone: 'is-no', text: INVALID_PINCODE_MESSAGE };
+  if (view.state === 'unserved') return { tone: 'is-no', text: view.message };
+  if (view.state === 'checking') return { tone: '', text: 'Checking delivery to this pincode…' };
+  if (view.state === 'unknown') return { tone: '', text: 'We could not check this pincode right now. You can continue, and we check again before you pay.' };
   const area = SERVICE_AREAS.find((a) => a.pincode === pincode);
-  return { ok: true, text: area ? `We deliver here, about ${area.estimatedMinutes} min.` : 'We deliver to this pincode.' };
+  return { tone: 'is-ok', text: area ? `We deliver here, about ${area.estimatedMinutes} min.` : 'We deliver to this pincode.' };
 };
 
 export const LocationMapPickerScreen: React.FC = () => {
@@ -335,13 +340,13 @@ export const LocationMapPickerScreen: React.FC = () => {
       setAddressError('Add the area or street to continue');
       return;
     }
-    // A visitor without an account picks an area only: the pincode is checked, the area is kept on the device, and a named address stays behind sign-in.
+    // A visitor without an account picks an area only: any valid pincode is accepted, the area is kept on the device, and a named address stays behind sign-in.
     if (!accountSignedIn) {
-      if (!isServiceableAreaPincode(pincode)) {
-        setAddressError('Add a Vijayawada pincode (520xxx) to check delivery');
+      if (!isValidPincode(pincode)) {
+        setAddressError('Add a valid 6-digit pincode to check delivery');
         return;
       }
-      const area = { area: areaNameOf(address), pincode };
+      const area = { area: areaNameOf(address), pincode, city: city.trim() };
       saveGuestArea(area);
       selectAddress(guestAreaAddress(area));
       navigate((returnTo ?? 'shop-home') as Parameters<typeof navigate>[0]);
@@ -350,7 +355,7 @@ export const LocationMapPickerScreen: React.FC = () => {
     navigate('address-add', { ...(returnTo ? { returnTo } : {}), address: address.trim(), latitude: pin?.latitude, longitude: pin?.longitude, pincode, landmark: landmark.trim(), city: city.trim() });
   };
 
-  const service = serviceMessage(pincode);
+  const service = serviceMessage(pincode, useAreaCheck(pincode));
   const geoNote = geo === 'idle' || geo === 'asking' ? null : GEO_NOTE[geo];
 
   return (
@@ -474,7 +479,7 @@ export const LocationMapPickerScreen: React.FC = () => {
               />
             </label>
             {service && (
-              <p className={service.ok ? 'v7-serve is-ok' : 'v7-serve is-no'} role="status">
+              <p className={`v7-serve ${service.tone}`} role="status">
                 {service.text}
               </p>
             )}
@@ -495,12 +500,12 @@ export const LocationMapPickerScreen: React.FC = () => {
   );
 };
 
-// Step 3: check whether the selected address is inside the delivery area.
+// Step 3: whether the selected address can be served right now.
 export const ServiceabilityScreen: React.FC = () => {
   const { goBack, navigate } = useApp();
   const address = useDeliveryAddress();
   const hasSaved = useAddressStore((s) => s.addresses.length > 0);
-  const serviceable = Boolean(address?.serviceable);
+  const area = useAreaCheck(address?.pincode);
   const changeAddress = () => navigate(hasSaved ? 'address-list' : 'location-setup');
 
   if (!address) {
@@ -523,24 +528,26 @@ export const ServiceabilityScreen: React.FC = () => {
     );
   }
 
+  const result = !address.serviceable
+    ? { tone: 'is-no', title: 'Unavailable near you', text: address.serviceNote }
+    : area.state === 'served'
+      ? { tone: 'is-ok', title: 'We deliver here', text: address.etaMinutes ? `Delivery to this area takes about ${address.etaMinutes} minutes.` : 'A store near you delivers to this pincode.' }
+      : area.state === 'checking'
+        ? { tone: '', title: 'Checking your area…', text: 'This takes a moment.' }
+        : { tone: '', title: 'We could not check this area', text: 'You can keep shopping. We check again before you pay.' };
+
   return (
     <main className="commerce-screen commerce-location commerce-serviceability">
       <FlowHeader title="Delivery check" onBack={goBack} />
 
       <div className="commerce-body commerce-split">
         <div className="commerce-main">
-          <section className={serviceable ? 'commerce-serve is-ok' : 'commerce-serve is-no'}>
+          <section className={`commerce-serve ${result.tone}`} role="status">
             <span className="commerce-serve-icon">
               <MapPin size={24} />
             </span>
-            <h1>{serviceable ? 'We deliver here' : 'Not serviceable yet'}</h1>
-            <p>
-              {serviceable
-                ? address.etaMinutes
-                  ? `Delivery to this area takes about ${address.etaMinutes} minutes.`
-                  : 'This pincode is inside our delivery area.'
-                : 'We currently deliver only within Vijayawada (520xxx pincodes).'}
-            </p>
+            <h1>{result.title}</h1>
+            <p>{result.text}</p>
           </section>
         </div>
 
@@ -554,7 +561,7 @@ export const ServiceabilityScreen: React.FC = () => {
               <MapPin size={14} /> {address.fullAddress}
             </p>
             <div className="commerce-card-actions">
-              <button className="commerce-primary is-wide" disabled={!serviceable} onClick={() => navigate('home')}>
+              <button className="commerce-primary is-wide" onClick={() => navigate('home')}>
                 Start shopping
               </button>
               <button className="commerce-ghost is-wide" onClick={changeAddress}>

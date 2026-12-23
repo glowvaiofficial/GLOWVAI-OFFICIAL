@@ -114,7 +114,7 @@ export const AddressBlock: React.FC<{
       )}
       {!address.serviceable && (
         <p className="gvp-warn" role="alert">
-          <AlertTriangle size={14} aria-hidden="true" /> We deliver only to Vijayawada pincodes (520xxx) right now. Choose another address to continue.
+          <AlertTriangle size={14} aria-hidden="true" /> {address.serviceNote}
         </p>
       )}
     </section>

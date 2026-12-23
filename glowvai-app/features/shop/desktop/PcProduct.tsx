@@ -5,7 +5,10 @@ import type { ReactNode } from 'react';
 import type { SkincareProduct } from '../../../core/data/indianSkincareCatalog';
 import { ShopProductCard } from '../shared/ShopProductCard';
 import { formatRupee } from '../shared/shopUtils';
-import { isServiceablePincode } from '../../commerce/lib/addressStore';
+import { areaCheck, isValidPincode } from '../../commerce/lib/areaCheck';
+import { useAreaCheck } from '../../commerce/lib/useAreaCheck';
+import { CARD_TAG } from '../availability/availabilityRules';
+import { useAvailability } from '../availability/useAvailability';
 import { ProductReviews } from '../../reviews/ProductReviews';
 import { ProductQuestions } from '../../reviews/ProductQuestions';
 import { readRecentlyViewed } from '../lib/recentlyViewed';
@@ -35,6 +38,10 @@ export interface PcProductProps {
   hasOptions: boolean;
   stockState: { state: 'in' | 'low' | 'out'; count: number | null } | null;
   canBuy: boolean;
+  // The "Unavailable near you" line, or null when the product can reach the customer.
+  nearbyNode: ReactNode;
+  // The chosen size or shade, or null.
+  variantId: string | null;
   qty: number;
   maxQty: number;
   setQuantity: (fn: (q: number) => number) => void;
@@ -59,7 +66,13 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
   const [origin, setOrigin] = useState('50% 50%');
   const [imgFailed, setImgFailed] = useState(false);
   const [pin, setPin] = useState('');
-  const [pinState, setPinState] = useState<'idle' | 'ok' | 'bad' | 'invalid'>('idle');
+  const [pinState, setPinState] = useState<'idle' | 'ok' | 'invalid'>('idle');
+
+  const canAdd = p.canBuy && !p.nearbyNode;
+  // The pincode typed in "Check delivery" is asked for this product too.
+  const typedPin = useAvailability([{ productId: product.id, variantId: p.variantId }], pinState === 'ok' ? pin : null);
+  const awayAtPin = pinState === 'ok' && typedPin.viewOf(product.id, p.variantId).state === 'unavailable';
+  const area = useAreaCheck(pinState === 'ok' ? pin : null);
 
   const similar = useMemo(() => {
     const same = catalog.filter((c) => c.id !== product.id && c.category === product.category);
@@ -94,9 +107,9 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
 
   const checkPin = (e: React.FormEvent) => {
     e.preventDefault();
-    const v = pin.trim();
-    if (!/^\d{6}$/.test(v)) setPinState('invalid');
-    else setPinState(isServiceablePincode(v) ? 'ok' : 'bad');
+    setPinState(isValidPincode(pin) ? 'ok' : 'invalid');
+    // Pressing Check again after a failed check asks again.
+    void areaCheck.request(pin);
   };
 
   const onMove = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -174,8 +187,8 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
             {p.variantsNode}
 
             <ul className="pcp-highlights">
-              {product.deliveryMinutes !== null && <li><Zap size={16} /> Delivered in {product.deliveryMinutes} minutes{p.deliverTo ? ` to ${p.deliverTo}` : ''}</li>}
-              <li><ShieldCheck size={16} /> Packed at partner stores in Vijayawada</li>
+              {product.deliveryMinutes !== null && !p.nearbyNode && <li><Zap size={16} /> Delivered in {product.deliveryMinutes} minutes{p.deliverTo ? ` to ${p.deliverTo}` : ''}</li>}
+              <li><ShieldCheck size={16} /> Packed at partner stores</li>
               <li><RotateCcw size={16} /> Easy returns on eligible items</li>
             </ul>
 
@@ -206,7 +219,8 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
                 <div><dt>You save</dt><dd>{formatRupee(save)} on this order</dd></div>
               </dl>
             )}
-            {p.stockState && (
+            {p.nearbyNode}
+            {p.stockState && !p.nearbyNode && (
               <p className={`shop-product-stock is-${p.stockState.state}`} role="status" aria-live="polite" style={{ margin: 0 }}>
                 {p.stockState.state === 'out' ? 'Out of stock' : p.stockState.state === 'low' ? `Only ${p.stockState.count} left` : 'In stock'}
               </p>
@@ -218,8 +232,10 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
                 <input inputMode="numeric" maxLength={6} value={pin} onChange={(e) => { setPin(e.target.value.replace(/\D/g, '')); setPinState('idle'); }} placeholder="Enter 6-digit pincode" aria-label="Delivery pincode" />
                 <button type="submit">Check</button>
               </div>
-              {pinState === 'ok' && <span role="status" className="pcp-pin-msg is-ok"><Check size={13} style={{ verticalAlign: '-2px' }} /> Delivery available{product.deliveryMinutes ? ` in ${product.deliveryMinutes} minutes` : ''}</span>}
-              {pinState === 'bad' && <span role="status" className="pcp-pin-msg is-bad">Not delivering to this pincode yet.</span>}
+              {(awayAtPin || area.state === 'unserved') && <span role="status" className="pcp-pin-msg is-bad">Unavailable near this pincode right now.</span>}
+              {!awayAtPin && area.state === 'checking' && <span role="status" className="pcp-pin-msg">Checking…</span>}
+              {!awayAtPin && area.state === 'unknown' && <span role="status" className="pcp-pin-msg">We could not check this pincode right now. Try again in a moment.</span>}
+              {!awayAtPin && area.state === 'served' && <span role="status" className="pcp-pin-msg is-ok"><Check size={13} style={{ verticalAlign: '-2px' }} /> Delivery available{product.deliveryMinutes ? ` in ${product.deliveryMinutes} minutes` : ''}</span>}
               {pinState === 'invalid' && <span role="status" className="pcp-pin-msg is-bad">Enter a valid 6-digit pincode.</span>}
               {pinState === 'idle' && p.deliverTo && <span className="pcp-pin-msg" style={{ color: 'var(--ds-muted)', fontWeight: 600 }}>Delivering to {p.deliverTo}</span>}
             </form>
@@ -234,11 +250,11 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
             </div>
 
             <div className="shop-product-actions">
-              <button type="button" className="shop-btn-primary shop-product-add-btn" style={{ border: 0, background: 'var(--ds-brand)', color: '#fff', borderRadius: 999, minHeight: 48 }} onClick={p.onAdd} disabled={!p.canBuy}>
+              <button type="button" className="shop-btn-primary shop-product-add-btn" style={{ border: 0, background: canAdd ? 'var(--ds-brand)' : '#b9c8ea', color: '#fff', borderRadius: 999, minHeight: 48 }} onClick={p.onAdd} disabled={!canAdd}>
                 <ShoppingBag size={18} />
-                {p.canBuy ? `Add to cart · ${formatRupee(p.price * p.qty)}` : 'Out of stock'}
+                {canAdd ? `Add to cart · ${formatRupee(p.price * p.qty)}` : p.canBuy ? CARD_TAG : 'Out of stock'}
               </button>
-              <button type="button" className="shop-btn-secondary shop-product-buynow" onClick={p.onBuyNow} disabled={!p.canBuy}>Buy now</button>
+              <button type="button" className="shop-btn-secondary shop-product-buynow" onClick={p.onBuyNow} disabled={!canAdd}>Buy now</button>
             </div>
             {p.inCartCount > 0 && (
               <button type="button" className="shop-product-incart" style={{ marginTop: 0 }} onClick={() => navigate('cart-tab')}>
@@ -253,7 +269,7 @@ export const PcProduct: React.FC<PcProductProps> = (p) => {
               <button type="button" className="shop-btn-secondary" style={{ minHeight: 44 }} onClick={p.onShare}><Share2 size={16} /> Share</button>
             </div>
             <div className="pcp-trust">
-              <span><Truck size={18} />Delivery in Vijayawada</span>
+              <span><Truck size={18} />Delivery from a nearby store</span>
               <span><ShieldCheck size={18} />Cash on delivery</span>
               <span><RotateCcw size={18} />{RETURN_WINDOW_DAYS}-day return window</span>
             </div>

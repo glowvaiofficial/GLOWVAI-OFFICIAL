@@ -210,7 +210,7 @@ export default function OnboardingPage() {
             ) : null}
 
             {step === "address" ? (
-              <Card title="B. Address and hours" description="Where orders are packed, which pincodes you deliver to, and when you are open.">
+              <Card title="B. Address and hours" description="Where orders are packed, which pincodes you deliver to, and your usual hours. After approval, the online switch opens and closes your store, not these hours.">
                 <div className="space-y-5">
                   <Field id="street" label="Street address" error={errors.street ?? null}>
                     <TextInput id="street" value={form.street} onChange={(e) => update({ street: e.target.value })} autoComplete="street-address" invalid={!!errors.street} error={errors.street ?? null} />

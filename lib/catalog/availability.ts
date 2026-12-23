@@ -6,7 +6,7 @@
 //
 // Privacy: the result says only available yes/no and a coarse reason. No store id, name, stock count or "which store".
 // Never blocks shopping: any failure answers "available" for everything and sets degraded.
-import { offerBlock } from "../vendor/orders";
+import { missingStock, neededStock, offerBlock } from "../vendor/orders";
 import type { OperatingVendor } from "../vendor/state";
 import { PRODUCT_ID_PATTERN, VARIANT_ID_PATTERN, lineKeyOf } from "../shop/variants";
 
@@ -73,8 +73,8 @@ export interface StockEntry {
 }
 
 export interface AvailabilityReader {
-  /** Stores whose application lists the pincode (at most MAX_STORES_PER_PINCODE), as the order offer sees them. */
-  storesServing(pincode: string): Promise<OperatingVendor[]>;
+  /** Stores whose application lists the pincode (at most MAX_STORES_PER_PINCODE), as the order offer sees them. `fresh` skips the short vendor cache. */
+  storesServing(pincode: string, opts?: { fresh?: boolean }): Promise<OperatingVendor[]>;
   /** Option ids per product, for products that have options. Missing product: no entry. */
   optionIds(productIds: string[]): Promise<Map<string, string[]>>;
   /** One store's stock lines for the given line keys. */
@@ -108,6 +108,36 @@ export async function computeAvailability(reader: AvailabilityReader, input: Ava
     items[id] = ok ? { available: true } : { available: false, reason: "OUT_OF_STOCK" };
   }
   return { items };
+}
+
+export const UNAVAILABLE_NEARBY_MESSAGE = "Some items are unavailable near you right now. Remove them or try again later.";
+
+/**
+ * Checked when an order is placed: can ONE open store fill the whole order? One store accepts the whole order, so this is
+ * the same rule as ordersWithStock (missingStock on the store's shelf, quantities included). Returns [] when a store can,
+ * else the products the closest store lacks: without them that store could take the order. Never cached. Never throws:
+ * [] (let the order through) when something cannot be read, or when the pincode has more stores than are read here.
+ */
+export async function nearbyShortfall(reader: AvailabilityReader, order: Record<string, unknown>, pincode: string, now: number): Promise<string[]> {
+  try {
+    const needed = neededStock(order);
+    if (needed.size === 0) return [];
+    const serving = await reader.storesServing(pincode, { fresh: true });
+    // The offer rule on a fresh order. A store that already declined this order (items being added to it) does not count.
+    const offered = { status: "PLACED", createdAt: now, shippingAddress: { pincode }, dispatch: order.dispatch };
+    const stores = serving.filter((s) => offerBlock(offered, s, now) === null);
+    let closest = [...new Set([...needed.values()].map((n) => n.productId))];
+    const shelves = await Promise.all(stores.map((s) => reader.stockLines(s.uid, [...needed.keys()])));
+    for (const shelf of shelves) {
+      const missing = [...new Set(missingStock(order, [...shelf].map(([key, e]) => ({ productId: key, ...e }))).map((m) => m.productId))];
+      if (missing.length === 0) return [];
+      if (missing.length < closest.length) closest = missing;
+    }
+    return serving.length >= MAX_STORES_PER_PINCODE ? [] : closest;
+  } catch (err) {
+    console.error("[availability] order check failed; allowing the order", (err as { code?: string })?.code ?? "UNKNOWN");
+    return [];
+  }
 }
 
 /** Everything available, flagged degraded. Used when anything goes wrong: shopping is never blocked by this check. */
