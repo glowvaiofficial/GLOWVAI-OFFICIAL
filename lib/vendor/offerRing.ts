@@ -1,7 +1,7 @@
 // The loud new-order ring: which phones get it, and when it may ring again. Pure: no server imports, so tests can load it.
 // The wired version (Firestore and FCM) is in ./notify.ts.
 import { offerWindowOf } from "./offerWindow";
-import { OFFER_PUSH_FRESHNESS_MS, isUnassigned, offerBlock } from "./orders";
+import { isUnassigned, offerBlock } from "./orders";
 import type { OperatingVendor } from "./state";
 
 type Doc = Record<string, unknown>;
@@ -25,7 +25,7 @@ export const ringNotification = (orderId: string) => ({ channelId: RING_CHANNEL,
 /** At least this long between two rings of one order at one store. */
 export const RING_GAP_MS = 45_000;
 /** Repeats after the first ring, per order and store. */
-export const RING_MAX_REPEATS = 4;
+export const RING_MAX_REPEATS = 5;
 
 /** How often one server instance looks at one order for a repeat when the customer's tracking screen (a poll every 6 s) asks. */
 export const RING_CHECK_GAP_MS = 15_000;
@@ -71,7 +71,5 @@ export function mayRingAgain(a: { order: Doc | undefined; overlay: Doc | undefin
   // Staff already moved or cancelled the order.
   const fulfilment = String(a.overlay?.fulfilment ?? "");
   if (fulfilment && fulfilment !== "CREATED") return false;
-  // The store may have closed the app (that is who the ring is for), so the push freshness applies, not the 3-minute one.
-  if (a.vendor.lastSeenAt === null || a.now - a.vendor.lastSeenAt > OFFER_PUSH_FRESHNESS_MS) return false;
-  return offerBlock(a.order, a.vendor, a.now, { ignoreFreshness: true }) === null;
+  return offerBlock(a.order, a.vendor, a.now) === null;
 }

@@ -29,7 +29,7 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: per
     if (order.status === "CANCELLED") throw new VendorError("ORDER_CANCELLED", 409);
     if (isMine(order, me.uid)) throw new VendorError("INVALID_STATE", 409, "You already accepted this order.");
     const now = Date.now();
-    const block = offerBlock(order, vendor, now, { ignoreFreshness: true });
+    const block = offerBlock(order, vendor, now);
     if (block === "ASSIGNED") throw new VendorError("ORDER_ALREADY_ASSIGNED", 409);
     // Offline stores may still decline an offer they were shown.
     if (block && block !== "OFFLINE") throw new VendorError("NOT_ELIGIBLE", 403);

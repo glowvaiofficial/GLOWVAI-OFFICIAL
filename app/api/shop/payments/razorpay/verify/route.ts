@@ -11,7 +11,8 @@ import { runOrderSideEffects } from "@/lib/shop/orderSideEffects";
 
 export const dynamic = "force-dynamic";
 // Headroom for the order write and the payment start; the pushes run after the answer (after()).
-export const maxDuration = 30;
+// 300 s because the new-order ring repeats in the background until a store answers (lib/vendor/notify.ts).
+export const maxDuration = 300;
 
 // Called by the shop after Razorpay Checkout succeeds. The signature proves the payment is genuine; only then is the
 // order marked paid and placed. Safe to call twice.

@@ -13,12 +13,6 @@ import { orderFlow, type FlowContext, type OrderFlowView } from "./orderFlow";
 
 type Doc = Record<string, unknown>;
 
-/** An offer is visible only while the vendor was seen in the last 3 minutes (heartbeat every 60 s). */
-export const OFFER_FRESHNESS_MS = 3 * 60_000;
-/** An online store is still sent the offer push for this long after its app was last open: the push is what wakes a closed app. */
-// A store that is switched on but has closed the app is exactly who a push is for, so this is long (a day), not minutes.
-export const OFFER_PUSH_FRESHNESS_MS = 24 * 60 * 60_000;
-
 export interface VendorOrderItem {
   productId: string;
   /** The option the customer chose, for a product with options. */
@@ -80,13 +74,14 @@ export const isStaffCancelled = (overlay: Doc | null | undefined) => str(overlay
 
 export const isUnassigned = (order: Doc) => (order.vendorId === null || order.vendorId === undefined || order.vendorId === "") && !order.vendorUid;
 
-export type OfferBlock = "EXPIRED" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "STALE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
+export type OfferBlock = "EXPIRED" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
 
 /**
- * Why `order` is not in `vendor`'s offer pool, or null when it is. `ignoreFreshness` is used for accept/decline:
- * the request itself shows the vendor is present.
+ * Why `order` is not in `vendor`'s offer pool, or null when it is. The store's own switch (isOnline) says whether it is
+ * open. When its app was last seen does not matter: a store that is switched on is open even with the app closed, and a
+ * new order rings its phone.
  */
-export function offerBlock(order: Doc, vendor: OperatingVendor, now: number, opts: { ignoreFreshness?: boolean } = {}): OfferBlock | null {
+export function offerBlock(order: Doc, vendor: OperatingVendor, now: number): OfferBlock | null {
   if (!isUnassigned(order)) return "ASSIGNED";
   if (str(order.status) !== "PLACED") return "NOT_PLACED";
   // A new order is offered for OFFER_CLOSE_MS only. An old, never-accepted order must not turn up days later and be mixed up
@@ -96,7 +91,6 @@ export function offerBlock(order: Doc, vendor: OperatingVendor, now: number, opt
   if (placedAt > 0 && now - placedAt > offerCloseOf(order) && !staffTarget) return "EXPIRED";
   if (!vendor.canOperate) return "NOT_OPERATING";
   if (!vendor.isOnline) return "OFFLINE";
-  if (!opts.ignoreFreshness && (vendor.lastSeenAt === null || now - vendor.lastSeenAt > OFFER_FRESHNESS_MS)) return "STALE";
   const pin = orderPincode(order);
   if (!pin || !vendor.servicePincodes.includes(pin)) return "PINCODE";
   // The admin service areas this store was assigned to: the order's pincode must be in an OPEN one (none assigned: no check).

@@ -74,7 +74,7 @@ describe("failures the platform has to survive", () => {
 
   test("vendor timeout: no store accepts in time, the offer closes, the cash-on-delivery order is cancelled by the system", () => {
     const late = placed(7 * 60_000);
-    assert.equal(offerBlock(late, vendor, NOW, { ignoreFreshness: true }), "EXPIRED");
+    assert.equal(offerBlock(late, vendor, NOW), "EXPIRED");
     assert.equal(isExpiredUnaccepted(late, NOW), true);
     const o = new Sim();
     o.event("placed", "Customer");

@@ -73,8 +73,6 @@ export interface OperatingVendor {
    * null: the store is not assigned to a configured area, so only servicePincodes decide (as before).
    */
   areaPincodes?: string[] | null;
-  /** Opening hours in Indian time (staff-edited ones first). null when the store has none on record. */
-  hours?: { openTime: string; closeTime: string; isOpenToday: boolean } | null;
 }
 
 export const applicationIdFor = (uid: string) => `VAPP-${uid}`;
@@ -281,28 +279,7 @@ export function operatingVendor(uid: string, app: Doc | null, overlay: Doc | nul
     lastSeenAt: num(app?.lastSeenAt),
     servicePincodes: overlayPincodes(overlay) ?? arr(app?.servicePincodes).map(str).filter(Boolean),
     areaPincodes: areaPincodesOf(overlay, areas, now),
-    hours: hoursOf(app, overlay),
   };
-}
-
-const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
-
-function hoursOf(app: Doc | null, overlay: Doc | null): OperatingVendor["hours"] {
-  const h: Doc = { ...((app?.operatingHours ?? {}) as Doc), ...(overlayHours(overlay) ?? {}) };
-  const openTime = str(h.openTime);
-  const closeTime = str(h.closeTime);
-  if (!CLOCK.test(openTime) || !CLOCK.test(closeTime)) return null;
-  return { openTime, closeTime, isOpenToday: h.isOpenToday !== false };
-}
-
-/** Is it inside the store's opening hours now (Indian time)? Hours past midnight work. No hours on record: false. */
-export function withinHours(hours: OperatingVendor["hours"], now: number): boolean {
-  if (!hours || !hours.isOpenToday) return false;
-  const minutes = (t: string) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
-  const open = minutes(hours.openTime);
-  const close = minutes(hours.closeTime);
-  const at = Math.floor((now + 330 * 60_000) / 60_000) % 1440;
-  return open < close ? at >= open && at < close : at >= open || at < close;
 }
 
 /** May this store change its stock or ask for new products? Approved (active or paused) and not suspended. */

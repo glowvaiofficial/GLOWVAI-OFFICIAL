@@ -7,12 +7,12 @@
 //
 // Sending needs the Admin SDK credentials (FIREBASE_SERVICE_ACCOUNT_JSON). Without them nothing is sent and nothing fails.
 import "server-only";
+import { after } from "next/server";
 import type { Firestore } from "firebase-admin/firestore";
 import { db, messaging } from "@/lib/shop/server";
-import { OFFER_PUSH_FRESHNESS_MS } from "./orders";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
-import { mayRingAgain, orderStillRinging, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_GAP_MS, type RingEntry } from "./offerRing";
+import { mayRingAgain, orderStillRinging, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_GAP_MS, RING_MAX_REPEATS, type RingEntry } from "./offerRing";
 import { ordersWithStock } from "./offerStock";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { enqueueFailedPush } from "@/lib/shop/pushOutbox";
@@ -215,6 +215,30 @@ export async function ringWaitingOrder(store: Firestore, orderId: string): Promi
   }
 }
 
+/**
+ * Rings a waiting order again until a store answers, after the response is sent, so it does not depend on anyone having an
+ * app open. Ends as soon as the order is taken, cancelled or out of time. The routes that place orders allow for this with
+ * maxDuration = 300. Outside a request (tests, scripts) there is no after(), and nothing is scheduled.
+ */
+function keepRinging(store: Firestore, orderId: string): void {
+  try {
+    after(async () => {
+      try {
+        for (let i = 0; i < RING_MAX_REPEATS; i++) {
+          await new Promise((resolve) => setTimeout(resolve, RING_GAP_MS + 1_000));
+          const order = (await store.collection("orders").doc(orderId).get()).data() as RoutingDoc | undefined;
+          if (!orderStillRinging(order, Date.now())) return;
+          await repeatOfferRings(store, [{ id: orderId, order }]);
+        }
+      } catch (err) {
+        console.error("[vendor-notify] keep ringing stopped", (err as { code?: string })?.code ?? "UNKNOWN");
+      }
+    });
+  } catch {
+    // not inside a request
+  }
+}
+
 type RoutingDoc = Record<string, unknown>;
 
 async function rankAndRecord(store: Firestore, orderId: string, order: RoutingDoc, uids: string[], now: number): Promise<string[]> {
@@ -244,8 +268,8 @@ async function rankAndRecord(store: Firestore, orderId: string, order: RoutingDo
 }
 
 /**
- * Pushes an offer to the stores that can take an order to this pincode right now: approved, active, online and seen in
- * the last few minutes. At most OFFER_POOL_PUSH_LIMIT stores. Never throws.
+ * Pushes an offer to the stores that can take an order to this pincode right now: approved, active and switched on (the
+ * app may be closed). At most OFFER_POOL_PUSH_LIMIT stores. Then keeps ringing them in the background. Never throws.
  */
 export async function notifyOfferPool(store: Firestore, orderId: string, pincode: string): Promise<void> {
   try {
@@ -261,8 +285,7 @@ export async function notifyOfferPool(store: Firestore, orderId: string, pincode
       if (!doc.id.startsWith("VAPP-")) continue;
       const uid = doc.id.slice(5);
       const vendor = operatorOf(await loadVendor(uid));
-      const fresh = vendor.lastSeenAt !== null && now - vendor.lastSeenAt <= OFFER_PUSH_FRESHNESS_MS;
-      if (vendor.canOperate && vendor.isOnline && fresh) uids.push(uid);
+      if (vendor.canOperate && vendor.isOnline) uids.push(uid);
     }
     // Only stores that have the items on their shelf: the others could not accept it.
     const orderDoc = await store.collection("orders").doc(orderId).get();
@@ -275,7 +298,10 @@ export async function notifyOfferPool(store: Firestore, orderId: string, pincode
     // Ranking (Phase 3): always worked out and written for review; it changes who is pushed only when the owner switches it on.
     const ordered = await rankAndRecord(store, orderId, orderDoc.exists ? (orderDoc.data() as Record<string, unknown>) : {}, uids, now);
     await Promise.all(ordered.map((uid) => notifyVendorOffer(uid, orderId)));
-    if (ordered.length > 0) await logOrderEvent(orderId, "vendor_notified", "System");
+    if (ordered.length > 0) {
+      keepRinging(store, orderId);
+      await logOrderEvent(orderId, "vendor_notified", "System");
+    }
   } catch (err) {
     console.error("[vendor-notify] offer pool failed", (err as { code?: string })?.code ?? "UNKNOWN");
   }

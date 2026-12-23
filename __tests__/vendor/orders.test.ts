@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { firstName, missingStock, offerBlock, scrubContact, toVendorOrder, uncheckedItems, OFFER_FRESHNESS_MS } from "../../lib/vendor/orders";
+import { firstName, missingStock, offerBlock, scrubContact, toVendorOrder, uncheckedItems } from "../../lib/vendor/orders";
 import type { OperatingVendor } from "../../lib/vendor/state";
 
 const NOW = 1_762_400_000_000;
@@ -104,16 +104,16 @@ describe("offer eligibility", () => {
     assert.equal(offerBlock(shopOrder({ vendorUid: "v2" }), vendor(), NOW), "ASSIGNED");
     assert.equal(offerBlock(shopOrder(), vendor({ canOperate: false }), NOW), "NOT_OPERATING");
     assert.equal(offerBlock(shopOrder(), vendor({ isOnline: false }), NOW), "OFFLINE");
-    assert.equal(offerBlock(shopOrder(), vendor({ lastSeenAt: NOW - OFFER_FRESHNESS_MS - 1 }), NOW), "STALE");
-    assert.equal(offerBlock(shopOrder(), vendor({ lastSeenAt: null }), NOW), "STALE");
     assert.equal(offerBlock(shopOrder(), vendor({ servicePincodes: ["110001"] }), NOW), "PINCODE");
     assert.equal(offerBlock(shopOrder({ dispatch: { declinedBy: ["v1"] } }), vendor(), NOW), "DECLINED");
     assert.equal(offerBlock(shopOrder({ dispatch: { declinedBy: ["v2"] } }), vendor(), NOW), null);
   });
 
-  test("accept ignores freshness but nothing else", () => {
-    assert.equal(offerBlock(shopOrder(), vendor({ lastSeenAt: null }), NOW, { ignoreFreshness: true }), null);
-    assert.equal(offerBlock(shopOrder(), vendor({ lastSeenAt: null, isOnline: false }), NOW, { ignoreFreshness: true }), "OFFLINE");
+  test("the store's switch decides, not when its app was last seen", () => {
+    for (const lastSeenAt of [null, NOW - 3 * 24 * 60 * 60_000]) {
+      assert.equal(offerBlock(shopOrder(), vendor({ lastSeenAt }), NOW), null);
+      assert.equal(offerBlock(shopOrder(), vendor({ lastSeenAt, isOnline: false }), NOW), "OFFLINE");
+    }
   });
 });
 

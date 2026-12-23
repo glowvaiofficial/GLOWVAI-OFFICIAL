@@ -1,50 +1,35 @@
-// An open store stays available to customers for 30 minutes after its app was last on screen, inside its opening hours.
+// A store that is switched on is open to customers in its area, whether or not its app is open. Switched off: unavailable.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { STORE_VISIBLE_MS, storeCanServe } from "../../lib/catalog/availability";
-import { operatingVendor, withinHours, type OperatingVendor } from "../../lib/vendor/state";
+import { computeAvailability, storeCanServe, type AvailabilityReader } from "../../lib/catalog/availability";
+import type { OperatingVendor } from "../../lib/vendor/state";
 
-const PIN = "500001";
-const ist = (hhmm: string) => Date.parse(`2026-12-23T${hhmm}:00+05:30`);
-const NOON = ist("12:00");
-const hours = { openTime: "09:00", closeTime: "21:00", isOpenToday: true };
+const PIN = "530001";
+const DAY = 24 * 60 * 60_000;
+const NIGHT = Date.parse("2026-12-24T03:00:00+05:30");
 const store = (over: Partial<OperatingVendor> = {}): OperatingVendor => ({
   uid: "a", applicationId: "VAPP-a", storeName: "A", canOperate: true, approved: true, isOnline: true,
-  lastSeenAt: NOON - 10 * 60_000, servicePincodes: [PIN], areaPincodes: null, hours, ...over,
+  lastSeenAt: NIGHT - 3 * DAY, servicePincodes: [PIN], areaPincodes: null, ...over,
 });
 
-test("seen 10 minutes ago, open, inside hours: available", () => assert.equal(storeCanServe(store(), PIN, NOON), true));
-
-test("the 30-minute edge", () => {
-  assert.equal(storeCanServe(store({ lastSeenAt: NOON - STORE_VISIBLE_MS }), PIN, NOON), true);
-  assert.equal(storeCanServe(store({ lastSeenAt: NOON - STORE_VISIBLE_MS - 1 }), PIN, NOON), false);
+test("switched on: available however long ago the app was open, at any hour", () => {
+  for (const lastSeenAt of [NIGHT, NIGHT - 3 * DAY, null]) assert.equal(storeCanServe(store({ lastSeenAt }), PIN, NIGHT), true);
 });
 
-test("every other reason still hides the store", () => {
-  for (const over of [{ isOnline: false }, { canOperate: false }, { servicePincodes: ["560001"] }, { areaPincodes: ["560001"] }, { lastSeenAt: null }, { hours: null }, { hours: undefined }, { hours: { ...hours, isOpenToday: false } }] as Partial<OperatingVendor>[]) {
-    assert.equal(storeCanServe(store(over), PIN, NOON), false, JSON.stringify(over));
+test("switched off, not approved or another area: not available", () => {
+  for (const over of [{ isOnline: false, lastSeenAt: NIGHT }, { canOperate: false }, { servicePincodes: ["500001"] }, { areaPincodes: ["500001"] }] as Partial<OperatingVendor>[]) {
+    assert.equal(storeCanServe(store(over), PIN, NIGHT), false, JSON.stringify(over));
   }
 });
 
-test("outside opening hours the 3-minute rule stays", () => {
-  const night = ist("22:00");
-  assert.equal(storeCanServe(store({ lastSeenAt: night - 10 * 60_000 }), PIN, night), false);
-  assert.equal(storeCanServe(store({ lastSeenAt: night - 60_000 }), PIN, night), true);
-});
-
-test("hours: edges, past midnight, none", () => {
-  assert.equal(withinHours(hours, ist("09:00")), true);
-  assert.equal(withinHours(hours, ist("08:59")), false);
-  assert.equal(withinHours(hours, ist("21:00")), false);
-  const late = { openTime: "18:00", closeTime: "02:00", isOpenToday: true };
-  assert.equal(withinHours(late, ist("01:30")), true);
-  assert.equal(withinHours(late, ist("03:00")), false);
-  assert.equal(withinHours(null, NOON), false);
-});
-
-test("hours come from the application, staff-edited ones first", () => {
-  const app = { operatingHours: { openTime: "10:00", closeTime: "20:00", isOpenToday: true } };
-  assert.deepEqual(operatingVendor("a", app, null).hours, { openTime: "10:00", closeTime: "20:00", isOpenToday: true });
-  assert.equal(operatingVendor("a", app, { hours: "11:00 to 19:00" }).hours?.openTime, "11:00");
-  assert.equal(operatingVendor("a", {}, null).hours, null);
+test("the product answer follows the switch and the area", async () => {
+  const reader = (v: OperatingVendor): AvailabilityReader => ({
+    storesServing: async (pin) => (v.servicePincodes.includes(pin) ? [v] : []),
+    optionIds: async () => new Map(),
+    stockLines: async () => new Map([["p1", { exists: true, stock: 5, isAvailable: true }]]),
+  });
+  const ask = async (v: OperatingVendor, pincode = PIN) => (await computeAvailability(reader(v), { pincode, productIds: ["p1"], variantIds: {} }, NIGHT)).items.p1;
+  assert.deepEqual(await ask(store()), { available: true });
+  assert.deepEqual(await ask(store({ isOnline: false })), { available: false, reason: "NO_STORE_NEARBY" });
+  assert.deepEqual(await ask(store(), "500001"), { available: false, reason: "NO_STORE_NEARBY" });
 });
