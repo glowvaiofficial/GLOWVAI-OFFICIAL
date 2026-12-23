@@ -8,7 +8,7 @@ import { useCartStore } from '../../../core/state/cartStore';
 import { COUPON_VALUES, FREE_DELIVERY_ABOVE } from '../../../shared/pricing-rules.mjs';
 import { HeaderSearch } from '../shared/HeaderSearch';
 import { HeaderCartButton } from '../shared/HeaderCartButton';
-import { formatRupee, getDiscountPercent, getProductImageUrl, getProductThumbUrl, hasProductPhoto } from '../shared/shopUtils';
+import { formatRupee, getDiscountPercent, getProductImageUrl, getProductThumbUrl, hasProductPhoto, markWidePic } from '../shared/shopUtils';
 import { HERO_IMAGE, HERO_IMAGE_PHONE, useHomeNavigate } from '../lib/homeCommon';
 import type { PricePointTile } from '../lib/homeModel';
 import type { BlockItem, BlockSettings, HeaderSettings, HeroOverride } from '../lib/useHomeLayout';
@@ -739,7 +739,7 @@ export function BrandsBlock({ settings, accent, onOpenLink }: { settings: BlockS
             onClick={() => onOpenLink(item.link)}
             aria-label={item.label}
           >
-            {item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" /> : <span>{item.label}</span>}
+            {item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" onLoad={(e) => markWidePic(e.currentTarget)} /> : <span>{item.label}</span>}
           </button>
         ))}
       </div>

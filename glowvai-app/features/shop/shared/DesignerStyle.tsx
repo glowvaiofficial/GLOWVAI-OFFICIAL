@@ -2,9 +2,10 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import { CheckCircle2 } from 'lucide-react';
 import { useCartStore } from '../../../core/state/cartStore';
 import type { BlockStyle, LookSettings } from '../../../../lib/shop/layoutStyle';
-import { styleFamily } from '../../../../lib/shop/layoutStyle';
+import { drawsItemLayout, styleFamily } from '../../../../lib/shop/layoutStyle';
 import { campaignPalette, countdownLabel, feedbackEnabled, vibrate } from '../lib/designerStyle';
 import '../styles/designer-styles.css';
+import { markWidePic } from './shopUtils';
 
 // The designer style options on the website homes (phone and PC). One provider wraps a home; each block is wrapped in
 // <StyledBlock>. With no style and no look saved, both render their children untouched (no wrapper, no listeners), so the
@@ -26,7 +27,7 @@ export const useLook = (): LookSettings | undefined => useContext(DesignerCtx).l
 
 // Modules the homes draw that belong to a designer block, so they take its style: the best sellers and new launches rows
 // sit with the product rows.
-export const MODULE_BLOCK: Record<string, string> = { bestsellers: 'product-rails', 'new-launches': 'product-rails' };
+export const MODULE_BLOCK: Record<string, string> = { bestsellers: 'product-rails', 'new-launches': 'product-rails', concerns: 'concern-lenses' };
 export const blockOfModule = (id: string): string => MODULE_BLOCK[id] ?? id;
 
 type Toast = { id: number; message: string; tick: boolean };
@@ -114,13 +115,18 @@ export function StyledBlock({ id, children }: { id: string; children: React.Reac
   const blockId = blockOfModule(id);
   const s = styles[blockId];
   if (!s) return <>{children}</>;
+  // Item sections keep every chosen layout (their default is often a grid, so "rail" and "auto-slide" change them too).
+  const items = drawsItemLayout(blockId);
+  const layout = items || (s.layout !== 'rail' && s.layout !== 'auto-slide') ? s.layout : undefined;
   return (
     <BlockCtx.Provider value={s}>
       <div
         className="gvd-block"
         data-gv-block={blockId}
         data-gv-family={styleFamily(blockId)}
-        data-gv-layout={s.layout && s.layout !== 'rail' && s.layout !== 'auto-slide' ? s.layout : undefined}
+        data-gv-layout={layout}
+        data-gv-items={items && layout ? 'on' : undefined}
+        onLoadCapture={items && layout ? (e) => e.target instanceof HTMLImageElement && markWidePic(e.target) : undefined}
         data-gv-card={s.card}
         data-gv-motion={s.motion && s.motion !== 'none' ? s.motion : undefined}
         data-gv-skel={s.skeleton}

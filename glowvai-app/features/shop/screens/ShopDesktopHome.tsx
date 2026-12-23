@@ -31,7 +31,7 @@ import { CONCERNS, HERO_IMAGE, SCAN_PRIVACY, countLabel, useHomeNavigate, useReo
 import { catalogReady, hideEmpty } from '../lib/hideEmpty';
 import { HOME_CATEGORY_TILES, clampMaxItems, heroHoisted, homeSequence, ingredientChips, recommendedProducts, type HomeModuleId, type PricePointTile } from '../lib/homeModel';
 import type { HomeCategoryTile } from '../lib/homeModel';
-import { formatRupee, getDiscountPercent, getProductImageUrl, getProductThumbUrl, hasProductPhoto } from '../shared/shopUtils';
+import { formatRupee, getDiscountPercent, getProductImageUrl, getProductThumbUrl, hasProductPhoto, markWidePic } from '../shared/shopUtils';
 import { DesignerStyleProvider, StyledBlock } from '../shared/DesignerStyle';
 import { HeroExtras, HeroVideo, useHeroDesign } from '../shared/DesignerBanner';
 import { useDesignerCard } from '../shared/designerCard';
@@ -740,7 +740,7 @@ function DeskLiveItems({ kind, settings, items }: { kind: LiveKind; settings: Bl
             </span>
           ) : kind === 'tiles' ? (
             <span className="shop-desk-live-tile" style={itemStyle}>
-              {pic ? <img src={pic} alt={item.label} loading="lazy" decoding="async" /> : <strong>{item.label}</strong>}
+              {pic ? <img src={pic} alt={item.label} loading="lazy" decoding="async" onLoad={(e) => markWidePic(e.currentTarget)} /> : <strong>{item.label}</strong>}
             </span>
           ) : kind === 'chips' ? (
             <span className="shop-desk-live-chip" style={itemStyle}>

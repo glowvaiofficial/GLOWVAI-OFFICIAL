@@ -314,6 +314,8 @@ export function readBlockSettings(raw: unknown): Partial<Record<HomeBlockId, Blo
           .map(readOne)
           .filter((x): x is BlockItem => x !== null)
           .map((it) => (id === "help-gift" && it.link === "" ? { ...it, link: HELP_CARD_DEFAULT_LINK } : it))
+          // The designer keeps only a name and a picture for a brand: a tap opens that brand's products.
+          .map((it) => (id === "brands" && it.link === "" ? { ...it, link: `/shop?brand=${encodeURIComponent(it.label)}` } : it))
           .slice(0, limit)
       : [];
     if (items.length === 0) continue;
