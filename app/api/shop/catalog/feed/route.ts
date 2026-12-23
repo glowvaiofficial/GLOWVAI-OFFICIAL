@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { limitByIp } from "@/lib/shop/server";
 import { createFeedCache } from "@/lib/catalog/feed";
 import { feedSource } from "@/lib/catalog/feedSource";
+import { feedStore } from "@/lib/catalog/feedStore";
 import { handleFeed } from "@/lib/catalog/feedRoute";
 
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export const dynamic = "force-dynamic";
 //   since   ms or ISO time: only products changed after it, plus `removed` ids (first page of a delta)
 //   app=v2  also lists PUBLISHED_V2 products (old clients never get them)
 // Kill switch: CATALOG_FEED_DISABLED=1 answers 503 and the app falls back to its own path.
-const cache = createFeedCache({ source: feedSource });
+const cache = createFeedCache({ source: feedSource, store: feedStore });
 
 export async function GET(req: NextRequest) {
   // 120 pages a minute per address: a first load is ~30 pages, a delta is 1.

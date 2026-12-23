@@ -22,7 +22,7 @@ const doc = (n: number, over: Record<string, unknown> = {}): RawProduct => ({
 const many = (n: number) => Array.from({ length: n }, (_, i) => doc(i + 1));
 
 function fakeSource(initial: RawProduct[]) {
-  const state = { docs: initial, fullCalls: 0, deltaCalls: 0, fail: false, delayMs: 0 };
+  const state = { docs: initial, fullCalls: 0, deltaCalls: 0, unlistedCalls: 0, fail: false, delayMs: 0 };
   const source: FeedSource = {
     async full() {
       state.fullCalls++;
@@ -34,6 +34,11 @@ function fakeSource(initial: RawProduct[]) {
       state.deltaCalls++;
       if (state.fail) throw new Error("boom");
       return state.docs.filter((d) => Date.parse(String(d.data.updatedAt)) > since);
+    },
+    async unlisted(since) {
+      state.unlistedCalls++;
+      if (state.fail) throw new Error("boom");
+      return state.docs.filter((d) => d.data.status !== "PUBLISHED" && d.data.status !== "PUBLISHED_V2" && Date.parse(String(d.data.updatedAt)) > since);
     },
   };
   return { state, source };
@@ -161,7 +166,8 @@ describe("delta (since)", () => {
     assert.deepEqual(page.removed, ["p00004"]);
     assert.equal(page.full, false);
     assert.equal(state.fullCalls, 1);
-    assert.equal(state.deltaCalls, 2); // 1 at start (last week's changes) + this delta
+    assert.equal(state.unlistedCalls, 1); // at start: last week's removals
+    assert.equal(state.deltaCalls, 1); // this delta
     // A client that is up to date gets nothing.
     assert.equal(pageOf(s2, { since: page.serverTime, includeV2: false }, t.now).items.length, 0);
   });
@@ -201,11 +207,11 @@ describe("cache: single flight, interval, stale on error", () => {
     const { state, source } = fakeSource(many(5));
     const cache = createFeedCache({ source, now: () => t.now });
     for (let i = 0; i < 500; i++) { await cache.get(); t.now += 500; } // 250 s
-    assert.equal(state.fullCalls + state.deltaCalls, 2); // the first build: full + last week's changes
+    assert.equal(state.fullCalls + state.deltaCalls + state.unlistedCalls, 2); // the first build: full + last week's removals
     t.now += 60_000;
     await cache.get();
     assert.equal(state.fullCalls, 1);
-    assert.equal(state.deltaCalls, 2); // the second rebuild is a delta, not a full read
+    assert.equal(state.deltaCalls, 1); // the second rebuild is a delta, not a full read
   });
   test("a full read is repeated only every 6 hours", async () => {
     const t = { now: T0 };
@@ -223,7 +229,7 @@ describe("cache: single flight, interval, stale on error", () => {
     state.fail = true;
     t.now += 6 * 60_000;
     for (let i = 0; i < 100; i++) assert.equal(await cache.get(), good);
-    assert.equal(state.deltaCalls, 2, "one failed attempt, then a pause");
+    assert.equal(state.deltaCalls, 1, "one failed attempt, then a pause");
     assert.equal(cache.stats().failures, 1);
     assert.ok(logs[0].includes("last good snapshot"));
     t.now += 31_000;

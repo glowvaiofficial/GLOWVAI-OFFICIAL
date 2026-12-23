@@ -6,9 +6,10 @@
 //  - delta: products whose `updatedAt` is after a time, any status (so an unpublished product is seen and dropped).
 //    Single-field query on `updatedAt` (+ orderBy on the same field): served by the automatic single-field index, no
 //    composite index is needed. Status is filtered in memory for exactly that reason.
+//  - unlisted: products whose status is not a published one (single-field query on `status`); the time is filtered in memory.
 import "server-only";
 import { db } from "@/lib/shop/server";
-import type { FeedSource, RawProduct } from "./feed";
+import { toMillis, type FeedSource, type RawProduct } from "./feed";
 
 const CHUNK = 1000;
 const MAX_CHUNKS = 40; // a hard stop (40,000 documents) so a bug can never turn into an endless read loop
@@ -41,5 +42,9 @@ export const feedSource: FeedSource = {
       cursor = next;
     }
     return out;
+  },
+  async unlisted(sinceMs: number) {
+    const snap = await db().collection("products").where("status", "not-in", ["PUBLISHED", "PUBLISHED_V2"]).limit(CHUNK).get();
+    return snap.docs.map((d) => ({ id: d.id, data: d.data() })).filter((p) => (toMillis(p.data.updatedAt) ?? 0) > sinceMs);
   },
 };

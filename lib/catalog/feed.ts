@@ -7,6 +7,9 @@
 //    once per REBUILD_MS, however much traffic there is. Concurrent requests share one rebuild (single flight).
 //  - A rebuild is cheap: the first one (and one every FULL_REFRESH_MS) reads all published products; every other one
 //    reads only the products whose updatedAt moved (a delta query), usually 0 to a few documents.
+//  - Shared copy (SnapshotStore): the built snapshot is also saved once for all server instances. A new instance loads that
+//    copy (a few documents) and applies the changes since, instead of reading the whole catalogue again. The copy is only a
+//    saving: when it is missing, unreadable or too old, the instance does its own full read as before.
 //  - Firestore errors never reach the app: the last good snapshot is served, and a failed rebuild is not retried for
 //    RETRY_AFTER_ERROR_MS, so a database problem is not hammered. Only when there is no snapshot at all is there nothing
 //    to serve (the route answers 503 and the app falls back to its own path).
@@ -48,10 +51,20 @@ export interface FeedRow {
 export type RawDoc = Record<string, unknown>;
 export interface RawProduct { id: string; data: RawDoc }
 
-/** The Firestore side. `full` reads every published product; `delta` reads every product (any status) updated after `sinceMs`. */
+/**
+ * The Firestore side. `full` reads every published product; `delta` reads every product (any status) updated after `sinceMs`;
+ * `unlisted` reads only the products that are NOT published and were updated after `sinceMs`.
+ */
 export interface FeedSource {
   full(): Promise<RawProduct[]>;
   delta(sinceMs: number): Promise<RawProduct[]>;
+  unlisted(sinceMs: number): Promise<RawProduct[]>;
+}
+
+/** Where the built snapshot is shared between server instances (lib/catalog/feedStore.ts). Both calls may fail: that is never fatal. */
+export interface SnapshotStore {
+  load(): Promise<string | null>;
+  save(text: string): Promise<void>;
 }
 
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : "");
@@ -194,8 +207,8 @@ function assemble(rows: Map<string, FeedRow>, tombstones: Map<string, number>, n
 
 /**
  * A full rebuild: every published product. Products that were in the old snapshot and are gone become tombstones.
- * `recent` (first build only) is every product changed in the last TOMBSTONE_MS, any status: the ones that are no
- * longer listed become tombstones too, so a freshly started instance can still answer a delta from a week ago.
+ * `recent` (first build only) is the products changed in the last TOMBSTONE_MS that are not published: the ones that are
+ * not listed become tombstones too, so a freshly started instance can still answer a delta from a week ago.
  */
 export function buildFull(raw: RawProduct[], previous: Snapshot | null, now: number, recent: RawProduct[] | null = null): Snapshot {
   const rows = new Map<string, FeedRow>();
@@ -226,8 +239,29 @@ export function applyDelta(previous: Snapshot, raw: RawProduct[], now: number): 
   return assemble(rows, tombstones, now, previous.fullAt, previous.horizon);
 }
 
+/** Raise this whenever FeedRow or toFeedRow changes, so a new release never serves rows saved in the old shape. */
+export const SNAPSHOT_FORMAT = 1;
+
+export function snapshotToText(s: Snapshot): string {
+  return JSON.stringify({ ...s, format: SNAPSHOT_FORMAT, tombstones: [...s.tombstones] });
+}
+
+/** A saved snapshot, or null when it is not one this release can use. */
+export function snapshotFromText(text: string): Snapshot | null {
+  try {
+    const v = JSON.parse(text) as Omit<Snapshot, "tombstones"> & { format?: unknown; tombstones?: unknown };
+    if (!v || v.format !== SNAPSHOT_FORMAT || !Array.isArray(v.rows) || v.rows.length === 0 || !Array.isArray(v.tombstones)) return null;
+    if (![v.builtAt, v.fullAt, v.maxUpdatedAt, v.horizon].every((n) => typeof n === "number" && Number.isFinite(n))) return null;
+    if (typeof v.version !== "string" || !v.rows.every((x) => x && typeof x.id === "string" && Array.isArray(x.pics))) return null;
+    return { rows: v.rows, tombstones: new Map(v.tombstones as [string, number][]), builtAt: v.builtAt, fullAt: v.fullAt, maxUpdatedAt: v.maxUpdatedAt, version: v.version, horizon: v.horizon };
+  } catch {
+    return null;
+  }
+}
+
 export interface FeedCacheOptions {
   source: FeedSource;
+  store?: SnapshotStore;
   now?: () => number;
   rebuildMs?: number;
   fullRefreshMs?: number;
@@ -237,7 +271,7 @@ export interface FeedCacheOptions {
 export interface FeedCache {
   /** The current snapshot (rebuilt when stale). Null only when none was ever built and the rebuild failed. */
   get(): Promise<Snapshot | null>;
-  stats(): { rebuilds: number; fullReads: number; deltaReads: number; failures: number };
+  stats(): { rebuilds: number; fullReads: number; deltaReads: number; sharedLoads: number; failures: number };
   reset(): void;
 }
 
@@ -249,24 +283,53 @@ export function createFeedCache(opts: FeedCacheOptions): FeedCache {
   let snap: Snapshot | null = null;
   let inFlight: Promise<Snapshot | null> | null = null;
   let retryAt = 0;
-  const counters = { rebuilds: 0, fullReads: 0, deltaReads: 0, failures: 0 };
+  const counters = { rebuilds: 0, fullReads: 0, deltaReads: 0, sharedLoads: 0, failures: 0 };
+
+  // The copy another instance saved, when it is still young enough to build on.
+  async function loadShared(t: number): Promise<Snapshot | null> {
+    if (!opts.store) return null;
+    try {
+      const text = await opts.store.load();
+      const shared = text ? snapshotFromText(text) : null;
+      if (!shared || t - shared.fullAt >= fullRefreshMs || shared.fullAt > t + 60_000) return null;
+      counters.sharedLoads++;
+      return shared;
+    } catch (err) {
+      log(`[catalog-feed] shared copy not read (${err instanceof Error ? err.name : "error"}); reading the catalogue instead`);
+      return null;
+    }
+  }
+
+  async function saveShared(s: Snapshot): Promise<void> {
+    if (!opts.store) return;
+    try {
+      await opts.store.save(snapshotToText(s));
+    } catch (err) {
+      log(`[catalog-feed] shared copy not saved (${err instanceof Error ? err.name : "error"})`);
+    }
+  }
 
   async function rebuild(): Promise<Snapshot | null> {
     const t = now();
     try {
       let next: Snapshot;
-      if (!snap || t - snap.fullAt >= fullRefreshMs) {
+      let base = snap && t - snap.fullAt < fullRefreshMs ? snap : null;
+      if (!base) base = await loadShared(t);
+      const full = !base;
+      if (!base) {
         counters.fullReads++;
         // The first build also asks what changed in the last week (any status) so removals can be told to returning apps.
-        const recent = snap ? null : await opts.source.delta(t - TOMBSTONE_MS);
+        // Only unpublished products are asked for: the published ones are all in the full read already.
+        const recent = snap ? null : await opts.source.unlisted(t - TOMBSTONE_MS);
         next = buildFull(await opts.source.full(), snap, t, recent);
       } else {
         counters.deltaReads++;
         // Start a little before the newest change we hold: a write that landed just behind it is not missed.
-        next = applyDelta(snap, await opts.source.delta(Math.max(0, snap.maxUpdatedAt - 1000)), t);
+        next = applyDelta(base, await opts.source.delta(Math.max(0, base.maxUpdatedAt - 1000)), t);
       }
       counters.rebuilds++;
       snap = next;
+      if (full || next.version !== base?.version) await saveShared(next);
     } catch (err) {
       counters.failures++;
       retryAt = t + RETRY_AFTER_ERROR_MS;
