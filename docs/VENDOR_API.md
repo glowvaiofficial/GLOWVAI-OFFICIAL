@@ -29,6 +29,7 @@ Order of checks on every route: CORS origin, IP limit, Firebase ID token, per-us
 | `GET`/`POST /api/vendor/orders/{id}/pickup` | 60/30 and 20/10 per min | Pickup code for a ready order; POST `{code}` confirms the handover |
 | `POST /api/vendor/orders/{id}/cancel` | 20/min / 10/min | Give an accepted or packed order back (`{reason, note?}`), stock returned, re-offered to other stores |
 | `POST /api/vendor/push-token` | 10/min / 5/min | Registers an FCM device token (hashed id, max 3 devices per vendor). |
+| `DELETE /api/vendor/push-token` | 10/min / 5/min | Forgets this device on sign-out. Body: `{ token }`. |
 
 Error codes: `UNAUTHENTICATED` 401, `NOT_A_VENDOR_ACCOUNT` 403, `EMAIL_NOT_VERIFIED` 403, `NOT_APPROVED` 403,
 `APPLICATION_LOCKED` 409, `ORDER_ALREADY_ASSIGNED` 409, `ORDER_CANCELLED` 409, `OUT_OF_STOCK` 409 (+`missing`),
@@ -124,13 +125,17 @@ your earnings"). Nulls mean nothing to divide yet. Cached 5 minutes per instance
 
 ### Push: `POST /api/vendor/push-token`
 
-Body `{token, platform: android|ios|web}`. Stored at `vendors/{uid}/pushTokens/{sha256(token)}`. At most 3 devices; a
+Body `{token, platform: android|ios|web, tokenType: EXPO|FCM, ringChannel?}`. Stored at `vendors/{uid}/pushTokens/{sha256(token)}`. At most 3 devices; a
 device already registered can be refreshed at the cap. Tokens are FCM device tokens (not Expo tokens). Offers are pushed
 by `lib/vendor/notify.ts` (`notifyOfferPool`, called when an order becomes PLACED: COD placement, and Razorpay verify and
 webhook after payment). Only approved, online, recently seen stores with a servicePincode match are pushed (at most 10
 per order). Tokens FCM rejects are deleted. Nothing is sent without `FIREBASE_SERVICE_ACCOUNT_JSON`. Never throws.
 
-The vendor app does not register a token yet: `expo-notifications` is not installed.
+`ringChannel: "new-orders-ring"` (the only accepted value; anything else is ignored) marks a build that has the loud channel:
+its new-order pushes use that channel, the `new_order_ring` sound and the tag `offer-<orderId>`. Registering without it clears it.
+While the order waits, the ring repeats at least 45 s apart, at most 4 times per store. No scheduler runs this: the triggers are
+any store's `GET /api/vendor/orders` poll and the customer's tracking poll. `vendorOfferRings/{orderId}` (server only) holds the
+last ring time and repeat count per store.
 
 ### Tests
 

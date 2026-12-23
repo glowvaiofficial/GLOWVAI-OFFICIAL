@@ -201,7 +201,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/vendor/catalog/image-upload` | POST | approved vendor |  IP 20/min, user 6/min (S) plus 20/day per store (S) | parseImageUpload (JPEG/PNG/WebP by magic bytes, 1.5 MB decoded), 2 MB body cap | Writes 1 + up to 3 Firestore documents (catalogImages). |
 | `/api/shop/catalog-image/[id]` | GET | public (random 24-hex id) | IP 240/min (mem) | id pattern | Read-only: 1 + up to 3 reads on a CDN miss; cached for a year. |
 | `/api/vendor/product-requests` | GET, POST | vendor |  GET IP 60/min, user 30/min (mem). POST IP 10/min, user 10/min (S) | parseProductRequest | None. Since Stage 2, a request with size/variant/tagline/subcategory/confirmNew first runs the catalogue match (about 85 reads); older callers do not. |
-| `/api/vendor/push-token` | POST | vendor |  IP 10/min, user 5/min (mem) | parseVendorPushToken | None. |
+| `/api/vendor/push-token` | DELETE, POST | vendor |  IP 10/min, user 5/min (mem) | parseVendorPushToken | None. |
 | `/api/vendor/returns` | GET | vendor |  IP 60/min, user 30/min (mem) | none | None. |
 | `/api/vendor/status` | POST | vendor |  IP 30/min, user 20/min (mem) | status allow-list | None. |
 | `/api/vendor/support` | GET, POST | vendor |  GET IP and user 30/min. POST IP 10/min, user 5/hour (mem) | parseTicket | None. |

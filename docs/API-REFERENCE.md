@@ -157,7 +157,7 @@ v1 is therefore the current API under another name. Anything listed above as bre
 | `/api/vendor/orders/[orderId]/ready` | POST | vendor, must own the order | IP 30/min, user 20/min (mem) |
 | `/api/vendor/payouts` | GET | vendor | IP 30/min, user 15/min (mem) |
 | `/api/vendor/product-requests` | GET, POST | vendor | GET IP 60/min, user 30/min (mem). POST IP 10/min, user 10/min (S) |
-| `/api/vendor/push-token` | POST | vendor | IP 10/min, user 5/min (mem) |
+| `/api/vendor/push-token` | DELETE, POST | vendor | IP 10/min, user 5/min (mem) |
 | `/api/vendor/returns` | GET | vendor | IP 60/min, user 30/min (mem) |
 | `/api/vendor/status` | POST | vendor | IP 30/min, user 20/min (mem) |
 | `/api/vendor/support` | GET, POST | vendor | GET IP and user 30/min. POST IP 10/min, user 5/hour (mem) |

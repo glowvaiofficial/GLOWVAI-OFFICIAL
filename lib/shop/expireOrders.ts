@@ -14,6 +14,7 @@ import { writeVariantStockChanges } from "./variantStockTx";
 import { notifyCustomer } from "./notify";
 import { invalidateOrdersCache } from "./ordersCache";
 import { isExpiredUnaccepted } from "./expireRules";
+import { repeatOfferRings } from "@/lib/vendor/notify";
 
 type Doc = Record<string, unknown>;
 
@@ -72,7 +73,7 @@ export async function expireUnacceptedOrder(store: Firestore, orderId: string, n
 let lastSweep = 0;
 const SWEEP_GAP_MS = 30_000;
 
-/** Closes every expired, unaccepted cash-on-delivery order (at most once per 30 s per server instance). Never throws. */
+/** Closes every expired, unaccepted cash-on-delivery order and rings the stores again for the ones still waiting (at most once per 30 s per server instance). Never throws. */
 export async function sweepExpiredOrders(store: Firestore, now = Date.now()): Promise<number> {
   if (now - lastSweep < SWEEP_GAP_MS) return 0;
   lastSweep = now;
@@ -82,6 +83,7 @@ export async function sweepExpiredOrders(store: Firestore, now = Date.now()): Pr
     for (const d of snap.docs) {
       if (isExpiredUnaccepted(d.data() as Doc, now) && (await expireUnacceptedOrder(store, d.id, now))) closed += 1;
     }
+    await repeatOfferRings(store, snap.docs.map((d) => ({ id: d.id, order: d.data() as Doc })));
     return closed;
   } catch {
     return 0;
