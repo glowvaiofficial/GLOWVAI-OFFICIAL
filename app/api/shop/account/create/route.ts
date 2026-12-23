@@ -11,8 +11,9 @@ const HOUR = 60 * 60 * 1000;
 // from the verified ID token, which must be a phone-provider token. Calling it again returns the existing account and
 // never overwrites it. Nothing here logs the phone number or the token.
 export async function POST(req: NextRequest) {
-  // Checked before the token, so a flood of bad requests costs nothing.
-  const ipLimited = await limitByIpShared(req, "account-create", 10, HOUR, "Too many attempts. Try again later.");
+  // Checked before the token, so a flood of bad requests is stopped early. Mobile networks put many customers behind one
+  // address, so this is wide enough for a busy sale day; the per-account limit below stays tight.
+  const ipLimited = await limitByIpShared(req, "account-create", 200, HOUR, "Too many attempts. Try again later.");
   if (ipLimited) return ipLimited;
 
   const header = req.headers.get("authorization") ?? "";
