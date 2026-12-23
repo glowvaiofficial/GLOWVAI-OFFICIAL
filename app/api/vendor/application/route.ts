@@ -45,6 +45,8 @@ export const POST = vendorRoute({ route: "application", ip: perMinute(10), user:
     if (existing) {
       doc.resubmittedAt = now;
       if (Array.isArray(existing.documentsSummary)) doc.documentsSummary = existing.documentsSummary;
+      // A form without a map (the website) sends no pin: the store keeps the one it has.
+      if (fields.coordinates === undefined && existing.coordinates) doc.coordinates = existing.coordinates;
       if (typeof existing.pauseReason === "string") doc.pauseReason = existing.pauseReason;
       if (typeof existing.pausedAt === "number") doc.pausedAt = existing.pausedAt;
     }
