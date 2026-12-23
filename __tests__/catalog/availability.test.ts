@@ -50,8 +50,8 @@ describe("availability", () => {
     const r = await ask(reader([vendor("a")], { a: { p1: line(3) } }), ["p1"]);
     assert.deepEqual(r, { items: { p1: { available: true } } });
   });
-  test("offline, stale, wrong pincode, not operating: no store nearby", async () => {
-    for (const over of [{ isOnline: false }, { lastSeenAt: NOW - 10 * 60_000 }, { servicePincodes: ["560001"] }, { canOperate: false }, { areaPincodes: ["560001"] }]) {
+  test("offline, wrong pincode, not operating: no store nearby", async () => {
+    for (const over of [{ isOnline: false }, { servicePincodes: ["560001"] }, { canOperate: false }, { areaPincodes: ["560001"] }]) {
       const r = await ask(reader([vendor("a", over)], { a: { p1: line(5) } }), ["p1"]);
       assert.deepEqual(r.items.p1, { available: false, reason: "NO_STORE_NEARBY" }, JSON.stringify(over));
     }

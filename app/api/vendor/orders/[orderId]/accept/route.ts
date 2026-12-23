@@ -34,7 +34,7 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "accept", ip: perM
     if (order.status === "CANCELLED" || isStaffCancelled(overlay)) throw new VendorError("ORDER_CANCELLED", 409);
 
     const now = Date.now();
-    const block = offerBlock(order, vendor, now, { ignoreFreshness: true });
+    const block = offerBlock(order, vendor, now);
     if (block === "ASSIGNED") throw new VendorError("ORDER_ALREADY_ASSIGNED", 409);
     if (block === "OFFLINE") throw new VendorError("NOT_ELIGIBLE", 403, "Go online to accept orders.");
     // The offer window has closed (nobody accepted in time): say so plainly instead of a generic refusal.

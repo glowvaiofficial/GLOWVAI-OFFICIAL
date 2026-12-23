@@ -25,7 +25,8 @@ import { invalidateOrdersCache, ordersCacheKey, readOrdersCache, writeOrdersCach
 
 export const dynamic = "force-dynamic";
 // Headroom for the order write and the payment start; the pushes run after the answer (after()).
-export const maxDuration = 30;
+// 300 s because the new-order ring repeats in the background until a store answers (lib/vendor/notify.ts).
+export const maxDuration = 300;
 
 // The signed-in customer's orders, newest first, with any admin decision applied.
 // Without paging parameters this returns the most recent orders held (at most 100), as before.

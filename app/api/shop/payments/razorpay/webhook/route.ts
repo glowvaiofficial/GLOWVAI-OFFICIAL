@@ -13,6 +13,8 @@ import { qrEventFacts } from "@/lib/rider/codQr";
 import { handleQrWebhook } from "@/lib/rider/codQrStore";
 
 export const dynamic = "force-dynamic";
+// The new-order ring repeats in the background after the answer (lib/vendor/notify.ts).
+export const maxDuration = 300;
 
 // Payment states an earlier event or verify already settled. A late or repeated payment.captured must not undo them
 // (for example, flip a refunded order back to PAID).

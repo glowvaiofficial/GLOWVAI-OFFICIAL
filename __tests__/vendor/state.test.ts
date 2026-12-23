@@ -158,7 +158,7 @@ describe("toVendorMe", () => {
       isOnline: true,
       lastSeenAt: 10,
       servicePincodes: ["560038", "560008"],
-      areaPincodes: null, hours: { openTime: "09:00", closeTime: "21:00", isOpenToday: true },
+      areaPincodes: null,
     });
   });
 });

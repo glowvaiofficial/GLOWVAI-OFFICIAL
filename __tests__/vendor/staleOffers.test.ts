@@ -18,7 +18,7 @@ describe("an order nobody accepts stops being offered, and the customer is told"
     assert.equal(NO_STORE_AFTER_MS, OFFER_CLOSE_MS);
   });
   test("accepting an old order is refused even when the app skips the freshness check", () => {
-    assert.equal(offerBlock(order(23 * 3600_000), vendor, NOW, { ignoreFreshness: true }), "EXPIRED");
+    assert.equal(offerBlock(order(23 * 3600_000), vendor, NOW), "EXPIRED");
   });
   test("staff can still send an old order to one store on purpose", () => {
     const targeted = order(23 * 3600_000, { dispatch: { targetVendorUid: "v1", targetUntil: NOW + 60_000 } });

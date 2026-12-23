@@ -12,7 +12,7 @@ const MSG: OfferMessage = { title: "T", body: "B", data: { type: "vendor_offer",
 
 const vendor: OperatingVendor = {
   uid: "v1", applicationId: "VAPP-v1", storeName: "Store", canOperate: true, approved: true, isOnline: true,
-  lastSeenAt: NOW - 60 * 60_000, servicePincodes: ["500001"], areaPincodes: null, hours: null,
+  lastSeenAt: NOW - 60 * 60_000, servicePincodes: ["500001"], areaPincodes: null,
 };
 const order = (over: Record<string, unknown> = {}) => ({ status: "PLACED", vendorId: null, createdAt: NOW - 60_000, shippingAddress: { pincode: "500001" }, ...over });
 const entry = { lastAt: NOW - RING_GAP_MS, repeats: 0 };
@@ -92,10 +92,10 @@ describe("ringing again", () => {
 
   test("at least 45 s apart and at most 4 repeats", () => {
     assert.equal(RING_GAP_MS, 45_000);
-    assert.equal(RING_MAX_REPEATS, 4);
+    assert.equal(RING_MAX_REPEATS, 5);
     assert.equal(ringDue({ lastAt: NOW - 44_999, repeats: 0 }, NOW), false);
-    assert.equal(ringDue({ lastAt: NOW - 45_000, repeats: 3 }, NOW), true);
-    assert.equal(ringDue({ lastAt: NOW - 45_000, repeats: 4 }, NOW), false);
+    assert.equal(ringDue({ lastAt: NOW - 45_000, repeats: 4 }, NOW), true);
+    assert.equal(ringDue({ lastAt: NOW - 45_000, repeats: 5 }, NOW), false);
     assert.equal(ringDue(null, NOW), false);
   });
 
@@ -119,12 +119,12 @@ describe("ringing again", () => {
     assert.equal(orderStillRinging(order({ createdAt: NOW - 3 * 60_000, offerWindowMs: 3 * 60_000 }), NOW), false);
   });
 
-  test("stops when the store declined, went offline, was paused or has been away for over a day", () => {
+  test("stops when the store declined, went offline or was paused, not because its app has been closed for days", () => {
     assert.equal(check({ order: order({ dispatch: { declinedBy: ["v1"] } }) }), false);
     assert.equal(check({ vendor: { ...vendor, isOnline: false } }), false);
     assert.equal(check({ vendor: { ...vendor, canOperate: false } }), false);
     assert.equal(check({ vendor: { ...vendor, servicePincodes: ["500002"] } }), false);
-    assert.equal(check({ vendor: { ...vendor, lastSeenAt: NOW - 25 * 60 * 60_000 } }), false);
+    assert.equal(check({ vendor: { ...vendor, lastSeenAt: NOW - 25 * 60 * 60_000 } }), true);
   });
 
   test("the stored entry: first ring has no count, a broken count never allows more", () => {
