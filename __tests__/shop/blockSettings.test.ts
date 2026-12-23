@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readBlockSettings } from "@/lib/shop/homeLayout";
+import { readBlockSettings, shownSettings } from "@/lib/shop/homeLayout";
 
 test("a block with items shows its content, limited to its item count", () => {
   const got = readBlockSettings({ blocks: [{ id: "mini-banners", enabled: true, position: 0, settings: { title: "Picks", background: "#112233", textColor: "", items: [1, 2, 3, 4].map((i) => ({ label: "Item " + i, sub: "", link: "/shop" })) } }] });
@@ -219,4 +219,13 @@ test("tiles: image kinds", () => {
     { label: "g", sub: "", link: "/shop", image: "/api/shop/layout-image/zz" },
   ]))["mini-banners"];
   assert.deepEqual(got?.items.map((i) => i.image), [CAT, "/api/shop/layout-image/0123456789abcdef0123", data, "", "", ""]);
+});
+
+test("a switched-off promos block is not served; a shown one is, and offers are untouched", () => {
+  const items = [{ label: "Deal", sub: "", link: "/shop" }];
+  const all = readBlockSettings({ blocks: ["offers", "promos"].map((id, position) => ({ id, enabled: true, position, settings: { title: "", background: "", textColor: "", items } })) });
+  assert.equal(shownSettings(all, ["offers", "footer"]).promos, undefined);
+  assert.equal(shownSettings(all, ["offers", "footer"]).offers?.items.length, 1);
+  assert.equal(shownSettings(all, ["offers", "promos", "footer"]).promos?.items.length, 1);
+  assert.equal(all.promos?.items.length, 1);
 });

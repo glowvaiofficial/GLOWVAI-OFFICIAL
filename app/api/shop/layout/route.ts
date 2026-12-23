@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { db, json, limitByIp } from "@/lib/shop/server";
-import { chooseLayoutSource, readBlockSettings, readFooterDetails, readHeaderSettings, readHeroOverride, readHomeLayout, readLayoutDevice, readMaintenance, readProductRows, readSectionAccents } from "@/lib/shop/homeLayout";
+import { chooseLayoutSource, readBlockSettings, readFooterDetails, readHeaderSettings, readHeroOverride, readHomeLayout, readLayoutDevice, readMaintenance, readProductRows, readSectionAccents, shownSettings } from "@/lib/shop/homeLayout";
 import { readBlockStyles, readHeroVideo, readLook } from "@/lib/shop/layoutStyle";
 import { verifyHomePreviewToken } from "@/lib/shop/previewToken";
 import { activePreset, orderWithPreset } from "@/lib/shop/presets";
@@ -35,7 +35,7 @@ export async function GET(req: NextRequest) {
     // A live seasonal preset can replace the block order. Footer stays last.
     const preset = activePreset(await loadPresets(db()), Date.now());
     const blocks = orderWithPreset(readHomeLayout(source), preset);
-    const settings = readBlockSettings(source);
+    const settings = shownSettings(readBlockSettings(source), blocks);
     const rows = readProductRows(source);
     const hero = readHeroOverride(source);
     const footer = readFooterDetails(footerSource);
