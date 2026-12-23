@@ -344,3 +344,14 @@
 .glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > :has(img.is-wide-pic) :not(img, :has(img.is-wide-pic)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] :is(.gvh-concerns, .gvh-trend-row, .gvh-offer-row, .gvh-brands, .gvh-cats, .gvh-promos, .gvh-plus-list, .gvn-row, .shop-desk-concerns, .shop-desk-live-grid, .shop-desk-cats, .shop-desk-promos, .shop-desk-brand-row) > :has(img.is-wide-pic) img { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border-radius: 0; object-fit: contain; mix-blend-mode: normal; }
 .glowvai-root .gvd-block.gvd-block[data-gv-items][data-gv-layout="posters"] .shop-desk-live-card.has-picture { aspect-ratio: 16 / 9; min-height: 0; background-repeat: no-repeat; background-position: center; background-size: contain; }
+
+/* ---------------------------------------------------------------- Pictures the admin uploads fill their tile, uncropped */
+/* Category grid: four small tiles in a line on a phone. An uploaded picture has its own background, so it fills a rounded square. */
+.glowvai-root .gvh .gvd-block.gvd-block.gvd-block[data-gv-items][data-gv-layout="grid"] .gvh-cats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+.glowvai-root .gvh .gvh-cats .gvh-cat.gvh-cat:not(.is-brand) .gvh-cat-media:has(img:is([src^="data:"], [src*="/layout-image/"])) { border: 0; border-radius: 18px; background: none; box-shadow: none; }
+.glowvai-root .gvh .gvh-cats .gvh-cat.gvh-cat .gvh-cat-media img:is([src^="data:"], [src*="/layout-image/"]) { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: normal; }
+/* Small banners are 3:2 pictures with words on them, so every frame in the row takes that shape. */
+.glowvai-root .gvh .gvh-trend-row:has(img.is-wide-pic) .gvh-trend-media { aspect-ratio: 3 / 2; }
+@media (min-width: 700px) {
+  .glowvai-root .gvh .gvd-block.gvd-block.gvd-block[data-gv-items][data-gv-layout="grid"] .gvh-cats { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+}
