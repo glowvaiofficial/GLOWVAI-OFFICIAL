@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 // The wait happens after the answer, inside this limit (CLOSE_MAX_WAIT_MS is shorter).
 export const maxDuration = 300;
 
-// Server-to-server only: the shop asks itself (lib/vendor/notify.ts keepRinging) to close a cash order if no store accepts
+// Server-to-server only: the shop asks itself (lib/vendor/notify.ts keepRinging) to close an order if no store accepts
 // it in time. Signed with INTERNAL_API_SECRET. Answers at once, then waits until the offer is over and closes the order.
 // The close checks the order again, so a repeated request, or an order a store took meanwhile, changes nothing.
 // Body: { orderId }.

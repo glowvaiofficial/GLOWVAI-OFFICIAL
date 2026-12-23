@@ -1,4 +1,4 @@
-// Closing a cash-on-delivery order no store accepted, without anyone having an app open. The function that placed the order
+// Closing an order no store accepted, without anyone having an app open. The function that placed the order
 // rings the stores and cannot stay alive until the offer closes (300 s limit, the offer closes after 6 minutes), so it asks a
 // second function (app/api/shop/internal/close-unaccepted) to wait out the rest and close the order.
 // No server-only imports, so the tests can load it. The close itself is expireUnacceptedOrder in ./expireOrders.ts.
@@ -17,7 +17,7 @@ export const CLOSE_ASK_WITHIN_MS = 280_000;
 /** When the order may be closed: one second after its offer ends. */
 export const closeAtOf = (order: Doc): number => offerStartOf(order) + offerCloseOf(order) + 1_000;
 
-/** The system would close this order if no store takes it (a waiting cash order). A staff re-offer may run out before then. */
+/** The system would close this order if no store takes it (waiting, cash or paid online). A staff re-offer may run out before then. */
 export const closesUnaccepted = (order: Doc | undefined): order is Doc => !!order && isExpiredUnaccepted({ ...order, dispatch: undefined }, closeAtOf(order));
 
 /** How long the second function sleeps before closing the order. */
