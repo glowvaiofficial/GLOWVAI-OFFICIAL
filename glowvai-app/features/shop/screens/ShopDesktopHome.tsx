@@ -739,9 +739,12 @@ function DeskLiveItems({ kind, settings, items }: { kind: LiveKind; settings: Bl
               {item.sub && <small>{item.sub}</small>}
             </span>
           ) : kind === 'tiles' ? (
-            <span className="shop-desk-live-tile" style={itemStyle}>
-              {pic ? <img src={pic} alt={item.label} loading="lazy" decoding="async" onLoad={(e) => markWidePic(e.currentTarget)} /> : <strong>{item.label}</strong>}
-            </span>
+            <>
+              <span className="shop-desk-live-tile" style={itemStyle}>
+                {pic ? <img src={pic} alt="" loading="lazy" decoding="async" onLoad={(e) => markWidePic(e.currentTarget)} /> : <strong>{item.label}</strong>}
+              </span>
+              {pic && <span className="shop-desk-live-name">{item.label}</span>}
+            </>
           ) : kind === 'chips' ? (
             <span className="shop-desk-live-chip" style={itemStyle}>
               {pic ? <img className="shop-desk-live-dot" src={pic} alt="" width={40} height={40} loading="lazy" decoding="async" /> : <span className="shop-desk-live-dot" aria-hidden="true" />}

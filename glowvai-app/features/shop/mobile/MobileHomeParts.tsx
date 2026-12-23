@@ -734,12 +734,14 @@ export function BrandsBlock({ settings, accent, onOpenLink }: { settings: BlockS
           <button
             key={`${i}-${item.label}`}
             type="button"
-            className="gvh-brand"
-            style={{ ...varsStyle(accentOfItem(item, i)), background: settings.background || undefined, color: settings.textColor || undefined }}
+            className="gvh-brand-cell"
             onClick={() => onOpenLink(item.link)}
             aria-label={item.label}
           >
-            {item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" onLoad={(e) => markWidePic(e.currentTarget)} /> : <span>{item.label}</span>}
+            <span className="gvh-brand" style={{ ...varsStyle(accentOfItem(item, i)), background: settings.background || undefined, color: settings.textColor || undefined }}>
+              {item.image ? <img src={item.image} alt="" loading="lazy" decoding="async" onLoad={(e) => markWidePic(e.currentTarget)} /> : <span>{item.label}</span>}
+            </span>
+            {item.image && <span className="gvh-brand-name">{item.label}</span>}
           </button>
         ))}
       </div>
