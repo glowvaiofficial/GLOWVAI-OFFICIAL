@@ -124,13 +124,17 @@ your earnings"). Nulls mean nothing to divide yet. Cached 5 minutes per instance
 
 ### Push: `POST /api/vendor/push-token`
 
-Body `{token, platform: android|ios|web}`. Stored at `vendors/{uid}/pushTokens/{sha256(token)}`. At most 3 devices; a
+Body `{token, platform: android|ios|web, tokenType: EXPO|FCM, ringChannel?}`. Stored at `vendors/{uid}/pushTokens/{sha256(token)}`. At most 3 devices; a
 device already registered can be refreshed at the cap. Tokens are FCM device tokens (not Expo tokens). Offers are pushed
 by `lib/vendor/notify.ts` (`notifyOfferPool`, called when an order becomes PLACED: COD placement, and Razorpay verify and
 webhook after payment). Only approved, online, recently seen stores with a servicePincode match are pushed (at most 10
 per order). Tokens FCM rejects are deleted. Nothing is sent without `FIREBASE_SERVICE_ACCOUNT_JSON`. Never throws.
 
-The vendor app does not register a token yet: `expo-notifications` is not installed.
+`ringChannel: "new-orders-ring"` (the only accepted value; anything else is ignored) marks a build that has the loud channel:
+its new-order pushes use that channel, the `new_order_ring` sound and the tag `offer-<orderId>`. Registering without it clears it.
+While the order waits, the ring repeats at least 45 s apart, at most 4 times per store. No scheduler runs this: the triggers are
+any store's `GET /api/vendor/orders` poll and the customer's tracking poll. `vendorOfferRings/{orderId}` (server only) holds the
+last ring time and repeat count per store.
 
 ### Tests
 

@@ -12,6 +12,7 @@ import { db, messaging } from "@/lib/shop/server";
 import { OFFER_PUSH_FRESHNESS_MS } from "./orders";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
+import { mayRingAgain, orderStillRinging, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_GAP_MS, type RingEntry } from "./offerRing";
 import { ordersWithStock } from "./offerStock";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { enqueueFailedPush } from "@/lib/shop/pushOutbox";
@@ -32,14 +33,14 @@ export const VENDOR_PUSH_CHANNEL = "new-orders";
 const INVALID_TOKEN_CODES = new Set(["messaging/invalid-registration-token", "messaging/registration-token-not-registered"]);
 
 // FCM tokens (the vendor web and Android app). Notification plus data, so the vendor app shows it.
-async function sendFcmOffer(tokens: string[], message: OfferMessage): Promise<OfferSendReport> {
+async function sendFcm(tokens: string[], message: OfferMessage, android: { channelId: string; sound: string; tag?: string }): Promise<OfferSendReport> {
   const res = await messaging().sendEachForMulticast({
     tokens,
     notification: { title: message.title, body: message.body },
     data: message.data,
     // High priority and a high-importance channel, so a new order pops up on the screen even when the app is closed.
     // (Without a channel Android files it under the quiet default one and nothing shows.)
-    android: { priority: "high", notification: { channelId: message.data.channelId || VENDOR_PUSH_CHANNEL, sound: "default" } },
+    android: { priority: "high", notification: android },
   });
   const invalidIndexes: number[] = [];
   res.responses.forEach((r, i) => {
@@ -47,6 +48,11 @@ async function sendFcmOffer(tokens: string[], message: OfferMessage): Promise<Of
   });
   return { successCount: res.successCount, failureCount: res.failureCount, invalidIndexes };
 }
+
+const sendFcmOffer = (tokens: string[], message: OfferMessage) => sendFcm(tokens, message, { channelId: message.data.channelId || VENDOR_PUSH_CHANNEL, sound: "default" });
+
+// The loud ring, only for devices that said they have its channel.
+const sendRingOffer = (tokens: string[], message: OfferMessage) => sendFcm(tokens, message, ringNotification(message.data.orderId));
 
 // EXPO tokens (the vendor app on Expo). The same Expo sender the customer app uses; title and body travel in the data too,
 // because the Expo request carries them in its data field.
@@ -62,11 +68,12 @@ const liveDeps: OfferPushDeps = {
       id: d.id,
       token: String(d.get("token") ?? ""),
       tokenType: d.get("tokenType") === "EXPO" ? "EXPO" : "FCM",
+      ringChannel: String(d.get("ringChannel") ?? ""),
     }));
   },
-  async send(tokens, message, tokenTypes) {
+  async send(tokens, message, tokenTypes, ring) {
     if (!process.env.FIREBASE_SERVICE_ACCOUNT_JSON) return { successCount: 0, failureCount: 0, invalidIndexes: [] };
-    return sendOfferBySender(tokens, tokenTypes, message, { FCM: sendFcmOffer, EXPO: sendExpoOffer });
+    return sendOfferBySender(tokens, tokenTypes, message, { FCM: sendFcmOffer, EXPO: sendExpoOffer, RING: sendRingOffer }, ring);
   },
   async removeTokens(vendorUid, ids) {
     const store = db();
@@ -97,17 +104,114 @@ export async function notifyVendorMessageRetry(vendorUid: string, orderId: strin
 
 /** Pushes "new order" to every registered device of one store. Never throws. */
 export async function notifyVendorOffer(vendorUid: string, orderId: string): Promise<OfferPushResult> {
-  const r = await notifyVendorOfferRetry(vendorUid, orderId);
+  const r = await sendOffer(vendorUid, orderId, true);
   await enqueueFailedPush(r, { kind: "vendor_offer", targetId: vendorUid, orderId, message: null, view: null });
   return r;
 }
 
-/** The same send without queueing (used by the retry queue itself). */
+/** The same send without queueing (used by the retry queue itself). A retry can come minutes later, so it rings loudly only
+ *  while the order still waits for a store; otherwise it stays the ordinary notification. */
 export async function notifyVendorOfferRetry(vendorUid: string, orderId: string): Promise<OfferPushResult> {
+  let waiting = false;
   try {
-    return await notifyVendorOfferWith(liveDeps, vendorUid, orderId);
+    waiting = orderStillRinging((await db().collection("orders").doc(orderId).get()).data(), Date.now());
+  } catch {
+    // not known: the ordinary notification
+  }
+  return sendOffer(vendorUid, orderId, waiting);
+}
+
+async function sendOffer(vendorUid: string, orderId: string, ring: boolean): Promise<OfferPushResult> {
+  try {
+    const r = await notifyVendorOfferWith(liveDeps, vendorUid, orderId, undefined, { noRing: !ring });
+    if (r.rung) await recordRing(vendorUid, orderId);
+    return r;
   } catch {
     return { sent: 0, failed: 0, removed: 0 };
+  }
+}
+
+// vendorOfferRings/{orderId}: when each store was last rung for the order, and how many repeats it has had.
+const ringRef = (store: Firestore, orderId: string) => store.collection("vendorOfferRings").doc(orderId);
+
+// A lost record only means no repeats for this store. Never throws.
+async function recordRing(vendorUid: string, orderId: string): Promise<void> {
+  try {
+    await ringRef(db(), orderId).set({ orderId, stores: { [vendorUid]: { lastAt: Date.now() } } }, { merge: true });
+  } catch (err) {
+    console.error("[vendor-notify] ring record failed", (err as { code?: string })?.code ?? "UNKNOWN");
+  }
+}
+
+/** Most waiting orders looked at for a repeat in one pass. */
+const RING_ORDERS_PER_PASS = 20;
+
+async function ringStoreAgain(store: Firestore, orderId: string, order: RoutingDoc, uid: string, known: RingEntry | null): Promise<boolean> {
+  try {
+    const vendor = operatorOf(await loadVendor(uid, { fresh: true }));
+    // A store that declined or went offline is dropped here, before the stock and transaction reads.
+    if (!mayRingAgain({ order, overlay: undefined, vendor, entry: known, now: Date.now() })) return false;
+    if ((await ordersWithStock(uid, [{ order, item: uid }])).length === 0) return false;
+    // Claimed before sending: of two passes at the same moment only one sees the ring as due.
+    const claimed = await store.runTransaction(async (tx) => {
+      const [orderSnap, overlaySnap, ringSnap] = await tx.getAll(store.collection("orders").doc(orderId), store.collection("admin_orders").doc(orderId), ringRef(store, orderId));
+      const now = Date.now();
+      const entry = ringEntryOf(ringSnap.data(), uid);
+      if (!entry || !mayRingAgain({ order: orderSnap.data(), overlay: overlaySnap.data(), vendor, entry, now })) return false;
+      tx.set(ringRef(store, orderId), { stores: { [uid]: { lastAt: now, repeats: entry.repeats + 1 } } }, { merge: true });
+      return true;
+    });
+    if (!claimed) return false;
+    await notifyVendorOfferWith(liveDeps, uid, orderId, undefined, { ringOnly: true });
+    return true;
+  } catch (err) {
+    console.error("[vendor-notify] repeat ring failed", (err as { code?: string })?.code ?? "UNKNOWN");
+    return false;
+  }
+}
+
+/**
+ * Rings again, at the stores that were already rung, for orders still waiting for a store. `placed` is the caller's list of
+ * PLACED orders, used only to pick candidates: every condition is checked again on fresh data. Never throws.
+ */
+export async function repeatOfferRings(store: Firestore, placed: { id: string; order: RoutingDoc }[]): Promise<number> {
+  try {
+    const now = Date.now();
+    const waiting = placed.filter((p) => orderStillRinging(p.order, now) && now - Number(p.order.createdAt) >= RING_GAP_MS).slice(0, RING_ORDERS_PER_PASS);
+    if (waiting.length === 0) return 0;
+    const snaps = await store.getAll(...waiting.map((p) => ringRef(store, p.id)));
+    let rung = 0;
+    await Promise.all(
+      waiting.map(async (p, i) => {
+        const rings = snaps[i].data();
+        // One store after another: they all claim on the same ring document, so side by side they would only block each other.
+        for (const uid of Object.keys((rings?.stores ?? {}) as RoutingDoc)) {
+          const entry = ringEntryOf(rings, uid);
+          if (ringDue(entry, now) && (await ringStoreAgain(store, p.id, p.order, uid, entry))) rung += 1;
+        }
+      }),
+    );
+    return rung;
+  } catch (err) {
+    console.error("[vendor-notify] repeat rings failed", (err as { code?: string })?.code ?? "UNKNOWN");
+    return 0;
+  }
+}
+
+const ringChecks = new Map<string, number>();
+
+/**
+ * The same repeat for one order, called while its customer watches the tracking screen. The store poll cannot be relied on
+ * for this: it stops when every store has closed the app, which is when the repeat matters. Never throws.
+ */
+export async function ringWaitingOrder(store: Firestore, orderId: string): Promise<number> {
+  if (!ringCheckDue(ringChecks, orderId, Date.now())) return 0;
+  try {
+    const snap = await store.collection("orders").doc(orderId).get();
+    return snap.exists ? await repeatOfferRings(store, [{ id: orderId, order: snap.data() as RoutingDoc }]) : 0;
+  } catch (err) {
+    console.error("[vendor-notify] waiting order ring failed", (err as { code?: string })?.code ?? "UNKNOWN");
+    return 0;
   }
 }
 

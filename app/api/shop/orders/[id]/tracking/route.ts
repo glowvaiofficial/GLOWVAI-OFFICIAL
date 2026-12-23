@@ -5,6 +5,7 @@ import { ORDER_ID_RE } from "@/lib/rider/assignments";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { db } from "@/lib/shop/server";
 import { expireUnacceptedOrder } from "@/lib/shop/expireOrders";
+import { ringWaitingOrder } from "@/lib/vendor/notify";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +27,8 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
     if (tracking.phase === "no_store" && (await expireUnacceptedOrder(db(), id))) tracking = await customerLiveTracking(customer.uid, id);
     // The stage notification (a push) runs after the answer: the customer never waits for it.
     deferAfterResponse(() => notifyStageOnce(customer.uid, id, tracking.stage));
+    // Still waiting for a store: ring the stores again when a repeat is due (also after the answer, throttled).
+    if (tracking.phase === "confirming") deferAfterResponse(() => ringWaitingOrder(db(), id));
     const ms = Date.now() - startedAt;
     if (ms > 1500) console.info("[tracking] slow answer", ms, "ms stage", tracking.stage);
     return json({ ok: true, tracking });
