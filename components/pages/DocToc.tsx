@@ -31,7 +31,7 @@ export function DocToc({ sections }: { sections: { id: string; title: string }[]
   }, [sections]);
 
   return (
-    <nav aria-label="On this page" className="gv-toc hidden lg:sticky lg:top-[96px] lg:col-span-3 lg:block lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto lg:px-1.5 lg:py-1">
+    <nav aria-label="On this page" className="gv-toc hidden lg:sticky lg:top-[96px] lg:col-span-3 lg:block lg:max-h-[calc(100vh-112px)] lg:overflow-y-auto px-1.5 py-1">
       <p className="mb-3 font-mono text-xs uppercase tracking-[0.12em] text-ink-muted">On this page</p>
       <ol className="-ml-px space-y-1 border-l border-brand/20">
         {sections.map((s) => (

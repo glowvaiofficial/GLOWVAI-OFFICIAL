@@ -65,7 +65,9 @@ describe("the layout request", () => {
 describe("the desktop home", () => {
   test("renders the desktop layout in the spec order, with every block and module", () => {
     assert.match(desktopSource, /useHomeLayout\('desktop'\)/);
-    assert.ok(desktopSource.includes("homeSequence(layoutOrder).filter((id) => id !== 'footer').map("));
+    assert.ok(desktopSource.includes("const sequence = homeSequence(layoutOrder).filter((id) => id !== 'footer')"));
+    // Blocks lifted next to the hero are drawn there, every other one in the published order.
+    assert.match(desktopSource, /\{sequence\.filter\(\(id\) => !hoisted\.includes\(id\)[^\n]*\)\.map\(\(id\) => \(/);
     for (const id of BLOCK_IDS) assert.match(desktopSource, new RegExp("case '" + id + "':"), "block " + id + " is missing");
     assert.ok(desktopSource.indexOf("{pinnedTail}") < desktopSource.indexOf("{renderBlock('footer')}"));
   });

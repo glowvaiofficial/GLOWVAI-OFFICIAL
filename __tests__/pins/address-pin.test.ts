@@ -65,11 +65,11 @@ describe("vendor store location patch", () => {
 });
 
 describe("pickup code on the vendor site", () => {
-  test("ready orders show the code with a Copy button on the order detail and the Packed list row", () => {
+  test("ready orders show the code with a Copy button on the order detail, and the Packed list leads to it", () => {
     const extras = readFileSync("components/vendor-web/ops/OrderExtras.tsx", "utf8");
     assert.match(extras, /Copy pickup code/);
-    assert.match(readFileSync("components/vendor-web/ops/OrdersScreen.tsx", "utf8"), /READY_FOR_PICKUP[\s\S]*PickupCodeLine/);
-    assert.match(readFileSync("components/vendor-web/ops/OfferScreen.tsx", "utf8"), /READY_FOR_PICKUP[\s\S]*PickupPanel/);
+    assert.match(readFileSync("components/vendor-web/ops/OrdersScreen.tsx", "utf8"), /state === "READY"[\s\S]*Show pickup code/);
+    for (const f of ["PackScreen", "ReadyPickupScreen"]) assert.match(readFileSync(`components/vendor-web/ops/${f}.tsx`, "utf8"), /<PickupCodeCard /, f);
   });
   test("the code is read only through the vendor's own-order route, never logged", () => {
     const route = readFileSync("app/api/vendor/orders/[orderId]/pickup/route.ts", "utf8");
