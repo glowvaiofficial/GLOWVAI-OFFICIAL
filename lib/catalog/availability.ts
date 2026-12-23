@@ -7,7 +7,7 @@
 // Privacy: the result says only available yes/no and a coarse reason. No store id, name, stock count or "which store".
 // Never blocks shopping: any failure answers "available" for everything and sets degraded.
 import { offerBlock } from "../vendor/orders";
-import type { OperatingVendor } from "../vendor/state";
+import { withinHours, type OperatingVendor } from "../vendor/state";
 import { PRODUCT_ID_PATTERN, VARIANT_ID_PATTERN, lineKeyOf } from "../shop/variants";
 
 export const MAX_AVAILABILITY_PRODUCTS = 40;
@@ -57,10 +57,20 @@ export function parseAvailabilityRequest(body: unknown): { ok: true; value: Avai
   return { ok: true, value: { pincode, productIds, variantIds } };
 }
 
-/** Would this store be offered a fresh order to `pincode` right now? Reuses the real offer rule on a synthetic order. */
+/** How long an open store stays available to customers after its app was last on screen, inside its opening hours. */
+export const STORE_VISIBLE_MS = 30 * 60_000;
+
+/**
+ * Can this store take a fresh order to `pincode` right now? Reuses the real offer rule on a synthetic order, with one
+ * difference: a store that is switched on and inside its opening hours stays available for STORE_VISIBLE_MS after its app
+ * was last seen, not three minutes. A new order is pushed to its phone (notifyOfferPool reaches stores seen within a day).
+ */
 export function storeCanServe(vendor: OperatingVendor, pincode: string, now: number): boolean {
   const order = { status: "PLACED", createdAt: now, shippingAddress: { pincode } };
-  return offerBlock(order, vendor, now) === null;
+  const block = offerBlock(order, vendor, now);
+  if (block !== "STALE") return block === null;
+  const seenRecently = vendor.lastSeenAt !== null && now - vendor.lastSeenAt <= STORE_VISIBLE_MS;
+  return seenRecently && withinHours(vendor.hours, now) && offerBlock(order, vendor, now, { ignoreFreshness: true }) === null;
 }
 
 export interface StockEntry {
