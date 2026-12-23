@@ -41,4 +41,13 @@ export const POST = vendorRoute({ route: "push-token", ip: perMinute(10), user: 
   return { registered: true, devices };
 });
 
+// Forgets this device when the vendor signs out, so its new-order ring stops there. Body: { token }. Only the caller's own
+// device can be removed, and removing one that is not stored is fine.
+export const DELETE = vendorRoute({ route: "push-token-delete", ip: perMinute(10), user: perMinute(5) }, async ({ req, me }) => {
+  const token = ((await readJson(req)) as { token?: unknown } | null)?.token;
+  if (typeof token !== "string" || token.length < 20 || token.length > 4096) throw invalid("The device token is not valid.", { field: "token" });
+  await db().collection("vendors").doc(me.uid).collection("pushTokens").doc(tokenIdOf(token)).delete();
+  return { removed: true };
+});
+
 export const OPTIONS = preflight;

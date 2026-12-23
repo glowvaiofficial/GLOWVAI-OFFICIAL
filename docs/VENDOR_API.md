@@ -29,6 +29,7 @@ Order of checks on every route: CORS origin, IP limit, Firebase ID token, per-us
 | `GET`/`POST /api/vendor/orders/{id}/pickup` | 60/30 and 20/10 per min | Pickup code for a ready order; POST `{code}` confirms the handover |
 | `POST /api/vendor/orders/{id}/cancel` | 20/min / 10/min | Give an accepted or packed order back (`{reason, note?}`), stock returned, re-offered to other stores |
 | `POST /api/vendor/push-token` | 10/min / 5/min | Registers an FCM device token (hashed id, max 3 devices per vendor). |
+| `DELETE /api/vendor/push-token` | 10/min / 5/min | Forgets this device on sign-out. Body: `{ token }`. |
 
 Error codes: `UNAUTHENTICATED` 401, `NOT_A_VENDOR_ACCOUNT` 403, `EMAIL_NOT_VERIFIED` 403, `NOT_APPROVED` 403,
 `APPLICATION_LOCKED` 409, `ORDER_ALREADY_ASSIGNED` 409, `ORDER_CANCELLED` 409, `OUT_OF_STOCK` 409 (+`missing`),
