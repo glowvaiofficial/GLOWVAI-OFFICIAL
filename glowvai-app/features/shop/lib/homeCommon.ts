@@ -3,7 +3,6 @@ import { Droplets, Flower2, Leaf, Sun, Wind } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useApp } from '../../../context/useApp';
 import type { SkincareProduct } from '../../../core/data/indianSkincareCatalog';
-import { ON_DEVICE_INFERENCE_ENABLED } from '../../../core/services/skinModelService';
 import { fetchReorderItems } from '../../../core/services/shopApi';
 import { rememberScroll } from '../../../context/scrollMemory';
 import type { ScreenName } from '../../../context/contextDefinition';
@@ -23,10 +22,8 @@ export const CONCERNS: { id: string; label: string; Icon: LucideIcon }[] = [
   { id: 'barrier', label: 'Barrier Repair', Icon: Wind },
 ];
 
-// The scan card says only what the scan does in this build: on-device when that switch is on, otherwise sent to the analysis service.
-export const SCAN_PRIVACY = ON_DEVICE_INFERENCE_ENABLED
-  ? 'Your photo is analysed on this device.'
-  : 'Your photo is sent to GlowVai’s analysis service only to run this check.';
+// The website has no scan of its own: this describes the scan in the GlowVai app, in the words of config/claims.ts.
+export const SCAN_PRIVACY = 'Your scan is analysed on your phone. Saving it is optional.';
 
 // A category tile's count line. null: a placeholder while the catalogue loads. '': no count when the catalogue failed.
 // Otherwise the real count.
