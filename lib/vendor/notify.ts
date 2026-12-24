@@ -13,7 +13,7 @@ import { db, messaging } from "@/lib/shop/server";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
 import { offerBlock } from "./orders";
-import { offerStartOf } from "./offerWindow";
+import { heldUntil, offerStartOf } from "./offerWindow";
 import { mayRingAgain, orderStillRinging, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_GAP_MS, RING_MAX_REPEATS, type RingEntry } from "./offerRing";
 import { ordersWithStock } from "./offerStock";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
@@ -291,6 +291,8 @@ export async function notifyOfferPool(store: Firestore, orderId: string, pincode
   try {
     const order = (await store.collection("orders").doc(orderId).get()).data() as RoutingDoc | undefined;
     if (!order) return;
+    // Placed at night: releaseNightOrders (lib/shop/nightOrders.ts) rings the stores when they open.
+    if (heldUntil(order, Date.now()) !== null) return;
     const apps = await store
       .collection("vendorApplications")
       .where("servicePincodes", "array-contains", pincode)

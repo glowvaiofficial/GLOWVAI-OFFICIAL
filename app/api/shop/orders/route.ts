@@ -7,7 +7,7 @@ import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { clientSourceOf } from "@/lib/shop/clientSource";
 import { clientShowsFees } from "@/lib/shop/orderRules";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
-import { closedRefusal } from "@/lib/shop/slots";
+import { heldUntil } from "@/lib/vendor/offerWindow";
 import { parseOrderRequest } from "@/lib/shop/orderRequest";
 import { compareNewestFirst, customerStatus, decodeOrderCursor, parseOrderFilter, parsePageLimit, toneOfStatus } from "@/lib/shop/orderHistory";
 import { listCustomerOrderPage, type OrderPagingPort, type StoredOrderRow } from "@/lib/shop/orderPaging";
@@ -152,6 +152,8 @@ function orderView(orderId: string, o: DocumentData, overlay: Record<string, unk
     })),
     pricing: o.pricing ?? null,
     deliverySlot: o.deliverySlot ?? null,
+    // Placed at night and still waiting for the stores to open: when they do. Null for every other order.
+    opensAt: String(o.status ?? "") === "PLACED" ? heldUntil(o, Date.now()) : null,
     payment: { method: o.payment?.method ?? "COD", status: customerPaymentStatus(o.payment?.status, overlay) },
     shippingAddress: o.shippingAddress ?? null,
     createdAt: o.createdAt ?? null,
@@ -202,7 +204,7 @@ async function withReviewState<T extends { items: { productId: unknown }[]; orde
 export async function POST(req: NextRequest) {
   // The shared ip limit and the sign-in check do not depend on each other: run them together (a refused ip still wins).
   const [ipLimited, customer] = await Promise.all([
-    limitByIpShared(req, "orders-post", 60, 60 * 60 * 1000, "Too many orders in a short time. Try again later."),
+    limitByIpShared(req, "orders-post", 300, 60 * 60 * 1000, "Too many orders in a short time. Try again later."),
     customerFrom(req),
   ]);
   if (ipLimited) return ipLimited;
@@ -227,10 +229,6 @@ export async function POST(req: NextRequest) {
   ]));
   if (replay) return json(replay);
   if (paused) return json(paused.body, paused.status);
-  // Outside shop hours (server clock, IST) no new order is taken, from the website or any app version. A replay above still
-  // answers, so an order placed just before closing is never lost.
-  const closed = closedRefusal(Date.now());
-  if (closed) return json(closed.body, closed.status);
   // Customer limits: at most 10 order attempts a day, and at most 3 in any 10 minutes (a burst guard). The two counters and
   // the affiliate lookup (a read from the signed cookie; a failure never blocks the order) are independent: run them together.
   const [userBurst, userDaily, affiliateCode] = await timed("order placing: limits and affiliate", () => Promise.all([

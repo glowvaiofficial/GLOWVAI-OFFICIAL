@@ -6,6 +6,8 @@ export const OFFER_WINDOW_DEFAULT_MS = 5 * 60_000;
 export const OFFER_WINDOW_MIN_MS = 3 * 60_000;
 export const OFFER_WINDOW_MAX_MS = 5 * 60_000;
 export const OFFER_GRACE_MS = 60_000;
+/** A night order's window, counted from opening time: stores come online one after another, so 5 minutes would be too short. */
+export const NIGHT_OFFER_WINDOW_MS = 60 * 60_000;
 
 export interface VendorRouting {
   /** The response time in seconds (180 to 300). */
@@ -29,8 +31,19 @@ export function cleanVendorRouting(raw: unknown): VendorRouting {
   return { responseSeconds: Math.min(OFFER_WINDOW_MAX_MS / 1000, Math.max(OFFER_WINDOW_MIN_MS / 1000, Math.round(n))), rankingEnabled, maxActiveOrders };
 }
 
+type OfferTimes = { offerWindowMs?: unknown; offerStartedAt?: unknown; openingAt?: unknown };
+
+/** Placed while the stores were closed, and still on that first offer. An order offered again later has a newer offerStartedAt. */
+export const isNightOffer = (order: OfferTimes | null | undefined): boolean =>
+  typeof order?.openingAt === "number" && order.openingAt > 0 && order.openingAt === order.offerStartedAt;
+
+/** When a night order goes to the stores, or null when nothing holds it (any more). */
+export const heldUntil = (order: OfferTimes | null | undefined, now: number): number | null =>
+  isNightOffer(order) && Number(order!.openingAt) > now ? Number(order!.openingAt) : null;
+
 /** The window this order was promised (its own stored value, else the default). */
-export function offerWindowOf(order: { offerWindowMs?: unknown } | null | undefined): number {
+export function offerWindowOf(order: OfferTimes | null | undefined): number {
+  if (isNightOffer(order)) return NIGHT_OFFER_WINDOW_MS;
   const n = Number(order?.offerWindowMs);
   return Number.isFinite(n) && n >= OFFER_WINDOW_MIN_MS && n <= OFFER_WINDOW_MAX_MS ? Math.round(n) : OFFER_WINDOW_DEFAULT_MS;
 }
@@ -47,4 +60,4 @@ export function offerStartOf(order: { offerStartedAt?: unknown; createdAt?: unkn
 }
 
 /** When stores stop being offered the order (and the customer is told no store took it). */
-export const offerCloseOf = (order: { offerWindowMs?: unknown } | null | undefined): number => offerWindowOf(order) + OFFER_GRACE_MS;
+export const offerCloseOf = (order: OfferTimes | null | undefined): number => offerWindowOf(order) + OFFER_GRACE_MS;

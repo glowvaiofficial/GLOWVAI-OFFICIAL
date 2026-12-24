@@ -12,7 +12,7 @@ import { writeVariantStockChanges } from "./variantStockTx";
 import { currentUnitPrice, orderItemFor, orderReservationFor, planOrderStock, UNAVAILABLE_PRODUCT_MESSAGE, type CartLine, type ProductDoc } from "./variants";
 import { ADDRESS_ID_PATTERN, parseDeliveryAddress, type DeliveryAddress, type ParsedOrderRequest } from "./orderRequest";
 import { savedAddressForOrder } from "./addressRepo";
-import { findOfferedSlot } from "./slots";
+import { findOfferedSlot, isShopOpen, offerTimesAt } from "./slots";
 import { notifyOrderEvent } from "./orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 import { belowMinimumMessage, feesFor, shortOfMinimum } from "./orderRules";
@@ -286,6 +286,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     vendorStatus: "PENDING",
     // How long stores have to accept this order (the admin setting at the moment it was placed).
     offerWindowMs: (await readVendorRouting(store, now)).responseSeconds * 1000,
+    // Placed while the stores are closed: they are offered it at opening time. An online order gets its times when it is paid.
+    ...(online || isShopOpen(now) ? {} : offerTimesAt(now)),
     zoneId: null,
     items,
     flashSaleIds,

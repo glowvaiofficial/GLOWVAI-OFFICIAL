@@ -91,6 +91,7 @@ The scan routes live on the separate Render server and are at the end of this se
 
 | Route | Methods | Auth | Rate limit | Validation | Gap |
 |---|---|---|---|---|---|
+| `/api/cron/open-shop` | GET | CRON_SECRET bearer (constant-time) | IP 30/min (mem). Daily 03:30 UTC (9 am IST, up to 15 minutes late) in vercel.json `schedules` | none needed | Rings the stores for orders placed overnight, once per order. Reads the waiting orders (at most 200). |
 | `/api/cron/rate-limits` | GET | CRON_SECRET bearer (16+ characters, constant-time compare) |  none (secret only). Daily 03:00 UTC in vercel.json | none needed | Deletes up to 3,000 rate-limit documents a run, closes unpaid orders, retries late-payment refunds. Spends writes and deletes (section 4). |
 | `/api/cron/subscriptions` | GET | CRON_SECRET bearer |  none (secret only). Daily 02:30 UTC in vercel.json | none needed | Reads every due subscription each run. |
 | `/api/cron/weekly-digest` | GET, POST | CRON_SECRET bearer (constant-time) |  none (secret only) | none needed | Not in vercel.json, so nothing schedules it. One team email per call. |
@@ -122,7 +123,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/slots` | GET | customer (guest ok) |  IP 60/min, user 60/min (mem) | none | None. |
 | `/api/shop/affiliate/click` | POST | none (visitor id) |  IP 60/min (mem) | isVisitorId | Public write. In-memory limit only. |
 | `/api/shop/shared-tracking` | GET | signed share token (k) in the query |  IP 30/min, token 60/min (mem) | ORDER_ID_RE, token check, generic 404 | None. |
-| `/api/shop/orders` | GET, POST | customer (guest ok) |  GET IP 30/min, user 60/min (mem). POST IP 60/hour (S), replay 30/min (mem), burst 3 per 10 min (S), 10/day (S) | parseOrderRequest, Idempotency-Key, prices and stock re-read on the server | Guests can place COD orders (PR #127 held). Decision 1. |
+| `/api/shop/orders` | GET, POST | customer (guest ok) |  GET IP 30/min, user 60/min (mem). POST IP 300/hour (S), replay 30/min (mem), burst 3 per 10 min (S), 10/day (S) | parseOrderRequest, Idempotency-Key, prices and stock re-read on the server | Guests can place COD orders (PR #127 held). Decision 1. |
 | `/api/shop/orders/[id]` | GET | customer, owner only |  IP 60/min, user 120/min (mem) | ORDER_ID_PATTERN | None. |
 | `/api/shop/orders/[id]/cancel` | POST | customer, owner only |  IP 30/min, user 60/min (mem) | text, state rules | None. |
 | `/api/shop/orders/[id]/delivery-code` | GET | customer, owner only |  IP 60/min, user 60/min (mem) | ORDER_ID_RE | Returns the code that hands over the parcel. In-memory limit only. |

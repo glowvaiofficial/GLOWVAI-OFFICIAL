@@ -102,7 +102,6 @@ export const PaymentMethodScreen: React.FC = () => {
 
   const placeOrder = () => {
     safeHapticImpact();
-    if (closed) return;
     // The order is linked to the customer's saved details, so ask for them first.
     if (!customerDetails) {
       navigate('customer-details', { returnTo: 'checkout-payment-method', name: address.recipientName, phone: address.phoneNumber });
@@ -123,7 +122,7 @@ export const PaymentMethodScreen: React.FC = () => {
     navigate('checkout-payment-processing', { method: online ? 'online' : 'cod' });
   };
 
-  const ctaLabel = closed ? 'We open at 9 am' : !customerDetails ? 'Add your details to continue' : !addressConfirmed ? 'Confirm delivery address' : payButtonLabel(choice, payable);
+  const ctaLabel = !customerDetails ? 'Add your details to continue' : !addressConfirmed ? 'Confirm delivery address' : payButtonLabel(choice, payable);
 
   const option = (c: PaymentChoice, label: string, children: React.ReactNode, className: string) => {
     const on = selected(c);

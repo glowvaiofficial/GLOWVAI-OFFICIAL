@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { SHOP_CLOSED_MESSAGE, SLOT_CONFIG, closedRefusal, findOfferedSlot, isShopOpen, istClock, offeredSlots } from "../../lib/shop/slots";
+import { SLOT_CONFIG, findOfferedSlot, isShopOpen, istClock, nextOpenAt, offerTimesAt, offeredSlots } from "../../lib/shop/slots";
 
 // IST wall-clock time on 6 Nov 2026 as an epoch instant (IST is UTC+05:30).
 const ist = (hour: number, minute = 0, day = 6) => Date.UTC(2026, 10, day, hour, minute) - 5.5 * 3600_000;
@@ -13,13 +13,16 @@ describe("shop hours (IST)", () => {
     assert.equal(isShopOpen(ist(21, 30)), false);
     assert.equal(isShopOpen(ist(0, 0)), false);
   });
-  test("a new order is refused outside shop hours, with the opening time", () => {
-    assert.equal(closedRefusal(ist(9, 0)), null);
-    assert.equal(closedRefusal(ist(21, 29)), null);
-    for (const at of [ist(21, 30), ist(23, 59), ist(3), ist(8, 59)]) {
-      assert.deepEqual(closedRefusal(at), { status: 403, body: { ok: false, code: "SHOP_CLOSED", error: SHOP_CLOSED_MESSAGE } });
-    }
-    assert.match(SHOP_CLOSED_MESSAGE, /We open at 9 am/);
+  test("the next opening: later the same day after midnight, the next day after closing", () => {
+    assert.equal(nextOpenAt(ist(12)), ist(12));
+    assert.equal(nextOpenAt(ist(0, 5)), ist(9));
+    assert.equal(nextOpenAt(ist(8, 59)), ist(9));
+    assert.equal(nextOpenAt(ist(21, 30)), ist(9, 0, 7));
+    assert.equal(nextOpenAt(ist(23, 59)), ist(9, 0, 7));
+  });
+  test("a night order is offered to stores from opening time, a day order at once", () => {
+    assert.deepEqual(offerTimesAt(ist(12)), { offerStartedAt: ist(12) });
+    assert.deepEqual(offerTimesAt(ist(23)), { offerStartedAt: ist(9, 0, 7), openingAt: ist(9, 0, 7) });
   });
   test("the clock is read in IST, not UTC", () => {
     // 03:30 UTC is 09:00 IST: open.

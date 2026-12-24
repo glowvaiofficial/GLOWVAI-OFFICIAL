@@ -4,7 +4,8 @@
 // Promises: "Now" is offered only while the shop is open. Time windows are estimates, not promises; the label says so.
 // All shop hours are Indian Standard Time (UTC+05:30, no daylight saving).
 
-// Orders are taken from openMinute up to, not including, closeMinute (minutes after midnight IST): 9:00 am to 9:30 pm.
+// Stores work from openMinute up to, not including, closeMinute (minutes after midnight IST): 9:00 am to 9:30 pm. Orders are
+// taken at any hour; one placed outside these hours goes to the stores when they open.
 export const SHOP_HOURS = { timezone: "Asia/Kolkata", openMinute: 9 * 60, closeMinute: 21 * 60 + 30 } as const;
 
 export const SLOT_CONFIG = {
@@ -52,14 +53,27 @@ export function isShopOpen(now: number): boolean {
   return at >= SHOP_HOURS.openMinute && at < SHOP_HOURS.closeMinute;
 }
 
-// What a customer reads while the shop is closed (the order route, the cart and the checkout).
-export const SHOP_CLOSED_MESSAGE = "We are closed now. We open at 9 am.";
-
-// The refusal for a new customer order, or null while the shop is open. Orders already placed are not affected, and the
-// subscription run (8 am IST) does not ask: its orders were agreed earlier.
-export function closedRefusal(now: number): { status: 403; body: { ok: false; code: "SHOP_CLOSED"; error: string } } | null {
-  return isShopOpen(now) ? null : { status: 403, body: { ok: false, code: "SHOP_CLOSED", error: SHOP_CLOSED_MESSAGE } };
+/** When the shop next opens: the coming 9:00 am IST, or `now` itself while it is open. */
+export function nextOpenAt(now: number): number {
+  if (isShopOpen(now)) return now;
+  const { hour, minute } = istClock(now);
+  const day = hour * 60 + minute < SHOP_HOURS.openMinute ? 0 : 1;
+  return istInstant(now, day, 0) + SHOP_HOURS.openMinute * 60_000;
 }
+
+/**
+ * The offer times of an order placed (or paid) now. While the shop is open stores are offered it at once. At night the order
+ * is taken too, but held: stores are offered it from opening time (lib/vendor/offerWindow.ts heldUntil and offerWindowOf).
+ */
+export function offerTimesAt(now: number): { offerStartedAt: number; openingAt?: number } {
+  if (isShopOpen(now)) return { offerStartedAt: now };
+  const at = nextOpenAt(now);
+  return { offerStartedAt: at, openingAt: at };
+}
+
+// What a customer reads while the stores are closed (header, cart and checkout). Ordering stays open.
+export const STORE_CLOSED_TITLE = "Stores closed";
+export const SHOP_CLOSED_MESSAGE = "Stores are closed now and open at 9 am. You can still order now for delivery in the morning.";
 
 const hourLabel = (hour: number): string => {
   const h12 = hour % 12 === 0 ? 12 : hour % 12;

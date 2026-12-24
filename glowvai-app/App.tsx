@@ -9,6 +9,7 @@ import { useApp } from './context/useApp';
 import { AndroidStatusBar } from './components/common/AndroidStatusBar';
 import { BottomNavBar } from './components/common/BottomNavBar';
 import { WebHeader } from './components/common/WebHeader';
+import { StoresClosedBar } from './components/common/StoresClosedBar';
 import { AccountMenu, showsAccountMenu } from './components/common/AccountMenu';
 import { portedRoutes } from './routes';
 import { startProductFeed } from './core/services/productFeed';
@@ -187,6 +188,7 @@ const AppContent: React.FC = () => {
     <div className="app-viewport">
       <AndroidStatusBar tone={['welcome', 'onboarding', 'login', 'otp'].includes(currentScreen) ? 'brand' : 'light'} />
       <WebHeader />
+      <StoresClosedBar />
       <ProductFeedNotice />
       <OfflineNotice />
       <div className="screen-content">{showsAccountMenu(currentScreen) && <AccountMenu />}<Suspense fallback={<div aria-busy="true" />}>{renderScreen()}</Suspense></div>

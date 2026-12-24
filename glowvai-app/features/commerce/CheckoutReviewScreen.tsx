@@ -49,7 +49,7 @@ export const CheckoutReviewScreen: React.FC = () => {
   // Items no open store near this address has. They must leave the cart before paying.
   const { viewOf } = useAvailability(cartItems, address?.pincode);
   const away = cartItems.filter((item) => viewOf(item.productId, item.variantId).state === 'unavailable');
-  const canContinue = Boolean(address?.serviceable) && away.length === 0 && !closed;
+  const canContinue = Boolean(address?.serviceable) && away.length === 0;
 
   if (cartItems.length === 0) {
     return (
@@ -76,21 +76,18 @@ export const CheckoutReviewScreen: React.FC = () => {
       navigate('cart-tab');
       return;
     }
-    if (closed) return;
     // The customer confirms the delivery address shown above before paying.
     useCheckoutSession.getState().setAddressConfirmed(true);
     navigate('checkout-payment-method');
   };
-  const ctaLabel = !address ? 'Add delivery address' : !address.serviceable ? 'Choose another address' : away.length > 0 ? 'Review your cart' : closed ? 'We open at 9 am' : 'Continue to Payment';
+  const ctaLabel = !address ? 'Add delivery address' : !address.serviceable ? 'Choose another address' : away.length > 0 ? 'Review your cart' : 'Continue to Payment';
   const blocker = !address
     ? 'Add a delivery address to continue.'
     : !address.serviceable
       ? address.serviceNote ?? 'Choose another address to continue.'
       : away.length > 0
         ? unavailableNote(away)
-        : closed
-          ? SHOP_CLOSED_MESSAGE
-          : null;
+        : null;
   const pay = choiceSummary(paymentChoice);
   const PayIcon = CHOICE_ICON[paymentChoice.kind];
   const etaLine = address?.etaMinutes ? `Arriving in about ${address.etaMinutes} mins` : 'Delivered from a nearby GlowVai store';
@@ -112,6 +109,7 @@ export const CheckoutReviewScreen: React.FC = () => {
       <div className="commerce-body commerce-split gvp-body">
         <div className="commerce-main">
           {blocker && <BlockerNote>{blocker}</BlockerNote>}
+          {closed && !blocker && <BlockerNote>{SHOP_CLOSED_MESSAGE}</BlockerNote>}
           <AddressBlock
             variant="panel"
             address={address}
