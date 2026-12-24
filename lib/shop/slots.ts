@@ -4,7 +4,8 @@
 // Promises: "Now" is offered only while the shop is open. Time windows are estimates, not promises; the label says so.
 // All shop hours are Indian Standard Time (UTC+05:30, no daylight saving).
 
-export const SHOP_HOURS = { timezone: "Asia/Kolkata", openHour: 9, closeHour: 22 } as const;
+// Orders are taken from openMinute up to, not including, closeMinute (minutes after midnight IST): 9:00 am to 9:30 pm.
+export const SHOP_HOURS = { timezone: "Asia/Kolkata", openMinute: 9 * 60, closeMinute: 21 * 60 + 30 } as const;
 
 export const SLOT_CONFIG = {
   // A window on the same day must start at least this many minutes from now.
@@ -46,8 +47,18 @@ export function istInstant(now: number, dayOffset: number, hour: number): number
 }
 
 export function isShopOpen(now: number): boolean {
-  const { hour } = istClock(now);
-  return hour >= SHOP_HOURS.openHour && hour < SHOP_HOURS.closeHour;
+  const { hour, minute } = istClock(now);
+  const at = hour * 60 + minute;
+  return at >= SHOP_HOURS.openMinute && at < SHOP_HOURS.closeMinute;
+}
+
+// What a customer reads while the shop is closed (the order route, the cart and the checkout).
+export const SHOP_CLOSED_MESSAGE = "We are closed now. We open at 9 am.";
+
+// The refusal for a new customer order, or null while the shop is open. Orders already placed are not affected, and the
+// subscription run (8 am IST) does not ask: its orders were agreed earlier.
+export function closedRefusal(now: number): { status: 403; body: { ok: false; code: "SHOP_CLOSED"; error: string } } | null {
+  return isShopOpen(now) ? null : { status: 403, body: { ok: false, code: "SHOP_CLOSED", error: SHOP_CLOSED_MESSAGE } };
 }
 
 const hourLabel = (hour: number): string => {

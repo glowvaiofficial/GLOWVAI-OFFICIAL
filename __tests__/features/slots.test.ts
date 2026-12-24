@@ -1,16 +1,25 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { SLOT_CONFIG, findOfferedSlot, isShopOpen, istClock, offeredSlots } from "../../lib/shop/slots";
+import { SHOP_CLOSED_MESSAGE, SLOT_CONFIG, closedRefusal, findOfferedSlot, isShopOpen, istClock, offeredSlots } from "../../lib/shop/slots";
 
 // IST wall-clock time on 6 Nov 2026 as an epoch instant (IST is UTC+05:30).
 const ist = (hour: number, minute = 0, day = 6) => Date.UTC(2026, 10, day, hour, minute) - 5.5 * 3600_000;
 
 describe("shop hours (IST)", () => {
-  test("open from 09:00 up to, not including, 22:00", () => {
+  test("open from 09:00 up to, not including, 21:30", () => {
     assert.equal(isShopOpen(ist(8, 59)), false);
     assert.equal(isShopOpen(ist(9, 0)), true);
-    assert.equal(isShopOpen(ist(21, 59)), true);
-    assert.equal(isShopOpen(ist(22, 0)), false);
+    assert.equal(isShopOpen(ist(21, 29)), true);
+    assert.equal(isShopOpen(ist(21, 30)), false);
+    assert.equal(isShopOpen(ist(0, 0)), false);
+  });
+  test("a new order is refused outside shop hours, with the opening time", () => {
+    assert.equal(closedRefusal(ist(9, 0)), null);
+    assert.equal(closedRefusal(ist(21, 29)), null);
+    for (const at of [ist(21, 30), ist(23, 59), ist(3), ist(8, 59)]) {
+      assert.deepEqual(closedRefusal(at), { status: 403, body: { ok: false, code: "SHOP_CLOSED", error: SHOP_CLOSED_MESSAGE } });
+    }
+    assert.match(SHOP_CLOSED_MESSAGE, /We open at 9 am/);
   });
   test("the clock is read in IST, not UTC", () => {
     // 03:30 UTC is 09:00 IST: open.
@@ -43,7 +52,7 @@ describe("offered slots", () => {
   });
 
   test("late evening: Now is still offered while open, and the day's windows have passed", () => {
-    const slots = offeredSlots(ist(21, 30));
+    const slots = offeredSlots(ist(21, 15));
     assert.ok(slots.some((s) => s.id === "express-now"));
     assert.equal(slots.some((s) => s.id === "today-night"), false);
     assert.equal(slots.filter((s) => s.day === "tomorrow").length, 4);
@@ -79,8 +88,8 @@ describe("choosing a slot", () => {
     assert.equal(findOfferedSlot("", ist(10, 0)), null);
   });
   test("Now is refused once the shop has closed", () => {
-    assert.ok(findOfferedSlot("express-now", ist(21, 59)));
-    assert.equal(findOfferedSlot("express-now", ist(22, 0)), null);
+    assert.ok(findOfferedSlot("express-now", ist(21, 29)));
+    assert.equal(findOfferedSlot("express-now", ist(21, 30)), null);
   });
   test("a same-day window is refused once it is too soon", () => {
     assert.ok(findOfferedSlot("today-afternoon", ist(10, 0)));
