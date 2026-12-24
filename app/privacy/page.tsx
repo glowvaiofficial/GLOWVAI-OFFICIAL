@@ -40,7 +40,7 @@ export default function PrivacyPage() {
       id="privacy-title"
       eyebrow="Privacy policy"
       title="Privacy policy."
-      updated="14 December 2026"
+      updated="24 December 2026"
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
@@ -75,7 +75,7 @@ export default function PrivacyPage() {
           The face scan uses your front camera only while you scan. The photo is analysed {b("on your phone")}; it is not sent to any outside AI service. We do not identify you or match your face to anyone, and the result is an estimate of visible skin features, {b("not a medical test or diagnosis")}.
         </p>
         <p>
-          Your original photo is deleted from your phone shortly after analysis. Nothing leaves your phone unless you tick the separate, optional box &ldquo;Save my scan to help improve GlowVai&rdquo;. If you tick it, a small compressed copy of the photo and its result are saved to our secure cloud storage to improve the scan model, and {b("deleted automatically after 90 days")}, or sooner if you ask. Deletion runs automatically and can take up to a few days after day 90. You can delete an uploaded scan yourself in the app, under Scan history, and you can withdraw this consent at any time. We never sell or share face data, and never use it for advertising.
+          Your original photo is deleted from your phone shortly after analysis. If you tick the optional box &ldquo;Keep my scan photos on this phone&rdquo;, a small copy stays inside the app on your phone so you can compare your scans. That copy is not uploaded, and it is deleted when you delete it in Skin history, turn the choice off or sign out. No photo leaves your phone unless you tick the separate, optional box &ldquo;Save my scan to help improve GlowVai&rdquo;. If you tick it, a small compressed copy of the photo and its result are saved to our secure cloud storage to improve the scan model, and {b("deleted automatically after 90 days")}, or sooner if you ask. Deletion runs automatically and can take up to a few days after day 90. You can delete an uploaded scan yourself in the app, under Scan history, and you can withdraw this consent at any time. We never sell or share face data, and never use it for advertising.
         </p>
       </DocSection>
 

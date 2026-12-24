@@ -102,11 +102,6 @@ export const PaymentProcessingScreen: React.FC = () => {
         leave('checkout-review');
         return;
       }
-      // A delivery time must be chosen on the review step before paying.
-      if (!useCheckoutSession.getState().slotId) {
-        leave('checkout-review');
-        return;
-      }
       if (!customerDetails) {
         leave('customer-details', { returnTo: 'checkout-payment-method' });
         return;
@@ -128,7 +123,6 @@ export const PaymentProcessingScreen: React.FC = () => {
           items: allItems,
           addressId: address.savedId ?? null,
           address: { fullAddress: address.fullAddress, city: address.city, pincode: address.pincode, landmark: address.landmark ?? '' },
-          deliverySlot: session.slotId,
           couponCode,
           tip: session.tip,
           coinsToRedeem: session.coinsToRedeem,
@@ -142,7 +136,6 @@ export const PaymentProcessingScreen: React.FC = () => {
         couponCode,
         coinsToRedeem: session.coinsToRedeem,
         tip: session.tip,
-        deliverySlot: session.slotId,
         customerLocation: session.customerLocation,
         paymentMethod: toApiPaymentMethod(method),
         customer: { name: customer.name, phone: customer.phone },

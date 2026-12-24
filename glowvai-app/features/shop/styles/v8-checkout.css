@@ -159,13 +159,11 @@
 .glowvai-root.glowvai-root .app-viewport .commerce-sticky-bar b { font-size: 18px; color: var(--v8-ink); }
 .glowvai-root.glowvai-root .app-viewport .commerce-sticky-bar small { font-size: 12px; color: var(--v8-muted); }
 
-/* ---- 8. Delivery slots, partner, tip ----------------------------------------------------------------------------------- */
+/* ---- 8. Delivery partner, tip ----------------------------------------------------------------------------------- */
 .glowvai-root.glowvai-root .app-viewport .gvp-partner { padding: 14px; }
 .glowvai-root.glowvai-root .app-viewport .gvp-partner-eta { color: var(--v8-green); font-weight: 600; }
 .glowvai-root.glowvai-root .app-viewport .gvp-promises { border-top: 1px solid var(--v8-line-soft); }
 .glowvai-root.glowvai-root .app-viewport .gvp-dashed, .glowvai-root.glowvai-root .app-viewport .share-location { border-radius: 12px; border: 1px dashed var(--v8-blue-line); background: var(--v8-blue-tint); color: var(--v8-blue); }
-.glowvai-root.glowvai-root .app-viewport .commerce-slot-grid > *, .glowvai-root.glowvai-root .app-viewport .gvp-slots [role="radio"] { border-radius: 12px; border: 1px solid var(--v8-line); background: var(--v8-card); }
-.glowvai-root.glowvai-root .app-viewport .gvp-slots [aria-checked="true"], .glowvai-root.glowvai-root .app-viewport .commerce-slot-grid [aria-checked="true"] { border-color: var(--v8-blue); background: var(--v8-blue-tint); box-shadow: 0 0 0 1px var(--v8-blue) inset; }
 .glowvai-root.glowvai-root .app-viewport .gvp-tip-options > * { border-radius: 999px; border: 1px solid var(--v8-line); min-height: 40px; }
 
 /* ---- 9. Payment method rows ------------------------------------------------------------------------------------------ */
