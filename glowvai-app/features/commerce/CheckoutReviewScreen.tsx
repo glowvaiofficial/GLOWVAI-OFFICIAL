@@ -13,7 +13,6 @@ import { CARD_TAG } from '../shop/availability/availabilityRules';
 import { useAvailability } from '../shop/availability/useAvailability';
 import { useDeliveryAddress } from './components/shared';
 import { AddressBlock, BarTotal, BlockerNote, EmptyState, CheckoutSteps, PremiumHeader, PriceSummary, SavingsBanner, Thumb, rupee } from './components/premium';
-import { DeliverySlotPicker } from './components/DeliverySlotPicker';
 import { ShareLocationOption } from './components/ShareLocationOption';
 import { CoinsRedeemCard } from './CoinsRedeemCard';
 
@@ -39,7 +38,6 @@ export const CheckoutReviewScreen: React.FC = () => {
   const items = useCartStore((s) => s.items);
   const couponCode = useCheckoutSession((s) => s.couponCode);
   const bagQuote = useCheckoutSession((s) => s.bagQuote);
-  const slotId = useCheckoutSession((s) => s.slotId);
   const paymentChoice = useCheckoutSession((s) => s.paymentChoice);
   const address = useDeliveryAddress();
 
@@ -48,8 +46,7 @@ export const CheckoutReviewScreen: React.FC = () => {
   // Items no open store near this address has. They must leave the cart before paying.
   const { viewOf } = useAvailability(cartItems, address?.pincode);
   const away = cartItems.filter((item) => viewOf(item.productId, item.variantId).state === 'unavailable');
-  // A delivery time is required too: the order says when it should arrive.
-  const canContinue = Boolean(address?.serviceable) && Boolean(slotId) && away.length === 0;
+  const canContinue = Boolean(address?.serviceable) && away.length === 0;
 
   if (cartItems.length === 0) {
     return (
@@ -76,21 +73,18 @@ export const CheckoutReviewScreen: React.FC = () => {
       navigate('cart-tab');
       return;
     }
-    if (!slotId) return;
     // The customer confirms the delivery address shown above before paying.
     useCheckoutSession.getState().setAddressConfirmed(true);
     navigate('checkout-payment-method');
   };
-  const ctaLabel = !address ? 'Add delivery address' : !address.serviceable ? 'Choose another address' : away.length > 0 ? 'Review your cart' : slotId ? 'Continue to Payment' : 'Choose a delivery time';
+  const ctaLabel = !address ? 'Add delivery address' : !address.serviceable ? 'Choose another address' : away.length > 0 ? 'Review your cart' : 'Continue to Payment';
   const blocker = !address
     ? 'Add a delivery address to continue.'
     : !address.serviceable
       ? address.serviceNote ?? 'Choose another address to continue.'
       : away.length > 0
         ? unavailableNote(away)
-        : !slotId
-          ? 'Choose a delivery time to continue.'
-          : null;
+        : null;
   const pay = choiceSummary(paymentChoice);
   const PayIcon = CHOICE_ICON[paymentChoice.kind];
   const etaLine = address?.etaMinutes ? `Arriving in about ${address.etaMinutes} mins` : 'Delivered from a nearby GlowVai store';
@@ -119,17 +113,6 @@ export const CheckoutReviewScreen: React.FC = () => {
             onChange={() => navigate('address-saved', { returnTo: 'checkout-review' })}
             onAdd={() => navigate('location-setup', { returnTo: 'checkout-review' })}
           />
-
-          {address?.serviceable && (
-            <section aria-labelledby="review-slot-title">
-              <div className="gvp-section-head">
-                <h2 id="review-slot-title">When should it arrive?</h2>
-              </div>
-              <div className="gvp-card gvp-slots">
-                <DeliverySlotPicker />
-              </div>
-            </section>
-          )}
 
           {address?.serviceable && (
             <section aria-labelledby="review-partner-title">
@@ -214,7 +197,7 @@ export const CheckoutReviewScreen: React.FC = () => {
               <PriceSummary totals={totals} withIcons totalLabel="Total">
                 <SavingsBanner totals={totals} sub="Applied at checkout" />
               </PriceSummary>
-              <button type="button" className="gvp-btn is-block commerce-aside-cta" onClick={next} disabled={Boolean(address?.serviceable) && away.length === 0 && !slotId}>
+              <button type="button" className="gvp-btn is-block commerce-aside-cta" onClick={next}>
                 {ctaLabel} <ArrowRight size={18} aria-hidden="true" />
               </button>
             </div>
@@ -224,7 +207,7 @@ export const CheckoutReviewScreen: React.FC = () => {
 
       <footer className="commerce-sticky-bar gvp-bar">
         <BarTotal totals={totals} />
-        <button type="button" className="gvp-btn is-block" onClick={next} disabled={Boolean(address?.serviceable) && away.length === 0 && !slotId}>
+        <button type="button" className="gvp-btn is-block" onClick={next}>
           {ctaLabel} <ArrowRight size={18} aria-hidden="true" />
         </button>
       </footer>

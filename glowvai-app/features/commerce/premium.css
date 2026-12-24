@@ -181,14 +181,7 @@
 .glowvai-root .gvp .gvp-empty h2 { color: var(--gvp-ink); font-size: 19px; }
 .glowvai-root .gvp .gvp-empty p { max-width: 360px; margin-bottom: 10px; color: var(--gvp-muted); font-size: 14px; line-height: 1.5; }
 
-/* Delivery Details: slots, delivery partner, coins, payment row, items */
-.glowvai-root .gvp .gvp-slots .commerce-slots h3 { color: var(--gvp-ink); font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; }
-.glowvai-root .gvp .gvp-slots .commerce-slot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
-.glowvai-root .gvp .gvp-slots .commerce-slot { display: grid; gap: 2px; min-height: 60px; padding: 10px 12px; border: 1px solid var(--gvp-line); background: #fff; color: var(--gvp-ink); text-align: left; border-radius: 14px; font-family: var(--gvp-font); transition: border-color .15s ease, background .15s ease; }
-.glowvai-root .gvp .gvp-slots .commerce-slot:hover { border-color: #b9cdf7; }
-.glowvai-root .gvp .gvp-slots .commerce-slot.is-on { border-color: var(--gvp-blue); background: var(--gvp-blue-tint); box-shadow: inset 0 0 0 1px var(--gvp-blue); }
-.glowvai-root .gvp .gvp-slots .commerce-slot-title { font-weight: 700; }
-.glowvai-root .gvp .gvp-slots .commerce-slot.is-on .commerce-slot-title { color: var(--gvp-blue); }
+/* Delivery Details: delivery partner, coins, payment row, items */
 .glowvai-root .gvp .gvp-partner { display: grid; gap: 14px; }
 .glowvai-root .gvp .gvp-partner-top { display: flex; align-items: center; gap: 14px; }
 .glowvai-root .gvp .gvp-partner-top b { color: var(--gvp-ink); font-size: 16px; font-weight: 500; }

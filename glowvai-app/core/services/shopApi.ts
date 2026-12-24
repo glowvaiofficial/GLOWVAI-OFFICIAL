@@ -131,16 +131,6 @@ export interface SavedAddressInput {
   makeDefault?: boolean;
 }
 
-export interface DeliverySlotView {
-  id: string;
-  kind: 'express' | 'window';
-  day: 'today' | 'tomorrow';
-  label: string;
-  estimate: string;
-  startsAt: number;
-  endsAt: number;
-}
-
 export interface ReorderAvailableItem {
   productId: string;
   variantId: string | null;
@@ -359,11 +349,6 @@ export async function updateAddress(id: string, input: Partial<SavedAddressInput
 
 export async function deleteAddress(id: string): Promise<ApiResult<{ addresses: SavedAddressView[] }>> {
   return apiFetch('/api/shop/addresses', { method: 'DELETE', body: JSON.stringify({ id }) });
-}
-
-// Delivery times offered right now (server clock, IST). A chosen slot is checked again when the order is placed.
-export async function fetchDeliverySlots(): Promise<ApiResult<{ shopOpen: boolean; slots: DeliverySlotView[]; serverTime: number }>> {
-  return apiFetch('/api/shop/slots');
 }
 
 // Buy it again rail: products from the customer's recent orders. Only asked for a customer who is already signed in on this
