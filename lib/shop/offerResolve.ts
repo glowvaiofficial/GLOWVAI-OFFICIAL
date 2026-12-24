@@ -4,10 +4,10 @@
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
 import { COUPON_VALUES } from "@/glowvai-app/shared/pricing-rules.mjs";
-import { chooseBest, evaluateOffer, normalizeCode, type BagCandidate, type OfferLine } from "./offers";
+import { chooseBest, evaluateOffer, normalizeCode, type BagCandidate, type Offer, type OfferLine } from "./offers";
 import { builtInUsedByCustomer, findAutomaticOffers, findOfferByCode, offerUsage } from "./offerLookup";
 
-export type ResolveResult = { ok: true; chosen: BagCandidate | null } | { ok: false; error: string };
+export type ResolveResult = { ok: true; chosen: BagCandidate | null; offer: Offer | null; onceCode: string | null } | { ok: false; error: string };
 
 export async function resolveBag(
   store: Firestore,
@@ -15,6 +15,7 @@ export async function resolveBag(
 ): Promise<ResolveResult> {
   const subtotal = input.lines.reduce((s, l) => s + l.total, 0);
   const candidates: BagCandidate[] = [];
+  const offers = new Map<string, Offer>();
   const typed = input.rawCode && input.rawCode.trim() !== "" ? input.rawCode.trim().toUpperCase() : null;
 
   if (typed) {
@@ -30,6 +31,7 @@ export async function resolveBag(
       const usage = await offerUsage(store, offer, input.uid);
       const verdict = evaluateOffer(offer, input.lines, input.now, usage);
       if (!verdict.ok) return { ok: false, error: verdict.error };
+      offers.set(offer.id, offer);
       candidates.push({ source: "code", code: offer.code, offerId: offer.id, discount: verdict.discount, label: verdict.label });
     }
   }
@@ -37,8 +39,17 @@ export async function resolveBag(
   for (const offer of await findAutomaticOffers(store)) {
     const usage = await offerUsage(store, offer, input.uid);
     const verdict = evaluateOffer(offer, input.lines, input.now, usage);
-    if (verdict.ok) candidates.push({ source: "auto", code: null, offerId: offer.id, discount: verdict.discount, label: verdict.label });
+    if (!verdict.ok) continue;
+    offers.set(offer.id, offer);
+    candidates.push({ source: "auto", code: null, offerId: offer.id, discount: verdict.discount, label: verdict.label });
   }
 
-  return { ok: true, chosen: chooseBest(candidates) };
+  // What the order transaction must claim again (offerLookup.claimOfferTx), so a limit holds when many check out at once.
+  const chosen = chooseBest(candidates);
+  return {
+    ok: true,
+    chosen,
+    offer: (chosen?.offerId ? offers.get(chosen.offerId) : null) ?? null,
+    onceCode: chosen?.source === "builtin" && chosen.code === "FIRST" ? "FIRST" : null,
+  };
 }
