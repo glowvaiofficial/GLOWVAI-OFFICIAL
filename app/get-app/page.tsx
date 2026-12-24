@@ -1,5 +1,6 @@
 import React from "react";
 import type { Metadata } from "next";
+import "@/app/pages-kit.css";
 import Link from "next/link";
 import { Play } from "lucide-react";
 import { AffiliateClickCapture } from "@/components/affiliate/AffiliateClickCapture";

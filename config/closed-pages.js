@@ -18,6 +18,8 @@ const closedPageRedirects = [
   ...TO_APP.map(rule("/get-app")),
   ...TO_HOME.map(rule("/")),
   { source: "/portal.html", destination: "/get-app", permanent: false },
+  // An old product feed for a web shop; its products are not in the shop.
+  { source: "/merchant-feed.csv", destination: "/", permanent: false },
 ];
 
 module.exports = { TO_APP, TO_HOME, OPEN, BY_MIDDLEWARE, closedPageRedirects };

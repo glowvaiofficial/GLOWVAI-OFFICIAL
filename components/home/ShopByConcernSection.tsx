@@ -1,8 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { Section, SectionTitle, ArtSlot, chipClass, focusRing } from "./shared";
-import { filterProducts } from "@/lib/catalog";
+import { Section, SectionTitle, ArtSlot, focusRing } from "./shared";
 import { concernCards } from "@/config/home-content";
 import { GET_APP_HREF } from "@/config/app";
 import { HOME_ART } from "@/config/hero-art";
@@ -10,7 +9,7 @@ import { HOME_ART } from "@/config/hero-art";
 const fallbackArt = { src: null, alt: "" };
 const ease = "[transition-timing-function:cubic-bezier(0.22,1,0.36,1)]";
 
-// Six round lenses, one per concern. Counts come from the real catalogue.
+// Six round lenses, one per concern.
 export function ShopByConcernSection() {
   return (
     <Section id="concerns" tone="deep" labelledBy="concern-title" pad="md">
@@ -32,7 +31,6 @@ export function ShopByConcernSection() {
 
       <ul className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:gap-x-8 lg:gap-y-14">
         {concernCards.map((c) => {
-          const count = filterProducts({ concern: c.slug }).length;
           const art = HOME_ART.concerns[c.slug] ?? fallbackArt;
           return (
             <li key={c.slug} className="group relative flex flex-col items-center text-center">
@@ -53,11 +51,6 @@ export function ShopByConcernSection() {
                 </Link>
               </h3>
               <p className="mt-1.5 max-w-[26ch] text-[15px] leading-snug text-ink-muted">{c.line}</p>
-              {count > 0 && (
-                <p className={`${chipClass} mt-3`}>
-                  {count} {count === 1 ? "formula" : "formulas"}
-                </p>
-              )}
             </li>
           );
         })}

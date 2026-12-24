@@ -3,9 +3,20 @@
 import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { Section, pillCta, pillGhost } from "@/components/home/shared";
-import { fetchSharedTracking, type SharedTracking as Tracking } from "@/glowvai-app/core/services/shopTracking";
+import type { PublicTrackingView as Tracking } from "@/lib/shop/trackingShare";
 
 const LINK_ERROR = "This tracking link is no longer valid. Ask the customer for a new link.";
+
+// Asks for the public view of one order. It never throws, and it does not load the shop app.
+async function load(orderId: string, token: string): Promise<{ tracking: Tracking | null; error: string }> {
+  try {
+    const res = await fetch(`/api/shop/shared-tracking?${new URLSearchParams({ orderId, k: token })}`, { cache: "no-store" });
+    const body = (await res.json().catch(() => null)) as { ok?: boolean; tracking?: Tracking; error?: string } | null;
+    return res.ok && body?.ok && body.tracking ? { tracking: body.tracking, error: "" } : { tracking: null, error: body?.error || LINK_ERROR };
+  } catch {
+    return { tracking: null, error: "We could not reach GlowVai. Check your connection and try again." };
+  }
+}
 
 const time = (ms: number) =>
   new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(ms);
@@ -26,8 +37,8 @@ export function SharedTracking() {
       return;
     }
     setState({ loading: true, tracking: null, error: "" });
-    void fetchSharedTracking(orderId, token).then((res) => {
-      if (alive) setState({ loading: false, tracking: res.data?.tracking ?? null, error: res.error ?? "" });
+    void load(orderId, token).then((res) => {
+      if (alive) setState({ loading: false, ...res });
     });
     return () => {
       alive = false;
@@ -38,7 +49,7 @@ export function SharedTracking() {
   return (
     <Section labelledBy="track-title" pad="md" className="gv-pg-halo">
       <div className="mx-auto max-w-[560px]">
-        <div className="gv-pg-card gv-ring-soft p-6 sm:p-8" aria-live="polite">
+        <div className="gv-ring-soft rounded-[28px] bg-white p-6 sm:p-8" aria-live="polite">
           <h1 id="track-title" className="font-display text-[clamp(1.75rem,1.4rem+1.5vw,2.5rem)] font-bold leading-[1.05] tracking-[-0.025em] text-ink">
             {state.loading ? "Order tracking" : t ? heading(t) : "This link is not available"}
           </h1>

@@ -7,7 +7,7 @@ import { isLite, markLite, onLite, watchFrames } from "@/lib/gl-governor";
 import { runIdle } from "@/lib/idle";
 import { GET_APP_HREF } from "@/config/app";
 import { MEDICAL_NOTE } from "@/config/privacy-copy";
-import { deliverySteps, howSteps, routineProducts, scanMarkers, scanTips } from "@/config/home-content";
+import { deliverySteps, howSteps, routineSteps, scanMarkers, scanTips } from "@/config/home-content";
 import { Poster } from "./Poster";
 import type { ScanEngine } from "./engine";
 import "./story.css";
@@ -237,17 +237,17 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
           <Title id="routine-title">Then a simple routine.</Title>
           <Lede>Cleanse, treat, moisturise, protect. Four steps is plenty.</Lede>
           <ol className="mt-5">
-            {routineProducts.map((p, i) => (
-              <li key={p.slug} className="flex items-baseline gap-4 border-t border-ink/10 py-2.5">
+            {routineSteps.map((p, i) => (
+              <li key={p.step} className="flex items-baseline gap-4 border-t border-ink/10 py-2.5">
                 <span className="w-24 shrink-0 text-[14px] font-bold text-brand">
                   {i + 1}. {p.step}
                 </span>
-                <span className="text-[15px] leading-snug text-ink">{p.name}</span>
+                <span className="text-[15px] leading-snug text-ink">{p.what}</span>
               </li>
             ))}
           </ol>
           <a href="#products" className={`${quiet} mt-3`}>
-            See the routine and prices
+            See the routine
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
         </Chapter>

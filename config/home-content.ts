@@ -36,50 +36,17 @@ export const concernCards = [
   { slug: "hair-body", title: "Scalp and body", line: "Elbows, knees, everything below the chin.", icon: "user" },
 ] as const;
 
-export const routineProducts = [
-  {
-    step: "Cleanse",
-    slug: "velvet-cloud-cica-cleanser",
-    name: "Velvet Cloud Cica Cleanser",
-    descriptor: "pH 5.5 gentle hydrating facial wash",
-    skin: "All skin types",
-    actives: ["Cica", "pH 5.5"],
-    image: "/images/products/cleanser-1.png",
-  },
-  {
-    step: "Treat",
-    slug: "clarity-pop-niacinamide-serum",
-    name: "Clarity Pop Niacinamide Serum",
-    descriptor: "10% Niacinamide + 1% Zinc PCA pore balancing serum",
-    skin: "Oily and acne-prone",
-    actives: ["Niacinamide 10%", "Zinc PCA 1%"],
-    image: "/images/products/serum-1.png",
-  },
-  {
-    step: "Moisturise",
-    slug: "dew-barrier-daily-hydrator",
-    name: "Dew Barrier Daily Hydrator",
-    descriptor: "Lightweight gel-cream with Hyaluronic Acid and Ceramide NP",
-    skin: "Dry and combination",
-    actives: ["Hyaluronic Acid", "Ceramide NP", "Centella Asiatica"],
-    image: "/images/products/moisturiser-1.png",
-  },
-  {
-    step: "Protect",
-    slug: "sun-shield-invisible-fluid-spf50",
-    name: "Sun Shield Invisible Fluid SPF 50",
-    descriptor: "PA++++ weightless sunscreen with zero white cast",
-    skin: "All skin types",
-    actives: ["SPF 50", "PA++++"],
-    image: "/images/products/sunscreen-1.png",
-  },
+// One real product from the shop for each step (its Firestore id). The home page reads its picture, name and price, so a product
+// that is taken off sale is left out by itself.
+export const routineSteps = [
+  { step: "Cleanse", what: "A gentle face wash", productId: "minimalist--5-aquaporin-booster-cleanser" },
+  { step: "Treat", what: "A serum for one concern", productId: "minimalist--2-hyaluronic-acid-pga-face-serum" },
+  { step: "Moisturise", what: "A light moisturiser", productId: "the-derma-co--oil-free-daily-face-moisturizer-ha-ceramides-multivitamins" },
+  { step: "Protect", what: "A daily sunscreen", productId: "minimalist--light-fluid-spf-50-sunscreen" },
 ] as const;
 
-export const brandSourcePlaceholder =
-  "";
-
 export const deliverySteps = [
-  { title: "Order", body: "Pick your products in the shop.", icon: "bag" },
+  { title: "Order", body: "Pick your products in the app.", icon: "bag" },
   { title: "Packed", body: "A partner store near you packs it.", icon: "box" },
   { title: "Rider on the way", body: "Your rider heads to your address.", icon: "bike" },
   { title: "At your door", body: "About 15 minutes in covered areas.", icon: "home" },

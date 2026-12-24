@@ -22,7 +22,7 @@ describe("the website is one landing page", () => {
   });
 
   test("closed pages redirect for now, with everything under them", () => {
-    assert.equal(closed.closedPageRedirects.length, closed.TO_APP.length + closed.TO_HOME.length + 1);
+    assert.equal(closed.closedPageRedirects.length, closed.TO_APP.length + closed.TO_HOME.length + 2);
     assert.ok(closed.closedPageRedirects.every((r) => r.permanent === false && ["/", "/get-app"].includes(r.destination)));
     assert.match(read("next.config.js"), /\.\.\.closedPageRedirects/);
     assert.match(read("middleware.ts"), /matcher: \["\/shop\/:path\*"/);
