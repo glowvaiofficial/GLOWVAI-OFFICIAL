@@ -310,6 +310,8 @@ export async function createRazorpayRefund(
         notes: { orderId: input.orderId, requestId: input.requestId, reason: input.reason.slice(0, 250) },
       }),
       cache: "no-store",
+      // A timeout is an unknown outcome (definite: false): the same request id is looked up before any retry.
+      signal: AbortSignal.timeout(15_000),
     });
   } catch {
     return { ok: false, definite: false, message: "Razorpay could not be reached." };
@@ -328,6 +330,7 @@ export async function findRazorpayRefund(creds: RazorpayCreds, paymentId: string
       method: "GET",
       headers: { Authorization: authHeader(creds) },
       cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return undefined;
     const data = (await res.json().catch(() => null)) as { items?: (RazorpayRefundEntity & { id?: string })[] } | null;

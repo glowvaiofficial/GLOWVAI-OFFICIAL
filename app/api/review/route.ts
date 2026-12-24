@@ -25,6 +25,7 @@ async function callSheet(payload: object) {
     body: JSON.stringify({ secret: process.env.SHEETS_SECRET, ...payload }),
     redirect: "follow",
     cache: "no-store",
+    signal: AbortSignal.timeout(20_000),
   });
   return res.json();
 }

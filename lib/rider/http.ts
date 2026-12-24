@@ -5,6 +5,7 @@
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 import { clientIp, overLimit } from "@/lib/shop/server";
+import { logRequest } from "@/lib/shop/requestLog";
 import { timed } from "@/lib/shop/timing";
 import { SITE_URL } from "@/lib/site-url";
 import { RiderError } from "./errors";
@@ -102,6 +103,8 @@ export function riderRoute<P extends Record<string, string> = Record<string, nev
   work: (ctx: RiderCtx<P>) => Promise<Outcome>,
 ) {
   return async (req: NextRequest, context: { params: Promise<P> }): Promise<NextResponse> => {
+    const started = Date.now();
+    const log = (status: number, error?: string) => logRequest({ api: "rider", route: opts.route, status, ms: Date.now() - started, requestId: req.headers.get("x-vercel-id") ?? "", error });
     try {
       // The PIN-session secret is only needed for the legacy sign-in path; Firebase-token routes work without it.
       if (!opts.identity && !bearerOf(req.headers.get("authorization"))) riderSecret();
@@ -124,6 +127,7 @@ export function riderRoute<P extends Record<string, string> = Record<string, nev
       const out = await timed(`rider ${opts.route}`, () => work({ req, partner, me, params, body }));
       const res = NextResponse.json({ ok: true, ...out.body }, { status: out.status ?? 200, headers: NO_STORE });
       applyCookie(res, out.cookie);
+      log(out.status ?? 200);
       return res;
     } catch (err) {
       if (err instanceof RiderError) {
@@ -134,6 +138,7 @@ export function riderRoute<P extends Record<string, string> = Record<string, nev
       }
       // Only the route name and the error type are logged: never the body, the PIN, the code or a Firestore document.
       console.error(`[rider] ${opts.route} failed`, (err as Error | undefined)?.name ?? "error");
+      log(500, (err as Error | undefined)?.name ?? "error");
       return NextResponse.json({ ok: false, error: "Something went wrong. Please try again.", code: "INTERNAL" }, { status: 500, headers: NO_STORE });
     }
   };

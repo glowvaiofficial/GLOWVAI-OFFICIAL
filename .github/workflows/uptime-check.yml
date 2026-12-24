@@ -1,29 +1,33 @@
-# Free uptime check. Every 15 minutes it requests the shop pages and the scan server's /health. A failing run makes
-# GitHub email the repo owner. Each URL is tried twice before it counts as down.
+# Free uptime check: on a schedule, and right after every production deployment. A failing run makes GitHub email the repo
+# owner. Each address is tried twice and must answer with the status written beside it. The orders address answers 401 when
+# healthy (no sign-in is sent). The scan server may answer 429 to GitHub's shared addresses: it is up, so that counts as OK.
 name: Uptime check
 on:
   schedule:
     - cron: "*/15 * * * *"
+  deployment_status:
   workflow_dispatch: {}
 permissions: {}
 jobs:
   check:
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && startsWith(github.event.deployment_status.environment, 'Production'))
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Request each URL
         run: |
           fail=0
-          for url in \
-            "https://glowvai.in/shop" \
-            "https://glowvai.in/api/shop/layout?device=mobile" \
-            "https://glowvai.in/api/shop/theme" \
-            "https://glowvai-backend-r7u2.onrender.com/health"; do
-            if curl --fail --silent --show-error --output /dev/null --max-time 60 "$url" || { sleep 10; curl --fail --silent --show-error --output /dev/null --max-time 60 "$url"; }; then
-              echo "OK   $url"
-            else
-              echo "DOWN $url"
-              fail=1
-            fi
-          done
+          status() { curl --silent --output /dev/null --max-time 60 --write-out '%{http_code}' "$1" || true; }
+          check() {
+            code=$(status "$2")
+            if ! [[ "$code" =~ ^($1)$ ]]; then sleep 10; code=$(status "$2"); fi
+            if [[ "$code" =~ ^($1)$ ]]; then echo "OK   $code $2"; else echo "DOWN $code $2"; fail=1; fi
+          }
+          check 200 "https://glowvai.in/"
+          check 200 "https://glowvai.in/get-app"
+          check 200 "https://glowvai.in/api/shop/layout?device=mobile"
+          check 200 "https://glowvai.in/api/shop/theme"
+          check 200 "https://glowvai.in/api/shop/catalog/feed?app=v2"
+          check 401 "https://glowvai.in/api/shop/orders"
+          check "200|429" "https://glowvai-backend-r7u2.onrender.com/health"
           exit $fail
