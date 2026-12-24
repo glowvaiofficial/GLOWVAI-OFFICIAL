@@ -1,6 +1,6 @@
 // The loud new-order ring: which phones get it, and when it may ring again. Pure: no server imports, so tests can load it.
 // The wired version (Firestore and FCM) is in ./notify.ts.
-import { offerStartOf, offerWindowOf } from "./offerWindow";
+import { heldUntil, offerStartOf, offerWindowOf } from "./offerWindow";
 import { isUnassigned, offerBlock } from "./orders";
 import type { OperatingVendor } from "./state";
 
@@ -61,6 +61,8 @@ export const ringDue = (entry: RingEntry | null, now: number): entry is RingEntr
 /** The order is still waiting for a store and inside the window it was promised. */
 export function orderStillRinging(order: Doc | undefined, now: number): order is Doc {
   if (!order || order.status !== "PLACED" || !isUnassigned(order)) return false;
+  // A night order rings nobody before opening time.
+  if (heldUntil(order, now) !== null) return false;
   const offeredAt = offerStartOf(order);
   return offeredAt > 0 && now - offeredAt < offerWindowOf(order);
 }

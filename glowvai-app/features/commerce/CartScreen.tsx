@@ -220,7 +220,7 @@ export const CartScreen: React.FC = () => {
         <div className="commerce-main">
           {/* Items that could not be added come first, with the reason. */}
           <ReorderNotice items={skipped} />
-          {closed && <BlockerNote>{SHOP_CLOSED_MESSAGE} You can still fill your cart.</BlockerNote>}
+          {closed && <BlockerNote>{SHOP_CLOSED_MESSAGE}</BlockerNote>}
           {flagged.length > 0 && <BlockerNote>{unavailableNote(flagged, !blocked)}</BlockerNote>}
           <AddressBlock
             address={address}

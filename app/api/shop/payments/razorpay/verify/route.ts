@@ -6,6 +6,7 @@ import { isClosedUnpaid, lateRefundDue, latePaymentPatch } from "@/lib/shop/late
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { notifyOrderEvent } from "@/lib/shop/orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
+import { offerTimesAt } from "@/lib/shop/slots";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { runOrderSideEffects } from "@/lib/shop/orderSideEffects";
 
@@ -67,8 +68,8 @@ export async function POST(req: NextRequest) {
     arrival.commit();
     tx.update(doc.ref, {
       status: "PLACED",
-      // Stores are offered the order from now, not from when checkout began (lib/vendor/offerWindow.ts).
-      offerStartedAt: now,
+      // Stores are offered the order from now (at night: from opening time), not from when checkout began (lib/shop/slots.ts).
+      ...offerTimesAt(now),
       "payment.status": "PAID",
       "payment.paymentId": paymentId,
       transactionId: paymentId,

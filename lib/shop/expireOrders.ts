@@ -16,7 +16,8 @@ import { notifyCustomer } from "./notify";
 import { invalidateOrdersCache } from "./ordersCache";
 import { isExpiredUnaccepted } from "./expireRules";
 import { offerStartOf } from "@/lib/vendor/offerWindow";
-import { repeatOfferRings } from "@/lib/vendor/notify";
+import { notifyOfferPool, repeatOfferRings } from "@/lib/vendor/notify";
+import { releaseNightOrders } from "./nightOrders";
 
 type Doc = Record<string, unknown>;
 
@@ -106,9 +107,15 @@ export async function sweepExpiredOrders(store: Firestore, now = Date.now()): Pr
     for (const p of placed) {
       if (isExpiredUnaccepted(p.order, now) && (await expireUnacceptedOrder(store, p.id, now))) closed += 1;
     }
+    await releaseNightOrders(store, placed, now, { ringPool: notifyOfferPool });
     await repeatOfferRings(store, placed);
     return closed;
   } catch {
     return 0;
   }
+}
+
+/** Opening time: rings the stores for the orders placed overnight. Not throttled, unlike the sweep. */
+export async function openShop(store: Firestore, now = Date.now()): Promise<number> {
+  return releaseNightOrders(store, await readPlaced(store), now, { ringPool: notifyOfferPool });
 }

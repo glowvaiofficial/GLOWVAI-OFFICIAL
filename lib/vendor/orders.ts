@@ -3,7 +3,7 @@
 // Privacy (PRD 3.3, 9.1): the projection is built from an allow-list. The customer's phone, address, landmark,
 // coordinates, email, userId, payment ids and tracking id are never copied. The customer's first name is added only
 // once this vendor has accepted the order.
-import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, offerCloseOf, offerStartOf, offerWindowOf } from "./offerWindow";
+import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, heldUntil, offerCloseOf, offerStartOf, offerWindowOf } from "./offerWindow";
 import { codeIssuedForThisStore } from "./pickup";
 import { lineKeyOf } from "../shop/variants";
 import { parseSubstitutionPreference, type SubstitutionPreference } from "../shop/preferences";
@@ -74,7 +74,7 @@ export const isStaffCancelled = (overlay: Doc | null | undefined) => str(overlay
 
 export const isUnassigned = (order: Doc) => (order.vendorId === null || order.vendorId === undefined || order.vendorId === "") && !order.vendorUid;
 
-export type OfferBlock = "EXPIRED" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
+export type OfferBlock = "HELD" | "EXPIRED" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
 
 /**
  * Why `order` is not in `vendor`'s offer pool, or null when it is. The store's own switch (isOnline) says whether it is
@@ -89,6 +89,8 @@ export function offerBlock(order: Doc, vendor: OperatingVendor, now: number): Of
   const offeredAt = offerStartOf(order);
   const staffTarget = str(((order.dispatch ?? {}) as Doc).targetVendorUid) === vendor.uid && num(((order.dispatch ?? {}) as Doc).targetUntil) > now;
   if (offeredAt > 0 && now - offeredAt > offerCloseOf(order) && !staffTarget) return "EXPIRED";
+  // Placed at night: it goes to the stores at opening time, unless staff send it to one store before that.
+  if (heldUntil(order, now) !== null && !staffTarget) return "HELD";
   if (!vendor.canOperate) return "NOT_OPERATING";
   if (!vendor.isOnline) return "OFFLINE";
   const pin = orderPincode(order);

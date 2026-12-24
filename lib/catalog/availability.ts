@@ -8,6 +8,7 @@
 // Never blocks shopping: any failure answers "available" for everything and sets degraded.
 import { missingStock, neededStock, offerBlock } from "../vendor/orders";
 import type { OperatingVendor } from "../vendor/state";
+import { isShopOpen } from "../shop/slots";
 import { PRODUCT_ID_PATTERN, VARIANT_ID_PATTERN, lineKeyOf } from "../shop/variants";
 
 export const MAX_AVAILABILITY_PRODUCTS = 40;
@@ -57,13 +58,16 @@ export function parseAvailabilityRequest(body: unknown): { ok: true; value: Avai
   return { ok: true, value: { pincode, productIds, variantIds } };
 }
 
+/** At night stores switch off, but an order placed then goes to them in the morning: their switch counts as on until they open. */
+const asOpen = (vendor: OperatingVendor, now: number): OperatingVendor => (isShopOpen(now) || vendor.isOnline ? vendor : { ...vendor, isOnline: true });
+
 /**
  * Can this store take a fresh order to `pincode` right now? The real offer rule on a synthetic order: approved, switched
  * on, and serving the pincode. The switch alone says open or closed, not opening hours and not when its app was last seen.
  */
 export function storeCanServe(vendor: OperatingVendor, pincode: string, now: number): boolean {
   const order = { status: "PLACED", createdAt: now, shippingAddress: { pincode } };
-  return offerBlock(order, vendor, now) === null;
+  return offerBlock(order, asOpen(vendor, now), now) === null;
 }
 
 export interface StockEntry {
@@ -125,7 +129,7 @@ export async function nearbyShortfall(reader: AvailabilityReader, order: Record<
     const serving = await reader.storesServing(pincode, { fresh: true });
     // The offer rule on a fresh order. A store that already declined this order (items being added to it) does not count.
     const offered = { status: "PLACED", createdAt: now, shippingAddress: { pincode }, dispatch: order.dispatch };
-    const stores = serving.filter((s) => offerBlock(offered, s, now) === null);
+    const stores = serving.filter((s) => offerBlock(offered, asOpen(s, now), now) === null);
     let closest = [...new Set([...needed.values()].map((n) => n.productId))];
     const shelves = await Promise.all(stores.map((s) => reader.stockLines(s.uid, [...needed.keys()])));
     for (const shelf of shelves) {

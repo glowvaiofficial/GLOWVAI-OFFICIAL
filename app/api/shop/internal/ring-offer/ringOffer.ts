@@ -30,7 +30,7 @@ export async function forgetRings(store: Firestore, orderId: string): Promise<vo
  * Clears the rings of the earlier offer, once per offer. False when this same offer was already rung this way: a repeated or
  * replayed call must not give the stores a fresh set of rings.
  */
-async function claimOffer(store: Firestore, orderId: string, offeredAt: number): Promise<boolean> {
+export async function claimOffer(store: Firestore, orderId: string, offeredAt: number): Promise<boolean> {
   try {
     const ref = store.collection("vendorOfferRings").doc(orderId);
     return await store.runTransaction(async (tx) => {

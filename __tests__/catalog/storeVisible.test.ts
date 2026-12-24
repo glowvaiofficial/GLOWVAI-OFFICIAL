@@ -16,8 +16,14 @@ test("switched on: available however long ago the app was open, at any hour", ()
   for (const lastSeenAt of [NIGHT, NIGHT - 3 * DAY, null]) assert.equal(storeCanServe(store({ lastSeenAt }), PIN, NIGHT), true);
 });
 
-test("switched off, not approved or another area: not available", () => {
-  for (const over of [{ isOnline: false, lastSeenAt: NIGHT }, { canOperate: false }, { servicePincodes: ["500001"] }, { areaPincodes: ["500001"] }] as Partial<OperatingVendor>[]) {
+const NOON = Date.UTC(2026, 11, 23, 6, 30); // 12 noon in India
+test("switched off: not available in the day; at night the order is for the morning, so the switch does not matter", () => {
+  assert.equal(storeCanServe(store({ isOnline: false }), PIN, NOON), false);
+  assert.equal(storeCanServe(store({ isOnline: false }), PIN, NIGHT), true);
+});
+
+test("not approved or another area: not available", () => {
+  for (const over of [{ canOperate: false }, { servicePincodes: ["500001"] }, { areaPincodes: ["500001"] }] as Partial<OperatingVendor>[]) {
     assert.equal(storeCanServe(store(over), PIN, NIGHT), false, JSON.stringify(over));
   }
 });
@@ -28,8 +34,8 @@ test("the product answer follows the switch and the area", async () => {
     optionIds: async () => new Map(),
     stockLines: async () => new Map([["p1", { exists: true, stock: 5, isAvailable: true }]]),
   });
-  const ask = async (v: OperatingVendor, pincode = PIN) => (await computeAvailability(reader(v), { pincode, productIds: ["p1"], variantIds: {} }, NIGHT)).items.p1;
+  const ask = async (v: OperatingVendor, pincode = PIN, at = NIGHT) => (await computeAvailability(reader(v), { pincode, productIds: ["p1"], variantIds: {} }, at)).items.p1;
   assert.deepEqual(await ask(store()), { available: true });
-  assert.deepEqual(await ask(store({ isOnline: false })), { available: false, reason: "NO_STORE_NEARBY" });
+  assert.deepEqual(await ask(store({ isOnline: false }), PIN, NOON), { available: false, reason: "NO_STORE_NEARBY" });
   assert.deepEqual(await ask(store(), "500001"), { available: false, reason: "NO_STORE_NEARBY" });
 });

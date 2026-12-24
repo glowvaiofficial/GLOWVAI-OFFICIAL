@@ -8,5 +8,12 @@
       "path": "/api/cron/rate-limits",
       "schedule": "0 3 * * *"
     }
-  ]
+  ],
+  "schedules": {
+    "open-shop": {
+      "schedule": "30 3 * * *",
+      "path": "/api/cron/open-shop",
+      "requestMethod": "GET"
+    }
+  }
 }
