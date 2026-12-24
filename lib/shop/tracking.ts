@@ -73,9 +73,10 @@ const clean = (v: unknown, max: number): string => (typeof v === "string" ? v.tr
 // made up from anything else.
 function windowOf(order: Doc): { from: number; to: number } | null {
   const raw = (order.deliverySlot ?? order.slot) as Doc | undefined;
-  if (!raw || typeof raw !== "object") return null;
-  const from = toMillis(raw.from ?? raw.start);
-  const to = toMillis(raw.to ?? raw.end);
+  // "Now (express)" is an estimate for the moment of ordering, not a window the customer picked.
+  if (!raw || typeof raw !== "object" || raw.kind === "express") return null;
+  const from = toMillis(raw.startsAt ?? raw.from ?? raw.start);
+  const to = toMillis(raw.endsAt ?? raw.to ?? raw.end);
   return from !== null && to !== null && from < to ? { from, to } : null;
 }
 
@@ -412,7 +413,12 @@ export function phaseCopy(phase: TrackingPhase, riderFirstName: string | null) {
   return { title: c.title, body: fillCopy(c.body, { riderFirstName: riderFirstName || "Your rider" }) };
 }
 
-export const timing = (delay: unknown): "on_time" | "delayed" => (delay ? "delayed" : "on_time");
+/** "On time" only when there is something to be on time for: a store has the order, and an ETA or a picked window is known. */
+export function timing(i: { delay: unknown; stage: TrackingStage | null; cancelled: boolean; minutes: number | null; window: { from: number; to: number } | null; now: number }): "on_time" | "delayed" | null {
+  if (i.cancelled || i.stage === null || i.stage === 9) return null;
+  if (i.delay || (i.window && i.now > i.window.to)) return "delayed";
+  return i.stage > 1 && (i.minutes !== null || i.window) ? "on_time" : null;
+}
 
 // The store's map point. The vendor application stores `coordinates: {latitude, longitude}` (India-bounded by
 // lib/vendor/validation.ts); a `storeLocation: {lat, lng}` field is accepted too. Read only; null when neither is valid.
@@ -464,7 +470,7 @@ export interface LiveTracking {
   phaseTitle: string;
   phaseBody: string;
   etaMinutes: number | null;
-  timing: "on_time" | "delayed";
+  timing: "on_time" | "delayed" | null;
   // The rider's masked number for the call button (only while a rider is assigned and the order is open).
   riderContact: MaskedPhone | null;
   storePhone: string | null;
@@ -553,6 +559,8 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   const delayRecord = cancelled || stage === 9 ? null : activeDelay(order.delay, now);
   const delay = delayRecord ? { reason: delayRecord.reason, newArrivalAt: delayRecord.newArrivalAt } : null;
   const showDistance = stage === 6 || stage === 7;
+  const eta = open ? etaMinutes(riderPoint, customer, input.rider?.updatedAt ?? null, now) : null;
+  const estimate = estimateMinutes(order, now, stage, cancelled);
 
   return {
     orderId: input.orderId,
@@ -565,7 +573,7 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
     riderFirstName,
     distanceKm: showDistance && result.distanceKm !== null ? Math.round(result.distanceKm * 10) / 10 : null,
     delay,
-    estimateMinutes: estimateMinutes(order, now, stage, cancelled),
+    estimateMinutes: estimate,
     hasCustomerLocation,
     map: {
       available: customer !== null || input.rider !== null || input.store?.location != null,
@@ -578,8 +586,8 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
     phase,
     phaseTitle: pc.title,
     phaseBody: pc.body,
-    etaMinutes: open ? etaMinutes(riderPoint, customer, input.rider?.updatedAt ?? null, now) : null,
-    timing: timing(delay),
+    etaMinutes: eta,
+    timing: timing({ delay, stage, cancelled, minutes: eta ?? estimate, window: windowOf(order), now }),
     riderContact: open && assigned ? maskPhone(input.riderPhone) : null,
     storePhone: input.storePhone,
     updatedAt: now,

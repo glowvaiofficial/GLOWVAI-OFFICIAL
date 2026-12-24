@@ -1,6 +1,7 @@
 // Firestore side of platform stock. Every function here runs inside a transaction that the caller owns: all reads
-// happen first (readProductStock), then the writes (writeStockChanges). Only products.stock and products.stockUpdatedAt
-// are ever written by these helpers; the rest of the product document belongs to the catalogue.
+// happen first (readProductStock), then the writes (writeStockChanges). Only products.stock, products.stockUpdatedAt
+// and products.updatedAt (an ISO string, like the admin panel writes it: the catalogue feed finds changes by it) are ever
+// written by these helpers; the rest of the product document belongs to the catalogue.
 import "server-only";
 import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
 import { planRelease, planRetake, type ProductStock, type StockChange } from "./platformStock";
@@ -23,7 +24,7 @@ export async function readProductStock(tx: Transaction, store: Firestore, produc
 export function writeStockChanges(tx: Transaction, store: Firestore, changes: StockChange[], now: number): void {
   for (const c of changes) {
     if (c.after === c.before) continue;
-    tx.update(productRef(store, c.productId), { stock: c.after, stockUpdatedAt: now });
+    tx.update(productRef(store, c.productId), { stock: c.after, stockUpdatedAt: now, updatedAt: new Date(now).toISOString() });
   }
 }
 

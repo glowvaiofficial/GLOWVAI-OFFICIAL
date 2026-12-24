@@ -45,7 +45,13 @@ export async function notifyStoreOfOrder(orderId: string, kind: StoreKind): Prom
 export async function notifyRiderOfOrder(orderId: string, kind: RiderKind): Promise<void> {
   const o = await orderOf(orderId);
   const id = typeof o?.deliveryPartnerId === "string" ? o.deliveryPartnerId : "";
-  if (!id) return;
+  if (id) await sendToRider(id, orderId, kind);
+}
+
+/** For an order that no longer names its rider (the store gave it back): the caller says who had it. */
+export const notifyRiderCancelled = (partnerId: string, orderId: string): Promise<void> => sendToRider(partnerId, orderId, "cancelled");
+
+async function sendToRider(partnerId: string, orderId: string, kind: RiderKind): Promise<void> {
   const t = RIDER_TEXT[kind];
-  await notifyRiderMessage(id, orderId, { title: t.title, body: t.body, data: { type: `rider_${kind}`, orderId, channelId: RIDER_CHANNEL } });
+  await notifyRiderMessage(partnerId, orderId, { title: t.title, body: t.body, data: { type: `rider_${kind}`, orderId, channelId: RIDER_CHANNEL } });
 }
