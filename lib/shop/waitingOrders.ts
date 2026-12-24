@@ -1,5 +1,5 @@
 // Orders waiting for a store. They never run out (owner decision, 25 Dec 2026): the stores are asked again and again until one
-// accepts or the customer cancels, and nothing is cancelled or refunded by the system. This is what asks them: the vendor order
+// accepts or the customer cancels. The system ends one only when no store near the customer has the item (./noStock.ts). This is what asks them: the vendor order
 // list and the availability check (both throttled), the 15-minute schedule, opening time and the daily cron.
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";

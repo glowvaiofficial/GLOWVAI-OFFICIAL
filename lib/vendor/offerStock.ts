@@ -6,7 +6,7 @@ import { inventoryCol } from "./store";
 type Doc = Record<string, unknown>;
 export type { MissingLine };
 
-async function readInventoryLines(uid: string, keys: string[]): Promise<StockLine[]> {
+export async function readInventoryLines(uid: string, keys: string[]): Promise<StockLine[]> {
   const snaps = await db().getAll(...keys.map((k) => inventoryCol(uid).doc(k)));
   return snaps.map((s) => {
     const d = (s.data() ?? {}) as Doc;

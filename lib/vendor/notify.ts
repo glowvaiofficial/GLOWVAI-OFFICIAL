@@ -12,12 +12,15 @@ import type { Firestore } from "firebase-admin/firestore";
 import { db, messaging } from "@/lib/shop/server";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
-import { offerBlock, orderPincode } from "./orders";
+import { declinedBy, offerBlock, orderPincode } from "./orders";
 import { heldUntil, offerStartOf } from "./offerWindow";
 import { mayRingAgain, orderStillRinging, poolDue, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_FAST_REPEATS, RING_GAP_MS, type RingEntry } from "./offerRing";
 import { ordersWithStock } from "./offerStock";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { askToKeepOffering } from "@/lib/shop/keepOffering";
+import { cancelIfNobodyHasIt } from "@/lib/shop/noStock";
+import { raise } from "@/lib/shop/watch";
+import { MISSED_NOTICES, MISSED_RINGS, noAnswerText, noStoreText } from "@/lib/shop/watchRules";
 import { drainPushOutbox, enqueueFailedPush } from "@/lib/shop/pushOutbox";
 import { splitByCapacity } from "./capacity";
 import { countActiveOrders } from "./capacityStore";
@@ -26,6 +29,7 @@ import { readVendorRouting } from "./offerWindowStore";
 import { vendorLocation } from "@/lib/shop/tracking";
 import { metersBetween } from "@/lib/shop/routingRules";
 import { loadVendor, operatorOf } from "./store";
+import type { OperatingVendor } from "./state";
 
 /** Most stores one order is offered to by push at once (the offer pool is capped the same way on the app side). */
 export const OFFER_POOL_PUSH_LIMIT = 10;
@@ -161,6 +165,35 @@ export function passOf<T>(rows: T[], now: number, size = RING_ORDERS_PER_PASS): 
   return [...rows.slice(start), ...rows.slice(0, start)].slice(0, size);
 }
 
+// A store that said no to this order did answer: that is watched where it declines (lib/shop/watch.ts noteDecline).
+const tellNoAnswer = async (store: Firestore, orderId: string, order: RoutingDoc, vendor: OperatingVendor, times: number): Promise<void> =>
+  declinedBy(order).includes(vendor.uid) ? undefined : raise(store, {
+    kind: "STORE_NO_ANSWER", side: "STORE", orderId, partyId: vendor.uid, partyName: vendor.storeName,
+    detail: noAnswerText({ times, since: offerStartOf(order), seenAt: vendor.lastSeenAt, now: Date.now() }),
+  });
+
+/** Offers the order to these stores and counts it (vendorOfferRings asked.{uid}), so a store that never answers is noticed. */
+async function askStores(store: Firestore, orderId: string, order: RoutingDoc, uids: string[], asked: RoutingDoc): Promise<void> {
+  if (uids.length === 0) return;
+  await ringRef(store, orderId).set({ orderId, asked: Object.fromEntries(uids.map((uid) => [uid, (Number(asked[uid]) || 0) + 1])) }, { merge: true }).catch(() => undefined);
+  await Promise.all(
+    uids.map(async (uid) => {
+      const r = await notifyVendorOffer(uid, orderId);
+      const missed = Number(asked[uid]) || 0;
+      if (r.sent > 0 && missed < MISSED_NOTICES) return;
+      const vendor = operatorOf(await loadVendor(uid));
+      if (r.sent > 0) return tellNoAnswer(store, orderId, order, vendor, missed);
+      await raise(store, {
+        kind: "STORE_UNREACHABLE", side: "STORE", orderId, partyId: uid, partyName: vendor.storeName,
+        detail: "It is switched on, but no phone took the new-order alert. It must open the vendor app and allow notifications. Call the store.",
+      });
+    }),
+  );
+}
+
+const tellNoStore = (store: Firestore, orderId: string, pincode: string, why: Record<string, number>): Promise<void> =>
+  raise(store, { kind: "NO_STORE_FREE", side: "ORDER", orderId, partyId: pincode, partyName: "", detail: noStoreText(why) });
+
 async function ringStoreAgain(store: Firestore, orderId: string, order: RoutingDoc, uid: string, known: RingEntry | null): Promise<boolean> {
   try {
     const vendor = operatorOf(await loadVendor(uid, { fresh: true }));
@@ -178,6 +211,9 @@ async function ringStoreAgain(store: Firestore, orderId: string, order: RoutingD
     });
     if (!claimed) return false;
     await notifyVendorOfferWith(liveDeps, uid, orderId, undefined, { ringOnly: true });
+    // Every earlier ring went unanswered: the first one and the repeats before this one.
+    const missed = known ? known.repeats + 1 : 0;
+    if (missed >= MISSED_RINGS) await tellNoAnswer(store, orderId, order, vendor, missed);
     return true;
   } catch (err) {
     console.error("[vendor-notify] repeat ring failed", (err as { code?: string })?.code ?? "UNKNOWN");
@@ -200,7 +236,7 @@ export async function repeatOfferRings(store: Firestore, placed: { id: string; o
       waiting.map(async (p, i) => {
         const rings = snaps[i].data();
         // Stores that could not be asked before (switched off, no stock) get their first ring here.
-        if (poolDue(p.order, rings?.poolAt, now)) rung += await askNewStores(store, p.id, p.order, Object.keys((rings?.stores ?? {}) as RoutingDoc), now);
+        if (poolDue(p.order, rings?.poolAt, now)) rung += await askNewStores(store, p.id, p.order, rings, now);
         // One store after another: they all claim on the same ring document, so side by side they would only block each other.
         for (const uid of Object.keys((rings?.stores ?? {}) as RoutingDoc)) {
           const entry = ringEntryOf(rings, uid);
@@ -288,33 +324,40 @@ async function rankAndRecord(store: Firestore, orderId: string, order: RoutingDo
   }
 }
 
-/** The stores that can take this order right now: approved, active, switched on, serving the pincode and holding the items. */
-async function storesFor(store: Firestore, order: RoutingDoc, pincode: string): Promise<string[]> {
+/** The stores that can take this order right now: approved, active, switched on, serving the pincode and holding the items.
+ *  `why` counts what keeps the others from it. */
+async function storesFor(store: Firestore, order: RoutingDoc, pincode: string): Promise<{ uids: string[]; why: Record<string, number> }> {
   const apps = await store
     .collection("vendorApplications")
     .where("servicePincodes", "array-contains", pincode)
     .limit(OFFER_POOL_READ_LIMIT)
     .get();
   const now = Date.now();
+  const why: Record<string, number> = {};
+  const not = (reason: string): null => {
+    why[reason] = (why[reason] ?? 0) + 1;
+    return null;
+  };
   const checked = await Promise.all(
     apps.docs.filter((d) => d.id.startsWith("VAPP-")).map(async (d) => {
       const uid = d.id.slice(5);
       try {
         // Read fresh: the switch may have changed a moment ago on another server instance.
-        if (offerBlock(order, operatorOf(await loadVendor(uid, { fresh: true })), now) !== null) return null;
+        const block = offerBlock(order, operatorOf(await loadVendor(uid, { fresh: true })), now);
+        if (block !== null) return not(block);
         // Only stores that have the items on their shelf: the others could not accept it.
-        return (await ordersWithStock(uid, [{ order, item: uid }])).length === 1 ? uid : null;
+        return (await ordersWithStock(uid, [{ order, item: uid }])).length === 1 ? uid : not("NO_STOCK");
       } catch (err) {
         console.error("[vendor-notify] store check failed", (err as { code?: string })?.code ?? "UNKNOWN");
-        return null;
+        return not("UNKNOWN");
       }
     }),
   );
-  return checked.filter((uid): uid is string => uid !== null);
+  return { uids: checked.filter((uid): uid is string => uid !== null), why };
 }
 
 /** Offers a waiting order to the stores that were not rung for it yet. One pass at a time claims the look-up. Never throws. */
-async function askNewStores(store: Firestore, orderId: string, order: RoutingDoc, already: string[], now: number): Promise<number> {
+async function askNewStores(store: Firestore, orderId: string, order: RoutingDoc, rings: RoutingDoc | undefined, now: number): Promise<number> {
   try {
     const pincode = orderPincode(order);
     if (!pincode) return 0;
@@ -324,8 +367,14 @@ async function askNewStores(store: Firestore, orderId: string, order: RoutingDoc
       return true;
     });
     if (!claimed) return 0;
-    const fresh = (await storesFor(store, order, pincode)).filter((uid) => !already.includes(uid)).slice(0, OFFER_POOL_PUSH_LIMIT);
-    await Promise.all(fresh.map((uid) => notifyVendorOffer(uid, orderId)));
+    const { uids, why } = await storesFor(store, order, pincode);
+    if (uids.length === 0) {
+      if (!(await cancelIfNobodyHasIt(store, orderId))) await tellNoStore(store, orderId, pincode, why);
+      return 0;
+    }
+    const already = Object.keys((rings?.stores ?? {}) as RoutingDoc);
+    const fresh = uids.filter((uid) => !already.includes(uid)).slice(0, OFFER_POOL_PUSH_LIMIT);
+    await askStores(store, orderId, order, fresh, (rings?.asked ?? {}) as RoutingDoc);
     return fresh.length;
   } catch (err) {
     console.error("[vendor-notify] new stores not asked", (err as { code?: string })?.code ?? "UNKNOWN");
@@ -347,11 +396,12 @@ export async function notifyOfferPool(store: Firestore, orderId: string, pincode
     const now = Date.now();
     // A lost note only means the stores are looked up again sooner.
     const noted = ringRef(store, orderId).set({ orderId, poolAt: now }, { merge: true }).catch(() => undefined);
-    const [uids] = await Promise.all([storesFor(store, order, pincode), noted]);
+    const [{ uids, why }] = await Promise.all([storesFor(store, order, pincode), noted]);
     // Ranking (Phase 3): always worked out and written for review. While it is off it only decides who is left out when more
     // than OFFER_POOL_PUSH_LIMIT stores can take the order.
     const ordered = await rankAndRecord(store, orderId, order, uids, now);
-    await Promise.all(ordered.map((uid) => notifyVendorOffer(uid, orderId)));
+    if (ordered.length === 0) await tellNoStore(store, orderId, pincode, why);
+    await askStores(store, orderId, order, ordered, {});
     if (ordered.length > 0) await logOrderEvent(orderId, "vendor_notified", "System");
   } catch (err) {
     console.error("[vendor-notify] offer pool failed", (err as { code?: string })?.code ?? "UNKNOWN");

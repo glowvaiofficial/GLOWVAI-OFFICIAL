@@ -40,8 +40,9 @@ test("waiting orders are read from the day 14 days ago, in India time", () => {
   assert.ok("GV-261224-0A" > offerPoolStart(NOW) && "GV-261209-FF" < offerPoolStart(NOW));
 });
 
-test("a customer cancelling a paid order asks staff for the refund, in the same transaction as the cancel", async () => {
+test("a customer cancelling a paid order is refunded automatically, or by staff when there is no Razorpay payment, marked in the same transaction as the cancel", async () => {
   const { readFileSync } = await import("node:fs");
   const route = readFileSync(new URL("../../app/api/shop/orders/[id]/cancel/route.ts", import.meta.url), "utf8");
-  assert.match(route, /status: "CANCELLED",[\s\S]*payment\?\.status \?\? ""\) === "PAID" \? \{ refundRequested: \{ at: now, reason, source: "customer_cancel" \} \}/);
+  assert.match(route, /status: "CANCELLED",[\s\S]*autoRefundPatch\(refundPaymentId, "customer_cancel", now\)[\s\S]*refundRequested: \{ at: now, reason, source: "customer_cancel" \}/);
+  assert.match(route, /if \(refundPaymentId\) await runAfter\("cancel: refund", \(\) => refundLatePaymentLive\(store, id, refundPaymentId\)\)/);
 });

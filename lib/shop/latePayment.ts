@@ -10,9 +10,11 @@
 //     idempotency header, and looks an unknown outcome up before sending again, so the money is never refunded twice.
 //  3. Save the outcome: latePaymentRefunded { refundId, amount } on success; otherwise latePayment.status "REVIEW" and
 //     needsReview: true with the reason, for the team. Never throws.
+// The same steps 2 and 3 refund a paid order that is cancelled before it was packed (owner decision, 25 Dec 2026): by the
+// customer, or by the system when no store near them has the item. autoRefundPatch is written in the transaction that cancels it.
 // No server-only imports, so the unit tests load it directly.
 import { processRefund, type RefundProvider, type RefundResponse, type RefundStore } from "./refundFlow";
-import { capturedPaise } from "./refunds";
+import { capturedPaise, refundsOf } from "./refunds";
 
 type Row = Record<string, unknown>;
 
@@ -28,6 +30,34 @@ export function isClosedUnpaid(order: Row | null | undefined): boolean {
 export const lateRefundRequestId = (paymentId: string): string => `late-payment:${paymentId}`.slice(0, 100);
 
 export const LATE_REFUND_REASON = "Payment arrived after the order was closed unpaid; refunded automatically";
+
+const AUTO_REFUND_REASON = {
+  no_stock: "No store near the customer had the item; refunded automatically",
+  customer_cancel: "Cancelled by the customer before it was packed; refunded automatically",
+} as const;
+export type AutoRefundVia = keyof typeof AUTO_REFUND_REASON;
+
+const viaOf = (order: Row): AutoRefundVia | null => {
+  const via = String(((order.latePayment ?? {}) as Row).via ?? "");
+  return via in AUTO_REFUND_REASON ? (via as AutoRefundVia) : null;
+};
+// The same words on every attempt: the refund flow compares a repeated request with the first one.
+const refundReasonOf = (order: Row): string => {
+  const via = viaOf(order);
+  return via ? AUTO_REFUND_REASON[via] : LATE_REFUND_REASON;
+};
+
+/** The Razorpay payment to send back in full when this order is cancelled now, or "" when there is none or staff already started on it. */
+export function refundablePaymentId(order: Row, overlay: Row | null | undefined): string {
+  const p = (order.payment ?? {}) as Row;
+  if (p.method !== "ONLINE" || p.status !== "PAID" || typeof p.paymentId !== "string" || !p.paymentId || refundsOf(order).length > 0) return "";
+  const step = String(overlay?.refund ?? "").toUpperCase();
+  const byHand = String(overlay?.payment ?? "").toUpperCase();
+  return (step && step !== "NOT_REQUESTED") || byHand.includes("REFUND") ? "" : p.paymentId;
+}
+
+/** Written with the cancellation. The daily cron retries it while it stays REFUNDING. */
+export const autoRefundPatch = (paymentId: string, via: AutoRefundVia, now: number): Row => ({ latePayment: { paymentId, at: now, via, status: "REFUNDING" } });
 
 // Step 1: the order update when the late payment is recorded. The order stays CANCELLED; stock and coins are untouched.
 export function latePaymentPatch(order: Row, input: { paymentId: string; now: number; via: "webhook" | "verify" }): Row {
@@ -71,9 +101,9 @@ export function lateRefundOutcomePatch(order: Row, outcome: RefundResponse | { e
   return {
     latePayment: { ...late, status: "REVIEW", reviewCode: code, reviewReason: reason.slice(0, 300), updatedAt: now },
     needsReview: true,
-    reviewReason: `Late payment on a closed order was not refunded automatically: ${reason}`.slice(0, 300),
+    reviewReason: `${viaOf(order) ? "The payment of a cancelled order" : "Late payment on a closed order"} was not refunded automatically: ${reason}`.slice(0, 300),
     updatedAt: now,
-    events: [...events, { at: now, actor: "GlowVai refunds", event: `Automatic refund of the late payment needs the team: ${reason}`.slice(0, 300) }],
+    events: [...events, { at: now, actor: "GlowVai refunds", event: `Automatic refund of ${viaOf(order) ? "the" : "the late"} payment needs the team: ${reason}`.slice(0, 300) }],
   };
 }
 
@@ -94,7 +124,7 @@ export async function refundLatePayment(
       outcome = { error: "Razorpay keys are not set on the shop server." };
     } else {
       outcome = await processRefund(
-        { orderId, requestId: lateRefundRequestId(paymentId), amountPaise: capturedPaise(order), reason: LATE_REFUND_REASON },
+        { orderId, requestId: lateRefundRequestId(paymentId), amountPaise: capturedPaise(order), reason: refundReasonOf(order) },
         { store: deps.store, provider: deps.provider, now },
       );
     }

@@ -56,8 +56,8 @@ export interface VendorOrder extends OrderFlowView {
 export const OFFER_WINDOW_MS = OFFER_WINDOW_DEFAULT_MS;
 /** A store that declined is asked again after this long, if nobody has taken the order by then. */
 export const DECLINE_REST_MS = 10 * 60_000;
-/** The same when it declined because of the item itself: it needs time to restock. */
-export const DECLINE_REST_STOCK_MS = 2 * 60 * 60_000;
+/** "It is not on the shelf": this order never goes back to that store (owner decision, 25 Dec 2026). */
+export const isStockReason = (reason: unknown): boolean => reason === "OUT_OF_STOCK" || reason === "ITEM_DAMAGED";
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => {
@@ -70,15 +70,23 @@ export const declinedBy = (order: Doc): string[] => {
   return Array.isArray(d.declinedBy) ? d.declinedBy.map(String) : [];
 };
 
+const declinesOf = (order: Doc): Doc[] => {
+  const all = ((order.dispatch ?? {}) as Doc).declines;
+  return (Array.isArray(all) ? (all as Doc[]) : []).filter(Boolean);
+};
+
+/** Stores that said they do not have the item. */
+export const saidNoStock = (order: Doc): string[] => {
+  const no = declinedBy(order);
+  return [...new Set(declinesOf(order).filter((d) => isStockReason(d.reason)).map((d) => str(d.vendorUid)))].filter((uid) => uid && no.includes(uid));
+};
+
 /** True while the store's own "no" (declined, or given back after accepting) still keeps the order away from it. */
 export function declineHolds(order: Doc, uid: string, now: number): boolean {
   if (!declinedBy(order).includes(uid)) return false;
-  const all = ((order.dispatch ?? {}) as Doc).declines;
-  const last = (Array.isArray(all) ? (all as Doc[]) : []).filter((d) => d?.vendorUid === uid).at(-1);
-  const at = num(last?.at);
-  if (at <= 0) return true;
-  const rest = last!.reason === "OUT_OF_STOCK" || last!.reason === "ITEM_DAMAGED" ? DECLINE_REST_STOCK_MS : DECLINE_REST_MS;
-  return now - at < rest;
+  if (saidNoStock(order).includes(uid)) return true;
+  const at = num(declinesOf(order).filter((d) => d.vendorUid === uid).at(-1)?.at);
+  return at <= 0 || now - at < DECLINE_REST_MS;
 }
 
 export const orderPincode = (order: Doc): string => str(((order.shippingAddress ?? {}) as Doc).pincode).trim();
