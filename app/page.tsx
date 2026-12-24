@@ -51,6 +51,9 @@ export const metadata: Metadata = {
   },
 };
 
+// Rebuilt at most once an hour, so the products and prices follow the shop.
+export const revalidate = 3600;
+
 export default async function HomePage() {
   const locationData = await getLocationFromIP();
   const homeGraph = buildHomeGraph();

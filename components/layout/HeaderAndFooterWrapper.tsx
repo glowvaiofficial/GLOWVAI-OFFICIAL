@@ -54,7 +54,6 @@ export function HeaderAndFooterWrapper({ children, city }: HeaderAndFooterWrappe
       <Navbar />
       {/* The phone sticky CTA is fixed to the bottom edge: the page keeps clear of it. */}
       <main id="main" className="flex-1 gv-clear-sticky-cta">{children}</main>
-      {/* On a product page the phone "Add to bag" bar stays up to the very end, so the footer keeps clear of it too. */}
       <div className={pathname?.startsWith("/product/") ? "gv-clear-sticky-cta" : undefined}>
         <Footer />
       </div>

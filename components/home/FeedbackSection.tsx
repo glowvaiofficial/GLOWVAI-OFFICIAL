@@ -2,14 +2,11 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import Image from "next/image";
-import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Section, SectionTitle, focusRing } from "./shared";
 import { submitPublicForm } from "@/lib/forms/submit";
 import { track } from "@/lib/analytics";
 import { feedbackUses } from "@/config/home-content";
-import { getAssetPath } from "@/lib/utils";
 
 const inputClass =
   "w-full min-h-[52px] px-5 text-[17px] text-ink bg-white border-[1.5px] border-ink/30 rounded-full placeholder:text-ink-light focus:outline-none focus:border-brand focus:ring-[3px] focus:ring-brand/20";
@@ -169,48 +166,6 @@ export function FeedbackSection() {
         </div>
       </Section>
 
-      <section aria-labelledby="journal-title" className="bg-paper pb-14 sm:pb-[72px]">
-        <div className="gv-page border-t border-ink/20 pt-10">
-          <div className="grid grid-cols-1 md:grid-cols-12 gap-x-12 gap-y-6 items-center">
-            <div className="md:col-span-4 space-y-2">
-              <h2 id="journal-title" className="font-display font-semibold text-2xl leading-tight text-ink">
-                Skin basics, written plainly.
-              </h2>
-              <p className="text-sm text-ink-muted">Honest ingredients, explained without technical jargon.</p>
-            </div>
-            <div className="md:col-span-8 grid grid-cols-1 sm:grid-cols-12 gap-6 bg-white/90 rounded-[28px] p-4 sm:p-6 items-center shadow-card">
-              <div className="sm:col-span-5 relative aspect-[16/10] rounded-[20px] overflow-hidden bg-paper-deep">
-                <Image
-                  src={getAssetPath("/images/hero/skincare-studio-hero.jpg")}
-                  alt="Reading skincare ingredient labels"
-                  fill
-                  sizes="(max-width: 640px) 100vw, 320px"
-                  className="object-cover"
-                />
-              </div>
-              <div className="sm:col-span-7 space-y-2.5">
-                <p className="font-mono text-xs uppercase tracking-[0.12em] text-brand font-medium">Skin basics &middot; 6 min read</p>
-                <h3 className="font-display font-semibold text-xl leading-snug text-ink">
-                  How to read a skincare label without a chemistry degree
-                </h3>
-                <p className="text-[14px] text-ink-muted line-clamp-2">
-                  The front of a bottle shows what a brand wants you to notice. The back shows what is inside. Here is how
-                  to read it in three steps.
-                </p>
-                <div className="pt-1">
-                  <Link
-                    href="/journal/how-to-read-a-skincare-label"
-                    className={`inline-flex min-h-11 items-center gap-2 font-semibold text-sm text-ink hover:text-brand transition-colors ${focusRing}`}
-                  >
-                    <span>Read the guide</span>
-                    <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
     </>
   );
 }

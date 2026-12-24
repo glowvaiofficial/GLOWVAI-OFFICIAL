@@ -1,37 +1,24 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { navLinks } from "@/config/nav";
-import { BRAND_NAME } from "@/config/site";
+import { GET_APP_HREF } from "@/config/app";
 import { usePathname } from "next/navigation";
-import { X, ShoppingBag, ArrowRight, ScanLine, UserRound } from "lucide-react";
+import { X, ArrowRight, Smartphone } from "lucide-react";
 import { getAssetPath } from "@/lib/utils";
 
 interface MobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
-  cartCount: number;
-  onOpenCart: () => void;
 }
 
 export function MobileMenu({
   isOpen,
   onClose,
-  cartCount,
-  onOpenCart,
 }: MobileMenuProps) {
   const dialogRef = useRef<HTMLDivElement>(null);
-  const [signedIn, setSignedIn] = useState(false);
-  useEffect(() => {
-    if (!isOpen) return;
-    try {
-      setSignedIn(window.localStorage.getItem("gv-signed-in") === "1");
-    } catch {
-      setSignedIn(false);
-    }
-  }, [isOpen]);
   const pathname = usePathname();
 
   // Lock scroll, trap focus, hide the page behind the sheet, restore focus on close
@@ -131,37 +118,15 @@ export function MobileMenu({
       {/* Actions and contact */}
       <div className="mt-auto space-y-3 pt-4">
         <Link
-          href="/face-analysis"
+          href={GET_APP_HREF}
           onClick={onClose}
-          data-track="scan_cta_click"
+          data-track="get_app_click"
           data-track-location="mobile_menu"
           className={`flex min-h-[56px] w-full items-center justify-center gap-2.5 rounded-full bg-brand px-7 text-[1.0625rem] font-semibold text-white transition-colors hover:bg-brand-dark ${ring}`}
         >
-          <ScanLine className="w-5 h-5" aria-hidden="true" />
-          <span>Skin scan in our app</span>
+          <Smartphone className="w-5 h-5" aria-hidden="true" />
+          <span>Get the app</span>
         </Link>
-
-        <Link
-          href={signedIn ? "/shop?screen=profile-tab" : "/shop?screen=auth-login"}
-          onClick={onClose}
-          data-track="signin_click"
-          data-track-location="mobile_menu"
-          className={`w-full min-h-[52px] flex items-center justify-center gap-2 bg-white text-ink font-semibold px-4 rounded-full border border-ink/15 hover:border-brand hover:text-brand transition-colors ${ring}`}
-        >
-          <UserRound className="w-5 h-5" aria-hidden="true" />
-          <span>{signedIn ? "My account and orders" : "Sign in or create account"}</span>
-        </Link>
-
-        <button
-          onClick={() => {
-            onClose();
-            onOpenCart();
-          }}
-          className={`w-full min-h-[52px] flex items-center justify-center gap-2 bg-white text-ink font-semibold px-4 rounded-full border border-ink/15 hover:border-brand hover:text-brand transition-colors cursor-pointer ${ring}`}
-        >
-          <ShoppingBag className="w-5 h-5" aria-hidden="true" />
-          <span>View cart ({cartCount})</span>
-        </button>
 
         {/* Contact & Social Links in Mobile Drawer */}
         <div className="pt-1 text-center space-y-1 text-[13px] text-ink-muted">

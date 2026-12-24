@@ -4,7 +4,7 @@ import { ArrowRight, Plus } from "lucide-react";
 import { Section, SectionTitle, focusRing } from "./shared";
 import { ScanDial } from "@/components/motion/ScanDial";
 import { faqItems } from "@/config/content";
-import { APP_CTA_LABEL } from "@/config/app";
+import { APP_CTA_LABEL, GET_APP_HREF } from "@/config/app";
 
 export function FaqHome() {
   return (
@@ -83,16 +83,16 @@ export function FinalCta() {
           Ready to know your skin?
         </h2>
         <p className="mx-auto mt-6 max-w-[44ch] text-[clamp(1.125rem,1.05rem+0.4vw,1.3125rem)] leading-[1.5] text-white/90">
-          The skin scan is in the GlowVai app. {APP_CTA_LABEL}.
+          The skin scan and the shop are in the GlowVai app. {APP_CTA_LABEL}.
         </p>
         <div className="mt-9 flex flex-col items-center justify-center gap-x-8 gap-y-5 sm:flex-row">
           <Link
-            href="/face-analysis"
-            data-track="scan_cta_click"
+            href={GET_APP_HREF}
+            data-track="get_app_click"
             data-track-location="final_cta"
             className="inline-flex min-h-[60px] items-center justify-center gap-2.5 rounded-full bg-white px-10 text-lg font-semibold text-ink shadow-[0_0_0_8px_rgba(255,255,255,0.14),0_18px_40px_-14px_rgba(0,0,0,0.5)] transition-colors hover:bg-paper-deep focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[6px] focus-visible:outline-white"
           >
-            <span>About the skin scan</span>
+            <span>Get the app</span>
             <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Link>
           <a

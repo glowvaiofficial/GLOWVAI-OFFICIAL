@@ -5,8 +5,9 @@ import Link from "next/link";
 import { ArrowRight, ScanFace } from "lucide-react";
 import { isLite, markLite, onLite, watchFrames } from "@/lib/gl-governor";
 import { runIdle } from "@/lib/idle";
+import { GET_APP_HREF } from "@/config/app";
 import { MEDICAL_NOTE } from "@/config/privacy-copy";
-import { deliverySteps, howSteps, routineProducts, scanMarkers, scanTips } from "@/config/home-content";
+import { deliverySteps, howSteps, routineSteps, scanMarkers, scanTips } from "@/config/home-content";
 import { Poster } from "./Poster";
 import type { ScanEngine } from "./engine";
 import "./story.css";
@@ -176,15 +177,15 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
             <br /> starts <span className="text-brand">here.</span>
           </h1>
           <p className="mt-4 max-w-[40ch] text-[clamp(1.0625rem,1rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted">
-            A free skin scan in the GlowVai app, and a simple routine from our shop at your door in about 15 minutes in {city}.
+            A free skin scan in the GlowVai app, and a simple routine at your door in about 15 minutes in {city}.
           </p>
           <div className="mt-6 flex flex-col gap-x-7 gap-y-2 sm:flex-row sm:items-center">
-            <Link href="/face-analysis" data-track="scan_cta_click" data-track-location="hero" className={cta}>
+            <Link href={GET_APP_HREF} data-track="get_app_click" data-track-location="hero" className={cta}>
               <ScanFace className="h-5 w-5" aria-hidden="true" />
               Skin scan in our app
             </Link>
-            <Link href="/shop" data-track="shop_cta_click" data-track-location="hero" className={`${quiet} self-center`}>
-              or browse the shop
+            <Link href={GET_APP_HREF} data-track="shop_cta_click" data-track-location="hero" className={`${quiet} self-center`}>
+              or shop in the app
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
@@ -207,8 +208,8 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
           </ol>
           <p className="mt-2 text-[14px] text-ink-light">{scanTips.map((t) => t.label).join(" · ")}</p>
           <div className="mt-4">
-            <Link href="/face-analysis" data-track="scan_cta_click" data-track-location="how_it_works" className={cta}>
-              About the app scan
+            <Link href={GET_APP_HREF} data-track="get_app_click" data-track-location="how_it_works" className={cta}>
+              Get the app
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Link>
           </div>
@@ -226,8 +227,8 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
             ))}
           </ul>
           <p className="mt-3 text-[13px] text-ink-light">A cosmetic skin check, not a medical diagnosis.</p>
-          <Link href="/face-analysis" data-track="scan_cta_click" data-track-location="markers_link" className={`${quiet} mt-2`}>
-            How the app scan works
+          <Link href={GET_APP_HREF} data-track="get_app_click" data-track-location="markers_link" className={`${quiet} mt-2`}>
+            Scan in the app
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </Chapter>
@@ -236,22 +237,17 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
           <Title id="routine-title">Then a simple routine.</Title>
           <Lede>Cleanse, treat, moisturise, protect. Four steps is plenty.</Lede>
           <ol className="mt-5">
-            {routineProducts.map((p, i) => (
-              <li key={p.slug} className="flex items-baseline gap-4 border-t border-ink/10 py-2.5">
+            {routineSteps.map((p, i) => (
+              <li key={p.step} className="flex items-baseline gap-4 border-t border-ink/10 py-2.5">
                 <span className="w-24 shrink-0 text-[14px] font-bold text-brand">
                   {i + 1}. {p.step}
                 </span>
-                <Link
-                  href={`/product/${p.slug}`}
-                  className="-my-2.5 inline-flex min-h-11 items-center text-[15px] leading-snug text-ink hover:text-brand focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-brand"
-                >
-                  {p.name}
-                </Link>
+                <span className="text-[15px] leading-snug text-ink">{p.what}</span>
               </li>
             ))}
           </ol>
           <a href="#products" className={`${quiet} mt-3`}>
-            See the routine and prices
+            See the routine
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </a>
         </Chapter>

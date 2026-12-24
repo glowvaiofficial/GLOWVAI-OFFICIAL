@@ -4,7 +4,7 @@ import React, { useEffect, useState } from "react";
 import Image from "next/image";
 import { Check, Bike, ScanLine, ShoppingBag, CreditCard, Wifi, BatteryFull, RotateCcw, Phone } from "lucide-react";
 import { getAssetPath } from "@/lib/utils";
-import { routineProducts } from "@/config/home-content";
+import { routineSteps } from "@/config/home-content";
 
 const steps = [
   { id: "scan", label: "App scan", Icon: ScanLine },
@@ -100,7 +100,7 @@ function ScanScreen({ go }: ScreenProps) {
 
 /* ---------- 2. Order ---------- */
 function OrderScreen({ go }: ScreenProps) {
-  const items = routineProducts.slice(0, 3);
+  const items = routineSteps.slice(0, 3);
   const [on, setOn] = useState<boolean[]>(items.map(() => true));
   const count = on.filter(Boolean).length;
   return (
@@ -111,19 +111,17 @@ function OrderScreen({ go }: ScreenProps) {
       </div>
       <ul className="flex-1 min-h-0 flex flex-col gap-2">
         {items.map((p, i) => (
-          <li key={p.slug} className="flex-1 min-h-0">
+          <li key={p.step} className="flex-1 min-h-0">
             <button
               type="button"
               aria-pressed={on[i]}
               onClick={() => setOn(on.map((v, j) => (j === i ? !v : v)))}
               className={`w-full h-full flex items-center gap-3 rounded-[12px] border p-2 text-left focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-brand ${on[i] ? "border-brand bg-paper" : "border-ink/15 opacity-60"}`}
             >
-              <div className="relative h-full aspect-square shrink-0 rounded-[8px] bg-white overflow-hidden">
-                <Image src={getAssetPath(p.image)} alt="" fill sizes="64px" className="object-cover" />
-              </div>
+              <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand/[0.08] text-[15px] font-semibold text-brand">{i + 1}</span>
               <div className="min-w-0 flex-1">
                 <p className="font-mono text-xs uppercase tracking-[0.1em] text-ink-muted">{p.step}</p>
-                <p className="text-[13px] font-semibold text-ink leading-tight line-clamp-2">{p.name}</p>
+                <p className="text-[13px] font-semibold text-ink leading-tight line-clamp-2">{p.what}</p>
               </div>
               <span className={`w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${on[i] ? "bg-brand text-white" : "border-2 border-ink/30"}`}>
                 {on[i] && <Check className="w-3 h-3" aria-hidden="true" />}

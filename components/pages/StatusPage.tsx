@@ -17,8 +17,7 @@ export function StatusRings({ mark }: { mark: string }) {
 }
 
 const links = [
-  { href: "/face-analysis", label: "Skin scan app" },
-  { href: "/shop", label: "Shop" },
+  { href: "/get-app", label: "Get the app" },
   { href: "/help", label: "Help" },
 ];
 
