@@ -10,6 +10,8 @@ import { SUBSTITUTION_OPTIONS } from '../../core/services/shopTracking';
 import { formatAddressForDisplay } from './lib/displayText';
 import { NETBANKING_BANKS, UPI_APPS, choiceSummary, payButtonLabel, sameChoice, type NetbankingBank, type PaymentChoice, type UpiAppId } from './lib/paymentChoice';
 import { useDeliveryAddress } from './components/shared';
+import { useShopClosed } from './lib/useShopClosed';
+import { SHOP_CLOSED_MESSAGE } from '../../../lib/shop/slots';
 import { BarTotal, BlockerNote, EmptyState, CheckoutSteps, PremiumHeader, PriceSummary, SecureNote, rupee } from './components/premium';
 
 const TIP_OPTIONS = [0, 10, 20, 30];
@@ -40,6 +42,7 @@ export const PaymentMethodScreen: React.FC = () => {
   const couponCode = useCheckoutSession((s) => s.couponCode);
   const bagQuote = useCheckoutSession((s) => s.bagQuote);
   const address = useDeliveryAddress();
+  const closed = useShopClosed();
   const addressConfirmed = useCheckoutSession((s) => s.addressConfirmed);
   const choice = useCheckoutSession((s) => s.paymentChoice);
   const setChoice = useCheckoutSession((s) => s.setPaymentChoice);
@@ -99,6 +102,7 @@ export const PaymentMethodScreen: React.FC = () => {
 
   const placeOrder = () => {
     safeHapticImpact();
+    if (closed) return;
     // The order is linked to the customer's saved details, so ask for them first.
     if (!customerDetails) {
       navigate('customer-details', { returnTo: 'checkout-payment-method', name: address.recipientName, phone: address.phoneNumber });
@@ -119,7 +123,7 @@ export const PaymentMethodScreen: React.FC = () => {
     navigate('checkout-payment-processing', { method: online ? 'online' : 'cod' });
   };
 
-  const ctaLabel = !customerDetails ? 'Add your details to continue' : !addressConfirmed ? 'Confirm delivery address' : payButtonLabel(choice, payable);
+  const ctaLabel = closed ? 'We open at 9 am' : !customerDetails ? 'Add your details to continue' : !addressConfirmed ? 'Confirm delivery address' : payButtonLabel(choice, payable);
 
   const option = (c: PaymentChoice, label: string, children: React.ReactNode, className: string) => {
     const on = selected(c);
@@ -147,6 +151,7 @@ export const PaymentMethodScreen: React.FC = () => {
       <CheckoutSteps step={3} />
       <div className="commerce-body commerce-split gvp-body">
         <div className="commerce-main">
+          {closed && <BlockerNote>{SHOP_CLOSED_MESSAGE}</BlockerNote>}
           {!customerDetails && <BlockerNote>Add your name and phone number before you can place this order.</BlockerNote>}
           {!addressConfirmed && (
             <section className="gvp-card gvp-confirm-address" role="alert">

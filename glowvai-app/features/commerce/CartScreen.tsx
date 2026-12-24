@@ -9,6 +9,8 @@ import { useCheckoutSession } from './lib/checkoutSession';
 import { quoteBag } from './lib/bagQuote';
 import { readUnavailableIds, unavailableNote } from './lib/unavailableLines';
 import { CARD_TAG } from '../shop/availability/availabilityRules';
+import { useShopClosed } from './lib/useShopClosed';
+import { SHOP_CLOSED_MESSAGE } from '../../../lib/shop/slots';
 import { useAvailability } from '../shop/availability/useAvailability';
 import { useDeliveryAddress } from './components/shared';
 import { AddressBlock, BarTotal, BlockerNote, CheckoutSteps, EmptyState, FreeDeliveryCard, HelpRow, PremiumHeader, PriceSummary, Thumb, rupee } from './components/premium';
@@ -64,6 +66,7 @@ export const CartScreen: React.FC = () => {
   // Items no open store near the delivery pincode has: checkout stops until they are removed or the address changes.
   // Items the server refused on the last try are named too, but the order can be sent again.
   const refusedIds = readUnavailableIds(activeParams);
+  const closed = useShopClosed();
   const { viewOf } = useAvailability(cartItems, address?.pincode);
   const isAway = (item: (typeof cartItems)[number]) => viewOf(item.productId, item.variantId).state === 'unavailable';
   const blocked = cartItems.some(isAway);
@@ -217,6 +220,7 @@ export const CartScreen: React.FC = () => {
         <div className="commerce-main">
           {/* Items that could not be added come first, with the reason. */}
           <ReorderNotice items={skipped} />
+          {closed && <BlockerNote>{SHOP_CLOSED_MESSAGE} You can still fill your cart.</BlockerNote>}
           {flagged.length > 0 && <BlockerNote>{unavailableNote(flagged, !blocked)}</BlockerNote>}
           <AddressBlock
             address={address}

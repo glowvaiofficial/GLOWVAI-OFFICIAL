@@ -7,6 +7,7 @@ import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { clientSourceOf } from "@/lib/shop/clientSource";
 import { clientShowsFees } from "@/lib/shop/orderRules";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
+import { closedRefusal } from "@/lib/shop/slots";
 import { parseOrderRequest } from "@/lib/shop/orderRequest";
 import { compareNewestFirst, customerStatus, decodeOrderCursor, parseOrderFilter, parsePageLimit, toneOfStatus } from "@/lib/shop/orderHistory";
 import { listCustomerOrderPage, type OrderPagingPort, type StoredOrderRow } from "@/lib/shop/orderPaging";
@@ -226,6 +227,10 @@ export async function POST(req: NextRequest) {
   ]));
   if (replay) return json(replay);
   if (paused) return json(paused.body, paused.status);
+  // Outside shop hours (server clock, IST) no new order is taken, from the website or any app version. A replay above still
+  // answers, so an order placed just before closing is never lost.
+  const closed = closedRefusal(Date.now());
+  if (closed) return json(closed.body, closed.status);
   // Customer limits: at most 10 order attempts a day, and at most 3 in any 10 minutes (a burst guard). The two counters and
   // the affiliate lookup (a read from the signed cookie; a failure never blocks the order) are independent: run them together.
   const [userBurst, userDaily, affiliateCode] = await timed("order placing: limits and affiliate", () => Promise.all([
