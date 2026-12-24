@@ -117,3 +117,20 @@ const liveDeps: NotifyDeps = {
 export function notifyCustomer(uid: string, event: NotifyEvent): Promise<NotifyResult> {
   return notifyCustomerWith(liveDeps, uid, event);
 }
+
+/**
+ * A push to a staff member's own phones (lib/shop/opsAlerts.ts). Unlike a customer notification it ignores quiet hours and
+ * preferences, and is not kept in the in-app list. Returns how many phones took it. Never throws.
+ */
+export async function sendStaffPush(uid: string, text: { title: string; body: string }): Promise<number> {
+  try {
+    const found = await tokensFor(uid);
+    if (found.length === 0) return 0;
+    const report = await liveDeps.send(found.map((t) => t.token), { type: "ops_alert", title: text.title, body: text.body }, found.map((t) => t.tokenType));
+    if (report.invalidIndexes.length > 0) await dropTokens(uid, report.invalidIndexes.map((i) => found[i].id));
+    return report.sent;
+  } catch (err) {
+    console.error("[notify] staff push failed", (err as { code?: string })?.code ?? "UNKNOWN");
+    return 0;
+  }
+}

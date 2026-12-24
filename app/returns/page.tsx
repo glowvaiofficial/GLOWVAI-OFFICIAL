@@ -10,15 +10,15 @@ import { emailFor } from "@/config/emails";
 import { JumpNav } from "../help/_ui/JumpNav";
 
 const DESC =
-  "GLOW VAI 14-day Skin Satisfaction Guarantee. Easy reverse pickups in Vijayawada, replacement for transit damage, and instant UPI refund processing.";
+  "GLOW VAI 7-day Skin Satisfaction Guarantee. Easy reverse pickups in Vijayawada, replacement for transit damage, and instant UPI refund processing.";
 
 export const metadata: Metadata = {
-  title: "Returns & Refund Policy | 14-Day Skin Guarantee",
+  title: "Returns & Refund Policy | 7-Day Skin Guarantee",
   description: DESC,
   alternates: { canonical: `${SITE_URL}/returns` },
   openGraph: {
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "GLOW VAI skincare" }],
-    title: "Returns & Refund Policy | 14-Day Skin Guarantee | GLOW VAI",
+    title: "Returns & Refund Policy | 7-Day Skin Guarantee | GLOW VAI",
     description: DESC,
     url: `${SITE_URL}/returns`,
   },
@@ -48,14 +48,14 @@ export default function ReturnsPage() {
 
       <PageHero
         id="returns-hero"
-        eyebrow="14-Day Skin Satisfaction Guarantee"
+        eyebrow="7-Day Skin Satisfaction Guarantee"
         crumbs={[{ label: "Home", href: "/" }, { label: "Returns and refunds" }]}
         title={
           <>
             Skincare that fits, or <span className="text-brand">your money back.</span>
           </>
         }
-        intro="We want you to feel complete confidence in your routine. If any formula causes skin irritation, discomfort, or fails to meet expectations, request a free exchange or refund within 14 days."
+        intro="We want you to feel complete confidence in your routine. If any formula causes skin irritation, discomfort, or fails to meet expectations, request a free exchange or refund within 7 days of delivery."
         art={{ src: "/images/hero/skincare-studio-hero.jpg", alt: "Serum bottles and cream jars on a marble counter" }}
         actions={
           <>
@@ -145,7 +145,7 @@ export default function ReturnsPage() {
             <SectionTitle id="eligibility-title" className="!text-[1.75rem]">What qualifies for return?</SectionTitle>
             <ul className="space-y-3 pt-2">
               {[
-                "Request initiated within 14 calendar days of delivery handoff.",
+                "Request initiated within 7 calendar days of delivery handoff.",
                 "Product bottle is at least 50% remaining (we want you to try it fairly).",
                 "Delivered items that arrived leaked, crushed, or defective (automatic instant replacement).",
                 "Adverse skin reaction (rash, redness, persistent itchiness) verified with our advisor.",

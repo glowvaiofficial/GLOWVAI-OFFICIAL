@@ -92,6 +92,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | Route | Methods | Auth | Rate limit | Validation | Gap |
 |---|---|---|---|---|---|
 | `/api/cron/open-shop` | GET | CRON_SECRET bearer (constant-time) | IP 30/min (mem). Daily 03:30 UTC (9 am IST, up to 15 minutes late) in vercel.json `schedules` | none needed | Rings the stores for orders placed overnight, once per order. Reads the waiting orders (at most 200). |
+| `/api/cron/stuck-orders` | GET | CRON_SECRET bearer (constant-time) | IP 30/min (mem). Every 15 minutes in vercel.json `schedules` | none needed | One push to the staff accounts in admin_config/opsAlerts `uids` about orders and returns that are stuck: once when found, then at most two daily reminders. Reads the open orders (at most 200), cancelled orders still marked paid, flagged orders and unanswered returns (at most 50 each). |
 | `/api/cron/rate-limits` | GET | CRON_SECRET bearer (16+ characters, constant-time compare) |  none (secret only). Daily 03:00 UTC in vercel.json | none needed | Deletes up to 3,000 rate-limit documents a run, closes unpaid orders, retries late-payment refunds. Spends writes and deletes (section 4). |
 | `/api/cron/subscriptions` | GET | CRON_SECRET bearer |  none (secret only). Daily 02:30 UTC in vercel.json | none needed | Reads every due subscription each run. |
 | `/api/cron/weekly-digest` | GET, POST | CRON_SECRET bearer (constant-time) |  none (secret only) | none needed | Not in vercel.json, so nothing schedules it. One team email per call. |

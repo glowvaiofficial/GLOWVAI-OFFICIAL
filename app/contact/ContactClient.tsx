@@ -137,7 +137,7 @@ export function ContactClient() {
                 15-Min Delivery Info &rarr;
               </Link>
               <Link href="/returns" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-1.5 text-ink gv-ring-soft hover:text-brand">
-                Returns & 14-Day Guarantee &rarr;
+                Returns & 7-Day Guarantee &rarr;
               </Link>
               <Link href="/grievance" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-1.5 text-ink gv-ring-soft hover:text-brand">
                 Grievance Officer &rarr;

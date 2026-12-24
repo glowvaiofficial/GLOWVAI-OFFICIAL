@@ -1,6 +1,6 @@
 # Terms and Conditions
 
-Last updated: October 11, 2026
+Last updated: December 25, 2026
 
 ## 1. About these terms
 These terms apply when you use glowvai.in, the free face scan, or order through us. By using the site you agree to them. If you do not agree, please do not use it.
@@ -41,8 +41,8 @@ You must be 18 or older to use the scan and to order.
 You may cancel an order free of charge at any time before dispatch by messaging our team in the WhatsApp chat.
 
 ## 9. Returns and refunds
-- Under our 14-day Skin Satisfaction Guarantee, if an authentic routine causes unexpected irritation, contact us via WhatsApp within 14 days of receipt.
-- Unopened items with intact seals can be returned within 14 days for a replacement or full refund.
+- Under our 7-day Skin Satisfaction Guarantee, if an authentic routine causes unexpected irritation, contact us via WhatsApp within 7 days of receipt.
+- Unopened items with intact seals can be returned within 7 days for a replacement or full refund.
 - Damaged, leaking, or incorrect shipments will be replaced immediately at zero extra cost. For details, visit glowvai.in/returns.
 
 ## 10. Your account of yourself
