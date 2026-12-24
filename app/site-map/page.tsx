@@ -19,11 +19,10 @@ export const metadata: Metadata = {
 
 export default function SiteMapPage() {
   const groups = [
-    { title: "Shop", links: footerLinks.shop },
-    { title: "Company", links: [...footerLinks.company, ...careerAreas.map((c) => ({ title: c.title, href: `/careers/${c.slug}` })), { title: "Brand kit", href: "/press/brand-kit" }] },
+    { title: "Company", links: [...careerAreas.map((c) => ({ title: c.title, href: `/careers/${c.slug}` })), { title: "Brand kit", href: "/press/brand-kit" }] },
     { title: "Help", links: [...footerLinks.help, ...helpTopics.map((h) => ({ title: h.title, href: `/help/${h.slug}` }))] },
-    { title: "Partners", links: [...footerLinks.partners, ...partnerKinds.map((p) => ({ title: p.title, href: `/partners/${p.slug}` }))] },
-    { title: "Policies", links: footerLinks.legal },
+    { title: "Partners", links: [...partnerKinds.map((p) => ({ title: p.title, href: `/partners/${p.slug}` }))] },
+    { title: "Policies", links: [...footerLinks.policies, ...footerLinks.legal] },
   ];
   return (
     <div className="bg-paper text-ink">

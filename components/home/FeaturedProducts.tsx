@@ -1,63 +1,20 @@
-"use client";
-
-import React, { useRef, useState } from "react";
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Clock, Check } from "lucide-react";
-import { Button } from "@/components/ui/Button";
-import { Section, SectionTitle, RingNode, chipClass, pillGhost, focusRing } from "./shared";
+import { ArrowRight, Clock } from "lucide-react";
+import { Section, SectionTitle, RingNode, chipClass, pillCta, pillGhost } from "./shared";
 import { bestsellerProducts } from "@/config/content";
-import { useCartStore } from "@/lib/store/cart";
+import { GET_APP_HREF } from "@/config/app";
 import { formatPrice, getAssetPath } from "@/lib/utils";
-import { track } from "@/lib/analytics";
 import { routineProducts, brandSourcePlaceholder } from "@/config/home-content";
 
 const routine = routineProducts;
 
-type Bestseller = (typeof bestsellerProducts)[number];
-const toCartItem = (p: Bestseller) => ({
-  id: p.id,
-  slug: p.slug,
-  name: p.name,
-  size: p.size,
-  price: p.price,
-  mrp: p.originalPrice ?? p.price,
-  image: getAssetPath(p.image),
-});
-
+// The four steps, shown only. Buying happens in the app.
 export function FeaturedProducts() {
-  const addItem = useCartStore((s) => s.addItem);
-  const [added, setAdded] = useState<Record<string, boolean>>({});
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
-
   const items = routine
     .map((r) => ({ ...r, data: bestsellerProducts.find((p) => p.slug === r.slug) }))
     .filter((r): r is (typeof routine)[number] & { data: (typeof bestsellerProducts)[number] } => Boolean(r.data));
-
-  const flash = (message: string) => {
-    setToast(message);
-    // One timer only, so a second add does not inherit the first one's countdown.
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 5000);
-  };
-
-  const handleAdd = (id: string) => {
-    const item = items.find((i) => i.data.id === id);
-    if (item) track("add_to_cart", { product_slug: item.slug, price: item.data.price, source: "landing_card" });
-    if (item) addItem(toCartItem(item.data));
-    setAdded((prev) => ({ ...prev, [id]: true }));
-    setTimeout(() => setAdded((prev) => ({ ...prev, [id]: false })), 1500);
-    flash("Added to bag");
-  };
-
-  const handleAddAll = () => {
-    items.forEach((i) => {
-      track("add_to_cart", { product_slug: i.slug, price: i.data.price, source: "routine_button" });
-      addItem(toCartItem(i.data));
-    });
-    flash("Full routine added to bag");
-  };
 
   const total = items.reduce((sum, i) => sum + i.data.price, 0);
   const mrpTotal = items.reduce((sum, i) => sum + (i.data.originalPrice ?? i.data.price), 0);
@@ -69,8 +26,8 @@ export function FeaturedProducts() {
           <SectionTitle id="products-title">Start with the basics.</SectionTitle>
           <p className="mt-4 max-w-[52ch] text-ink-muted">Cleanse, treat, moisturise, protect. Four steps is plenty.</p>
         </div>
-        <Link href="/shop" className={`${pillGhost} hidden md:inline-flex`}>
-          <span>View all products</span>
+        <Link href={GET_APP_HREF} data-track="shop_cta_click" data-track-location="routine" className={`${pillGhost} hidden md:inline-flex`}>
+          <span>Shop in the app</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -109,9 +66,7 @@ export function FeaturedProducts() {
                   </div>
 
                   <h3 title={p.name} className="line-clamp-3 font-display text-base font-semibold leading-snug text-ink [overflow-wrap:anywhere] sm:text-lg">
-                    <Link href={`/product/${p.slug}`} className={`rounded hover:text-brand ${focusRing}`}>
-                      {p.name}
-                    </Link>
+                    {p.name}
                   </h3>
                   <p className="mt-1.5 hidden line-clamp-2 text-[15px] leading-snug text-ink-muted min-[480px]:block">{p.descriptor}</p>
                   <ul className="mt-3 hidden flex-wrap gap-2 min-[480px]:flex" aria-label="Key actives">
@@ -122,7 +77,7 @@ export function FeaturedProducts() {
                     ))}
                   </ul>
 
-                  <div className="mt-4 flex items-baseline gap-2 [font-feature-settings:'tnum']">
+                  <div className="mt-auto flex items-baseline pt-4 gap-2 [font-feature-settings:'tnum']">
                     <span className="sr-only">Sale price</span>
                     <data value={sale} className="font-display text-xl font-semibold text-ink">
                       {formatPrice(sale)}
@@ -133,19 +88,6 @@ export function FeaturedProducts() {
                         <s className="text-[15px] text-ink-light">{formatPrice(mrp)}</s>
                       </>
                     )}
-                  </div>
-
-                  <div className="mt-auto pt-4">
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      className="w-full rounded-full"
-                      onClick={() => handleAdd(p.data.id)}
-                      aria-label={`Add ${p.name} to bag`}
-                    >
-                      {added[p.data.id] ? <Check className="h-4 w-4" aria-hidden="true" /> : null}
-                      <span>{added[p.data.id] ? "Added" : "Add"}</span>
-                    </Button>
                   </div>
                 </div>
               </div>
@@ -161,35 +103,19 @@ export function FeaturedProducts() {
           </p>
           <p className="mt-0.5 text-sm text-ink-light [font-feature-settings:'tnum']">MRP {formatPrice(mrpTotal)}</p>
         </div>
-        <Button variant="primary" size="md" onClick={handleAddAll} className="rounded-full sm:w-auto">
-          <span>Add full routine</span>
-        </Button>
+        <Link href={GET_APP_HREF} data-track="shop_cta_click" data-track-location="routine_total" className={pillCta}>
+          Get it in the app
+        </Link>
       </div>
       <p className="mt-4 flex items-center gap-1.5 text-[13px] text-ink-light">
         <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         About 15 minutes in Vijayawada, depending on distance and stock.
       </p>
       {brandSourcePlaceholder && <p className="mt-2 max-w-[62ch] text-sm text-ink-light">{brandSourcePlaceholder}</p>}
-      <Link href="/shop" className={`${pillGhost} mt-5 md:hidden`}>
-        <span>View all products</span>
+      <Link href={GET_APP_HREF} data-track="shop_cta_click" data-track-location="routine" className={`${pillGhost} mt-5 md:hidden`}>
+        <span>Shop in the app</span>
         <ArrowRight className="h-4 w-4" aria-hidden="true" />
       </Link>
-
-      {toast && (
-        <div
-          role="status"
-          className="fixed bottom-24 left-1/2 z-[300] flex w-[min(420px,calc(100vw-32px))] -translate-x-1/2 items-center justify-between gap-4 rounded-full bg-ink px-5 py-3.5 text-white md:bottom-8"
-        >
-          <span>{toast}</span>
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("gv:open-cart"))}
-            className="cursor-pointer rounded font-semibold underline underline-offset-[3px] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-white"
-          >
-            View bag
-          </button>
-        </div>
-      )}
     </Section>
   );
 }

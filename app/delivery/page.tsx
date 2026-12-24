@@ -4,6 +4,7 @@ import { ArrowRight, MessageCircle, Phone } from "lucide-react";
 import { SITE_URL } from "@/lib/site-url";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { buildWebPageSchema } from "@/lib/seo/schema/webpage";
+import { GET_APP_HREF } from "@/config/app";
 import { DeliverySection } from "@/components/home/DeliverySection";
 import { Section, SectionTitle, focusRing } from "@/components/home/shared";
 import { Eyebrow, PageHero, Panel, StepCard, pillCta, pillGhost } from "@/components/pages/kit";
@@ -60,8 +61,8 @@ export default function DeliveryPage() {
               <span>Check Your Pincode</span>
               <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </a>
-            <Link href="/shop" className={`gv-link-inline rounded font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-brand ${focusRing}`}>
-              Browse the shop
+            <Link href={GET_APP_HREF} className={`gv-link-inline rounded font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-brand ${focusRing}`}>
+              Shop in the app
             </Link>
           </>
         }

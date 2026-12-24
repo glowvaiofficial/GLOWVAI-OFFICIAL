@@ -148,7 +148,7 @@ export const faqItems: FAQItemData[] = [
   },
   {
     question: "What is your returns policy?",
-    answer: "We offer a 14-day Skin Satisfaction Guarantee. Contact support if a product does not suit your skin.",
+    answer: "We offer a 7-day Skin Satisfaction Guarantee. Contact support if a product does not suit your skin.",
     category: "Orders & Returns",
   },
   {

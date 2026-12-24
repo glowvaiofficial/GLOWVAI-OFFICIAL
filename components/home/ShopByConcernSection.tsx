@@ -4,7 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { Section, SectionTitle, ArtSlot, chipClass, focusRing } from "./shared";
 import { filterProducts } from "@/lib/catalog";
 import { concernCards } from "@/config/home-content";
-import { concernPages } from "@/config/concerns";
+import { GET_APP_HREF } from "@/config/app";
 import { HOME_ART } from "@/config/hero-art";
 
 const fallbackArt = { src: null, alt: "" };
@@ -17,15 +17,15 @@ export function ShopByConcernSection() {
       <div className="mb-10 flex flex-col gap-5 md:flex-row md:items-end md:justify-between lg:mb-14">
         <div>
           <SectionTitle id="concern-title">What is your skin fussing about?</SectionTitle>
-          <p className="mt-4 max-w-[44ch] text-ink-muted">Pick a concern and we&rsquo;ll show what helps.</p>
+          <p className="mt-4 max-w-[44ch] text-ink-muted">The app shows what helps with each one.</p>
         </div>
         <Link
-          href="/face-analysis"
-          data-track="scan_cta_click"
+          href={GET_APP_HREF}
+          data-track="get_app_click"
           data-track-location="concerns_link"
           className={`inline-flex min-h-11 items-center gap-2 self-start rounded-full border-2 border-brand bg-transparent px-5 font-medium text-brand transition-colors hover:bg-brand/10 md:shrink-0 md:self-auto md:whitespace-nowrap ${focusRing}`}
         >
-          <span>Not sure? See the app's skin scan</span>
+          <span>Not sure? Scan in the app</span>
           <ArrowRight className="h-4 w-4" aria-hidden="true" />
         </Link>
       </div>
@@ -34,7 +34,6 @@ export function ShopByConcernSection() {
         {concernCards.map((c) => {
           const count = filterProducts({ concern: c.slug }).length;
           const art = HOME_ART.concerns[c.slug] ?? fallbackArt;
-          const page = concernPages.find((p) => p.key === c.slug);
           return (
             <li key={c.slug} className="group relative flex flex-col items-center text-center">
               <ArtSlot
@@ -45,7 +44,7 @@ export function ShopByConcernSection() {
               />
               <h3 className="mt-5 font-display text-[clamp(1.125rem,1rem+0.6vw,1.5rem)] font-semibold leading-tight tracking-[-0.01em] text-ink transition-colors group-hover:text-brand">
                 <Link
-                  href={page ? `/concerns/${page.slug}` : `/shop?concern=${c.slug}`}
+                  href={GET_APP_HREF}
                   data-track="concern_card_click"
                   data-track-concern_slug={c.slug}
                   className="after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-[28px] focus-visible:after:outline focus-visible:after:outline-[3px] focus-visible:after:outline-offset-2 focus-visible:after:outline-brand"

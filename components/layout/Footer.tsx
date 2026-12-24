@@ -6,10 +6,11 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   Mail, Phone, MapPin, ScanLine, Truck, ShieldCheck, Headphones, ArrowRight, ArrowUpRight,
-  RotateCcw, Handshake, Briefcase, Newspaper, Scale, MessageCircle, type LucideIcon,
+  RotateCcw, Scale, MessageCircle, type LucideIcon,
 } from "lucide-react";
 import { BRAND_NAME, siteConfig } from "@/config/site";
 import { footerLinks } from "@/config/nav";
+import { GET_APP_HREF } from "@/config/app";
 import { MEDICAL_NOTE } from "@/config/privacy-copy";
 import { submitPublicForm } from "@/lib/forms/submit";
 import { track } from "@/lib/analytics";
@@ -138,11 +139,8 @@ function NewsletterForm() {
 
 const departments: { key: string; Icon: LucideIcon; label: string; href: string; desc: string; email: string }[] = [
   { key: "contact", Icon: MessageCircle, label: "General enquiries", href: "/contact", desc: "Questions about scans, routines & care", email: "glowvai.official@gmail.com" },
-  { key: "support", Icon: Truck, label: "Orders & delivery", href: "/delivery", desc: "Delivery areas and order tracking", email: "glowvai.official@gmail.com" },
+  { key: "support", Icon: Truck, label: "Orders & delivery", href: "/delivery", desc: "Delivery areas and times", email: "glowvai.official@gmail.com" },
   { key: "returns", Icon: RotateCcw, label: "Returns & refunds", href: "/returns", desc: "7-day guarantee & UPI refund timelines", email: "glowvai.official@gmail.com" },
-  { key: "partners", Icon: Handshake, label: "Partners & brands", href: "/partners", desc: "Retail pharmacy hubs & brand listings", email: "glowvai.official@gmail.com" },
-  { key: "careers", Icon: Briefcase, label: "Careers", href: "/careers", desc: "Engineering, operations & beauty advisor jobs", email: "glowvai.official@gmail.com" },
-  { key: "press", Icon: Newspaper, label: "Press & media", href: "/press", desc: "Official company facts & downloadable brand kit", email: "glowvai.official@gmail.com" },
   { key: "privacy", Icon: ShieldCheck, label: "Privacy & data", href: "/privacy", desc: "App skin scan data and your privacy choices", email: "glowvai.official@gmail.com" },
   { key: "grievance", Icon: Scale, label: "Grievance officer", href: "/grievance", desc: "Consumer protection & regulatory redressal", email: "glowvai.official@gmail.com" },
 ];
@@ -173,12 +171,12 @@ export function Footer() {
               </p>
             </div>
             <Link
-              href="/face-analysis"
-              data-track="scan_cta_click"
+              href={GET_APP_HREF}
+              data-track="get_app_click"
               data-track-location="footer"
               className="gv-scanring inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-medium text-brand transition-colors duration-200 hover:bg-[#EDF3FF] focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
             >
-              <span>Skin scan in our app</span>
+              <span>Get the app</span>
               <ArrowRight className="w-5 h-5" aria-hidden="true" />
             </Link>
           </div>
@@ -251,10 +249,8 @@ export function Footer() {
             </div>
           </div>
 
-          <div className="lg:col-span-2"><FooterColumn title="Shop" links={footerLinks.shop} /></div>
-          <div className="lg:col-span-2"><FooterColumn title="Company" links={footerLinks.company} /></div>
-          <div className="lg:col-span-2"><FooterColumn title="Help" links={footerLinks.help} /></div>
-          <div className="lg:col-span-2"><FooterColumn title="Partners" links={footerLinks.partners} /></div>
+          <div className="md:col-span-2 lg:col-span-4"><FooterColumn title="Help" links={footerLinks.help} /></div>
+          <div className="md:col-span-2 lg:col-span-4"><FooterColumn title="Policies" links={footerLinks.policies} /></div>
         </div>
 
         {/* Department directory and newsletter */}

@@ -5,6 +5,7 @@ import { ArrowRight, ScanLine } from "lucide-react";
 import { Section, RingNode, focusRing, pillCta, SectionTitle } from "@/components/home/shared";
 import { ScanDial } from "@/components/motion/ScanDial";
 import { cn } from "@/lib/utils";
+import { GET_APP_HREF } from "@/config/app";
 
 export type Crumb = { label: string; href?: string };
 
@@ -98,9 +99,9 @@ export function PageHero({
 export const textLink = `inline-flex min-h-11 items-center gap-2 rounded font-medium text-ink underline decoration-ink/30 underline-offset-[5px] hover:text-brand hover:decoration-brand ${focusRing}`;
 
 /** The primary pill that sends people to the app's skin scan. */
-export function ScanButton({ className, label = "Skin scan in our app" }: { className?: string; label?: string }) {
+export function ScanButton({ className, label = "Get the app" }: { className?: string; label?: string }) {
   return (
-    <Link href="/face-analysis" className={cn(pillCta, "gv-scanring", className)}>
+    <Link href={GET_APP_HREF} className={cn(pillCta, "gv-scanring", className)}>
       <ScanLine className="h-5 w-5" aria-hidden="true" />
       <span>{label}</span>
     </Link>
@@ -110,9 +111,9 @@ export function ScanButton({ className, label = "Skin scan in our app" }: { clas
 /** The closing band on every inner page: the app's skin scan, in the deep blue of the home page. */
 export function ScanBand({
   id,
-  title = "The skin scan is in the GlowVai app.",
-  body = "See what it checks and how your photo is handled.",
-  secondary = { href: "/shop", label: "Browse the shop" },
+  title = "Shop and scan in the GlowVai app.",
+  body = "Your orders, tracking and skin scan are all in the app.",
+  secondary = { href: "/help", label: "Help center" },
 }: {
   id: string;
   title?: string;
@@ -136,11 +137,11 @@ export function ScanBand({
         </div>
         <div className="flex flex-col gap-3 md:col-span-4">
           <Link
-            href="/face-analysis"
+            href={GET_APP_HREF}
             className="gv-scanring inline-flex min-h-[52px] items-center justify-center gap-2.5 rounded-full bg-white px-7 text-[1.0625rem] font-semibold text-ink transition-colors duration-200 hover:bg-paper focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-[3px] focus-visible:outline-white"
           >
             <ScanLine className="h-5 w-5" aria-hidden="true" />
-            Skin scan in our app
+            Get the app
           </Link>
           <Link
             href={secondary.href}

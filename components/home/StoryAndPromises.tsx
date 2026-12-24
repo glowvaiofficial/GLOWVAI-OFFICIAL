@@ -1,12 +1,10 @@
 import React from "react";
 import Image from "next/image";
-import { ArrowRight } from "lucide-react";
-import { ButtonLink } from "@/components/ui/Button";
 import { Section, SectionTitle, RingNode, ArtSlot } from "./shared";
 import { assetConfig } from "@/config/assets";
 import { HOME_ART } from "@/config/hero-art";
 import { getAssetPath } from "@/lib/utils";
-import { founders, timeline, promises, storyParagraphs, storyQuote, referralStrip } from "@/config/home-content";
+import { founders, timeline, promises, storyParagraphs, storyQuote } from "@/config/home-content";
 
 const founderCards = founders.map((f) => ({ ...f, src: assetConfig.story[f.photo].src }));
 
@@ -28,10 +26,6 @@ export function StorySection() {
           {storyParagraphs.map((p) => (
             <p key={p}>{p}</p>
           ))}
-          <ButtonLink href="/our-story" variant="outline" size="md" className="mt-2 rounded-full">
-            <span>Read our full story</span>
-            <ArrowRight className="h-5 w-5" aria-hidden="true" />
-          </ButtonLink>
         </div>
 
         <ul className="flex flex-col gap-3 lg:col-span-5 lg:col-start-8">
@@ -84,27 +78,6 @@ export function PromisesSection() {
         ))}
       </ul>
 
-      <div className="mt-12 grid grid-cols-1 items-center gap-6 rounded-[20px] bg-white p-5 ring-1 ring-[#E2E7F0] sm:p-6 lg:grid-cols-12">
-        <div className="gv-ring relative h-24 w-24 overflow-hidden rounded-full bg-paper lg:col-span-2 lg:justify-self-center">
-          <Image
-            src={getAssetPath("/images/home-ai/referral_rewards.png")}
-            alt="Friends sharing the GLOW VAI referral program"
-            fill
-            sizes="96px"
-            className="object-cover"
-          />
-        </div>
-        <div className="space-y-1.5 lg:col-span-6">
-          <p className="font-mono text-xs uppercase tracking-[0.12em] text-ink-light">{referralStrip.eyebrow}</p>
-          <h3 className="font-display text-2xl font-semibold leading-tight text-ink">{referralStrip.title}</h3>
-          <p className="max-w-[62ch] text-ink-muted">{referralStrip.terms}</p>
-        </div>
-        <div className="lg:col-span-4 lg:text-right">
-          <ButtonLink href="/referral" variant="dark" size="md" className="w-full whitespace-normal rounded-full py-2 text-center md:w-auto lg:whitespace-nowrap">
-            <span>{referralStrip.button}</span>
-          </ButtonLink>
-        </div>
-      </div>
     </Section>
   );
 }

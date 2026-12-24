@@ -1,7 +1,5 @@
 import { MetadataRoute } from "next";
 import { siteConfig } from "@/config/site";
-import { getProducts } from "@/lib/catalog";
-import { journalArticles } from "@/config/journal";
 import { SITE_URL } from "@/lib/site-url";
 import { statSync } from "fs";
 import path from "path";
@@ -16,67 +14,26 @@ function sourceDate(relPath: string): Date {
   }
 }
 
+// Only the pages that are open (config/closed-pages.js).
+const page = (route: string, file: string, priority: number, changeFrequency: "daily" | "weekly" | "monthly" | "yearly" = "monthly") => ({
+  url: `${SITE_URL}${route}`,
+  lastModified: sourceDate(file),
+  changeFrequency,
+  priority,
+});
+
 export default function sitemap(): MetadataRoute.Sitemap {
-  const coreRoutes: MetadataRoute.Sitemap = [
-    { url: SITE_URL, lastModified: sourceDate("app/page.tsx"), changeFrequency: "daily", priority: 1.0 },
-    { url: `${SITE_URL}/shop`, lastModified: sourceDate("app/shop/page.tsx"), changeFrequency: "daily", priority: 0.9 },
-    { url: `${SITE_URL}/face-analysis`, lastModified: sourceDate("app/face-analysis/page.tsx"), changeFrequency: "weekly", priority: 0.9 },
-    { url: `${SITE_URL}/our-story`, lastModified: sourceDate("app/our-story/page.tsx"), changeFrequency: "monthly", priority: 0.7 },
-    { url: `${SITE_URL}/contact`, lastModified: sourceDate("app/contact/page.tsx"), changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}/referral`, lastModified: sourceDate("app/referral/page.tsx"), changeFrequency: "weekly", priority: 0.8 },
-    { url: `${SITE_URL}/faq`, lastModified: sourceDate("app/faq/page.tsx"), changeFrequency: "weekly", priority: 0.8 },
-    { url: `${SITE_URL}/returns`, lastModified: sourceDate("app/returns/page.tsx"), changeFrequency: "monthly", priority: 0.6 },
-    { url: `${SITE_URL}/delivery`, lastModified: sourceDate("app/delivery/page.tsx"), changeFrequency: "monthly", priority: 0.7 },
-    { url: `${SITE_URL}/help`, lastModified: sourceDate("app/help/page.tsx"), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/track-order`, lastModified: sourceDate("app/track-order/page.tsx"), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/careers`, lastModified: sourceDate("app/careers/page.tsx"), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/partners`, lastModified: sourceDate("app/partners/page.tsx"), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/grievance`, lastModified: sourceDate("app/grievance/page.tsx"), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/press`, lastModified: sourceDate("app/press/page.tsx"), changeFrequency: "monthly", priority: 0.5 },
-    { url: `${SITE_URL}/careers/marketing-sales-revenue`, lastModified: sourceDate("app/careers/[area]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/careers/operations-delivery`, lastModified: sourceDate("app/careers/[area]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/careers/engineering-product`, lastModified: sourceDate("app/careers/[area]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/careers/customer-care`, lastModified: sourceDate("app/careers/[area]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/help/orders`, lastModified: sourceDate("app/help/[topic]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/help/payments`, lastModified: sourceDate("app/help/[topic]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/help/face-scan`, lastModified: sourceDate("app/help/[topic]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/partners/stores`, lastModified: sourceDate("app/partners/[kind]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/partners/brands`, lastModified: sourceDate("app/partners/[kind]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/partners/rider`, lastModified: sourceDate("app/partners/[kind]/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/press/brand-kit`, lastModified: sourceDate("app/press/brand-kit/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/accessibility`, lastModified: sourceDate("app/accessibility/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/site-map`, lastModified: sourceDate("app/site-map/page.tsx"), changeFrequency: "monthly", priority: 0.4 },
-    { url: `${SITE_URL}/concerns/breakouts-and-pores`, lastModified: sourceDate("config/concerns.ts"), changeFrequency: "weekly", priority: 0.8 },
-    { url: `${SITE_URL}/concerns/dullness-and-glow`, lastModified: sourceDate("config/concerns.ts"), changeFrequency: "weekly", priority: 0.8 },
-    { url: `${SITE_URL}/concerns/dehydration`, lastModified: sourceDate("config/concerns.ts"), changeFrequency: "weekly", priority: 0.8 },
-    { url: `${SITE_URL}/concerns/dark-spots`, lastModified: sourceDate("config/concerns.ts"), changeFrequency: "weekly", priority: 0.8 },
-    { url: `${SITE_URL}/concerns/sun-protection`, lastModified: sourceDate("config/concerns.ts"), changeFrequency: "weekly", priority: 0.8 },
-    ...(journalArticles.filter((a) => a.status === "published").length >= 3
-      ? [{ url: `${SITE_URL}/journal`, lastModified: sourceDate("app/journal/page.tsx"), changeFrequency: "weekly" as const, priority: 0.8 }]
-      : []),
-    ...journalArticles
-      .filter((a) => a.status === "published")
-      .map((a) => ({
-        url: `${SITE_URL}/journal/${a.slug}`,
-        lastModified: new Date(a.dateModified),
-        changeFrequency: "monthly" as const,
-        priority: 0.8,
-      })),
+  return [
+    page("", "app/page.tsx", 1, "daily"),
+    page("/get-app", "app/get-app/page.tsx", 0.9, "weekly"),
+    page("/delivery", "app/delivery/page.tsx", 0.7),
+    page("/contact", "app/contact/page.tsx", 0.6),
+    page("/returns", "app/returns/page.tsx", 0.6),
+    page("/help", "app/help/page.tsx", 0.5),
+    page("/help/orders", "app/help/[topic]/page.tsx", 0.4),
+    page("/help/payments", "app/help/[topic]/page.tsx", 0.4),
+    page("/help/face-scan", "app/help/[topic]/page.tsx", 0.4),
+    page("/grievance", "app/grievance/page.tsx", 0.5),
+    ...(siteConfig.LEGAL_APPROVED ? [page("/privacy", "app/privacy/page.tsx", 0.3, "yearly"), page("/terms", "app/terms/page.tsx", 0.3, "yearly")] : []),
   ];
-
-  const productRoutes: MetadataRoute.Sitemap = getProducts().map((product) => ({
-    url: `${SITE_URL}/product/${product.slug}`,
-    lastModified: sourceDate("config/products.ts"),
-    changeFrequency: "weekly",
-    priority: 0.8,
-  }));
-
-  const legalRoutes: MetadataRoute.Sitemap = siteConfig.LEGAL_APPROVED
-    ? [
-        { url: `${SITE_URL}/privacy`, lastModified: sourceDate("app/privacy/page.tsx"), changeFrequency: "yearly", priority: 0.3 },
-        { url: `${SITE_URL}/terms`, lastModified: sourceDate("app/terms/page.tsx"), changeFrequency: "yearly", priority: 0.3 },
-      ]
-    : [];
-
-  return [...coreRoutes, ...productRoutes, ...legalRoutes];
 }

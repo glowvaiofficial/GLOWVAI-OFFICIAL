@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { legacyShopProductPath } from "./lib/shop/productShare";
+import { closedShopTarget, isStaffPreview } from "./lib/shop/webShopClosed";
 
 // Guards the admin console. A request to /admin2006/console is only forwarded when the browser holds a valid admin
 // session cookie, signed with SESSION_SECRET. Edge-safe: it uses Web Crypto, not node:crypto.
@@ -26,11 +26,11 @@ async function isValidSession(token: string | undefined, secret: string): Promis
 }
 
 export async function middleware(req: NextRequest) {
-  // Old shop links (/shop?product=<id>) move to the product page, which has the product's own link preview.
-  if (req.nextUrl.pathname === "/shop") {
-    const target = legacyShopProductPath(req.nextUrl.searchParams);
-    if (target) return NextResponse.redirect(new URL(target, req.url), 307);
-    return NextResponse.next();
+  // The web shop is closed: shopping is in the app. Only a signed, unexpired preview link from the admin panel opens it.
+  const path = req.nextUrl.pathname;
+  if (path === "/shop" || path.startsWith("/shop/")) {
+    if (path === "/shop" && (await isStaffPreview(req.nextUrl.searchParams.get("preview"), Date.now(), process.env.PREVIEW_SECRET))) return NextResponse.next();
+    return NextResponse.redirect(new URL(closedShopTarget(req.nextUrl.searchParams), req.url), 307);
   }
   const secret = process.env.SESSION_SECRET;
   const ok = Boolean(secret) && (await isValidSession(req.cookies.get(COOKIE)?.value, secret as string));
@@ -39,5 +39,5 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/shop", "/admin2006/console/:path*"],
+  matcher: ["/shop/:path*", "/admin2006/console/:path*"],
 };

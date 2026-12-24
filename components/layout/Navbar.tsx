@@ -5,12 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Image from "next/image";
 import { navLinks } from "@/config/nav";
-import { BRAND_NAME } from "@/config/site";
-import { ShoppingBag, Menu, UserRound, ScanFace } from "lucide-react";
+import { GET_APP_HREF } from "@/config/app";
+import { Menu, Smartphone } from "lucide-react";
 import { MobileMenu } from "./MobileMenu";
-import { CartDrawer } from "@/components/cart/CartDrawer";
 import { cn, getAssetPath } from "@/lib/utils";
-import { useCartStore } from "@/lib/store/cart";
 
 function GlowVaiLogo() {
   return (
@@ -26,31 +24,12 @@ const focusRing =
 export function Navbar() {
   const pathname = usePathname();
   const [isScrolled, setIsScrolled] = useState(false);
-  const [signedIn, setSignedIn] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const openCart = useCartStore((s) => s.openCart);
-
-  const cartItems = useCartStore((s) => s.items);
-  const cartItemCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
-
-  // The shop sets this flag when a phone account is signed in (see glowvai-app AppContext); the header only changes its words.
-  useEffect(() => {
-    try {
-      setSignedIn(window.localStorage.getItem("gv-signed-in") === "1");
-    } catch {
-      setSignedIn(false);
-    }
-  }, [pathname]);
-
   useEffect(() => {
     const handleScroll = () => setIsScrolled(window.scrollY > 8);
     handleScroll();
     window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("gv:open-cart", openCart);
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("gv:open-cart", openCart);
-    };
+    return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
   return (
@@ -95,48 +74,18 @@ export function Navbar() {
           </nav>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={() => openCart()}
-              aria-label={`Cart, ${cartItemCount} ${cartItemCount === 1 ? "item" : "items"}`}
-              className={cn(
-                "relative w-11 h-11 inline-flex items-center justify-center rounded-full border border-[#E2E7F0] bg-white text-ink transition-colors cursor-pointer hover:border-brand hover:text-brand",
-                focusRing
-              )}
-            >
-              <ShoppingBag className="w-5 h-5" aria-hidden="true" />
-              {cartItemCount > 0 && (
-                <span className="absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-brand text-white font-semibold text-xs flex items-center justify-center ring-2 ring-white">
-                  {cartItemCount}
-                </span>
-              )}
-            </button>
-
-            <Link
-              href={signedIn ? "/shop?screen=profile-tab" : "/shop?screen=auth-login"}
-              aria-label={signedIn ? "Open your account" : "Sign in or create account"}
-              data-track="signin_click"
-              data-track-location="nav"
-              className={cn(
-                "h-11 inline-flex items-center justify-center gap-2 rounded-full border border-[#E2E7F0] bg-white px-3 text-[15px] font-medium text-ink transition-colors lg:pl-4 lg:pr-4 hover:border-brand hover:text-brand",
-                focusRing
-              )}
-            >
-              <UserRound className="w-5 h-5" aria-hidden="true" />
-              <span className="hidden lg:inline">{signedIn ? "Account" : "Sign in"}</span>
-            </Link>
-
-            <div className="hidden sm:block">
+            <div>
               <Link
-                href="/face-analysis"
-                data-track="scan_cta_click"
+                href={GET_APP_HREF}
+                data-track="get_app_click"
                 data-track-location="nav"
                 className={cn(
                   "gv-scanring inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-medium text-white transition-colors duration-200 hover:bg-brand-dark",
                   focusRing
                 )}
               >
-                <ScanFace className="h-[18px] w-[18px]" aria-hidden="true" />
-                Skin scan app
+                <Smartphone className="h-[18px] w-[18px]" aria-hidden="true" />
+                Get the app
               </Link>
             </div>
 
@@ -154,11 +103,7 @@ export function Navbar() {
       <MobileMenu
         isOpen={isMobileMenuOpen}
         onClose={() => setIsMobileMenuOpen(false)}
-        cartCount={cartItemCount}
-        onOpenCart={() => openCart()}
       />
-
-      <CartDrawer />
     </>
   );
 }

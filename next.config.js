@@ -1,3 +1,5 @@
+const { closedPageRedirects } = require('./config/closed-pages');
+
 const isStaticExport = process.env.DEPLOY_TARGET === 'github-pages';
 
 // Hosts the site actually calls (checked in code): Google Apps Script (forms, sheet),
@@ -115,6 +117,7 @@ const nextConfig = {
               destination: 'https://glowvai.in/:path*',
               permanent: true,
             },
+            ...closedPageRedirects,
           ];
         },
         // The admin console runs as its own app. Requests for /admin2006/console go to ADMIN_CONSOLE_ORIGIN, and the
