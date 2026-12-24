@@ -27,7 +27,7 @@ const CATEGORY_ITEMS: { id: string; name: string; imageUri: string; Icon: Lucide
   { id: 'Cleansers', name: 'Cleansers & Washes', imageUri: '', Icon: Droplet },
   { id: 'Moisturizers', name: 'Moisturizers & Creams', imageUri: '', Icon: Leaf },
   { id: 'Suncare', name: 'Sunscreen & SPF', imageUri: '', Icon: Sun },
-  { id: 'Treatments', name: 'Spot Treatments', imageUri: '', Icon: Activity },
+  { id: 'Treatments', name: 'Treatments', imageUri: '', Icon: Activity },
 ];
 
 

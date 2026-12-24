@@ -24,7 +24,7 @@ export const DEFAULT_CATEGORIES: readonly CategoryNode[] = [
   { id: "Cleansers", label: "Cleansers & Washes", short: "Cleansers", subcategories: [sub("face-wash", "Face wash"), sub("cleansing-oil-balm", "Cleansing oil & balm"), sub("micellar-water", "Micellar water"), sub("scrubs", "Scrubs & exfoliators"), sub("makeup-remover", "Makeup remover")] },
   { id: "Moisturizers", label: "Moisturizers & Creams", short: "Moisturizers", subcategories: [sub("gel", "Gel moisturizers"), sub("cream", "Face creams"), sub("night-cream", "Night creams"), sub("eye-care", "Eye care"), sub("toner-mist", "Toners & mists")] },
   { id: "Suncare", label: "Sunscreen & SPF", short: "Sunscreen", subcategories: [sub("face-sunscreen", "Face sunscreen"), sub("body-sunscreen", "Body sunscreen"), sub("sun-stick", "Sun sticks"), sub("tinted-sunscreen", "Tinted sunscreen"), sub("after-sun", "After sun")] },
-  { id: "Treatments", label: "Spot Treatments", short: "Treatments", subcategories: [sub("acne-spot", "Acne spot treatment"), sub("pimple-patch", "Pimple patches"), sub("pigmentation", "Pigmentation & dark spots"), sub("face-mask", "Face masks"), sub("lip-care", "Lip care")] },
+  { id: "Treatments", label: "Treatments", short: "Treatments", subcategories: [sub("acne-spot", "Acne spot treatment"), sub("pimple-patch", "Pimple patches"), sub("pigmentation", "Pigmentation & dark spots"), sub("face-mask", "Face masks"), sub("lip-care", "Lip care")] },
 ];
 
 const text = (v: unknown, max: number): string => (typeof v === "string" ? v.trim().replace(/\s+/g, " ").slice(0, max) : "");
