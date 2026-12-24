@@ -2,7 +2,7 @@
 // imports, so the tests load it directly. The reads and the push live in ./opsAlerts.ts.
 //
 // The text holds an order id and a reason only: never a name, phone, address or amount.
-import { offerCloseOf, offerStartOf } from "../vendor/offerWindow";
+import { firstRoundOf, offerStartOf } from "../vendor/offerWindow";
 import { isUnpaidPending } from "./pendingPayment";
 import { toMillis, type Doc } from "./orderState";
 import { refundsOf } from "./refunds";
@@ -73,7 +73,7 @@ export function stuckOrder(id: string, order: Doc, overlay: Doc | null | undefin
     case "PLACED": {
       if (isUnpaidPending(order)) return null;
       const start = offerStartOf(order);
-      return start > 0 ? item("no-store", "no store accepted", start, offerCloseOf(order) + STUCK_AFTER.noStore) : null;
+      return start > 0 ? item("no-store", "no store accepted yet, still asking", start, firstRoundOf(order) + STUCK_AFTER.noStore) : null;
     }
     case "VENDOR_REJECTED":
       return item("rejected", "store turned it down", updated);

@@ -10,6 +10,8 @@ import { flowContextFor } from "@/lib/vendor/orderContext";
 import { ORDER_ID_RE, parseCheckedProductIds } from "@/lib/vendor/validation";
 
 export const dynamic = "force-dynamic";
+// The delivery offers go on after the answer.
+export const maxDuration = 300;
 
 type Doc = Record<string, unknown>;
 

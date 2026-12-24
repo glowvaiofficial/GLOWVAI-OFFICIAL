@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { buildRecord, EVENT_LOG, eventIdOf, isLegalTransition, type OrderEventRecord } from "../../lib/shop/orderEventLog";
 import { offerBlock, missingStock } from "../../lib/vendor/orders";
 import type { OperatingVendor } from "../../lib/vendor/state";
-import { isExpiredUnaccepted } from "../../lib/shop/expireRules";
+import { orderStillRinging } from "../../lib/vendor/offerRing";
 import { advance, alreadyAcceptedBy, DEFAULT_DISPATCH_SETTINGS, EMPTY_STATE } from "../../lib/rider/dispatch/logic";
 import { planOrderStock, type StockProduct } from "../../lib/shop/variants";
 import { afterAttempt, isDue, shouldQueue } from "../../lib/shop/pushOutboxRules";
@@ -72,18 +72,18 @@ describe("failures the platform has to survive", () => {
     assert.equal(offerBlock({ ...placed(1000), status: "VENDOR_REJECTED" }, vendor, NOW), "NOT_PLACED");
   });
 
-  test("vendor timeout: no store accepts in time, the offer closes, the cash-on-delivery order is cancelled by the system", () => {
+  test("vendor timeout: no store accepts in time, so the stores are asked again until one does or the customer cancels", () => {
     const late = placed(7 * 60_000);
-    assert.equal(offerBlock(late, vendor, NOW), "EXPIRED");
-    assert.equal(isExpiredUnaccepted(late, NOW), true);
+    assert.equal(offerBlock(late, vendor, NOW), null);
+    assert.equal(orderStillRinging(late, NOW), true);
     const o = new Sim();
     o.event("placed", "Customer");
-    o.event("cancelled", "System");
+    o.event("cancelled", "Customer");
     assert.deepEqual(o.illegal, []);
     assert.equal(o.head, "CANCELLED");
-    // an online-paid order is left for a refund decision, and an accepted one is never touched
-    assert.equal(isExpiredUnaccepted({ ...late, payment: { method: "ONLINE" } }, NOW), false);
-    assert.equal(isExpiredUnaccepted({ ...late, vendorId: "VAPP-v1" }, NOW), false);
+    // a cancelled or accepted order rings nobody
+    assert.equal(orderStillRinging({ ...late, status: "CANCELLED" }, NOW), false);
+    assert.equal(orderStillRinging({ ...late, vendorId: "VAPP-v1" }, NOW), false);
   });
 
   test("inventory becomes unavailable: a store without the stock cannot take the order, naming what is missing", () => {

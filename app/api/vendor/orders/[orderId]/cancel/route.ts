@@ -81,7 +81,7 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "cancel", ip: perM
       // Staff may have sent the order to this store alone: that ends here, or no other store could take it.
       "dispatch.targetVendorUid": null,
       "dispatch.targetUntil": null,
-      "dispatch.declinedBy": [...declinedBy(order), me.uid],
+      "dispatch.declinedBy": [...new Set([...declinedBy(order), me.uid])],
       "dispatch.declines": [...(Array.isArray(dispatch.declines) ? dispatch.declines : []), entry],
       updatedAt: now,
       events: [

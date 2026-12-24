@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { db, json, limitByIp } from "@/lib/shop/server";
 import { bearerToken, sameSecret } from "@/lib/shop/growth/secrets";
-import { openShop } from "@/lib/shop/expireOrders";
+import { openShop } from "@/lib/shop/waitingOrders";
 
 export const dynamic = "force-dynamic";
 // The stores keep being rung after the answer (lib/vendor/notify.ts keepRinging).

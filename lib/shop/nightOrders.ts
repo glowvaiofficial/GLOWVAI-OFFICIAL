@@ -1,6 +1,6 @@
 // Orders placed while the stores were closed are held until opening time (lib/shop/slots.ts offerTimesAt). This rings the
 // stores for them once they open. It runs from the 9 am schedule (app/api/cron/open-shop) and from every order sweep
-// (lib/shop/expireOrders.ts), so a late or missed schedule only means the first open app of the morning starts the rings.
+// (lib/shop/waitingOrders.ts), so a late or missed schedule only means the first open app of the morning starts the rings.
 import type { Firestore } from "firebase-admin/firestore";
 import { activeTarget, claimOffer } from "@/app/api/shop/internal/ring-offer/ringOffer";
 import { orderStillRinging } from "@/lib/vendor/offerRing";

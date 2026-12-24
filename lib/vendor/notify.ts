@@ -12,12 +12,12 @@ import type { Firestore } from "firebase-admin/firestore";
 import { db, messaging } from "@/lib/shop/server";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
-import { offerBlock } from "./orders";
+import { offerBlock, orderPincode } from "./orders";
 import { heldUntil, offerStartOf } from "./offerWindow";
-import { mayRingAgain, orderStillRinging, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_GAP_MS, RING_MAX_REPEATS, type RingEntry } from "./offerRing";
+import { mayRingAgain, orderStillRinging, poolDue, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_FAST_REPEATS, RING_GAP_MS, type RingEntry } from "./offerRing";
 import { ordersWithStock } from "./offerStock";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
-import { askToClose } from "@/lib/shop/closeUnaccepted";
+import { askToKeepOffering } from "@/lib/shop/keepOffering";
 import { drainPushOutbox, enqueueFailedPush } from "@/lib/shop/pushOutbox";
 import { splitByCapacity } from "./capacity";
 import { countActiveOrders } from "./capacityStore";
@@ -154,6 +154,13 @@ async function recordRing(vendorUid: string, orderId: string): Promise<void> {
 /** Most waiting orders looked at for a repeat in one pass. */
 const RING_ORDERS_PER_PASS = 20;
 
+/** The orders of this pass. With more waiting than fit, every minute takes the next ones, so none is left out. */
+export function passOf<T>(rows: T[], now: number, size = RING_ORDERS_PER_PASS): T[] {
+  if (rows.length <= size) return rows;
+  const start = (Math.floor(now / 60_000) * size) % rows.length;
+  return [...rows.slice(start), ...rows.slice(0, start)].slice(0, size);
+}
+
 async function ringStoreAgain(store: Firestore, orderId: string, order: RoutingDoc, uid: string, known: RingEntry | null): Promise<boolean> {
   try {
     const vendor = operatorOf(await loadVendor(uid, { fresh: true }));
@@ -185,13 +192,15 @@ async function ringStoreAgain(store: Firestore, orderId: string, order: RoutingD
 export async function repeatOfferRings(store: Firestore, placed: { id: string; order: RoutingDoc }[]): Promise<number> {
   try {
     const now = Date.now();
-    const waiting = placed.filter((p) => orderStillRinging(p.order, now) && now - offerStartOf(p.order) >= RING_GAP_MS).slice(0, RING_ORDERS_PER_PASS);
+    const waiting = passOf(placed.filter((p) => orderStillRinging(p.order, now) && now - offerStartOf(p.order) >= RING_GAP_MS), now);
     if (waiting.length === 0) return 0;
     const snaps = await store.getAll(...waiting.map((p) => ringRef(store, p.id)));
     let rung = 0;
     await Promise.all(
       waiting.map(async (p, i) => {
         const rings = snaps[i].data();
+        // Stores that could not be asked before (switched off, no stock) get their first ring here.
+        if (poolDue(p.order, rings?.poolAt, now)) rung += await askNewStores(store, p.id, p.order, Object.keys((rings?.stores ?? {}) as RoutingDoc), now);
         // One store after another: they all claim on the same ring document, so side by side they would only block each other.
         for (const uid of Object.keys((rings?.stores ?? {}) as RoutingDoc)) {
           const entry = ringEntryOf(rings, uid);
@@ -224,28 +233,27 @@ export async function ringWaitingOrder(store: Firestore, orderId: string): Promi
 }
 
 /**
- * After the response is sent: rings a waiting order again until a store answers, and has it closed if none does, so neither
- * depends on anyone having an app open. Ends as soon as the order is taken, cancelled or out of time. The routes that place
- * orders allow for this with maxDuration = 300. Outside a request (tests, scripts) there is no after(), and nothing is scheduled.
+ * After the response is sent: rings a waiting order again until a store answers, then hands it to a second function
+ * (lib/shop/keepOffering.ts), so the first ten minutes do not depend on anyone having an app open. After that the 15-minute
+ * schedule and every open app carry on. Ends as soon as the order is taken or cancelled. The routes that place orders allow
+ * for this with maxDuration = 300. Outside a request (tests, scripts) there is no after(), and nothing is scheduled.
  */
-function keepRinging(store: Firestore, orderId: string, rung: boolean): void {
+function keepRinging(store: Firestore, orderId: string): void {
   try {
     after(async () => {
-      let closeAsked = false;
-      for (let i = 0; i < RING_MAX_REPEATS; i++) {
+      for (let i = 0; i < RING_FAST_REPEATS; i++) {
         await new Promise((resolve) => setTimeout(resolve, RING_GAP_MS + 1_000));
         // One failed read must not end the rings.
         try {
           const order = (await store.collection("orders").doc(orderId).get()).data() as RoutingDoc | undefined;
           if (!orderStillRinging(order, Date.now())) return;
-          if (!closeAsked) closeAsked = await askToClose(orderId, order, Date.now());
-          if (rung) await repeatOfferRings(store, [{ id: orderId, order }]);
-          else if (closeAsked) return;
+          await repeatOfferRings(store, [{ id: orderId, order }]);
           await drainPushOutbox();
         } catch (err) {
           console.error("[vendor-notify] ring round failed", (err as { code?: string })?.code ?? "UNKNOWN");
         }
       }
+      await askToKeepOffering(orderId, Date.now());
     });
   } catch {
     // not inside a request
@@ -280,49 +288,74 @@ async function rankAndRecord(store: Firestore, orderId: string, order: RoutingDo
   }
 }
 
+/** The stores that can take this order right now: approved, active, switched on, serving the pincode and holding the items. */
+async function storesFor(store: Firestore, order: RoutingDoc, pincode: string): Promise<string[]> {
+  const apps = await store
+    .collection("vendorApplications")
+    .where("servicePincodes", "array-contains", pincode)
+    .limit(OFFER_POOL_READ_LIMIT)
+    .get();
+  const now = Date.now();
+  const checked = await Promise.all(
+    apps.docs.filter((d) => d.id.startsWith("VAPP-")).map(async (d) => {
+      const uid = d.id.slice(5);
+      try {
+        // Read fresh: the switch may have changed a moment ago on another server instance.
+        if (offerBlock(order, operatorOf(await loadVendor(uid, { fresh: true })), now) !== null) return null;
+        // Only stores that have the items on their shelf: the others could not accept it.
+        return (await ordersWithStock(uid, [{ order, item: uid }])).length === 1 ? uid : null;
+      } catch (err) {
+        console.error("[vendor-notify] store check failed", (err as { code?: string })?.code ?? "UNKNOWN");
+        return null;
+      }
+    }),
+  );
+  return checked.filter((uid): uid is string => uid !== null);
+}
+
+/** Offers a waiting order to the stores that were not rung for it yet. One pass at a time claims the look-up. Never throws. */
+async function askNewStores(store: Firestore, orderId: string, order: RoutingDoc, already: string[], now: number): Promise<number> {
+  try {
+    const pincode = orderPincode(order);
+    if (!pincode) return 0;
+    const claimed = await store.runTransaction(async (tx) => {
+      if (!poolDue(order, (await tx.get(ringRef(store, orderId))).data()?.poolAt, now)) return false;
+      tx.set(ringRef(store, orderId), { orderId, poolAt: now }, { merge: true });
+      return true;
+    });
+    if (!claimed) return 0;
+    const fresh = (await storesFor(store, order, pincode)).filter((uid) => !already.includes(uid)).slice(0, OFFER_POOL_PUSH_LIMIT);
+    await Promise.all(fresh.map((uid) => notifyVendorOffer(uid, orderId)));
+    return fresh.length;
+  } catch (err) {
+    console.error("[vendor-notify] new stores not asked", (err as { code?: string })?.code ?? "UNKNOWN");
+    return 0;
+  }
+}
+
 /**
- * Pushes an offer to the stores that can take this order right now: approved, active, switched on (the app may be closed),
- * serving the pincode and holding the items. At most OFFER_POOL_PUSH_LIMIT stores. Then keeps ringing them in the
- * background, and has the order closed if none accepts. Never throws.
+ * Pushes an offer to the stores that can take this order right now (storesFor), at most OFFER_POOL_PUSH_LIMIT. Then keeps
+ * asking in the background until one accepts or the order is cancelled. Never throws.
  */
 export async function notifyOfferPool(store: Firestore, orderId: string, pincode: string): Promise<void> {
   if (!pincode || !orderId) return;
-  let rung = false;
   try {
     const order = (await store.collection("orders").doc(orderId).get()).data() as RoutingDoc | undefined;
     if (!order) return;
     // Placed at night: releaseNightOrders (lib/shop/nightOrders.ts) rings the stores when they open.
     if (heldUntil(order, Date.now()) !== null) return;
-    const apps = await store
-      .collection("vendorApplications")
-      .where("servicePincodes", "array-contains", pincode)
-      .limit(OFFER_POOL_READ_LIMIT)
-      .get();
     const now = Date.now();
-    const checked = await Promise.all(
-      apps.docs.filter((d) => d.id.startsWith("VAPP-")).map(async (d) => {
-        const uid = d.id.slice(5);
-        try {
-          // Read fresh: the switch may have changed a moment ago on another server instance.
-          if (offerBlock(order, operatorOf(await loadVendor(uid, { fresh: true })), now) !== null) return null;
-          // Only stores that have the items on their shelf: the others could not accept it.
-          return (await ordersWithStock(uid, [{ order, item: uid }])).length === 1 ? uid : null;
-        } catch (err) {
-          console.error("[vendor-notify] store check failed", (err as { code?: string })?.code ?? "UNKNOWN");
-          return null;
-        }
-      }),
-    );
-    const uids = checked.filter((uid): uid is string => uid !== null);
+    // A lost note only means the stores are looked up again sooner.
+    const noted = ringRef(store, orderId).set({ orderId, poolAt: now }, { merge: true }).catch(() => undefined);
+    const [uids] = await Promise.all([storesFor(store, order, pincode), noted]);
     // Ranking (Phase 3): always worked out and written for review. While it is off it only decides who is left out when more
     // than OFFER_POOL_PUSH_LIMIT stores can take the order.
     const ordered = await rankAndRecord(store, orderId, order, uids, now);
-    rung = ordered.length > 0;
     await Promise.all(ordered.map((uid) => notifyVendorOffer(uid, orderId)));
-    if (rung) await logOrderEvent(orderId, "vendor_notified", "System");
+    if (ordered.length > 0) await logOrderEvent(orderId, "vendor_notified", "System");
   } catch (err) {
     console.error("[vendor-notify] offer pool failed", (err as { code?: string })?.code ?? "UNKNOWN");
   }
-  // Also when no store was rung or a read failed: the order must still be closed in time.
-  keepRinging(store, orderId, rung);
+  // Also when no store was rung or a read failed: one may come online in a minute.
+  keepRinging(store, orderId);
 }

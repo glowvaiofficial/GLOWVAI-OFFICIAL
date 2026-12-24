@@ -1,11 +1,10 @@
-// Orders placed while the stores are closed: held until 9 am, then offered for an hour, and never closed before that.
+// Orders placed while the stores are closed: held until 9 am, then offered until a store takes them.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { offerTimesAt } from "../../lib/shop/slots";
 import { offerBlock } from "../../lib/vendor/orders";
 import { orderStillRinging } from "../../lib/vendor/offerRing";
 import { NIGHT_OFFER_WINDOW_MS, heldUntil, offerWindowOf } from "../../lib/vendor/offerWindow";
-import { isExpiredUnaccepted } from "../../lib/shop/expireRules";
 import { isDueNightOrder, releaseNightOrders } from "../../lib/shop/nightOrders";
 import { nearbyShortfall, type AvailabilityReader } from "../../lib/catalog/availability";
 import { NIGHT_COPY, liveTrackingView } from "../../lib/shop/tracking";
@@ -20,23 +19,20 @@ const night = (extra: Doc = {}): Doc => ({ orderId: "GV-N", status: "PLACED", ve
 const vendor = (extra: Doc = {}) => ({ uid: "a", canOperate: true, isOnline: true, servicePincodes: ["500001"], areaPincodes: null, ...extra }) as unknown as OperatingVendor;
 
 describe("a night order", () => {
-  test("no store sees it, nothing rings and it is not closed before opening", () => {
+  test("no store sees it, nothing rings before opening", () => {
     for (const at of [PLACED, PLACED + 10 * MIN, ist(3, 0, 7), OPEN - 1]) {
       assert.equal(heldUntil(night(), at), OPEN);
       assert.equal(offerBlock(night(), vendor(), at), "HELD");
       assert.equal(orderStillRinging(night(), at), false);
-      assert.equal(isExpiredUnaccepted(night(), at), false);
       assert.equal(isDueNightOrder(night(), at), false);
     }
   });
-  test("from 9 am stores have an hour to take it, then it closes", () => {
+  test("from 9 am stores have an hour to take it, and it stays open after that", () => {
     assert.equal(offerWindowOf(night()), NIGHT_OFFER_WINDOW_MS);
-    for (const at of [OPEN, OPEN + 30 * MIN]) {
+    for (const at of [OPEN, OPEN + 30 * MIN, OPEN + 62 * MIN, OPEN + 600 * MIN]) {
       assert.equal(offerBlock(night(), vendor(), at), null);
       assert.equal(isDueNightOrder(night(), at), true);
-      assert.equal(isExpiredUnaccepted(night(), at), false);
     }
-    assert.equal(isExpiredUnaccepted(night(), OPEN + 62 * MIN), true);
   });
   test("staff can send it to one store before opening", () => {
     const sent = night({ dispatch: { targetVendorUid: "a", targetUntil: PLACED + 10 * MIN } });

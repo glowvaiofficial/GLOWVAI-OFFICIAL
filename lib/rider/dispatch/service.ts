@@ -18,12 +18,15 @@ import { readPayoutRule } from "../payoutStore";
 import { cashSummary, coordsOf, haversineKm, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
 import {
   advance, cleanDispatchSettings, DISPATCHABLE_STATUSES, EMPTY_STATE, needsEvaluation, offerStatus, alreadyAcceptedBy, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
-  RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec,
+  RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec, restDeclines, FAST_REOFFERS,
 } from "./logic";
 import { notifyRiderOffer } from "./notify";
 import { candidateOf, rankPartners, waveOrder, type RankedPartner } from "./score";
 import { readPartnerRates, recordPartnerEvent } from "./statsStore";
 import { runAfter } from "@/lib/shop/timing";
+import { deferAfterResponse } from "@/lib/shop/afterResponse";
+import { askInRounds } from "@/lib/shop/keepOffering";
+import { ringCheckDue } from "@/lib/vendor/offerRing";
 
 const orders = () => db().collection("orders");
 const overlays = () => db().collection("admin_orders");
@@ -163,7 +166,7 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
     if (opts.target || opts.reset) throw new RiderError("INVALID_STATE", 409, "Only an order that is ready for pickup and has no rider can be offered.");
     return NOOP;
   }
-  const s0 = opts.reset ? EMPTY_STATE : riderStateOf(first);
+  const s0 = opts.reset ? EMPTY_STATE : restDeclines(riderStateOf(first), now);
   if (!opts.reset && !opts.target && !needsEvaluation(s0, now)) return NOOP;
 
   const settings = await readDispatchSettings(now);
@@ -201,7 +204,7 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
     const [o, over] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId));
     const order = (o.data() ?? {}) as Doc;
     if (!isReadyUnassigned(order, over.exists ? (over.data() as Doc) : null)) return null;
-    const s = opts.reset ? EMPTY_STATE : riderStateOf(order);
+    const s = opts.reset ? EMPTY_STATE : restDeclines(riderStateOf(order), now);
     let state = s;
     let newly: string[] = [];
     let newlyExhausted = false;
@@ -222,19 +225,21 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
       delete state.targetUntil;
     }
     tx.update(o.ref, { "dispatch.rider": stateDoc(state) });
+    // The slow rounds can go on for hours: they are not written to the audit one by one.
+    const quiet = (state.reoffers ?? 0) > FAST_REOFFERS;
     if (newlyExhausted) {
-      tx.set(overlays().doc(orderId), { dispatchNote: "No rider accepted this delivery. Assign one manually.", dispatchExhaustedAt: now }, { merge: true });
-      tx.set(db().collection("riderAudit").doc(), { at: now, actor: "dispatch", orderId, partnerId: null, action: "DISPATCH_EXHAUSTED", wave: state.wave, offered: state.offeredTo.length });
+      tx.set(overlays().doc(orderId), { dispatchNote: "No rider has accepted this delivery yet. Riders are still being asked; you can also assign one.", dispatchExhaustedAt: now }, { merge: true });
+      if (!quiet) tx.set(db().collection("riderAudit").doc(), { at: now, actor: "dispatch", orderId, partnerId: null, action: "DISPATCH_EXHAUSTED", wave: state.wave, offered: state.offeredTo.length });
     } else if (newly.length) {
       if (s.exhausted) tx.set(overlays().doc(orderId), { dispatchNote: null, dispatchExhaustedAt: null }, { merge: true });
-      tx.set(db().collection("riderAudit").doc(), {
+      if (!quiet) tx.set(db().collection("riderAudit").doc(), {
         at: now, actor: opts.actor ? `Staff ${opts.actor}` : "dispatch", orderId, partnerId: opts.target?.partnerId ?? null,
         action: opts.target ? "OFFER_TARGETED" : opts.reset ? "DISPATCH_RESET" : "OFFER_WAVE", wave: state.wave, offered: newly.length,
       });
     } else if (opts.reset) {
       tx.set(db().collection("riderAudit").doc(), { at: now, actor: `Staff ${opts.actor ?? ""}`.trim(), orderId, partnerId: null, action: "DISPATCH_RESET", wave: state.wave, offered: 0 });
     }
-    return { order: { ...order, dispatch: { ...((order.dispatch ?? {}) as Doc), rider: stateDoc(state) } }, state, newly, exhausted: state.exhausted };
+    return { order: { ...order, dispatch: { ...((order.dispatch ?? {}) as Doc), rider: stateDoc(state) } }, state, newly, firstAsked: newly.filter((id) => !s.offeredTo.includes(id)), exhausted: state.exhausted };
   });
   if (!out) return NOOP;
 
@@ -242,8 +247,9 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
     const shadow = { orderId, at: now, enabled: settings.rankingEnabled, wave: out.state.wave, ranked: scored, offeredTo: out.newly };
     await runAfter("dispatch shadow", () => db().collection("dispatchShadow").doc(orderId).set(shadow));
   }
-  if (out.newly.length) await recordPartnerEvent(out.newly, "offered");
-  if (out.newly.length) await logOrderEvent(orderId, "assignment_requested", "System");
+  // Asking the same rider again is not a new offer: it must not lower their acceptance rate.
+  if (out.firstAsked.length) await recordPartnerEvent(out.firstAsked, "offered");
+  if (out.firstAsked.length) await logOrderEvent(orderId, "assignment_requested", "System");
   if (out.newly.length) {
     const [rates, payout] = await Promise.all([readRates(), readPayoutRule(now)]);
     await Promise.all(out.newly.map((id) => notifyRiderOffer(id, offerView(out.order, store, rates, byId.get(id) ?? null, orderId, now, payout))));
@@ -267,10 +273,40 @@ export async function lazyAdvance(now = Date.now(), force = false): Promise<void
   }
 }
 
+/** Moves on every order that waits for a rider. False when none does. Never throws. */
+export async function ridersStillNeeded(now = Date.now()): Promise<boolean> {
+  try {
+    const snap = await orders().where("status", "in", [...DISPATCHABLE_STATUSES]).limit(50).get();
+    if (snap.docs.every((d) => str(d.get("deliveryPartnerId")))) return false;
+    await lazyAdvance(now, true);
+    return true;
+  } catch (err) {
+    console.error("[dispatch] waiting check failed", (err as { code?: string })?.code ?? "UNKNOWN");
+    return false;
+  }
+}
+
+const askChecks = new Map<string, number>();
+/** One look at one order, while its customer watches "Finding a rider" (at most every 15 s per server instance). */
+export async function askRidersAgain(orderId: string, now = Date.now()): Promise<void> {
+  if (ringCheckDue(askChecks, orderId, now)) await runDispatch(orderId, {}, now);
+}
+
+/** After the store packed the order: moves the offer on from one group of riders to the next, and round again, for a few
+ *  minutes. The 15-minute schedule and every rider or customer screen carry on after that. */
+const keepAskingRiders = (orderId: string): Promise<number> =>
+  askInRounds(async () => {
+    const [snap, ov] = await db().getAll(orders().doc(orderId), overlays().doc(orderId));
+    if (!snap.exists || !isReadyUnassigned(snap.data() as Doc, ov.exists ? (ov.data() as Doc) : null)) return false;
+    await runDispatch(orderId);
+    return true;
+  });
+
 /** Called when an order becomes PACKED (a rider is sought at once) and again when it is marked ready. Never throws. */
 export async function dispatchReadyOrder(orderId: string): Promise<void> {
   try {
     await runDispatch(orderId);
+    deferAfterResponse(() => keepAskingRiders(orderId));
     // A rider who already holds this order is told it is ready (nobody holds it: nothing is sent).
     await notifyRiderOfOrder(orderId, "ready");
   } catch (err) {
@@ -360,7 +396,7 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
   return accepted;
 }
 
-/** The rider passes on an offer. It is not offered to them again; when everyone offered has declined the next wave starts at once. */
+/** The rider passes on an offer. It comes back to them only after a rest (restDeclines) if nobody else took it; when everyone offered has declined the next wave starts at once. */
 export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, reasonIn: unknown, now = Date.now()) {
   const orderId = typeof orderIdIn === "string" && ORDER_ID_RE.test(orderIdIn) ? orderIdIn : refuse("NOT_OFFERED");
   const reason = typeof reasonIn === "string" && (DECLINE_REASONS as readonly string[]).includes(reasonIn) ? reasonIn : "OTHER";
@@ -373,7 +409,7 @@ export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, re
     if (!v.ok && v.reason !== "EXPIRED") return refuse(v.reason);
     const s = riderStateOf(order);
     counted = !s.declinedBy.includes(partner.id);
-    if (!s.declinedBy.includes(partner.id)) tx.update(o.ref, { "dispatch.rider.declinedBy": [...s.declinedBy, partner.id] });
+    if (!s.declinedBy.includes(partner.id)) tx.update(o.ref, { "dispatch.rider.declinedBy": [...s.declinedBy, partner.id], "dispatch.rider.declinedAt": now });
     tx.set(db().collection("riderAudit").doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "OFFER_DECLINED", reason });
   });
   if (counted) await recordPartnerEvent([partner.id], "declined");

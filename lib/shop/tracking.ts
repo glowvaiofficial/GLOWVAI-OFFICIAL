@@ -1,7 +1,7 @@
 // The customer's tracking view of one order: a projection built from an allow-list, so internal fields (vendor ids,
 // stock reservations, payment ids, the admin's notes, staff names in events, the tracking number of the admin) never leave
 // the server. Pure functions (no server imports).
-import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, heldUntil, offerCloseOf, offerStartOf } from "../vendor/offerWindow";
+import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, firstRoundOf, heldUntil, offerStartOf } from "../vendor/offerWindow";
 import { DAY_MS, customerStatus, deliveredAtOf, isCancelled, toMillis, type Doc } from "./orderState";
 import { preferenceChangeBlock, parseSubstitutionPreference, SUBSTITUTION_LABELS, type SubstitutionPreference } from "./preferences";
 import { DELAY_BANNER_TTL_MS, isDelayReason, type DelayReason } from "./delayRules";
@@ -367,8 +367,8 @@ export type TrackingPhase =
   | "confirming" | "store_accepted" | "packing" | "finding_rider" | "rider_assigned" | "rider_at_store"
   | "out_for_delivery" | "arriving" | "arrived" | "delivered" | "cancelled" | "no_store" | "unknown";
 
-/** How long a new order may wait for a store before the customer is told none has taken it. Stores stop being offered the
- *  order at the same moment (lib/vendor/orders.ts OFFER_CLOSE_MS; a test keeps the two equal). */
+/** How long a new order may wait for a store before the customer is told that we are still asking. The stores go on being
+ *  asked after it (lib/vendor/offerWindow.ts). */
 export const NO_STORE_AFTER_MS = OFFER_WINDOW_DEFAULT_MS + OFFER_GRACE_MS;
 
 // The plain-words state the app's sheet shows. Driven by the stage plus the rider assignment.
@@ -404,7 +404,7 @@ export const PHASE_COPY: Readonly<Record<TrackingPhase, { title: string; body: s
   arrived: { title: "Your rider has arrived", body: "Share your delivery code to receive the order." },
   delivered: { title: "Delivered", body: "Enjoy your glow." },
   cancelled: { title: "Order cancelled", body: "This order will not be delivered." },
-  no_store: { title: "No store has accepted yet", body: "No store nearby took your order in time. You can cancel it (cash orders are not charged) and try again in a few minutes." },
+  no_store: { title: "Still looking for a store", body: "No store has accepted yet. We keep asking the stores near you until one does. You can cancel for free until then." },
   unknown: { title: "Order in progress", body: "The GlowVai team is working on this order." },
 };
 
@@ -506,22 +506,21 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   });
   const { cancelled, stage } = result;
   const riderFirstName = input.riderFirstName || null;
-  // Still waiting for any store long after the offer closed: say so plainly (the customer can cancel and try again).
+  // Still waiting for any store after the first round: say so plainly (we keep asking, and the customer can cancel).
   const offeredAt = offerStartOf({ offerStartedAt: order.offerStartedAt, createdAt: toMillis(order.createdAt) });
-  // Not while staff have it on offer to one store: that store may still accept (same rule as lib/shop/expireRules.ts).
+  // Not while staff have it on offer to one store.
   const dispatch = (order.dispatch ?? {}) as Doc;
   const staffOffer = Boolean(dispatch.targetVendorUid) && Number(dispatch.targetUntil) > now;
-  const storeSearchEnded =
-    !staffOffer && !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && !(typeof order.vendorId === "string" && order.vendorId) && offeredAt > 0 && now - offeredAt >= offerCloseOf(order);
-
-  const held = !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && heldUntil(order, now) !== null;
+  const held = !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && heldUntil({ ...order, createdAt: toMillis(order.createdAt) }, now) !== null;
+  const stillSearching =
+    !staffOffer && !held && !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && !(typeof order.vendorId === "string" && order.vendorId) && offeredAt > 0 && now - offeredAt >= firstRoundOf(order);
 
   let title: string;
   let subtitle: string;
   if (cancelled) {
     title = "Order cancelled";
     subtitle = status.toUpperCase() === "VENDOR_REJECTED" ? STATUS_TEXT.VENDOR_REJECTED : STATUS_TEXT.CANCELLED;
-  } else if (storeSearchEnded) {
+  } else if (stillSearching) {
     title = PHASE_COPY.no_store.title;
     subtitle = PHASE_COPY.no_store.body;
   } else if (held) {
@@ -551,7 +550,7 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
       }));
 
   const assigned = typeof order.deliveryPartnerId === "string" && order.deliveryPartnerId !== "";
-  const phase: TrackingPhase = storeSearchEnded ? "no_store" : trackingPhase(stage, cancelled, status, assigned, Boolean(order.riderAtStoreAt));
+  const phase: TrackingPhase = stillSearching ? "no_store" : trackingPhase(stage, cancelled, status, assigned, Boolean(order.riderAtStoreAt));
   const pc = held ? NIGHT_COPY : phaseCopy(phase, riderFirstName);
   const riderPoint = input.rider ? roundPoint(input.rider) : null;
   const riderStale = input.rider ? isRiderStale(input.rider.updatedAt, now) : false;
