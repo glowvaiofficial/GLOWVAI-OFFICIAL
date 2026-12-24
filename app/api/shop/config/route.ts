@@ -3,6 +3,7 @@ import { db, jsonPublic, limitByIp } from "@/lib/shop/server";
 import { emiAvailable } from "@/glowvai-app/shared/payment-options.mjs";
 import { readOrderRules } from "@/lib/shop/orderRulesStore";
 import { SHOP_HOURS } from "@/lib/shop/slots";
+import { DELIVERY_ETA_MINUTES } from "@/lib/shop/delivery";
 import { readCategories } from "@/lib/shop/categoriesStore";
 
 export const dynamic = "force-dynamic";
@@ -20,5 +21,5 @@ export async function GET(req: NextRequest) {
   const orderRules = await readOrderRules(db());
   // The category tree (categories and subcategories), so the app and site show what the admin set up.
   const categories = await readCategories(db());
-  return jsonPublic({ ok: true, payments: { emi: { available: emiAvailable(process.env) } }, orderRules, categories, shopHours: { openMinute: SHOP_HOURS.openMinute, closeMinute: SHOP_HOURS.closeMinute }, ...(minAppVersion ? { minAppVersion } : {}) });
+  return jsonPublic({ ok: true, payments: { emi: { available: emiAvailable(process.env) } }, orderRules, categories, shopHours: { openMinute: SHOP_HOURS.openMinute, closeMinute: SHOP_HOURS.closeMinute }, deliveryMinutes: DELIVERY_ETA_MINUTES, ...(minAppVersion ? { minAppVersion } : {}) });
 }

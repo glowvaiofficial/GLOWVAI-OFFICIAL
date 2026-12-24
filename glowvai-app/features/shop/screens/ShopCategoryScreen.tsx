@@ -17,7 +17,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   Cleansers: 'Cleansers & Washes',
   Moisturizers: 'Moisturizers & Creams',
   Suncare: 'Sunscreen & SPF',
-  Treatments: 'Spot Treatments',
+  Treatments: 'Treatments',
 };
 
 const CONCERN_CHIPS = [

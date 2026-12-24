@@ -33,7 +33,7 @@ const CATEGORY_LABELS: Record<string, string> = {
   Cleansers: 'Cleansers & Washes',
   Moisturizers: 'Moisturizers & Creams',
   Suncare: 'Sunscreen & SPF',
-  Treatments: 'Spot Treatments',
+  Treatments: 'Treatments',
 };
 
 // Everything on this screen comes from the product's own catalogue entry. Sections without data are not shown.
