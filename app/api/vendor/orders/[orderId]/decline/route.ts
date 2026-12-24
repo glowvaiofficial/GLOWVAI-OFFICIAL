@@ -5,9 +5,11 @@ import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 import { heldUntil } from "@/lib/vendor/offerWindow";
-import { declinedBy, declineHolds, isMine, offerBlock, orderPincode } from "@/lib/vendor/orders";
+import { declinedBy, declineHolds, isMine, isStockReason, offerBlock, orderPincode } from "@/lib/vendor/orders";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { ORDER_ID_RE, parseDecline } from "@/lib/vendor/validation";
+import { cancelIfNobodyHasIt } from "@/lib/shop/noStock";
+import { noteStoreDecline } from "@/lib/shop/watch";
 
 export const dynamic = "force-dynamic";
 // When staff had sent the order to this store alone, the other stores are rung after the answer (lib/vendor/notify.ts keepRinging).
@@ -15,8 +17,9 @@ export const maxDuration = 300;
 
 type Doc = Record<string, unknown>;
 
-// Declines an offer. The order stays offered to the other stores; this store is asked again only after a rest
-// (lib/vendor/orders.ts declineHolds), if nobody has taken it by then.
+// Declines an offer. The order stays offered to the other stores. This store is asked again only after a rest, if nobody has
+// taken it by then, and never when it does not have the item (lib/vendor/orders.ts declineHolds). When no other store has the
+// item either, the customer's order is cancelled and refunded (lib/shop/noStock.ts).
 export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: perMinute(30), user: perMinute(20) }, async ({ req, me, params }) => {
   const orderId = String(params.orderId ?? "");
   if (!ORDER_ID_RE.test(orderId)) throw new VendorError("NOT_FOUND", 404, "We could not find that order.");
@@ -28,8 +31,8 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: per
 
   const store = db();
   const ref = store.collection("orders").doc(orderId);
-  // The pincode to offer the order to next, only when this store was the one staff had sent it to.
-  const openTo = await store.runTransaction(async (tx) => {
+  // openTo: the pincode to offer the order to next, only when this store was the one staff had sent it to.
+  const said = await store.runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     const order = snap.exists ? (snap.data() as Doc) : null;
     if (!order) throw new VendorError("NOT_FOUND", 404, "We could not find that order.");
@@ -58,13 +61,16 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: per
         { at: now, actor: `Vendor ${vendor.storeName}`, event: `Order declined by the store (${parsed.value.reason})` },
       ],
     });
-    return wasTarget ? orderPincode(order) : null;
+    return { order, openTo: wasTarget ? orderPincode(order) : null };
   });
-  if (openTo !== null) {
-    // This store is in dispatch.declinedBy now, so it is not rung.
+  if (said) {
     deferAfterResponse(async () => {
+      await noteStoreDecline(store, { uid: me.uid, storeName: vendor.storeName, orderId, order: said.order, reason: parsed.value.reason });
+      if (isStockReason(parsed.value.reason) && (await cancelIfNobodyHasIt(store, orderId))) return;
+      if (said.openTo === null) return;
+      // This store is in dispatch.declinedBy now, so it is not rung.
       await forgetRings(store, orderId);
-      await notifyOfferPool(store, orderId, openTo);
+      await notifyOfferPool(store, orderId, said.openTo);
     });
   }
   return { orderId };

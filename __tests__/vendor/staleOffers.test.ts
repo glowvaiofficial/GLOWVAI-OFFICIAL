@@ -123,5 +123,5 @@ test("an order a store gives back is offered to the other stores for a full new 
   assert.equal(offerBlock(returned, vendor, NOW), "DECLINED");
   const route = readFileSync(new URL("../../app/api/vendor/orders/[orderId]/cancel/route.ts", import.meta.url), "utf8");
   assert.match(route, /status: "PLACED",[^}]*offerStartedAt: heldUntil\(order, now\) \?\? now/);
-  assert.match(route, /deferAfterResponse\(async \(\) => \{\s*await forgetRings\(store, orderId\);\s*if \(given\.riderId\) await notifyRiderCancelled\(given\.riderId, orderId\);\s*await notifyOfferPool\(store, orderId, given\.pincode\);/);
+  assert.match(route, /deferAfterResponse\(async \(\) => \{\s*await forgetRings\(store, orderId\);\s*if \(given\.riderId\) await notifyRiderCancelled\(given\.riderId, orderId\);[\s\S]*?cancelIfNobodyHasIt\(store, orderId\)\)\) return;\s*await notifyOfferPool\(store, orderId, given\.pincode\);/);
 });

@@ -10,7 +10,9 @@ import { releaseCoinsTx } from "@/lib/shop/pendingPayment";
 import { VARIANT_ID_PATTERN, planVariantRelease, reservedProductIds } from "@/lib/shop/variants";
 import { writeVariantStockChanges } from "@/lib/shop/variantStockTx";
 import { notifyOrderEvent } from "@/lib/shop/orderEvents";
-import { closeUnpaidOrder } from "@/lib/shop/pendingOrders";
+import { closeUnpaidOrder, refundLatePaymentLive } from "@/lib/shop/pendingOrders";
+import { autoRefundPatch, refundablePaymentId } from "@/lib/shop/latePayment";
+import { closeIncidents } from "@/lib/shop/watch";
 import { isUnpaidPending } from "@/lib/shop/pendingPayment";
 import { invalidateOrdersCache } from "@/lib/shop/ordersCache";
 
@@ -49,6 +51,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     }
   }
   const overlayRef = store.collection("admin_orders").doc(id);
+  let refundPaymentId = "";
   try {
     await store.runTransaction(async (tx) => {
       const [snap, overlay] = await Promise.all([tx.get(ref), tx.get(overlayRef)]);
@@ -85,6 +88,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
       const variantChanges = planVariantRelease(reservation, platformStock);
 
       const now = Date.now();
+      refundPaymentId = refundablePaymentId(o, overlay.data());
       // Coins redeemed on this order go back to the wallet, once: nothing is credited when they are already back (for
       // example after a failed payment), and the entry key is per order and cycle, so a second cancel (or a retry)
       // credits nothing more. Read here, written below with the other writes.
@@ -105,8 +109,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         cancellationReason: reason,
         cancelledBy: "customer",
         ...(String(o.status) === "PAYMENT_PENDING" ? { closedUnpaid: "CUSTOMER" } : {}),
-        // Paid online: the money is owed back. Staff see this as a refund to approve (same marker as a failed delivery).
-        ...(String(o.payment?.status ?? "") === "PAID" ? { refundRequested: { at: now, reason, source: "customer_cancel" } } : {}),
+        // Paid online: refunded in full below, without waiting for staff. Any other paid order is a refund for staff to approve
+        // (same marker as a failed delivery).
+        ...(refundPaymentId
+          ? autoRefundPatch(refundPaymentId, "customer_cancel", now)
+          : String(o.payment?.status ?? "") === "PAID"
+            ? { refundRequested: { at: now, reason, source: "customer_cancel" } }
+            : {}),
         updatedAt: now,
         ...(reservation ? { "stockReservation.releasedAt": now } : {}),
         ...coins.patch,
@@ -121,6 +130,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   // Customer notification. notifyCustomer never throws, so the cancellation stands even if it fails.
   await notifyOrderEvent(customer.uid, "cancelled", id);
+  // Never sent twice, retried by the daily cron, and flagged for staff when Razorpay refuses (lib/shop/latePayment.ts).
+  if (refundPaymentId) await runAfter("cancel: refund", () => refundLatePaymentLive(store, id, refundPaymentId));
+  await runAfter("cancel: close alerts", () => closeIncidents(store, id));
   // The store that accepted it and the rider who holds it are told, after the answer.
   await runAfter("cancel: tell store and rider", async () => {
     await Promise.all([notifyStoreOfOrder(id, "cancelled"), notifyRiderOfOrder(id, "cancelled")]);

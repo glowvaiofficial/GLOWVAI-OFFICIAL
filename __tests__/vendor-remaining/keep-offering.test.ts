@@ -6,7 +6,7 @@ import { SIGNATURE_HEADER, TIMESTAMP_HEADER, verifyInternalRequest } from "../..
 import { nextOpenAt } from "../../lib/shop/slots";
 import { orderStillRinging, poolDue, POOL_GAP_MS, RING_LATER_GAP_MS, ringDue, RING_FAST_REPEATS } from "../../lib/vendor/offerRing";
 import { heldUntil, roundEndsAt } from "../../lib/vendor/offerWindow";
-import { DECLINE_REST_MS, DECLINE_REST_STOCK_MS, offerBlock } from "../../lib/vendor/orders";
+import { DECLINE_REST_MS, offerBlock } from "../../lib/vendor/orders";
 import type { OperatingVendor } from "../../lib/vendor/state";
 
 const MIN = 60_000;
@@ -53,9 +53,9 @@ describe("a store that says no", () => {
     assert.equal(offerBlock(busy, vendor("v2"), NOON + MIN), null);
     assert.equal(offerBlock(busy, vendor(), NOON + DECLINE_REST_MS), null);
   });
-  test("gets longer when it has no stock, and its latest answer counts", () => {
-    assert.equal(offerBlock(said("OUT_OF_STOCK", NOON), vendor(), NOON + DECLINE_REST_MS), "DECLINED");
-    assert.equal(offerBlock(said("OUT_OF_STOCK", NOON), vendor(), NOON + DECLINE_REST_STOCK_MS), null);
+  test("never gets it again when it has no stock; otherwise its latest answer counts", () => {
+    assert.equal(offerBlock(said("OUT_OF_STOCK", NOON), vendor(), NOON + 48 * HOUR), "DECLINED");
+    assert.equal(offerBlock(said("OUT_OF_STOCK", NOON), vendor("v2"), NOON + MIN), null);
     const twice = order({ dispatch: { declinedBy: ["v1"], declines: [{ vendorUid: "v1", reason: "OTHER", at: NOON }, { vendorUid: "v1", reason: "OTHER", at: NOON + HOUR }] } });
     assert.equal(offerBlock(twice, vendor(), NOON + HOUR + MIN), "DECLINED");
   });

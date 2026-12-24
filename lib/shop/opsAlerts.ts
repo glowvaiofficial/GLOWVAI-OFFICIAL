@@ -2,17 +2,16 @@
 // Run every 15 minutes by app/api/cron/stuck-orders. Reads only orders that are open or owe a refund, plus the admin's
 // record for the few that look stuck.
 //
-// Who is told: admin_config/opsAlerts { uids: [...] }, customer accounts of GlowVai staff, set by the team. Nobody is told
-// while it is empty. What was sent is kept in admin_config/opsAlertState. Nothing about the customer goes into the push.
+// Who is told: ./opsStaff.ts. What was sent is kept in admin_config/opsAlertState. Nothing about the customer goes into the push.
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
 import { sendStaffPush } from "./notify";
+import { staffToTell } from "./opsStaff";
 import { alertText, cleanState, planAlerts, stuckOrder, stuckReturn, type StuckItem } from "./opsAlertRules";
 
 const OPEN = ["PLACED", "VENDOR_REJECTED", "VENDOR_ACCEPTED", "PACKED", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY", "DELIVERY_FAILED"];
 const PAGE = 200;
 const MONEY_PAGE = 50;
-const MAX_PEOPLE = 5;
 
 export async function findStuck(store: Firestore, now: number): Promise<StuckItem[]> {
   const orders = store.collection("orders");
@@ -39,9 +38,7 @@ export async function findStuck(store: Firestore, now: number): Promise<StuckIte
 
 export async function alertStuck(store: Firestore, now = Date.now(), push: typeof sendStaffPush = sendStaffPush): Promise<{ stuck: number; told: number; delivered: number }> {
   const config = store.collection("admin_config");
-  const [who, saved] = await Promise.all([config.doc("opsAlerts").get(), config.doc("opsAlertState").get()]);
-  const listed: unknown = who.data()?.uids;
-  const uids = (Array.isArray(listed) ? listed : []).filter((u): u is string => typeof u === "string" && /^[A-Za-z0-9_-]{6,128}$/.test(u)).slice(0, MAX_PEOPLE);
+  const [uids, saved] = await Promise.all([staffToTell(store), config.doc("opsAlertState").get()]);
   const items = await findStuck(store, now);
   if (uids.length === 0) return { stuck: items.length, told: 0, delivered: 0 };
   const plan = planAlerts(items, cleanState(saved.data()?.items), now);

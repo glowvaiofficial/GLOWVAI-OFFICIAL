@@ -6,9 +6,11 @@ import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 import { heldUntil } from "@/lib/vendor/offerWindow";
-import { declinedBy, isMine, isStaffCancelled, orderPincode } from "@/lib/vendor/orders";
+import { declinedBy, isMine, isStaffCancelled, isStockReason, orderPincode } from "@/lib/vendor/orders";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { ORDER_ID_RE, PRODUCT_ID_RE, parseDecline } from "@/lib/vendor/validation";
+import { cancelIfNobodyHasIt } from "@/lib/shop/noStock";
+import { noteStoreDecline } from "@/lib/shop/watch";
 
 export const dynamic = "force-dynamic";
 // The other stores are rung after the answer, for as long as the new offer lasts (lib/vendor/notify.ts keepRinging).
@@ -17,7 +19,8 @@ export const maxDuration = 300;
 type Doc = Record<string, unknown>;
 
 // The store backs out of an order it accepted (before the parcel is ready): the store's reserved stock goes back, the order
-// returns to the offer pool for other stores, this store is excluded, and a rider who had taken the pickup is let go. The customer's order is not cancelled.
+// returns to the offer pool for other stores, this store is excluded, and a rider who had taken the pickup is let go. The customer's order is
+// cancelled only when the store has no stock and no other store near them has it (lib/shop/noStock.ts).
 export const POST = vendorRoute<{ orderId: string }>({ route: "cancel", ip: perMinute(20), user: perMinute(10) }, async ({ req, me, params }) => {
   const orderId = String(params.orderId ?? "");
   if (!ORDER_ID_RE.test(orderId)) throw new VendorError("NOT_FOUND", 404, "We could not find that order.");
@@ -90,12 +93,14 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "cancel", ip: perM
       ],
     });
     if (riderId) tx.set(store.collection("riderAudit").doc(), { at: now, action: "STORE_GAVE_BACK", orderId, partnerId: riderId, from: String(order.status), to: "PLACED", actor: "vendor" });
-    return { pincode: orderPincode(order), riderId };
+    return { pincode: orderPincode(order), riderId, order };
   });
   // This store is in dispatch.declinedBy now, so it is not rung.
   deferAfterResponse(async () => {
     await forgetRings(store, orderId);
     if (given.riderId) await notifyRiderCancelled(given.riderId, orderId);
+    await noteStoreDecline(store, { uid: me.uid, storeName: vendor.storeName, orderId, order: given.order, reason: parsed.value.reason });
+    if (isStockReason(parsed.value.reason) && (await cancelIfNobodyHasIt(store, orderId))) return;
     await notifyOfferPool(store, orderId, given.pincode);
   });
   return { orderId };

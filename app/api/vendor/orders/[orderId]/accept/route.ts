@@ -1,3 +1,5 @@
+import { deferAfterResponse } from "@/lib/shop/afterResponse";
+import { closeIncidents } from "@/lib/shop/watch";
 import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
 import { db } from "@/lib/shop/server";
 import { VendorError } from "@/lib/vendor/errors";
@@ -72,6 +74,7 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "accept", ip: perM
     return { order: { ...order, ...patch }, overlay };
   });
 
+  deferAfterResponse(() => closeIncidents(store, orderId));
   await notifyOrderEventDeferred(orderId, "accepted"); // once per order; never throws
   const context = await flowContextFor(await loadVendor(me.uid), [accepted.order]);
   return { order: toVendorOrder(accepted.order, { uid: me.uid, isOffer: false, overlay: accepted.overlay, orderId, context: context(accepted.order) }) };

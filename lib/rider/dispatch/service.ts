@@ -27,6 +27,8 @@ import { runAfter } from "@/lib/shop/timing";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { askInRounds } from "@/lib/shop/keepOffering";
 import { ringCheckDue } from "@/lib/vendor/offerRing";
+import { closeIncidents, noteDecline, raise } from "@/lib/shop/watch";
+import { MISSED_ROUNDS, noRiderText } from "@/lib/shop/watchRules";
 
 const orders = () => db().collection("orders");
 const overlays = () => db().collection("admin_orders");
@@ -239,9 +241,25 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
     } else if (opts.reset) {
       tx.set(db().collection("riderAudit").doc(), { at: now, actor: `Staff ${opts.actor ?? ""}`.trim(), orderId, partnerId: null, action: "DISPATCH_RESET", wave: state.wave, offered: 0 });
     }
-    return { order: { ...order, dispatch: { ...((order.dispatch ?? {}) as Doc), rider: stateDoc(state) } }, state, newly, firstAsked: newly.filter((id) => !s.offeredTo.includes(id)), exhausted: state.exhausted };
+    return { order: { ...order, dispatch: { ...((order.dispatch ?? {}) as Doc), rider: stateDoc(state) } }, state, newly, firstAsked: newly.filter((id) => !s.offeredTo.includes(id)), exhausted: state.exhausted, newlyExhausted };
   });
   if (!out) return NOOP;
+
+  // Nobody to ask, everyone said no, or everyone was asked again and again: the team is told.
+  const { offeredTo, declinedBy: saidNo, reoffers = 0 } = out.state;
+  if (!opts.target && ((out.newlyExhausted && offeredTo.every((id) => saidNo.includes(id))) || (reoffers >= MISSED_ROUNDS && out.newly.length > 0))) {
+    const why: Record<string, number> = {};
+    for (const r of riders) {
+      const block = riderBlock(r, ctx, settings, saidNo, now);
+      if (block) why[block] = (why[block] ?? 0) + 1;
+    }
+    const names = offeredTo.map((id) => byId.get(id)?.name ?? "").filter(Boolean).slice(0, 10).join(", ");
+    const since = num(first.vendorPackedAt) || num(first.vendorReadyAt) || now;
+    await raise(db(), {
+      kind: "NO_RIDER", side: "ORDER", orderId, partyId: orderId, partyName: names,
+      detail: noRiderText({ asked: offeredTo.length, declined: saidNo.length, rounds: Math.max(1, reoffers), since, now, why }),
+    }, now);
+  }
 
   if (!opts.target && scored.length > 0) {
     const shadow = { orderId, at: now, enabled: settings.rankingEnabled, wave: out.state.wave, ranked: scored, offeredTo: out.newly };
@@ -392,6 +410,7 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
     tx.set(db().collection("riderAudit").doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "OFFER_ACCEPTED", wave: riderStateOf(order).wave });
     return { orderId, accepted: true };
   });
+  deferAfterResponse(() => closeIncidents(db(), orderId));
   if (!(accepted as { alreadyYours?: boolean }).alreadyYours) await recordPartnerEvent([partner.id], "accepted"); // a repeat is not counted twice
   return accepted;
 }
@@ -412,7 +431,10 @@ export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, re
     if (!s.declinedBy.includes(partner.id)) tx.update(o.ref, { "dispatch.rider.declinedBy": [...s.declinedBy, partner.id], "dispatch.rider.declinedAt": now });
     tx.set(db().collection("riderAudit").doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "OFFER_DECLINED", reason });
   });
-  if (counted) await recordPartnerEvent([partner.id], "declined");
+  if (counted) {
+    await recordPartnerEvent([partner.id], "declined");
+    deferAfterResponse(() => noteDecline(db(), { side: "RIDER", partyId: partner.id, partyName: partner.name ?? "" }, orderId, reason));
+  }
   await lazyAdvance(now, true); // everyone declined: move on straight away
   return { orderId, declined: true };
 }

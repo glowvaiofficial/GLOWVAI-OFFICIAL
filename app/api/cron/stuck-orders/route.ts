@@ -3,6 +3,7 @@ import { db, json, limitByIp } from "@/lib/shop/server";
 import { bearerToken, sameSecret } from "@/lib/shop/growth/secrets";
 import { alertStuck } from "@/lib/shop/opsAlerts";
 import { askWhileWaiting } from "@/lib/shop/waitingOrders";
+import { sweepIncidents } from "@/lib/shop/watch";
 
 export const dynamic = "force-dynamic";
 // Stores and riders keep being asked after the answer (lib/shop/waitingOrders.ts askWhileWaiting).
@@ -18,5 +19,7 @@ export async function GET(req: NextRequest) {
   if (secret.length < 16) return json({ ok: false, error: "The check is not configured." }, 503);
   if (!sameSecret(bearerToken(req.headers.get("authorization")), secret)) return json({ ok: false, error: "Not authorised." }, 401);
   after(() => askWhileWaiting(db()));
+  // First, so what is over does not stay on the admin screen.
+  await sweepIncidents(db());
   return json({ ok: true, ...(await alertStuck(db())) });
 }
