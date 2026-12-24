@@ -105,6 +105,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         cancellationReason: reason,
         cancelledBy: "customer",
         ...(String(o.status) === "PAYMENT_PENDING" ? { closedUnpaid: "CUSTOMER" } : {}),
+        // Paid online: the money is owed back. Staff see this as a refund to approve (same marker as a failed delivery).
+        ...(String(o.payment?.status ?? "") === "PAID" ? { refundRequested: { at: now, reason, source: "customer_cancel" } } : {}),
         updatedAt: now,
         ...(reservation ? { "stockReservation.releasedAt": now } : {}),
         ...coins.patch,
