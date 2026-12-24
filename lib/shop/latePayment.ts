@@ -10,6 +10,8 @@
 //     idempotency header, and looks an unknown outcome up before sending again, so the money is never refunded twice.
 //  3. Save the outcome: latePaymentRefunded { refundId, amount } on success; otherwise latePayment.status "REVIEW" and
 //     needsReview: true with the reason, for the team. Never throws.
+// The same steps 2 and 3 refund a paid order that no store accepted (via "no_store", owner decision 23 Dec 2026): the close in
+// lib/shop/expireOrders.ts writes noStoreRefundPatch in the transaction that cancels the order.
 // No server-only imports, so the unit tests load it directly.
 import { processRefund, type RefundProvider, type RefundResponse, type RefundStore } from "./refundFlow";
 import { capturedPaise } from "./refunds";
@@ -28,6 +30,13 @@ export function isClosedUnpaid(order: Row | null | undefined): boolean {
 export const lateRefundRequestId = (paymentId: string): string => `late-payment:${paymentId}`.slice(0, 100);
 
 export const LATE_REFUND_REASON = "Payment arrived after the order was closed unpaid; refunded automatically";
+
+export const NO_STORE_REFUND_REASON = "No store accepted the order in time; refunded automatically";
+
+const isNoStore = (order: Row): boolean => ((order.latePayment ?? {}) as Row).via === "no_store";
+
+// Written with the cancellation of a paid order no store accepted. The daily cron retries it while it stays REFUNDING.
+export const noStoreRefundPatch = (paymentId: string, now: number): Row => ({ latePayment: { paymentId, at: now, via: "no_store", status: "REFUNDING" } });
 
 // Step 1: the order update when the late payment is recorded. The order stays CANCELLED; stock and coins are untouched.
 export function latePaymentPatch(order: Row, input: { paymentId: string; now: number; via: "webhook" | "verify" }): Row {
@@ -71,9 +80,9 @@ export function lateRefundOutcomePatch(order: Row, outcome: RefundResponse | { e
   return {
     latePayment: { ...late, status: "REVIEW", reviewCode: code, reviewReason: reason.slice(0, 300), updatedAt: now },
     needsReview: true,
-    reviewReason: `Late payment on a closed order was not refunded automatically: ${reason}`.slice(0, 300),
+    reviewReason: `${isNoStore(order) ? "Paid order that no store accepted" : "Late payment on a closed order"} was not refunded automatically: ${reason}`.slice(0, 300),
     updatedAt: now,
-    events: [...events, { at: now, actor: "GlowVai refunds", event: `Automatic refund of the late payment needs the team: ${reason}`.slice(0, 300) }],
+    events: [...events, { at: now, actor: "GlowVai refunds", event: `Automatic refund of the ${isNoStore(order) ? "payment" : "late payment"} needs the team: ${reason}`.slice(0, 300) }],
   };
 }
 
@@ -94,7 +103,7 @@ export async function refundLatePayment(
       outcome = { error: "Razorpay keys are not set on the shop server." };
     } else {
       outcome = await processRefund(
-        { orderId, requestId: lateRefundRequestId(paymentId), amountPaise: capturedPaise(order), reason: LATE_REFUND_REASON },
+        { orderId, requestId: lateRefundRequestId(paymentId), amountPaise: capturedPaise(order), reason: isNoStore(order) ? NO_STORE_REFUND_REASON : LATE_REFUND_REASON },
         { store: deps.store, provider: deps.provider, now },
       );
     }
