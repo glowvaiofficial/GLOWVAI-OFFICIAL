@@ -3,7 +3,7 @@
 // Privacy (PRD 3.3, 9.1): the projection is built from an allow-list. The customer's phone, address, landmark,
 // coordinates, email, userId, payment ids and tracking id are never copied. The customer's first name is added only
 // once this vendor has accepted the order.
-import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, heldUntil, offerCloseOf, offerStartOf, offerWindowOf } from "./offerWindow";
+import { OFFER_WINDOW_DEFAULT_MS, heldUntil, roundEndsAt } from "./offerWindow";
 import { codeIssuedForThisStore } from "./pickup";
 import { lineKeyOf } from "../shop/variants";
 import { parseSubstitutionPreference, type SubstitutionPreference } from "../shop/preferences";
@@ -46,7 +46,7 @@ export interface VendorOrder extends OrderFlowView {
   substitutionPreference: SubstitutionPreference | null;
   /** Stages reached so far (my orders only). */
   timeline: TimelineEntry[];
-  /** Offers: when the offer window ends (offerStartOf + offerWindowOf). The order stays open to accept after that, until another store takes it. */
+  /** Offers: when the round running now ends (roundEndsAt). The order stays open to accept after that, until a store takes it. */
   offerExpiresAt?: number;
   /** Pickup code state for my order (the code itself comes only from GET /orders/{id}/pickup). */
   pickup?: { issued: boolean; verifiedAt: number | null };
@@ -54,8 +54,10 @@ export interface VendorOrder extends OrderFlowView {
 
 /** How long a new order is shown as a fresh offer before the countdown reads "overdue". */
 export const OFFER_WINDOW_MS = OFFER_WINDOW_DEFAULT_MS;
-/** The server stops offering (and accepting) an order this long after it was placed: the window plus two minutes for a slow tap. */
-export const OFFER_CLOSE_MS = OFFER_WINDOW_DEFAULT_MS + OFFER_GRACE_MS;
+/** A store that declined is asked again after this long, if nobody has taken the order by then. */
+export const DECLINE_REST_MS = 10 * 60_000;
+/** The same when it declined because of the item itself: it needs time to restock. */
+export const DECLINE_REST_STOCK_MS = 2 * 60 * 60_000;
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => {
@@ -68,13 +70,24 @@ export const declinedBy = (order: Doc): string[] => {
   return Array.isArray(d.declinedBy) ? d.declinedBy.map(String) : [];
 };
 
+/** True while the store's own "no" (declined, or given back after accepting) still keeps the order away from it. */
+export function declineHolds(order: Doc, uid: string, now: number): boolean {
+  if (!declinedBy(order).includes(uid)) return false;
+  const all = ((order.dispatch ?? {}) as Doc).declines;
+  const last = (Array.isArray(all) ? (all as Doc[]) : []).filter((d) => d?.vendorUid === uid).at(-1);
+  const at = num(last?.at);
+  if (at <= 0) return true;
+  const rest = last!.reason === "OUT_OF_STOCK" || last!.reason === "ITEM_DAMAGED" ? DECLINE_REST_STOCK_MS : DECLINE_REST_MS;
+  return now - at < rest;
+}
+
 export const orderPincode = (order: Doc): string => str(((order.shippingAddress ?? {}) as Doc).pincode).trim();
 
 export const isStaffCancelled = (overlay: Doc | null | undefined) => str(overlay?.fulfilment).toUpperCase() === "CANCELLED";
 
 export const isUnassigned = (order: Doc) => (order.vendorId === null || order.vendorId === undefined || order.vendorId === "") && !order.vendorUid;
 
-export type OfferBlock = "HELD" | "EXPIRED" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
+export type OfferBlock = "HELD" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
 
 /**
  * Why `order` is not in `vendor`'s offer pool, or null when it is. The store's own switch (isOnline) says whether it is
@@ -84,12 +97,8 @@ export type OfferBlock = "HELD" | "EXPIRED" | "NOT_PLACED" | "ASSIGNED" | "NOT_O
 export function offerBlock(order: Doc, vendor: OperatingVendor, now: number): OfferBlock | null {
   if (!isUnassigned(order)) return "ASSIGNED";
   if (str(order.status) !== "PLACED") return "NOT_PLACED";
-  // A new order is offered for OFFER_CLOSE_MS only. An old, never-accepted order must not turn up days later and be mixed up
-  // with a new one. Staff can still send it to one store on purpose (dispatch.targetVendorUid until targetUntil).
-  const offeredAt = offerStartOf(order);
   const staffTarget = str(((order.dispatch ?? {}) as Doc).targetVendorUid) === vendor.uid && num(((order.dispatch ?? {}) as Doc).targetUntil) > now;
-  if (offeredAt > 0 && now - offeredAt > offerCloseOf(order) && !staffTarget) return "EXPIRED";
-  // Placed at night: it goes to the stores at opening time, unless staff send it to one store before that.
+  // Placed at night, or still waiting at closing time: it goes to the stores at opening time, unless staff send it to one before.
   if (heldUntil(order, now) !== null && !staffTarget) return "HELD";
   if (!vendor.canOperate) return "NOT_OPERATING";
   if (!vendor.isOnline) return "OFFLINE";
@@ -100,7 +109,7 @@ export function offerBlock(order: Doc, vendor: OperatingVendor, now: number): Of
   // A staff re-offer to one store keeps the order with that store until it runs out (dispatch.targetUntil).
   const d = (order.dispatch ?? {}) as Doc;
   if (str(d.targetVendorUid) && str(d.targetVendorUid) !== vendor.uid && num(d.targetUntil) > now) return "TARGETED";
-  if (declinedBy(order).includes(vendor.uid)) return "DECLINED";
+  if (declineHolds(order, vendor.uid, now)) return "DECLINED";
   return null;
 }
 
@@ -189,7 +198,7 @@ export function uncheckedItems(order: Doc, checked: string[]): string[] {
   return [...products].filter((id) => !checked.includes(id));
 }
 
-export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean; overlay?: Doc | null; orderId?: string; context?: FlowContext }): VendorOrder {
+export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean; overlay?: Doc | null; orderId?: string; context?: FlowContext; now?: number }): VendorOrder {
   const orderId = str(order.orderId) || opts.orderId || "";
   const items = orderItems(order);
   const mine = isMine(order, opts.uid);
@@ -223,7 +232,7 @@ export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean;
       if (first) out.customerFirstName = first;
     }
   }
-  if (out.isOffer) out.offerExpiresAt = offerStartOf(order) + offerWindowOf(order);
+  if (out.isOffer) out.offerExpiresAt = roundEndsAt(order, opts.now ?? Date.now());
   if (mine) {
     const p = (order.pickup ?? {}) as Doc;
     out.pickup = { issued: codeIssuedForThisStore(order), verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };

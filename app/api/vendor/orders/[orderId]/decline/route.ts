@@ -5,7 +5,7 @@ import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 import { heldUntil } from "@/lib/vendor/offerWindow";
-import { declinedBy, isMine, offerBlock, orderPincode } from "@/lib/vendor/orders";
+import { declinedBy, declineHolds, isMine, offerBlock, orderPincode } from "@/lib/vendor/orders";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { ORDER_ID_RE, parseDecline } from "@/lib/vendor/validation";
 
@@ -15,7 +15,8 @@ export const maxDuration = 300;
 
 type Doc = Record<string, unknown>;
 
-// Declines an offer. The order stays offered to the other stores; this store stops seeing it.
+// Declines an offer. The order stays offered to the other stores; this store is asked again only after a rest
+// (lib/vendor/orders.ts declineHolds), if nobody has taken it by then.
 export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: perMinute(30), user: perMinute(20) }, async ({ req, me, params }) => {
   const orderId = String(params.orderId ?? "");
   if (!ORDER_ID_RE.test(orderId)) throw new VendorError("NOT_FOUND", 404, "We could not find that order.");
@@ -32,7 +33,7 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: per
     const snap = await tx.get(ref);
     const order = snap.exists ? (snap.data() as Doc) : null;
     if (!order) throw new VendorError("NOT_FOUND", 404, "We could not find that order.");
-    if (declinedBy(order).includes(me.uid)) return null; // Already declined: nothing to do.
+    if (declineHolds(order, me.uid, Date.now())) return null; // Already declined: nothing to do.
     if (order.status === "CANCELLED") throw new VendorError("ORDER_CANCELLED", 409);
     if (isMine(order, me.uid)) throw new VendorError("INVALID_STATE", 409, "You already accepted this order.");
     const now = Date.now();
@@ -46,7 +47,7 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: per
     if (parsed.value.note) entry.note = parsed.value.note;
     const wasTarget = activeTarget(order, now) === me.uid;
     tx.update(ref, {
-      "dispatch.declinedBy": [...declinedBy(order), me.uid],
+      "dispatch.declinedBy": [...new Set([...declinedBy(order), me.uid])],
       "dispatch.declines": [...(Array.isArray(dispatch.declines) ? dispatch.declines : []), entry],
       // Held for this store alone until now: the others may take it, with the full time to accept. Any other decline leaves
       // the clock alone, and an order still held for the morning stays held.

@@ -1,6 +1,6 @@
 // Offering a waiting order again: after staff re-offered it (the signed ring-offer route) and after a store gave it back.
 // The database and the sign-in are replaced in memory; no push is sent (there are no Firebase credentials here).
-import { beforeEach, describe, test } from "node:test";
+import { beforeEach, describe, mock, test } from "node:test";
 import assert from "node:assert/strict";
 import { initializeApp } from "firebase-admin/app";
 import { getAuth } from "firebase-admin/auth";
@@ -13,11 +13,17 @@ import { POST as RING } from "../../app/api/shop/internal/ring-offer/route";
 import { POST as GIVE_BACK } from "../../app/api/vendor/orders/[orderId]/cancel/route";
 import { POST as DECLINE } from "../../app/api/vendor/orders/[orderId]/decline/route";
 import { notifyVendorOfferRetry } from "../../lib/vendor/notify";
+import { sweepWaitingOrders } from "../../lib/shop/waitingOrders";
+import { ridersStillNeeded } from "../../lib/rider/dispatch/service";
 
 type Doc = Record<string, unknown>;
 const SECRET = "test-secret-test-secret-test-secret-1234";
 process.env.INTERNAL_API_SECRET = SECRET;
 delete process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+
+// Noon in India: at night an order rests until 9 am, so the hour the tests run at must not matter.
+const NOON = Date.UTC(2026, 11, 25, 6, 30);
+mock.timers.enable({ apis: ["Date"], now: NOON });
 
 let docs: Record<string, Doc | undefined> = {};
 let rung: string[] = []; // stores whose devices were looked up for a push
@@ -47,7 +53,7 @@ function col(path: string): Doc {
     get: async () => {
       const store = /^vendors\/(.+)\/pushTokens$/.exec(path)?.[1];
       if (store) rung.push(store);
-      const found = path === "vendorApplications" ? Object.keys(docs).filter((p) => p.startsWith("vendorApplications/") && docs[p]).map(snap) : [];
+      const found = ["vendorApplications", "orders", "deliveryPartners"].includes(path) ? Object.keys(docs).filter((p) => p.startsWith(`${path}/`) && docs[p]).map(snap) : [];
       return { docs: found, empty: found.length === 0, size: found.length };
     },
   };
@@ -101,7 +107,7 @@ describe("a store gives an accepted order back", () => {
     assert.ok(Number(order.offerStartedAt) >= from);
     assert.equal(docs["vendors/a/vendorInventory/p1"]?.stock, 6);
     assert.deepEqual(rung, ["b"]);
-    assert.equal(docs["vendorOfferRings/GV-1"], undefined);
+    assert.equal(docs["vendorOfferRings/GV-1"]?.stores, undefined, "the rings of the earlier offer are forgotten");
     const vendor = (uid: string) => ({ uid, canOperate: true, isOnline: true, servicePincodes: ["500001"], areaPincodes: null }) as never;
     assert.equal(offerBlock(order, vendor("b"), Date.now()), null);
     assert.equal(offerBlock(order, vendor("a"), Date.now()), "DECLINED");
@@ -234,12 +240,61 @@ describe("who is rung", () => {
     await ringOffer(store, "GV-1", d);
     assert.deepEqual(calls, ["pool GV-1 500001"]);
   });
-  test("nobody for an order that is taken, cancelled, out of time or missing", async () => {
+  test("nobody for an order that is taken, cancelled or missing", async () => {
     const { calls, d } = deps();
-    for (const o of [orderDoc({ vendorUid: "a", vendorId: "VAPP-a" }), orderDoc({ status: "CANCELLED" }), orderDoc({ offerStartedAt: Date.now() - 600_000 }), undefined]) {
+    for (const o of [orderDoc({ vendorUid: "a", vendorId: "VAPP-a" }), orderDoc({ status: "CANCELLED" }), undefined]) {
       docs["orders/GV-1"] = o;
       await ringOffer(store, "GV-1", d);
     }
     assert.deepEqual(calls, []);
+  });
+});
+
+describe("nobody has accepted for hours", () => {
+  const HOUR = 3_600_000;
+  const waiting = (over: Doc = {}) => orderDoc({ createdAt: NOON - 3 * HOUR, offerStartedAt: NOON - 3 * HOUR, ...over });
+  let later = 0;
+  // The sweep runs at most every 30 s per server.
+  const sweep = () => sweepWaitingOrders(store, Date.now() + (later += 60_000));
+
+  test("the only store is rung again, however often it was rung before", async () => {
+    docs["orders/GV-1"] = waiting();
+    docs["vendorApplications/VAPP-b"]!.isOnline = false;
+    docs["vendorOfferRings/GV-1"] = { poolAt: NOON - 60_000, stores: { a: { lastAt: NOON - 121_000, repeats: 80 } } };
+    assert.equal(await sweep(), 1);
+    assert.deepEqual(rung, ["a"]);
+    assert.equal(((docs["vendorOfferRings/GV-1"]!.stores as Doc).a as Doc).repeats, 81);
+    await sweep();
+    assert.deepEqual(rung, ["a"], "not again before two minutes have passed");
+    assert.equal(docs["orders/GV-1"]!.status, "PLACED", "the system never cancels it");
+  });
+
+  test("a store that opens later is asked too", async () => {
+    docs["orders/GV-1"] = waiting();
+    docs["vendorOfferRings/GV-1"] = { poolAt: NOON - 301_000, stores: { a: { lastAt: NOON - 10_000, repeats: 9 } } };
+    await sweep();
+    assert.deepEqual(rung, ["b"]);
+    assert.equal(docs["vendorOfferRings/GV-1"]!.poolAt, NOON);
+  });
+
+  test("a cancelled or accepted order rings nobody", async () => {
+    docs["orders/GV-1"] = waiting({ status: "CANCELLED" });
+    docs["orders/GV-2"] = waiting({ vendorId: "VAPP-a", vendorUid: "a" });
+    assert.equal(await sweep(), 0);
+    assert.deepEqual(rung, []);
+  });
+
+  test("the only rider is asked again after many rounds, also when they declined a while ago", async () => {
+    docs["deliveryPartners/r1"] = { name: "R", active: true, online: true, source: "team", servicePincodes: [], lastSeenAt: NOON };
+    const rider = { wave: 3, waveStartedAt: 1, waveEndsAt: NOON - HOUR, offeredTo: ["r1"], declinedBy: ["r1"], declinedAt: NOON - HOUR, exhausted: true, exhaustedAt: NOON - 121_000, reoffers: 40 };
+    docs["orders/GV-261225-ABC123"] = waiting({ status: "PACKED", vendorId: "VAPP-a", vendorUid: "a", dispatch: { rider } });
+    assert.equal(await ridersStillNeeded(), true);
+    const after = (docs["orders/GV-261225-ABC123"]!.dispatch as Doc).rider as Doc;
+    assert.equal(after.reoffers, 41);
+    assert.equal(after.exhausted, false);
+    assert.deepEqual(after.declinedBy, []);
+    assert.equal(after.waveEndsAt, NOON + 45_000);
+    docs["orders/GV-261225-ABC123"]!.deliveryPartnerId = "r1";
+    assert.equal(await ridersStillNeeded(), false);
   });
 });

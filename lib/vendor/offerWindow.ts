@@ -1,7 +1,12 @@
 // How long a store has to accept a new order. The owner sets it in the admin console (admin_config/vendorRouting): 3 to 5
 // minutes, 5 by default. The value is written on each order when it is placed, so an order keeps the time it was promised
-// even if the setting changes later. After the window a store has one more minute to finish a slow tap, then the order closes.
+// even if the setting changes later.
+//
+// An order never runs out (owner decision, 25 Dec 2026): when the window ends with no store, the next round starts and the
+// same stores are asked again, until one accepts or the customer cancels. While the shop is closed it rests until opening time.
 // Pure: no server imports, so the vendor rules, the customer tracking view and the tests all share it.
+import { isShopOpen, nextOpenAt } from "../shop/slots";
+
 export const OFFER_WINDOW_DEFAULT_MS = 5 * 60_000;
 export const OFFER_WINDOW_MIN_MS = 3 * 60_000;
 export const OFFER_WINDOW_MAX_MS = 5 * 60_000;
@@ -37,9 +42,17 @@ type OfferTimes = { offerWindowMs?: unknown; offerStartedAt?: unknown; openingAt
 export const isNightOffer = (order: OfferTimes | null | undefined): boolean =>
   typeof order?.openingAt === "number" && order.openingAt > 0 && order.openingAt === order.offerStartedAt;
 
-/** When a night order goes to the stores, or null when nothing holds it (any more). */
-export const heldUntil = (order: OfferTimes | null | undefined, now: number): number | null =>
-  isNightOffer(order) && Number(order!.openingAt) > now ? Number(order!.openingAt) : null;
+/**
+ * When the stores are asked (again), or null when nothing holds the order: a night order before opening time, or an order that
+ * got through its first round and is still waiting when the shop closes. The first round is always finished.
+ */
+export function heldUntil(order: (OfferTimes & { createdAt?: unknown }) | null | undefined, now: number): number | null {
+  if (isNightOffer(order) && Number(order!.openingAt) > now) return Number(order!.openingAt);
+  const start = offerStartOf(order);
+  if (start <= 0 || isShopOpen(now)) return null;
+  const waited = now - start;
+  return waited >= 0 && waited < offerWindowOf(order) ? null : nextOpenAt(now);
+}
 
 /** The window this order was promised (its own stored value, else the default). */
 export function offerWindowOf(order: OfferTimes | null | undefined): number {
@@ -59,5 +72,13 @@ export function offerStartOf(order: { offerStartedAt?: unknown; createdAt?: unkn
   return Number.isFinite(created) ? created : 0;
 }
 
-/** When stores stop being offered the order (and the customer is told no store took it). */
-export const offerCloseOf = (order: OfferTimes | null | undefined): number => offerWindowOf(order) + OFFER_GRACE_MS;
+/** How long the first round takes. After it the customer is told that we are still asking. */
+export const firstRoundOf = (order: OfferTimes | null | undefined): number => offerWindowOf(order) + OFFER_GRACE_MS;
+
+/** When the round running now ends: the first window, then one ordinary window after another. */
+export function roundEndsAt(order: (OfferTimes & { createdAt?: unknown }) | null | undefined, now: number): number {
+  const first = offerStartOf(order) + offerWindowOf(order);
+  if (now < first) return first;
+  const round = isNightOffer(order) ? offerWindowOf({ offerWindowMs: order!.offerWindowMs }) : offerWindowOf(order);
+  return first + (Math.floor((now - first) / round) + 1) * round;
+}

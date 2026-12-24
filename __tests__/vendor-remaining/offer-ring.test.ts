@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { mayRingAgain, offerTag, orderStillRinging, parseRingChannel, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_CHECK_GAP_MS, RING_GAP_MS, RING_MAX_REPEATS } from "../../lib/vendor/offerRing";
+import { mayRingAgain, offerTag, orderStillRinging, parseRingChannel, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_CHECK_GAP_MS, RING_FAST_REPEATS, RING_GAP_MS } from "../../lib/vendor/offerRing";
 import { notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps } from "../../lib/vendor/push";
 import type { OperatingVendor } from "../../lib/vendor/state";
 
@@ -90,9 +90,9 @@ describe("ringing again", () => {
     assert.equal(check(), true);
   });
 
-  test("at least 45 s apart and at most 4 repeats", () => {
+  test("at least 45 s apart, and slower after five repeats", () => {
     assert.equal(RING_GAP_MS, 45_000);
-    assert.equal(RING_MAX_REPEATS, 5);
+    assert.equal(RING_FAST_REPEATS, 5);
     assert.equal(ringDue({ lastAt: NOW - 44_999, repeats: 0 }, NOW), false);
     assert.equal(ringDue({ lastAt: NOW - 45_000, repeats: 4 }, NOW), true);
     assert.equal(ringDue({ lastAt: NOW - 45_000, repeats: 5 }, NOW), false);
@@ -109,14 +109,14 @@ describe("ringing again", () => {
     assert.ok(seen.size <= 500);
   });
 
-  test("stops when the order is taken, cancelled, handled by staff or past its window", () => {
+  test("stops when the order is taken, cancelled, or handled by staff, never because time passed", () => {
     assert.equal(check({ order: undefined }), false);
     assert.equal(check({ order: order({ vendorUid: "v2", vendorId: "VAPP-v2" }) }), false);
     assert.equal(check({ order: order({ status: "CANCELLED" }) }), false);
     assert.equal(check({ overlay: { fulfilment: "CANCELLED" } }), false);
     assert.equal(check({ overlay: { fulfilment: "CREATED" } }), true);
-    assert.equal(check({ order: order({ createdAt: NOW - 5 * 60_000 }) }), false);
-    assert.equal(orderStillRinging(order({ createdAt: NOW - 3 * 60_000, offerWindowMs: 3 * 60_000 }), NOW), false);
+    assert.equal(check({ order: order({ createdAt: NOW - 5 * 60_000 }) }), true);
+    assert.equal(orderStillRinging(order({ createdAt: NOW - 3 * 60 * 60_000 }), NOW), true);
   });
 
   test("stops when the store declined, went offline or was paused, not because its app has been closed for days", () => {
@@ -129,7 +129,7 @@ describe("ringing again", () => {
 
   test("the stored entry: first ring has no count, a broken count never allows more", () => {
     assert.deepEqual(ringEntryOf({ stores: { v1: { lastAt: 5 } } }, "v1"), { lastAt: 5, repeats: 0 });
-    assert.deepEqual(ringEntryOf({ stores: { v1: { lastAt: 5, repeats: "x" } } }, "v1"), { lastAt: 5, repeats: RING_MAX_REPEATS });
+    assert.deepEqual(ringEntryOf({ stores: { v1: { lastAt: 5, repeats: "x" } } }, "v1"), { lastAt: 5, repeats: RING_FAST_REPEATS });
     assert.equal(ringEntryOf({ stores: {} }, "v1"), null);
     assert.equal(ringEntryOf(undefined, "v1"), null);
   });

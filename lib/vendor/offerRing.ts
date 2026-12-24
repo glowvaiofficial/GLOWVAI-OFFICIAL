@@ -1,6 +1,6 @@
 // The loud new-order ring: which phones get it, and when it may ring again. Pure: no server imports, so tests can load it.
 // The wired version (Firestore and FCM) is in ./notify.ts.
-import { heldUntil, offerStartOf, offerWindowOf } from "./offerWindow";
+import { heldUntil, offerStartOf } from "./offerWindow";
 import { isUnassigned, offerBlock } from "./orders";
 import type { OperatingVendor } from "./state";
 
@@ -24,8 +24,17 @@ export const ringNotification = (orderId: string) => ({ channelId: RING_CHANNEL,
 
 /** At least this long between two rings of one order at one store. */
 export const RING_GAP_MS = 45_000;
-/** Repeats after the first ring, per order and store. */
-export const RING_MAX_REPEATS = 5;
+/** This many repeats come that close together. After them the store is still rung, but only every RING_LATER_GAP_MS. */
+export const RING_FAST_REPEATS = 5;
+export const RING_LATER_GAP_MS = 2 * 60_000;
+/** How often a waiting order looks for stores that were not asked yet: one that came online or got the item in meanwhile. */
+export const POOL_GAP_MS = 5 * 60_000;
+/** Before this age the order's own first call to the stores is still running. */
+export const POOL_MIN_AGE_MS = 60_000;
+
+/** `poolAt` is when the stores were last looked up for this order (vendorOfferRings/{orderId}). */
+export const poolDue = (order: Doc, poolAt: unknown, now: number): boolean =>
+  orderStillRinging(order, now) && now - offerStartOf(order) >= POOL_MIN_AGE_MS && now - (Number(poolAt) || 0) >= POOL_GAP_MS;
 
 /** How often one server instance looks at one order for a repeat when the customer's tracking screen (a poll every 6 s) asks. */
 export const RING_CHECK_GAP_MS = 15_000;
@@ -51,20 +60,18 @@ export function ringEntryOf(ringDoc: Doc | undefined, uid: string): RingEntry | 
   const lastAt = Number(e?.lastAt);
   if (!e || !Number.isFinite(lastAt) || lastAt <= 0) return null;
   const repeats = Number(e.repeats ?? 0);
-  // An unreadable count must not allow endless ringing.
-  return { lastAt, repeats: Number.isFinite(repeats) ? repeats : RING_MAX_REPEATS };
+  // An unreadable count must not allow the fast rings for ever.
+  return { lastAt, repeats: Number.isFinite(repeats) ? repeats : RING_FAST_REPEATS };
 }
 
 export const ringDue = (entry: RingEntry | null, now: number): entry is RingEntry =>
-  entry !== null && entry.repeats < RING_MAX_REPEATS && now - entry.lastAt >= RING_GAP_MS;
+  entry !== null && now - entry.lastAt >= (entry.repeats < RING_FAST_REPEATS ? RING_GAP_MS : RING_LATER_GAP_MS);
 
-/** The order is still waiting for a store and inside the window it was promised. */
+/** The order is still waiting for a store, and stores may be rung now. It never runs out: only a store or a cancellation ends it. */
 export function orderStillRinging(order: Doc | undefined, now: number): order is Doc {
   if (!order || order.status !== "PLACED" || !isUnassigned(order)) return false;
-  // A night order rings nobody before opening time.
-  if (heldUntil(order, now) !== null) return false;
-  const offeredAt = offerStartOf(order);
-  return offeredAt > 0 && now - offeredAt < offerWindowOf(order);
+  // Nobody is rung for it before opening time.
+  return heldUntil(order, now) === null && offerStartOf(order) > 0;
 }
 
 /** Every condition for one more ring, on data just read. */

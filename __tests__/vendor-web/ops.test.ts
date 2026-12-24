@@ -390,7 +390,7 @@ describe("heartbeat never changes the store switch", () => {
   test("accept reads the store fresh and never asks to keep the app open", () => {
     const accept = read("app/api/vendor/orders/[orderId]/accept/route.ts");
     assert.match(accept, /operatorOf\(await loadVendor\(me\.uid, \{ fresh: true \}\)\)/);
-    assert.match(accept, /so it is closed\. Keep notifications on and your phone off silent\."/);
+    assert.match(accept, /The shop is closed now\. This order comes back to you when it opens\."/);
     assert.doesNotMatch(accept, /keep the app open/i);
   });
 });

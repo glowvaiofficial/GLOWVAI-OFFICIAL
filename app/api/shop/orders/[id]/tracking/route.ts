@@ -4,8 +4,8 @@ import { customerLiveTracking, notifyStageOnce, TrackingNotFound } from "@/lib/s
 import { ORDER_ID_RE } from "@/lib/rider/assignments";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { db } from "@/lib/shop/server";
-import { expireUnacceptedOrder } from "@/lib/shop/expireOrders";
 import { ringWaitingOrder } from "@/lib/vendor/notify";
+import { askRidersAgain } from "@/lib/rider/dispatch/service";
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +22,12 @@ export async function GET(req: NextRequest, context: { params: Promise<{ id: str
   if (!ORDER_ID_RE.test(id)) return json({ ok: false, error: "We could not find that order." }, 404);
   const startedAt = Date.now();
   try {
-    let tracking = await customerLiveTracking(customer.uid, id);
-    // No store took it in time: close it now (cash on delivery), then show the customer what happened.
-    if (tracking.phase === "no_store" && (await expireUnacceptedOrder(db(), id))) tracking = await customerLiveTracking(customer.uid, id);
+    const tracking = await customerLiveTracking(customer.uid, id);
     // The stage notification (a push) runs after the answer: the customer never waits for it.
     deferAfterResponse(() => notifyStageOnce(customer.uid, id, tracking.stage));
     // Still waiting for a store: ring the stores again when a repeat is due (also after the answer, throttled).
-    if (tracking.phase === "confirming") deferAfterResponse(() => ringWaitingOrder(db(), id));
+    if (tracking.phase === "confirming" || tracking.phase === "no_store") deferAfterResponse(() => ringWaitingOrder(db(), id));
+    if (tracking.phase === "finding_rider") deferAfterResponse(() => askRidersAgain(id));
     const ms = Date.now() - startedAt;
     if (ms > 1500) console.info("[tracking] slow answer", ms, "ms stage", tracking.stage);
     return json({ ok: true, tracking });

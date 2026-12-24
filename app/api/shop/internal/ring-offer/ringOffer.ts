@@ -1,7 +1,7 @@
 // Rings the store(s) that may take a waiting order now, after staff offered it again or a store gave it back. Reads the
 // order and never changes it. The store calls are passed in, so the rules can be tested; the live ones are in ./route.ts.
 import type { Firestore } from "firebase-admin/firestore";
-import { orderStillRinging, RING_GAP_MS, RING_MAX_REPEATS } from "@/lib/vendor/offerRing";
+import { orderStillRinging, RING_FAST_REPEATS, RING_GAP_MS } from "@/lib/vendor/offerRing";
 import { offerStartOf } from "@/lib/vendor/offerWindow";
 import { orderPincode } from "@/lib/vendor/orders";
 
@@ -16,7 +16,7 @@ export interface RingDeps {
   wait: (ms: number) => Promise<unknown>;
 }
 
-/** Forgets the rings of the earlier offer: its used-up repeats would otherwise leave the new offer with a single ring. */
+/** Forgets the rings of the earlier offer: its used-up fast repeats would otherwise slow the new offer down. */
 export async function forgetRings(store: Firestore, orderId: string): Promise<void> {
   try {
     await store.collection("vendorOfferRings").doc(orderId).delete();
@@ -64,7 +64,7 @@ export async function ringOffer(store: Firestore, orderId: string, deps: RingDep
   // Rung directly: the pool looks at a limited number of stores and could miss this one.
   if (!(await deps.canTake(target, order))) return;
   await deps.ringStore(target, orderId);
-  for (let i = 0; i < RING_MAX_REPEATS; i++) {
+  for (let i = 0; i < RING_FAST_REPEATS; i++) {
     await deps.wait(RING_GAP_MS + 1_000);
     // One failed read must not end the rings.
     try {

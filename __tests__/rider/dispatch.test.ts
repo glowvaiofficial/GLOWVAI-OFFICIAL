@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, MAX_REOFFERS, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, isReadyUnassigned, needsEvaluation,
+  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, DECLINE_REST_MS, FAST_REOFFERS, SLOW_REOFFER_MS, isQuietHour, restDeclines, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, isReadyUnassigned, needsEvaluation,
   offerStatus, offerView, pushText, rankRiders, riderBlock, riderStateOf, stateDoc, type OrderCtx, type RiderRec, type RiderState,
 } from "../../lib/rider/dispatch/logic";
 import { buildOfferMessage, notifyRiderOfferWith, type RiderPushDeps } from "../../lib/rider/dispatch/push";
@@ -80,7 +80,7 @@ describe("waves", () => {
     assert.equal(end.newlyExhausted, true);
     assert.equal(typeof stateDoc(end.state).exhaustedAt, "number");
   });
-  test("a wave with nobody new is skipped; nobody at all is exhausted at once; declined riders are never asked again", () => {
+  test("a wave with nobody new is skipped; nobody at all is exhausted at once; a rider who declined is not in the next wave", () => {
     const few = advance(EMPTY_STATE, ["r1", "r2"], S, NOW);
     assert.deepEqual(few.newlyOffered, ["r1", "r2"]);
     assert.equal(advance(few.state, ["r1", "r2"], S, NOW + 50_000).newlyExhausted, true);
@@ -103,7 +103,7 @@ describe("waves", () => {
     assert.deepEqual(retry.newlyOffered, ["r9"]);
     assert.equal(retry.state.exhausted, false);
   });
-  test("an exhausted order is offered again to a rider who missed the window, never to one who declined, and only a few times", () => {
+  test("an exhausted order is offered again to a rider who missed the window, without end, and not to one who just declined", () => {
     let st = advance(EMPTY_STATE, ["r1"], S, NOW).state;
     const ex = advance(st, ["r1"], S, NOW + 50_000);
     assert.equal(ex.newlyExhausted, true);
@@ -114,9 +114,41 @@ describe("waves", () => {
     assert.deepEqual(again.state.offeredTo, ["r1"]);
     const declined = { ...ex.state, declinedBy: ["r1"] };
     assert.deepEqual(advance(declined, ["r1"], S, NOW + 200_000).newlyOffered, []);
-    const spent = { ...ex.state, reoffers: MAX_REOFFERS };
-    assert.deepEqual(advance(spent, ["r1"], S, NOW + 200_000).newlyOffered, []);
+    const many = { ...ex.state, reoffers: 100 };
+    assert.deepEqual(advance(many, ["r1"], S, NOW + 200_000).newlyOffered, ["r1"]);
     assert.equal(stateDoc(again.state).reoffers, 1);
+  });
+  test("later rounds are slower, and wake nobody from 11 pm to 9 am", () => {
+    const at = Date.UTC(2026, 11, 25, 6, 30); // 12:00 IST
+    const quick = { ...EMPTY_STATE, wave: 3, exhausted: true, exhaustedAt: at, reoffers: FAST_REOFFERS - 1 };
+    const slow = { ...quick, reoffers: FAST_REOFFERS };
+    assert.equal(needsEvaluation(quick, at + EXHAUSTED_RETRY_MS), true);
+    assert.equal(needsEvaluation(slow, at + EXHAUSTED_RETRY_MS), false);
+    assert.equal(needsEvaluation(slow, at + SLOW_REOFFER_MS), true);
+    const elevenPm = at + 11 * 3600_000;
+    assert.deepEqual([isQuietHour(elevenPm - 1), isQuietHour(elevenPm), isQuietHour(elevenPm + 10 * 3600_000 - 1), isQuietHour(elevenPm + 10 * 3600_000)], [false, true, true, false]);
+    assert.equal(needsEvaluation(slow, elevenPm), false);
+    assert.equal(needsEvaluation(quick, elevenPm), true, "an order just packed still gets its quick rounds");
+  });
+  test("when everyone declined, they are asked again after a rest", () => {
+    const st: RiderState = { ...EMPTY_STATE, wave: 3, offeredTo: ["r1"], declinedBy: ["r1"], declinedAt: NOW, exhausted: true, exhaustedAt: NOW };
+    assert.deepEqual(restDeclines(st, NOW + DECLINE_REST_MS - 1).declinedBy, ["r1"]);
+    const rested = restDeclines(st, NOW + DECLINE_REST_MS);
+    assert.deepEqual(rested.declinedBy, []);
+    assert.deepEqual(advance(rested, ["r1"], S, NOW + DECLINE_REST_MS).newlyOffered, ["r1"]);
+    assert.deepEqual(restDeclines({ ...st, exhausted: false }, NOW + DECLINE_REST_MS).declinedBy, ["r1"], "others are still being asked");
+    assert.equal(stateDoc(st).declinedAt, NOW);
+  });
+  test("one rider who never answers keeps being asked", () => {
+    let st = EMPTY_STATE;
+    let asked = 0;
+    for (let t = NOW; t < NOW + 3600_000; t += 15_000) {
+      if (!needsEvaluation(st, t)) continue;
+      const step = advance(st, ["r1"], S, t);
+      st = step.state;
+      asked += step.newlyOffered.length;
+    }
+    assert.ok(asked >= 20, `asked ${asked} times in an hour`);
   });
   test("a small team: the default first wave asks every rider at once", () => {
     const five = ["r1", "r2", "r3", "r4", "r5"];

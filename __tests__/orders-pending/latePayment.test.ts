@@ -6,7 +6,6 @@ import {
   lateRefundOutcomePatch,
   lateRefundRequestId,
   latePaymentPatch,
-  noStoreRefundPatch,
   refundLatePayment,
 } from "../../lib/shop/latePayment";
 import type { RefundProvider, RefundStore } from "../../lib/shop/refundFlow";
@@ -163,31 +162,5 @@ describe("late payment on an order closed unpaid", () => {
     const patch = lateRefundOutcomePatch(recorded(closedOrder()), { status: 502, body: { ok: false, code: "OUTCOME_UNKNOWN", error: "Razorpay did not confirm the refund." } }, T);
     assert.equal(patch.needsReview, true);
     assert.equal((patch.latePayment as Row).reviewCode, "OUTCOME_UNKNOWN");
-  });
-});
-
-describe("a paid order no store accepted", () => {
-  const closed = (): Row => ({ status: "CANCELLED", pricing: { grandTotal: 499.5 }, payment: { method: "ONLINE", status: "PAID", paymentId: "pay_1" }, ...noStoreRefundPatch("pay_1", T) });
-
-  test("is refunded in full once; the cron, a repeat or a second close sends nothing more", async () => {
-    const { store, get } = memoryStore(closed());
-    const { p, calls } = provider({ ok: true, refund: { id: "rfnd_1", status: "PENDING", amountPaise: 49950 } });
-    assert.equal(await refundLatePayment("GV-1", "pay_1", { store, provider: p, now: () => T }), "REFUNDED");
-    assert.equal(await refundLatePayment("GV-1", "pay_1", { store, provider: p, now: () => T + 700_000 }), "NOT_DUE");
-    assert.equal(calls.create, 1);
-    const refunds = get().refunds as Row[];
-    assert.equal(refunds.length, 1);
-    assert.equal(refunds[0].amountPaise, 49950);
-    assert.match(String(refunds[0].reason), /No store accepted/);
-    assert.equal((get().payment as Row).status, "REFUNDED");
-  });
-
-  test("a refund Razorpay refuses is flagged for staff in plain words", async () => {
-    const { store, get } = memoryStore(closed());
-    const { p } = provider({ ok: false, definite: true, message: "Insufficient balance" });
-    assert.equal(await refundLatePayment("GV-1", "pay_1", { store, provider: p, now: () => T }), "REVIEW");
-    assert.equal(get().needsReview, true);
-    assert.match(String(get().reviewReason), /^Paid order that no store accepted was not refunded automatically: Insufficient balance/);
-    assert.equal(get().status, "CANCELLED");
   });
 });

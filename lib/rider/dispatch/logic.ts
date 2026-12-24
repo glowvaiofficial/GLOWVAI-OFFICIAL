@@ -5,6 +5,7 @@
 // state is nested to keep the two apart):
 //   { wave, waveStartedAt, waveEndsAt, offeredTo[], declinedBy[], exhausted, exhaustedAt?, targetPartnerId?, targetUntil? }
 import { resolveEarning, NO_PAYOUT, type PayoutRule } from "../payout";
+import { istClock } from "../../shop/slots";
 import { coordsOf, etaMinutes, haversineKm, isCancelled, itemsCount, paymentView, type Doc, type Rates } from "../rules";
 
 export const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -19,8 +20,19 @@ export const LOCATION_FRESH_MS = 10 * 60_000;
 export const ACCEPT_GRACE_MS = 5_000;
 /** A fully offered order nobody took is looked at again this often, in case a rider came online. */
 export const EXHAUSTED_RETRY_MS = 15_000;
-/** An exhausted order is offered again to riders who did not decline at most this many times (a rider may simply have missed the window). */
-export const MAX_REOFFERS = 5;
+/** Everyone was asked and nobody took it: they are all asked again, this many times quickly, then every SLOW_REOFFER_MS until one
+ *  accepts (owner decision, 25 Dec 2026). A rider may simply have missed the window. */
+export const FAST_REOFFERS = 5;
+export const SLOW_REOFFER_MS = 2 * 60_000;
+/** A rider who declined is asked again after this long, if everyone else let it pass too. */
+export const DECLINE_REST_MS = 10 * 60_000;
+/** After the quick rounds nobody is woken between 11 pm and 9 am IST; the rounds go on in the morning. */
+const QUIET_FROM_HOUR = 23;
+const QUIET_UNTIL_HOUR = 9;
+export const isQuietHour = (now: number): boolean => {
+  const { hour } = istClock(now);
+  return hour >= QUIET_FROM_HOUR || hour < QUIET_UNTIL_HOUR;
+};
 export const TARGET_SECONDS_MAX = 600;
 /** Rate limits of the rider routes (per minute). Kept here so a test can pin them. */
 export const DISPATCH_LIMITS = {
@@ -69,6 +81,8 @@ export interface RiderState {
   waveEndsAt: number;
   offeredTo: string[];
   declinedBy: string[];
+  /** When a rider last declined. */
+  declinedAt?: number;
   exhausted: boolean;
   exhaustedAt?: number;
   /** How many times an exhausted order was offered again to riders who let an earlier offer run out. */
@@ -89,6 +103,7 @@ export function riderStateOf(order: Doc): RiderState {
     declinedBy: ids(r.declinedBy),
     exhausted: r.exhausted === true,
   };
+  if (num(r.declinedAt)) s.declinedAt = num(r.declinedAt);
   if (num(r.exhaustedAt)) s.exhaustedAt = num(r.exhaustedAt);
   if (num(r.reoffers)) s.reoffers = Math.floor(num(r.reoffers));
   if (str(r.targetPartnerId)) s.targetPartnerId = str(r.targetPartnerId);
@@ -176,9 +191,18 @@ const allDeclined = (s: RiderState) => s.offeredTo.length > 0 && s.offeredTo.eve
 /** Whether the dispatcher should look at this order now (a lazy check on every poll, no cron). */
 export function needsEvaluation(s: RiderState, now: number): boolean {
   if (targetActive(s, now)) return false;
-  if (s.exhausted) return now - (s.exhaustedAt ?? 0) >= EXHAUSTED_RETRY_MS;
+  if (s.exhausted) {
+    const waited = now - (s.exhaustedAt ?? 0);
+    return (s.reoffers ?? 0) < FAST_REOFFERS ? waited >= EXHAUSTED_RETRY_MS : waited >= SLOW_REOFFER_MS && !isQuietHour(now);
+  }
   if (s.wave === 0) return true;
   return now >= s.waveEndsAt || allDeclined(s);
+}
+
+/** Everyone was asked and the last "no" is old enough: those who declined may be asked again. */
+export function restDeclines(s: RiderState, now: number): RiderState {
+  if (!s.exhausted || s.declinedBy.length === 0 || now - (s.declinedAt ?? s.waveEndsAt) < DECLINE_REST_MS) return s;
+  return { ...s, declinedBy: [] };
 }
 
 export interface Advance {
@@ -197,8 +221,8 @@ export interface Advance {
 export function advance(s: RiderState, ranked: string[], settings: DispatchSettings, now: number): Advance {
   const fromWave = s.exhausted ? 2 : s.wave;
   const fresh = ranked.filter((id) => !s.offeredTo.includes(id) && !s.declinedBy.includes(id));
-  // Nobody new: riders who were asked but did not decline may have missed the window, so ask them again (a few times).
-  if (s.exhausted && fresh.length === 0 && (s.reoffers ?? 0) < MAX_REOFFERS) {
+  // Nobody new: riders who were asked but did not decline may have missed the window, so ask them again.
+  if (s.exhausted && fresh.length === 0) {
     const again = ranked.filter((id) => !s.declinedBy.includes(id));
     if (again.length > 0) {
       const state: RiderState = { ...s, wave: 3, waveStartedAt: now, waveEndsAt: now + settings.waveSeconds * 1000, offeredTo: [...new Set([...s.offeredTo, ...again])], exhausted: false, reoffers: (s.reoffers ?? 0) + 1 };
@@ -221,6 +245,7 @@ export function advance(s: RiderState, ranked: string[], settings: DispatchSetti
 /** What a dispatch run writes: the state as a plain object (no undefined keys, Firestore refuses them). */
 export function stateDoc(s: RiderState): Doc {
   const out: Doc = { wave: s.wave, waveStartedAt: s.waveStartedAt, waveEndsAt: s.waveEndsAt, offeredTo: s.offeredTo, declinedBy: s.declinedBy, exhausted: s.exhausted };
+  if (s.declinedAt) out.declinedAt = s.declinedAt;
   if (s.exhaustedAt) out.exhaustedAt = s.exhaustedAt;
   if (s.reoffers) out.reoffers = s.reoffers;
   if (s.targetPartnerId) out.targetPartnerId = s.targetPartnerId;

@@ -16,7 +16,7 @@ describe("what counts as stuck", () => {
   test("each step has its own patience", () => {
     const cod = { method: "COD" };
     assert.equal(reason({ status: "PLACED", payment: cod, createdAt: ago(10) }), null);
-    assert.equal(reason({ status: "PLACED", payment: cod, createdAt: ago(12) }), "no store accepted");
+    assert.equal(reason({ status: "PLACED", payment: cod, createdAt: ago(12) }), "no store accepted yet, still asking");
     assert.equal(reason({ status: "VENDOR_ACCEPTED", vendorAcceptedAt: ago(29) }), null);
     assert.equal(reason({ status: "VENDOR_ACCEPTED", vendorAcceptedAt: ago(31) }), "store has not packed it");
     assert.equal(reason({ status: "READY_FOR_PICKUP", vendorReadyAt: ago(14) }), null);
@@ -33,7 +33,7 @@ describe("what counts as stuck", () => {
     const night = { status: "PLACED", payment: { method: "COD" }, createdAt: ago(660) };
     assert.equal(reason({ ...night, offerStartedAt: NOW + 10 * MIN, openingAt: NOW + 10 * MIN }), null);
     assert.equal(reason({ ...night, offerStartedAt: ago(30), openingAt: ago(30) }), null);
-    assert.equal(reason({ ...night, offerStartedAt: ago(70), openingAt: ago(70) }), "no store accepted");
+    assert.equal(reason({ ...night, offerStartedAt: ago(70), openingAt: ago(70) }), "no store accepted yet, still asking");
   });
 
   test("money owed back is reported until staff take it, and a refund on its way is not", () => {
