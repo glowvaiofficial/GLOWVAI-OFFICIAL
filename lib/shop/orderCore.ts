@@ -25,6 +25,7 @@ import { wrapTx, firestoreRepo } from "./growth/firestoreRepo";
 import { razorpayKeyId } from "./razorpay";
 import type { OfferLine } from "./offers";
 import { resolveBag } from "./offerResolve";
+import { claimOfferTx } from "./offerLookup";
 import { applyFlashSales } from "./flashPricing";
 import { effectiveProfile } from "./profileOverlay";
 import { IDEMPOTENCY_COLLECTION, bagFingerprint, idempotentOrderId } from "./pendingPayment";
@@ -355,6 +356,10 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       if (!plan.ok) throw new OrderBlocked(409, plan.message, "OUT_OF_STOCK");
       const coins = await applyCoins(wrapTx(tx, store), (path) => repo.ref(path), { uid: input.uid, requested: coinsRedeemed, itemTotal: subtotal, orderId, now });
       if (!coins.ok) throw new OrderBlocked(coins.status, coins.message, coins.code);
+      // The offer's limits are counted again here (the last read), so simultaneous checkouts cannot pass a limit together.
+      const claim = await claimOfferTx(tx, store, { uid: input.uid, orderId, now, offer: bag.offer, onceCode: bag.onceCode });
+      if (!claim.ok) throw new OrderBlocked(400, claim.error, "COUPON_INVALID");
+      claim.commit();
       writeStockChanges(tx, store, plan.decrements, now);
       writeVariantStockChanges(tx, store, plan.variantWrites, now);
       coins.commit();
