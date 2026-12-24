@@ -139,7 +139,7 @@ function NewsletterForm() {
 const departments: { key: string; Icon: LucideIcon; label: string; href: string; desc: string; email: string }[] = [
   { key: "contact", Icon: MessageCircle, label: "General enquiries", href: "/contact", desc: "Questions about scans, routines & care", email: "glowvai.official@gmail.com" },
   { key: "support", Icon: Truck, label: "Orders & delivery", href: "/delivery", desc: "Delivery areas and order tracking", email: "glowvai.official@gmail.com" },
-  { key: "returns", Icon: RotateCcw, label: "Returns & refunds", href: "/returns", desc: "14-day guarantee & UPI refund timelines", email: "glowvai.official@gmail.com" },
+  { key: "returns", Icon: RotateCcw, label: "Returns & refunds", href: "/returns", desc: "7-day guarantee & UPI refund timelines", email: "glowvai.official@gmail.com" },
   { key: "partners", Icon: Handshake, label: "Partners & brands", href: "/partners", desc: "Retail pharmacy hubs & brand listings", email: "glowvai.official@gmail.com" },
   { key: "careers", Icon: Briefcase, label: "Careers", href: "/careers", desc: "Engineering, operations & beauty advisor jobs", email: "glowvai.official@gmail.com" },
   { key: "press", Icon: Newspaper, label: "Press & media", href: "/press", desc: "Official company facts & downloadable brand kit", email: "glowvai.official@gmail.com" },

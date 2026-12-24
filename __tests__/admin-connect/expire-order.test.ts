@@ -42,7 +42,10 @@ function fakeStore(over: Doc = {}, overlay?: Doc) {
   return { docs, store: store as never };
 }
 
-describe("closing an unaccepted cash order", () => {
+const PAID = { method: "ONLINE", status: "PAID", paymentId: "pay_1" };
+const noRefund = async () => assert.fail("no refund may be sent");
+
+describe("closing an unaccepted order", () => {
   test("two closes at the same moment cancel it once and give the stock back once", async () => {
     const { docs, store } = fakeStore();
     assert.deepEqual(await Promise.all([expireUnacceptedOrder(store, "GV-1", LATE), expireUnacceptedOrder(store, "GV-1", LATE)]), [true, false]);
@@ -58,15 +61,38 @@ describe("closing an unaccepted cash order", () => {
       [{ status: "VENDOR_ACCEPTED", vendorId: "VAPP-v1" }],
       [{ offerStartedAt: LATE - 1_000 }],
       [{ dispatch: { targetVendorUid: "v1", targetUntil: LATE + 1_000 } }],
+      [{ payment: { method: "ONLINE", status: "PENDING", paymentId: "pay_1" } }],
       [{ payment: { method: "ONLINE", status: "PAID" } }],
+      [{ payment: PAID, refunds: [{ requestId: "admin-1", amount: 10, status: "PROCESSED" }] }],
+      [{ payment: PAID }, { payment: "REFUNDED" }],
+      [{ payment: PAID, subscriptionId: "s1" }],
+      [{ payment: PAID, status: "VENDOR_ACCEPTED", vendorId: "VAPP-v1" }],
       [{}, { fulfilment: "PACKED" }],
     ];
     for (const [over, overlay, at] of cases) {
       const { docs, store } = fakeStore(over, overlay);
-      assert.equal(await expireUnacceptedOrder(store, "GV-1", at ?? LATE), false);
+      assert.equal(await expireUnacceptedOrder(store, "GV-1", at ?? LATE, noRefund), false);
       assert.notEqual(docs["orders/GV-1"]?.status, "CANCELLED");
       assert.equal(docs["products/p1"]?.stock, 5);
     }
+  });
+});
+
+describe("a paid order no store accepted", () => {
+  test("is cancelled and its payment refunded once, however many closes run together", async () => {
+    const { docs, store } = fakeStore({ payment: PAID, pricing: { grandTotal: 499 } });
+    const sent: string[] = [];
+    const refund = async (_s: unknown, orderId: string, paymentId: string) => {
+      const o = docs["orders/GV-1"] as Doc;
+      assert.equal(o.status, "CANCELLED", "cancelled first, so no store can accept it any more");
+      assert.deepEqual(o.latePayment, { paymentId: "pay_1", at: LATE, via: "no_store", status: "REFUNDING" });
+      sent.push(`${orderId}:${paymentId}`);
+      return "REFUNDED" as const;
+    };
+    const runs = await Promise.all([1, 2, 3].map(() => expireUnacceptedOrder(store, "GV-1", LATE, refund)));
+    assert.deepEqual(runs, [true, false, false]);
+    assert.deepEqual(sent, ["GV-1:pay_1"]);
+    assert.equal(docs["products/p1"]?.stock, 7);
   });
 });
 
