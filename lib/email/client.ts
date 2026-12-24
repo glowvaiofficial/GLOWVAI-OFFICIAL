@@ -71,6 +71,7 @@ export async function sendViaResendApi(payload: ResendSendPayload): Promise<Rese
         method: "POST",
         headers,
         body: JSON.stringify(body),
+        signal: AbortSignal.timeout(8_000),
       });
 
       if (res.ok) {

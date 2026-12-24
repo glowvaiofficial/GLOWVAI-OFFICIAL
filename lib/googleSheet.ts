@@ -27,7 +27,7 @@ function cellText(cell: GvizCell): string {
 
 export async function fetchLeadsFromSheet(): Promise<AdminLead[]> {
   const url = `https://docs.google.com/spreadsheets/d/${LEADS_SHEET_ID}/gviz/tq?tqx=out:json`;
-  const res = await fetch(url, { cache: "no-store" });
+  const res = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
   if (!res.ok) throw new Error(`Sheet fetch failed (${res.status})`);
   const raw = await res.text();
   const table = parseGvizResponse(raw);

@@ -47,6 +47,7 @@ export class GoogleSheetsStorageAdapter implements StorageAdapter {
         body: JSON.stringify(requestBody),
         redirect: "follow",
         cache: "no-store",
+        signal: AbortSignal.timeout(20_000),
       });
 
       const responseData = await res.json().catch(() => ({ ok: true }));

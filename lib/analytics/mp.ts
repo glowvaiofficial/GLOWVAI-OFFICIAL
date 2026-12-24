@@ -64,6 +64,7 @@ export async function sendServerGA4Purchase(payload: MPEventPayload): Promise<{ 
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(5_000),
     });
 
     if (res.ok) {
@@ -118,6 +119,7 @@ export async function sendServerGA4Refund(payload: MPEventPayload): Promise<{ ok
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(requestBody),
+      signal: AbortSignal.timeout(5_000),
     });
 
     return { ok: res.ok };

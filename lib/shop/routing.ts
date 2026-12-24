@@ -2,6 +2,7 @@
 // from a short cache so many screens asking about the same trip cost one lookup. Never throws: no route means the
 // screens keep the straight line and the distance estimate they always had.
 import "server-only";
+import { createBreaker } from "./breaker";
 import { overLimit } from "./server";
 import { altsCacheKey, cacheKey, isIndiaPoint, metersBetween, parseRoutesBody, parseRoutesBodyAll, type Point, type RouteResult } from "./routingRules";
 
@@ -12,6 +13,7 @@ const MAX_ENTRIES = 500;
 const cache = new Map<string, { at: number; value: RouteResult | null }>();
 const DAILY_CAP = 8000;
 const SAME_SPOT_M = 15;
+const breaker = createBreaker({ failures: 5, restMs: 30_000 });
 
 export async function routeBetween(from: Point, to: Point, now = Date.now()): Promise<RouteResult | null> {
   if (!isIndiaPoint(from) || !isIndiaPoint(to)) return null;
@@ -26,6 +28,7 @@ export async function routeBetween(from: Point, to: Point, now = Date.now()): Pr
   }
   // A daily ceiling on real lookups across all servers, so a bug or abuse cannot run up the bill.
   if (await overLimit("routes-lookups-day", DAILY_CAP, 86_400_000, true)) return null;
+  if (!breaker.allows()) return null;
   let value: RouteResult | null = null;
   try {
     const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
@@ -40,14 +43,17 @@ export async function routeBetween(from: Point, to: Point, now = Date.now()): Pr
       signal: AbortSignal.timeout(4000),
     });
     if (res.ok) {
+      breaker.ok();
       value = parseRoutesBody(await res.json().catch(() => null));
       if (!value) console.warn("[route] no usable route in the answer");
     } else {
+      breaker.fail();
       // Only the status and Google's short reason are logged (never the key, the points or the order).
       const body = (await res.json().catch(() => null)) as { error?: { status?: unknown; message?: unknown } } | null;
       console.error("[route] lookup refused", res.status, String(body?.error?.status ?? "").slice(0, 40), String(body?.error?.message ?? "").slice(0, 80));
     }
   } catch (err) {
+    breaker.fail();
     console.error("[route] lookup failed", (err as Error)?.name ?? "error");
     value = null;
   }
@@ -73,6 +79,7 @@ export async function routesBetween(from: Point, to: Point, opts: { alternatives
     return [];
   }
   if (await overLimit("routes-lookups-day", DAILY_CAP, 86_400_000, true)) return [];
+  if (!breaker.allows()) return [];
   let value: RouteResult[] = [];
   try {
     const res = await fetch("https://routes.googleapis.com/directions/v2:computeRoutes", {
@@ -88,13 +95,16 @@ export async function routesBetween(from: Point, to: Point, opts: { alternatives
       signal: AbortSignal.timeout(4000),
     });
     if (res.ok) {
+      breaker.ok();
       value = parseRoutesBodyAll(await res.json().catch(() => null));
       if (!value.length) console.warn("[route] no usable route in the answer");
     } else {
+      breaker.fail();
       const body = (await res.json().catch(() => null)) as { error?: { status?: unknown; message?: unknown } } | null;
       console.error("[route] lookup refused", res.status, String(body?.error?.status ?? "").slice(0, 40), String(body?.error?.message ?? "").slice(0, 80));
     }
   } catch (err) {
+    breaker.fail();
     console.error("[route] lookup failed", (err as Error)?.name ?? "error");
     value = [];
   }
@@ -112,4 +122,5 @@ export function cachedRoute(from: Point, to: Point, now = Date.now()): RouteResu
 export function resetRouteCacheForTests(): void {
   cache.clear();
   altsCache.clear();
+  breaker.ok();
 }

@@ -1,6 +1,7 @@
 // The one wrapper every /api/vendor route uses, so each route runs the same checks in the same order:
 // origin (CORS) -> IP rate limit -> Firebase token -> per-user rate limit -> the route's own validation and work.
 // Responses are JSON with Cache-Control: no-store. Unexpected errors are logged and answered with a friendly message.
+import { logRequest } from "@/lib/shop/requestLog";
 import { timed } from "@/lib/shop/timing";
 import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
@@ -73,6 +74,8 @@ export function vendorRoute<P extends Record<string, string> = Record<string, ne
   return async (req: NextRequest, context: { params: Promise<P> }): Promise<NextResponse> => {
     const origin = originOf(req);
     let retryAfter = 60;
+    const started = Date.now();
+    const log = (status: number, error?: string) => logRequest({ api: "vendor", route: opts.route, status, ms: Date.now() - started, requestId: req.headers.get("x-vercel-id") ?? "", error });
     try {
       if (origin.kind === "denied") throw new VendorError("ORIGIN_NOT_ALLOWED", 403);
       // The ip limit and the sign-in check do not depend on each other: run them side by side (a refused ip still wins).
@@ -87,10 +90,12 @@ export function vendorRoute<P extends Record<string, string> = Record<string, ne
       if (process.env.VENDOR_LOG_CLIENT === "1") console.info(`[vendor-api] ${opts.route} client=${vendorClientOf(req.headers)}`);
       const params = ((await context?.params) ?? {}) as P;
       const body = await timed(`vendor ${opts.route}`, () => work({ req, me, params }));
+      log(200);
       return respond({ ...body, ok: true }, 200, origin);
     } catch (err) {
       if (err instanceof VendorError) return respond(errorBody(err), err.status, origin, retryAfter);
       console.error(`[vendor-api] ${opts.route} failed`, err);
+      log(500, (err as Error | undefined)?.name ?? "error");
       return respond(errorBody(new VendorError("INTERNAL", 500)), 500, origin);
     }
   };

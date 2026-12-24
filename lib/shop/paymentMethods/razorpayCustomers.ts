@@ -35,6 +35,7 @@ async function call<T>(
     headers: { "Content-Type": "application/json", Authorization: authHeader(env) },
     body: body ? JSON.stringify(body) : undefined,
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   const data = (await res.json().catch(() => ({}))) as { error?: { description?: string } } & T;
   if (!res.ok) throw new RazorpayCallError(res.status, data.error?.description || "Razorpay could not complete the request.");

@@ -27,6 +27,8 @@ export async function createRazorpayOrder(amountRupees: number, receipt: string,
     },
     body: JSON.stringify({ amount: Math.round(amountRupees * 100), currency: "INR", receipt: receipt.slice(0, 40), ...(notes ? { notes } : {}) }),
     cache: "no-store",
+    // An unpaid Razorpay order costs nothing, so giving up on a slow answer is safe: the customer can try again.
+    signal: AbortSignal.timeout(10_000),
   });
   const data = (await res.json().catch(() => ({}))) as { id?: string; amount?: number; currency?: string; error?: { description?: string } };
   if (!res.ok || !data.id) throw new Error(data.error?.description || "Razorpay could not create the payment.");
@@ -73,6 +75,7 @@ export async function fetchRazorpayPayment(paymentId: string): Promise<RazorpayP
   const res = await fetch(`https://api.razorpay.com/v1/payments/${paymentId}`, {
     headers: { Authorization: "Basic " + Buffer.from(`${keyId}:${secret}`).toString("base64") },
     cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
   });
   if (!res.ok) return null;
   const data = (await res.json().catch(() => null)) as Partial<RazorpayPaymentFacts> | null;
