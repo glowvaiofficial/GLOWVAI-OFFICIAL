@@ -50,7 +50,7 @@ Whether vendor stock should also be decremented at checkout is an open decision 
 
 ## Writes
 
-Only `stock` and `stockUpdatedAt` are written to a product by stock code. Every stock change happens inside a Firestore
+Only `stock`, `stockUpdatedAt` and `updatedAt` (ISO string, so the catalogue feed picks the change up) are written to a product by stock code. Every stock change happens inside a Firestore
 transaction. The admin writes these fields only through `POST /api/admin/stock` (roles `super_admin` and `inventory`,
 rate-limited, audited with the reason).
 

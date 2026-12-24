@@ -1,3 +1,4 @@
+import { offerPoolStart } from "@/lib/vendor/offerPool";
 import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, vendorRoute } from "@/lib/vendor/http";
@@ -50,6 +51,8 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perM
   const store = db();
   const orders = store.collection("orders");
   const serverTime = Date.now();
+  const waitingOrders = () =>
+    orders.where("status", "==", "PLACED").where("vendorId", "==", null).orderBy("__name__").startAt(offerPoolStart(serverTime)).limit(OFFERS_LIMIT).get();
   // This poll proves the store is present: refresh its last-seen time so offers do not depend on the separate heartbeat.
   if (needsPresenceRefresh(vendor, serverTime)) {
     const patch = { lastSeenAt: serverTime };
@@ -65,7 +68,7 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perM
     // its stock was added later) has not "changed", so the changes query alone would never bring it back.
     const [snap, poolSnap] = await Promise.all([
       orders.where("updatedAt", ">", since.value).orderBy("updatedAt").limit(CHANGES_LIMIT).get(),
-      offersOn ? orders.where("status", "==", "PLACED").where("vendorId", "==", null).limit(OFFERS_LIMIT).get() : Promise.resolve(null),
+      offersOn ? waitingOrders() : Promise.resolve(null),
     ]);
     // More changes than one page: fall through to a full load rather than miss any.
     if (snap.size < CHANGES_LIMIT) {
@@ -102,7 +105,7 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perM
 
   const [mineSnap, poolSnap] = await Promise.all([
     orders.where("vendorUid", "==", me.uid).limit(MY_ORDERS_LIMIT).get(),
-    offersOn ? orders.where("status", "==", "PLACED").where("vendorId", "==", null).limit(OFFERS_LIMIT).get() : Promise.resolve(null),
+    offersOn ? waitingOrders() : Promise.resolve(null),
   ]);
 
   // Staff cancellations are stored in the admin overlay; check it for my open orders only (a few reads at most).

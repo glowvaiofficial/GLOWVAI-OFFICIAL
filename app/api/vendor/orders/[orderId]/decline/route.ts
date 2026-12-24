@@ -4,6 +4,7 @@ import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { notifyOfferPool } from "@/lib/vendor/notify";
+import { heldUntil } from "@/lib/vendor/offerWindow";
 import { declinedBy, isMine, offerBlock, orderPincode } from "@/lib/vendor/orders";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
 import { ORDER_ID_RE, parseDecline } from "@/lib/vendor/validation";
@@ -48,8 +49,8 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "decline", ip: per
       "dispatch.declinedBy": [...declinedBy(order), me.uid],
       "dispatch.declines": [...(Array.isArray(dispatch.declines) ? dispatch.declines : []), entry],
       // Held for this store alone until now: the others may take it, with the full time to accept. Any other decline leaves
-      // the clock alone.
-      ...(wasTarget ? { "dispatch.targetVendorUid": null, "dispatch.targetUntil": null, offerStartedAt: now } : {}),
+      // the clock alone, and an order still held for the morning stays held.
+      ...(wasTarget ? { "dispatch.targetVendorUid": null, "dispatch.targetUntil": null, offerStartedAt: heldUntil(order, now) ?? now } : {}),
       updatedAt: now,
       events: [
         ...(Array.isArray(order.events) ? order.events : []),

@@ -83,9 +83,10 @@ export interface PublicTrackingView {
 // The window the customer was given, from the slot picked at checkout. Nothing is estimated here.
 function windowOf(order: Doc): { from: number; to: number } | null {
   const raw = (order.deliverySlot ?? order.slot) as Doc | undefined;
-  if (!raw || typeof raw !== "object") return null;
-  const from = toMillis(raw.from ?? raw.start);
-  const to = toMillis(raw.to ?? raw.end);
+  // "Now (express)" is an estimate for the moment of ordering, not a window the customer picked.
+  if (!raw || typeof raw !== "object" || raw.kind === "express") return null;
+  const from = toMillis(raw.startsAt ?? raw.from ?? raw.start);
+  const to = toMillis(raw.endsAt ?? raw.to ?? raw.end);
   return from !== null && to !== null && from < to ? { from, to } : null;
 }
 

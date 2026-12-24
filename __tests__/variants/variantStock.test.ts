@@ -197,3 +197,9 @@ describe("cancel and payment paths restore the same variant", () => {
     assert.equal(store.product("soap").stock, 14);
   });
 });
+
+test("a stock change also moves updatedAt (ISO), so the catalogue feed sends it to the app", async () => {
+  const store = shop();
+  await placeOrder(store, [{ productId: "soap", quantity: 1 } as OrderStockLine]);
+  assert.equal(store.product("soap").updatedAt, new Date(NOW).toISOString());
+});
