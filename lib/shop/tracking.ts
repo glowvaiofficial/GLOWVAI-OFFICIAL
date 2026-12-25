@@ -560,8 +560,10 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   const delayRecord = cancelled || stage === 9 ? null : activeDelay(order.delay, now);
   const delay = delayRecord ? { reason: delayRecord.reason, newArrivalAt: delayRecord.newArrivalAt } : null;
   const showDistance = stage === 6 || stage === 7;
-  const eta = open ? etaMinutes(riderPoint, customer, input.rider?.updatedAt ?? null, now) : null;
-  const estimate = estimateMinutes(order, now, stage, cancelled);
+  // At the door there is nothing left to count down.
+  const atDoor = stage === 8;
+  const eta = open && !atDoor ? etaMinutes(riderPoint, customer, input.rider?.updatedAt ?? null, now) : null;
+  const estimate = atDoor ? null : estimateMinutes(order, now, stage, cancelled);
 
   return {
     orderId: input.orderId,
