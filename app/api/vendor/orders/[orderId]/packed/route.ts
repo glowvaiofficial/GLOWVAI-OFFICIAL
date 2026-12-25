@@ -1,4 +1,5 @@
 import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
+import { readReason, STORE_LATE_REASONS } from "@/lib/shop/askedReasons";
 import { runAfter } from "@/lib/shop/timing";
 import { dispatchReadyOrder } from "@/lib/rider/dispatch/service";
 import { db } from "@/lib/shop/server";
@@ -6,6 +7,7 @@ import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { isMine, isStaffCancelled, toVendorOrder, uncheckedItems } from "@/lib/vendor/orders";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
+import { PACK_MINUTES } from "@/lib/vendor/orderFlow";
 import { flowContextFor } from "@/lib/vendor/orderContext";
 import { ORDER_ID_RE, parseCheckedProductIds } from "@/lib/vendor/validation";
 
@@ -19,7 +21,8 @@ type Doc = Record<string, unknown>;
 export const POST = vendorRoute<{ orderId: string }>({ route: "packed", ip: perMinute(30), user: perMinute(20) }, async ({ req, me, params }) => {
   const orderId = String(params.orderId ?? "");
   if (!ORDER_ID_RE.test(orderId)) throw new VendorError("NOT_FOUND", 404, "We could not find that order.");
-  const parsed = parseCheckedProductIds(await readJson(req));
+  const body = (await readJson(req)) as Doc | null;
+  const parsed = parseCheckedProductIds(body);
   if (!parsed.ok) throw new VendorError("ITEMS_NOT_CHECKED", 400, parsed.error, { field: parsed.field });
 
   // A paused store still finishes the orders it accepted.
@@ -42,12 +45,17 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "packed", ip: perM
     if (missing.length) throw new VendorError("ITEMS_NOT_CHECKED", 400, undefined, { missing });
 
     const now = Date.now();
+    // Packed after the promised time: the app asks why. A missing or odd answer (older apps) never stops the packing.
+    const acceptedAt = Number(order.vendorAcceptedAt) || 0;
+    const late = acceptedAt > 0 && now > acceptedAt + PACK_MINUTES * 60_000;
+    const why = late ? readReason(STORE_LATE_REASONS, body?.lateReason, body?.lateNote) : null;
     const patch: Doc = {
       status: "PACKED",
       vendorStatus: "PACKED",
       vendorPackedAt: now,
+      ...(why ? { vendorLateReason: { code: why.code, note: why.note, at: now } } : {}),
       updatedAt: now,
-      events: [...(Array.isArray(order.events) ? order.events : []), { at: now, actor: `Vendor ${vendor.storeName}`, event: "Order packed, waiting for pickup" }],
+      events: [...(Array.isArray(order.events) ? order.events : []), { at: now, actor: `Vendor ${vendor.storeName}`, event: "Order packed, waiting for pickup" }, ...(why ? [{ at: now, actor: `Vendor ${vendor.storeName}`, event: `Packed late: ${why.text}`, internal: true }] : [])],
     };
     tx.update(ref, patch);
     return { order: { ...order, ...patch }, overlay };

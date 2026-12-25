@@ -88,6 +88,8 @@ export function trackingView(order: Doc, overlay: Doc | null | undefined, orderI
   const timeline = events
     .map((raw) => {
       const e = (raw ?? {}) as Doc;
+      // What a store or rider told the team (a decline, why it was late) is not the customer's business.
+      if (e.internal === true || /^Order declined by the store/.test(String(e.event ?? ""))) return null;
       const label = typeof e.event === "string" ? scrubContact(e.event) : "";
       return label ? { at: toMillis(e.at), label } : null;
     })

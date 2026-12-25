@@ -8,6 +8,7 @@ import { db } from "@/lib/shop/server";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
 import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
 import { notifyStoreOfOrder } from "@/lib/shop/roleNotify";
+import { readReason, RIDER_LATE_REASONS, tripLateMinutes } from "@/lib/shop/askedReasons";
 import { runAfter, timed } from "@/lib/shop/timing";
 import { recordDeliveredOrderLines } from "@/lib/pricing/lineSettlementStore";
 import { recordPartnerEvent } from "./dispatch/statsStore";
@@ -25,6 +26,7 @@ import {
   deliveryDetailsView,
   DELIVERED,
   EXCEPTION_REASONS,
+  etaMinutes,
   isAssignedTo,
   type ExceptionReason,
   locationDoc,
@@ -203,7 +205,7 @@ export async function markDeparted(partner: RiderPartner, orderId: string, now =
   });
 }
 
-export type CodeOutcome = { delivered: true; order: ReturnType<typeof deliveryDetailsView>; earning: number; earningConfigured: boolean; cashAmount: number | null } |{ delivered: false; attemptsLeft: number; lockedMs: number };
+export type CodeOutcome = { delivered: true; order: ReturnType<typeof deliveryDetailsView>; earning: number; earningConfigured: boolean; cashAmount: number | null; lateMinutes: number } | { delivered: false; attemptsLeft: number; lockedMs: number };
 
 /**
  * Completes the delivery with the customer's 4-digit code. Five wrong codes lock the order's code for 30 minutes. The
@@ -222,7 +224,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     const payoutSnap = await tx.get(db().collection("deliverySettings").doc("dispatch"));
     const payout = cleanPayout(payoutSnap.exists ? (payoutSnap.data() as Doc) : null);
     const stored = storedEarning(order);
-    const vendorSnap = stored === null && (rates.perKm > 0 || payout.perKm > 0) && vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
+    const vendorSnap = vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
     const lock = codeOpen(order, now);
     if (lock.locked) {
       throw new RiderError("CODE_LOCKED", 423, "Too many wrong codes. Wait 30 minutes, or record a delivery exception.", Math.ceil(lock.retryAfterMs / 1000));
@@ -245,9 +247,15 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     }
 
     const from = str(order.status);
+    const pickupAt = coordsOf(vendorSnap?.exists ? (vendorSnap.data() as Doc) : null);
+    const dropAt = coordsOf((order.shippingAddress ?? null) as Doc | null);
+    const km = pickupAt && dropAt ? Math.round(haversineKm(pickupAt, dropAt) * 10) / 10 : null;
+    // Over plan: the app asks the rider why (saveLateReason).
+    const lateMinutes = tripLateMinutes(Number(order.riderDepartedAt) || Number(order.outForDeliveryAt) || 0, km === null ? null : etaMinutes(km), now);
     const patch: Doc = {
       status: DELIVERED,
       deliveredAt: now,
+      ...(lateMinutes > 0 ? { deliveryLateMinutes: lateMinutes } : {}),
       updatedAt: now,
       "deliveryCode.wrong": 0,
       "deliveryCode.lockedUntil": 0,
@@ -259,14 +267,11 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     }
     tx.update(ref, patch);
     tx.delete(codes().doc(orderId));
-    const pickupAt = coordsOf(vendorSnap?.exists ? (vendorSnap.data() as Doc) : null);
-    const dropAt = coordsOf((order.shippingAddress ?? null) as Doc | null);
-    const km = pickupAt && dropAt ? Math.round(haversineKm(pickupAt, dropAt) * 10) / 10 : null;
     // The amount fixed when the rider accepted wins; an order assigned before that existed is priced now. Whole rupees.
     const earn = stored !== null ? { amount: stored, configured: storedConfigured(order) || stored > 0 } : resolveEarning(payout, rates, km);
     tx.set(db().collection("riderEarnings").doc(orderId), { orderId, partnerId: partner.id, amount: earn.amount, configured: earn.configured, km, deliveredAt: now, week: weekKey(now), settled: false });
     auditEntry(tx, { orderId, partnerId: partner.id, action: "STATUS_CHANGED", from, to: DELIVERED, now, extra: { method: "CODE" } });
-    return { delivered: true, order: deliveryDetailsView({ ...order, ...patch }), earning: earn.amount, earningConfigured: earn.configured, cashAmount: order.cashCollectedAt && paymentView(order).method === "COD" ? cashTotal(order) : null };
+    return { delivered: true, lateMinutes, order: deliveryDetailsView({ ...order, ...patch }), earning: earn.amount, earningConfigured: earn.configured, cashAmount: order.cashCollectedAt && paymentView(order).method === "COD" ? cashTotal(order) : null };
   }).then(async (outcome) => {
     if (outcome.delivered) {
       await recordPartnerEvent([partner.id], "delivered");
@@ -283,6 +288,23 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     }
     return outcome;
   });
+}
+
+/** Why a delivery ran late, from the rider who completed it. Kept once; a repeat changes nothing. For the team only. */
+export async function saveLateReason(partner: RiderPartner, orderId: string, reason: unknown, note: unknown, now = Date.now()) {
+  const why = readReason(RIDER_LATE_REASONS, reason, note);
+  if (!why) throw new RiderError("INVALID_INPUT", 400, "Choose what took extra time.");
+  await db().runTransaction(async (tx) => {
+    const { ref, order } = await readOrder(tx, orderId);
+    if (!order || str(order.deliveryPartnerId) !== partner.id) notFound();
+    if (str(order.status) !== DELIVERED || !(Number(order.deliveryLateMinutes) > 0)) throw new RiderError("INVALID_STATE", 409, "This delivery was not late.");
+    if (order.riderLateReason) return;
+    tx.update(ref, {
+      riderLateReason: { code: why.code, note: why.note, at: now },
+      events: [...eventsOf(order), { ...event(now, `Delivered ${Number(order.deliveryLateMinutes)} min over plan: ${why.text}`), internal: true }],
+    });
+  });
+  return { saved: true };
 }
 
 /**
