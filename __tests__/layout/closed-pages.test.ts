@@ -87,3 +87,11 @@ describe("staff preview links", () => {
     }
   });
 });
+
+describe("links that open the app", () => {
+  test("assetlinks.json names the Play app, with full SHA-256 fingerprints", () => {
+    const list = JSON.parse(read("public/.well-known/assetlinks.json")) as { target: { package_name: string; sha256_cert_fingerprints: string[] } }[];
+    assert.deepEqual(list.map((e) => e.target.package_name), ["com.glowvai.app", "com.glowvai.app.v2"]);
+    for (const e of list) for (const f of e.target.sha256_cert_fingerprints) assert.match(f, /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/);
+  });
+});

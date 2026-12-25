@@ -1,0 +1,28 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.glowvai.app",
+      "sha256_cert_fingerprints": [
+        "8E:34:0B:FC:19:87:B5:A1:82:43:EB:7D:BF:C7:6A:A0:90:74:8A:16:DA:A1:E0:76:9D:7C:12:D7:79:E9:4B:00",
+        "8D:94:31:D1:EF:63:65:04:64:EB:00:6F:C5:23:F0:04:70:68:BA:E1:65:AE:F2:50:35:BC:C4:7A:47:3D:48:CE",
+        "07:DB:B4:29:F6:C3:5F:8B:7E:A1:DA:B0:50:B6:9D:AE:6C:9D:6D:E3:0D:80:94:F0:C0:95:79:05:15:58:A7:B4"
+      ]
+    }
+  },
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.glowvai.app.v2",
+      "sha256_cert_fingerprints": [
+        "8D:94:31:D1:EF:63:65:04:64:EB:00:6F:C5:23:F0:04:70:68:BA:E1:65:AE:F2:50:35:BC:C4:7A:47:3D:48:CE"
+      ]
+    }
+  }
+]
