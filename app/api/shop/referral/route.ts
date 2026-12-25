@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
     referral: {
       ...status,
       code,
-      shareUrl: `https://glowvai.in/shop?ref=${code}`,
+      shareUrl: `https://glowvai.in/get-app?ref=${code}`,
       referrerCoins: GROWTH_CONFIG.referral.referrerCoins,
       refereeCoins: GROWTH_CONFIG.referral.refereeCoins,
       rewardTrigger: GROWTH_CONFIG.referral.rewardTrigger,
