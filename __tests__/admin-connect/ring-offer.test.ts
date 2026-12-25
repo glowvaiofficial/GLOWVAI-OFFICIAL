@@ -14,7 +14,7 @@ import { POST as GIVE_BACK } from "../../app/api/vendor/orders/[orderId]/cancel/
 import { POST as DECLINE } from "../../app/api/vendor/orders/[orderId]/decline/route";
 import { notifyVendorOfferRetry } from "../../lib/vendor/notify";
 import { sweepWaitingOrders } from "../../lib/shop/waitingOrders";
-import { ridersStillNeeded } from "../../lib/rider/dispatch/service";
+import { declineOffer, ridersStillNeeded } from "../../lib/rider/dispatch/service";
 
 type Doc = Record<string, unknown>;
 const SECRET = "test-secret-test-secret-test-secret-1234";
@@ -32,9 +32,10 @@ const snap = (path: string) => ({ id: path.split("/").pop()!, ref: { path }, exi
 function write(path: string, patch: Doc) {
   const next = structuredClone(docs[path] ?? {});
   for (const [key, value] of Object.entries(patch)) {
-    const [head, tail] = key.split(".");
-    if (tail) next[head] = { ...((next[head] ?? {}) as Doc), [tail]: value };
-    else next[head] = value;
+    const parts = key.split(".");
+    let at = next;
+    for (const part of parts.slice(0, -1)) at = at[part] = { ...((at[part] ?? {}) as Doc) };
+    at[parts[parts.length - 1]] = value;
   }
   docs[path] = next;
 }
@@ -296,5 +297,30 @@ describe("nobody has accepted for hours", () => {
     assert.equal(after.waveEndsAt, NOON + 45_000);
     docs["orders/GV-261225-ABC123"]!.deliveryPartnerId = "r1";
     assert.equal(await ridersStillNeeded(), false);
+  });
+
+  test("the only rider declines: it comes back after a minute and cannot be declined a second time", async () => {
+    const id = "GV-261225-ABC124";
+    const me = { id: "r1", name: "R" } as Parameters<typeof declineOffer>[0];
+    const state = () => (docs[`orders/${id}`]!.dispatch as Doc).rider as Doc;
+    docs["deliveryPartners/r1"] = { name: "R", active: true, online: true, source: "team", servicePincodes: [], lastSeenAt: NOON };
+    const rider = { wave: 1, waveStartedAt: NOON, waveEndsAt: NOON + 45_000, offeredTo: ["r1"], declinedBy: [], exhausted: false };
+    docs[`orders/${id}`] = waiting({ status: "PACKED", vendorId: "VAPP-a", vendorUid: "a", dispatch: { rider } });
+    // The follow-up rounds wait on a timer that never fires here: the test moves the clock itself.
+    const timer = mock.method(globalThis, "setTimeout", () => 0);
+    await declineOffer(me, id, "OTHER");
+    assert.deepEqual(state().declinedBy, ["r1"]);
+    assert.equal(state().exhausted, true);
+    try {
+      mock.timers.setTime(NOON + 61_000);
+      assert.equal(await ridersStillNeeded(Date.now()), true);
+      assert.equal(state().exhausted, false);
+      assert.deepEqual(state().declinedBy, []);
+      await assert.rejects(declineOffer(me, id, "OTHER"), { code: "DECLINE_USED" });
+      assert.deepEqual(state().refusedBy, ["r1"]);
+    } finally {
+      timer.mock.restore();
+      mock.timers.setTime(NOON);
+    }
   });
 });

@@ -18,7 +18,7 @@ import { readPayoutRule } from "../payoutStore";
 import { cashSummary, coordsOf, haversineKm, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
 import {
   advance, cleanDispatchSettings, DISPATCHABLE_STATUSES, EMPTY_STATE, needsEvaluation, offerStatus, alreadyAcceptedBy, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
-  RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec, restDeclines, FAST_REOFFERS,
+  RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec, restDeclines, canDecline, FAST_REOFFERS,
 } from "./logic";
 import { notifyRiderOffer } from "./notify";
 import { candidateOf, rankPartners, waveOrder, type RankedPartner } from "./score";
@@ -415,7 +415,8 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
   return accepted;
 }
 
-/** The rider passes on an offer. It comes back to them only after a rest (restDeclines) if nobody else took it; when everyone offered has declined the next wave starts at once. */
+/** The rider passes on an offer. Other riders are asked at once; if none takes it, it comes back to this rider after a short rest
+ *  (restDeclines), and then they cannot decline it a second time. */
 export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, reasonIn: unknown, now = Date.now()) {
   const orderId = typeof orderIdIn === "string" && ORDER_ID_RE.test(orderIdIn) ? orderIdIn : refuse("NOT_OFFERED");
   const reason = typeof reasonIn === "string" && (DECLINE_REASONS as readonly string[]).includes(reasonIn) ? reasonIn : "OTHER";
@@ -427,8 +428,9 @@ export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, re
     const v = offerStatus(order, ov.exists ? (ov.data() as Doc) : null, partner.id, now);
     if (!v.ok && v.reason !== "EXPIRED") return refuse(v.reason);
     const s = riderStateOf(order);
+    if (!canDecline(s, partner.id)) throw new RiderError("DECLINE_USED", 409, "You already declined this order once and no other rider took it. Please accept it.");
     counted = !s.declinedBy.includes(partner.id);
-    if (!s.declinedBy.includes(partner.id)) tx.update(o.ref, { "dispatch.rider.declinedBy": [...s.declinedBy, partner.id], "dispatch.rider.declinedAt": now });
+    if (counted) tx.update(o.ref, { "dispatch.rider.declinedBy": [...s.declinedBy, partner.id], "dispatch.rider.declinedAt": now, "dispatch.rider.refusedBy": [...(s.refusedBy ?? []), partner.id] });
     tx.set(db().collection("riderAudit").doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "OFFER_DECLINED", reason });
   });
   if (counted) {
@@ -436,6 +438,7 @@ export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, re
     deferAfterResponse(() => noteDecline(db(), { side: "RIDER", partyId: partner.id, partyName: partner.name ?? "" }, orderId, reason));
   }
   await lazyAdvance(now, true); // everyone declined: move on straight away
+  deferAfterResponse(() => keepAskingRiders(orderId)); // and keep asking, also when no app is open
   return { orderId, declined: true };
 }
 
