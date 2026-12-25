@@ -7,14 +7,16 @@ type Row = Record<string, unknown>;
 const NOW = 1_762_400_000_000;
 
 // In-memory orders with Firestore's dotted-key update semantics for "payment.status".
-function memoryStore(orders: Record<string, Row>): RefundStore & { orders: Record<string, Row>; writes: number } {
+function memoryStore(orders: Record<string, Row>): RefundStore & { orders: Record<string, Row>; writes: number; released: number } {
   const s = {
     orders,
     writes: 0,
-    async update<T>(orderId: string, fn: (order: Row | null) => { result: T; patch?: Row | null }): Promise<T> {
+    released: 0,
+    async update<T>(orderId: string, fn: (order: Row | null) => { result: T; patch?: Row | null; releaseMoney?: boolean }): Promise<T> {
       const current = s.orders[orderId] ? structuredClone(s.orders[orderId]) : null;
-      const { result, patch } = fn(current);
+      const { result, patch, releaseMoney } = fn(current);
       if (patch && current) {
+        if (releaseMoney) s.released += 1;
         s.writes += 1;
         const next: Row = { ...current };
         for (const [k, v] of Object.entries(patch)) {
@@ -163,5 +165,43 @@ describe("refund flow", () => {
     assert.equal(out.body.code, "COD_MANUAL_REFUND");
     assert.equal(store.writes, 0);
     assert.equal(provider.creates, 0);
+  });
+});
+
+describe("GlowVai Money used on the order", () => {
+  const byMoney = { pricing: { grandTotal: 0, moneyUsed: 154.5 }, payment: { method: "ONLINE", status: "PAID", paymentId: null } };
+
+  test("an order paid wholly with it is given back to the wallet, never through Razorpay, and only once", async () => {
+    const store = memoryStore({ "GV-1": order(byMoney) });
+    const provider = fakeProvider([]);
+    const whole = { ...req, amountPaise: 15450 };
+    const first = await processRefund(whole, { store, provider, now: () => NOW });
+    const again = await processRefund(whole, { store, provider, now: () => NOW });
+    assert.equal(first.status, 200);
+    assert.equal(first.body.paymentStatus, "REFUNDED");
+    assert.equal(again.status, 200);
+    assert.equal(provider.creates, 0);
+    assert.equal(store.released, 1);
+    assert.equal(refundsIn(store)[0].source, "money");
+  });
+
+  test("a part of it, or money already given back, is refused", async () => {
+    const store = memoryStore({ "GV-1": order(byMoney) });
+    const part = await processRefund(req, { store, provider: fakeProvider([]), now: () => NOW });
+    assert.equal(part.body.code, "MONEY_FULL_ONLY");
+    const gone = memoryStore({ "GV-1": order({ ...byMoney, moneyReleasedAt: 5 }) });
+    assert.equal((await processRefund({ ...req, amountPaise: 15450 }, { store: gone, provider: fakeProvider([]), now: () => NOW })).body.code, "NOTHING_TO_REFUND");
+    assert.equal(store.released + gone.released, 0);
+  });
+
+  test("beside an online payment it comes back with the whole refund, not with a part", async () => {
+    const ok = (): CreateRefundResult => ({ ok: true, refund: { id: "rfnd_1", status: "PROCESSED", amountPaise: 1 } });
+    const mixed = order({ pricing: { grandTotal: 1000, moneyUsed: 50 } });
+    const partly = memoryStore({ "GV-1": structuredClone(mixed) });
+    await processRefund(req, { store: partly, provider: fakeProvider([ok()]), now: () => NOW });
+    assert.equal(partly.released, 0);
+    const fully = memoryStore({ "GV-1": structuredClone(mixed) });
+    await processRefund({ ...req, amountPaise: 100000 }, { store: fully, provider: fakeProvider([ok()]), now: () => NOW });
+    assert.equal(fully.released, 1);
   });
 });

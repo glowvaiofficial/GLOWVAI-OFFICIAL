@@ -1,5 +1,6 @@
 // Order request checks: the bag, the delivery address and the payment method, in the order the shop has always
 // checked them. Pure (no server imports) so the node tests can run them. The order route and the subscription cron use these.
+import { parseMoneyToUse } from "./money";
 import { plausibleName, plausiblePhone } from "./places/rules";
 import { text, indianMobile } from "./text";
 import { parseCoinsRequested } from "./growth/coins";
@@ -34,6 +35,8 @@ export interface ParsedOrderRequest {
   couponCode: string;
   tipRaw: unknown;
   coinsRequested: number;
+  // Rupees to pay from the customer's GlowVai Money (lib/shop/money.ts); 0 or left out: none.
+  moneyToUse?: number;
   // The customer's own location, only when they chose to share it at checkout. Optional; never required.
   customerLocation?: LatLng;
   // A short note for the delivery partner ("leave at the gate"): plain text, one line, at most 200 characters, "" when none.
@@ -64,6 +67,8 @@ export function parseOrderRequest(body: Record<string, unknown>, options: { onli
 
   const coins = parseCoinsRequested(body.coinsToRedeem);
   if (!coins.ok) return { ok: false, status: 400, error: coins.error };
+  const money = parseMoneyToUse(body.moneyToUse);
+  if (!money.ok) return { ok: false, status: 400, error: money.error };
   const couponCode = text(body.couponCode, 20).toUpperCase();
   const loc = body.customerLocation;
   const sharedLocation = isLatLng(loc) ? { lat: Math.round(loc.lat * 1e6) / 1e6, lng: Math.round(loc.lng * 1e6) / 1e6 } : null;
@@ -79,6 +84,7 @@ export function parseOrderRequest(body: Record<string, unknown>, options: { onli
       couponCode,
       tipRaw: body.tip,
       coinsRequested: coins.value,
+      ...(money.value > 0 ? { moneyToUse: money.value } : {}),
       deliveryInstructions: cleanDeliveryInstructions(body.deliveryInstructions),
       ...(sharedLocation ? { customerLocation: sharedLocation } : {}),
     },

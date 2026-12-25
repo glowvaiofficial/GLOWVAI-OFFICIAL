@@ -37,8 +37,10 @@ export type ResolvePlan =
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 const fail = (code: string, status: number, message: string): ResolvePlan => ({ ok: false, code, status, message });
 
+/** Paid through the gateway, so a refund is owed. An order paid wholly with GlowVai Money (nothing charged) is not. */
 export const isOnlinePaid = (order: Doc): boolean => {
   const p = (order.payment ?? {}) as Doc;
+  if (((order.pricing ?? {}) as Doc).grandTotal === 0) return false;
   return str(p.method).toUpperCase() !== "COD" && ["PAID", "COMPLETED"].includes(str(p.status).toUpperCase());
 };
 

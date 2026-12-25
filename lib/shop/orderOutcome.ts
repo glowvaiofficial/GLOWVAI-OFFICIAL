@@ -126,6 +126,7 @@ export interface OutcomeView {
 
 const PAID_STATES = ["PAID", "PARTIALLY_REFUNDED", "REFUNDED"];
 const ONLINE_LABEL = "Original payment method";
+const MONEY_LABEL = "GlowVai Money";
 const CASH_LABEL = "Cash, returned by the GlowVai team";
 const asNum = (v: unknown): number => (Number.isFinite(Number(v)) ? Number(v) : 0);
 const rupees = (n: number): number => Math.round(n * 100) / 100;
@@ -187,6 +188,18 @@ export function refundFor(order: Doc, overlay: Doc | null | undefined, returns: 
   const endAt = ended ? cancelTime(order) : null;
   const entries = entriesOf(order);
   const live = entries.filter((e) => e.status !== "FAILED");
+
+  // Kept as GlowVai Money: done in the same moment as the cancellation.
+  if (order.refundedTo === "GLOWVAI_MONEY" && entries.length) {
+    const e = entries[0];
+    return { mode: "online", stage: "completed", amount: rupees(e.amount), methodLabel: MONEY_LABEL, reference: null, updatedAt: e.at, source: "order", timeline: [...(endAt ? [{ at: endAt, label: endLabel }] : []), { at: e.at, label: "Added to your GlowVai Money" }] };
+  }
+  // Paid wholly with GlowVai Money: it is back in the wallet, and there is no bank refund to wait for.
+  const moneyUsed = asNum(((order.pricing ?? {}) as Doc).moneyUsed);
+  if (ended && online && total === 0 && moneyUsed > 0) {
+    const at = toMillis(order.moneyReleasedAt);
+    return { mode: "online", stage: at ? "completed" : "requested", amount: rupees(moneyUsed), methodLabel: MONEY_LABEL, reference: null, updatedAt: at ?? endAt, source: "order", timeline: [{ at: endAt, label: endLabel }, { at: at ?? endAt, label: at ? "Added to your GlowVai Money" : "Refund due" }] };
+  }
 
   if (online && entries.length) {
     const pool = live.length ? live : entries;

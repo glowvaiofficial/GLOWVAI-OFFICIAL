@@ -127,7 +127,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/shared-tracking` | GET | signed share token (k) in the query |  IP 30/min, token 60/min (mem) | ORDER_ID_RE, token check, generic 404 | None. |
 | `/api/shop/orders` | GET, POST | customer (guest ok) |  GET IP 30/min, user 60/min (mem). POST IP 300/hour (S), replay 30/min (mem), burst 3 per 10 min (S), 10/day (S) | parseOrderRequest, Idempotency-Key, prices and stock re-read on the server | Guests can place COD orders (PR #127 held). Decision 1. |
 | `/api/shop/orders/[id]` | GET | customer, owner only |  IP 60/min, user 120/min (mem) | ORDER_ID_PATTERN | None. |
-| `/api/shop/orders/[id]/cancel` | POST | customer, owner only |  IP 30/min, user 60/min (mem) | text, state rules | None. |
+| `/api/shop/orders/[id]/cancel` | POST | customer, owner only |  IP 30/min, user 60/min (mem) | text, state rules, refundTo ("money" only for a phone account) | A paid order is refunded to the original payment method, or at once to GlowVai Money when asked (lib/shop/money.ts). GLOWVAI_MONEY_ENABLED=false turns new use off. |
 | `/api/shop/orders/[id]/delivery-code` | GET | customer, owner only |  IP 60/min, user 60/min (mem) | ORDER_ID_RE | Returns the code that hands over the parcel. In-memory limit only. |
 | `/api/shop/orders/[id]/invoice` | GET | customer, owner only |  IP 30/min, user 20/hour (mem) | ORDER_ID_PATTERN | None. |
 | `/api/shop/orders/[id]/preferences` | PATCH | customer, owner only |  IP 60/min, user 30/hour (mem) | parseSubstitutionPreference | None. |

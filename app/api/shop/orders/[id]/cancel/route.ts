@@ -12,6 +12,8 @@ import { writeVariantStockChanges } from "@/lib/shop/variantStockTx";
 import { notifyOrderEvent } from "@/lib/shop/orderEvents";
 import { closeUnpaidOrder, refundLatePaymentLive } from "@/lib/shop/pendingOrders";
 import { autoRefundPatch, refundablePaymentId } from "@/lib/shop/latePayment";
+import { capturedPaise } from "@/lib/shop/refunds";
+import { moneyEnabled, refundToMoneyTx } from "@/lib/shop/money";
 import { closeIncidents } from "@/lib/shop/watch";
 import { isUnpaidPending } from "@/lib/shop/pendingPayment";
 import { invalidateOrdersCache } from "@/lib/shop/ordersCache";
@@ -33,6 +35,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (userLimited) return userLimited;
   const { id } = await params;
   const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+  // Where the money of a paid order goes: "money" keeps it as GlowVai Money at once (only for a signed-in phone account, whose
+  // wallet cannot be lost with the phone). Anything else, older apps included: back to the original payment method.
+  const keepAsMoney = body.refundTo === "money" && customer.phoneAccount && moneyEnabled();
   const reason = text(body.reason, 200) || "Cancelled by the customer";
 
   const store = db();
@@ -52,6 +57,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   }
   const overlayRef = store.collection("admin_orders").doc(id);
   let refundPaymentId = "";
+  let refundedTo: "money" | "source" | null = null;
   try {
     await store.runTransaction(async (tx) => {
       const [snap, overlay] = await Promise.all([tx.get(ref), tx.get(overlayRef)]);
@@ -99,11 +105,16 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         actor: "customer",
         now,
       });
+      const paidPaise = capturedPaise(o);
+      const kept = keepAsMoney && refundPaymentId && paidPaise > 0 ? await refundToMoneyTx(wrapTx(tx, store), (path) => repo.ref(path), { uid: customer.uid, orderId: id, paymentId: refundPaymentId, paise: paidPaise, now }) : null;
+      if (kept) refundPaymentId = ""; // nothing goes back through Razorpay
+      refundedTo = kept ? "money" : refundPaymentId ? "source" : null;
 
       for (const r of releases) tx.update(r.ref, { stock: FieldValue.increment(r.quantity), updatedAt: now });
       writeStockChanges(tx, store, platformChanges, now);
       writeVariantStockChanges(tx, store, variantChanges, now);
       coins.commit();
+      kept?.commit();
       tx.update(ref, {
         status: "CANCELLED",
         cancellationReason: reason,
@@ -111,15 +122,17 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
         ...(String(o.status) === "PAYMENT_PENDING" ? { closedUnpaid: "CUSTOMER" } : {}),
         // Paid online: refunded in full below, without waiting for staff. Any other paid order is a refund for staff to approve
         // (same marker as a failed delivery).
-        ...(refundPaymentId
+        ...(kept
+          ? kept.patch
+          : refundPaymentId
           ? autoRefundPatch(refundPaymentId, "customer_cancel", now)
-          : String(o.payment?.status ?? "") === "PAID"
+          : String(o.payment?.status ?? "") === "PAID" && paidPaise > 0
             ? { refundRequested: { at: now, reason, source: "customer_cancel" } }
             : {}),
         updatedAt: now,
         ...(reservation ? { "stockReservation.releasedAt": now } : {}),
         ...coins.patch,
-        events: [...(Array.isArray(o.events) ? o.events : []), { at: now, actor: "Customer", event: `Order cancelled: ${reason}` }],
+        events: [...(Array.isArray(o.events) ? o.events : []), { at: now, actor: "Customer", event: `Order cancelled: ${reason}` }, ...(kept ? [kept.event] : [])],
       });
     });
   } catch (err) {
@@ -137,5 +150,5 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   await runAfter("cancel: tell store and rider", async () => {
     await Promise.all([notifyStoreOfOrder(id, "cancelled"), notifyRiderOfOrder(id, "cancelled")]);
   });
-  return json({ ok: true });
+  return json({ ok: true, refundedTo });
 }

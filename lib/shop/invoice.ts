@@ -61,6 +61,7 @@ export interface InvoiceModel {
     packagingFee: number;
     handlingFee: number;
     coinsRedeemed: number;
+    moneyUsed: number;
     grandTotal: number;
   };
   // False when the recorded total does not add up from the recorded parts (shown as recorded, with a note).
@@ -106,10 +107,11 @@ export function buildInvoice(order: Doc, overlay: Doc | null | undefined, seller
   const packagingFee = num(pricing.packagingFee);
   const handlingFee = num(pricing.handlingFee);
   const coinsRedeemed = num(pricing.coinsRedeemed);
+  const moneyUsed = num(pricing.moneyUsed);
   const taxRaw = pricing.taxAmount ?? pricing.tax;
   const taxes = typeof taxRaw === "number" && Number.isFinite(taxRaw) && taxRaw >= 0 ? num(taxRaw) : null;
   const grandTotal = num(pricing.grandTotal);
-  const expected = subtotal - discount - coinsRedeemed + deliveryFee + tip + beautyProtection + packagingFee + handlingFee + (taxes ?? 0);
+  const expected = subtotal - discount - coinsRedeemed - moneyUsed + deliveryFee + tip + beautyProtection + packagingFee + handlingFee + (taxes ?? 0);
   const totalsAddUp = Math.abs(expected - grandTotal) < 1;
 
   const gstRaw = String(order.gstin ?? order.gstNumber ?? (order.billing as Doc | undefined)?.gstin ?? "").trim().toUpperCase();
@@ -129,7 +131,7 @@ export function buildInvoice(order: Doc, overlay: Doc | null | undefined, seller
     buyer: buyerName || buyerAddress ? { name: buyerName, address: buyerAddress } : null,
     buyerGstin: GSTIN.test(gstRaw) ? gstRaw : null,
     lines,
-    totals: { subtotal, discount, deliveryFee, tip, taxes, beautyProtection, packagingFee, handlingFee, coinsRedeemed, grandTotal },
+    totals: { subtotal, discount, deliveryFee, tip, taxes, beautyProtection, packagingFee, handlingFee, coinsRedeemed, moneyUsed, grandTotal },
     totalsAddUp,
     payment: { method: method === "ONLINE" ? "Online payment" : "Cash on delivery", transactionId },
   };
@@ -173,6 +175,7 @@ export function renderInvoiceHtml(inv: InvoiceModel): string {
   const packagingRow = t.packagingFee > 0 ? row("Packaging fee", money(t.packagingFee)) : "";
   const handlingRow = t.handlingFee > 0 ? row("Handling fee", money(t.handlingFee)) : "";
   const coinRow = t.coinsRedeemed > 0 ? row("Coins redeemed", `−${money(t.coinsRedeemed)}`) : "";
+  const moneyRow = t.moneyUsed > 0 ? row("Paid with GlowVai Money", `−${money(t.moneyUsed)}`) : "";
   const discountRow = t.discount > 0 ? row("Discount", `−${money(t.discount)}`) : "";
   const tipRow = t.tip > 0 ? row("Tip for the delivery partner (not a tax)", money(t.tip)) : "";
   const note = inv.totalsAddUp ? "" : `<p class="note">The total is shown as it was recorded at checkout.</p>`;
@@ -237,7 +240,7 @@ export function renderInvoiceHtml(inv: InvoiceModel): string {
     <tbody>
       ${row("Item total", money(t.subtotal))}
       ${discountRow}
-      ${coinRow}
+      ${coinRow}${moneyRow}
       ${row("Delivery fee", money(t.deliveryFee))}
       ${packagingRow}
       ${handlingRow}

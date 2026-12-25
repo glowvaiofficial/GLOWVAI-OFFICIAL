@@ -78,6 +78,7 @@ export function invoiceRows(inv: InvoiceModel): Row[] {
   add("Subtotal", t.subtotal);
   if (t.discount > 0) add("Discount", t.discount, true);
   if (t.coinsRedeemed > 0) add("Coins redeemed", t.coinsRedeemed, true);
+  if (t.moneyUsed > 0) add("Paid with GlowVai Money", t.moneyUsed, true);
   add("Delivery fee", t.deliveryFee);
   if (t.packagingFee > 0) add("Packaging fee", t.packagingFee);
   if (t.handlingFee > 0) add("Handling fee", t.handlingFee);

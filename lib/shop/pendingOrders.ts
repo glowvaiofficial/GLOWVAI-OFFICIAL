@@ -291,11 +291,12 @@ export async function paymentArrivalTx(
   const repo = firestoreRepo(store);
   const coins = await retakeCoinsTx(wrapTx(tx, store), (p) => repo.ref(p), o, { uid: String(o.userId ?? ""), orderId, now, strict: false });
   const stock = await retakeStockTx(tx, store, o.stockReservation, now);
-  const coinsDone = coins.ok ? coins : { commit: () => undefined, patch: {}, short: 0 };
+  const coinsDone = coins.ok ? coins : { commit: () => undefined, patch: {}, short: 0, moneyShortPaise: 0 };
   const notes: { at: number; actor: string; event: string }[] = [];
   if (stock.shortNote) notes.push({ at: now, actor: "Stock", event: stock.shortNote });
   const coinsNote = coinsShortNote(coinsDone.short);
   if (coinsNote) notes.push({ at: now, actor: "Coins", event: coinsNote });
+  if (coinsDone.moneyShortPaise > 0) notes.push({ at: now, actor: "GlowVai Money", event: `₹${coinsDone.moneyShortPaise / 100} of GlowVai Money could not be taken again when the payment arrived (it was spent meanwhile). Review before dispatch.` });
   return {
     commit: coinsDone.commit,
     patch: {
