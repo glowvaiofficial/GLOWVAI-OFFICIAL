@@ -287,6 +287,10 @@ type FetchLike = (url: string, init: RequestInit) => Promise<Response>;
 
 const authHeader = (creds: RazorpayCreds) => "Basic " + Buffer.from(`${creds.keyId}:${creds.secret}`).toString("base64");
 
+/** Razorpay takes only letters, digits, "_" and "-" (10 or more) in this key and refuses the whole refund otherwise. Our ids may hold
+ *  ":" and "." ("late-payment:pay_..."). The same id always gives the same key, and the id itself stays in the notes. */
+export const razorpayRefundKey = (requestId: string): string => requestId.replace(/[^A-Za-z0-9_-]/g, "-").padEnd(10, "-");
+
 export async function createRazorpayRefund(
   creds: RazorpayCreds,
   paymentId: string,
@@ -301,12 +305,12 @@ export async function createRazorpayRefund(
         "Content-Type": "application/json",
         Authorization: authHeader(creds),
         // Razorpay's refund idempotency header: a repeat with the same key does not refund twice.
-        "X-Refund-Idempotency": input.requestId,
+        "X-Refund-Idempotency": razorpayRefundKey(input.requestId),
       },
       body: JSON.stringify({
         amount: input.amountPaise,
         speed: "normal",
-        receipt: input.requestId.slice(0, 40),
+        receipt: razorpayRefundKey(input.requestId).slice(0, 40),
         notes: { orderId: input.orderId, requestId: input.requestId, reason: input.reason.slice(0, 250) },
       }),
       cache: "no-store",
