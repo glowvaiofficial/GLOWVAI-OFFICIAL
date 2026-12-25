@@ -228,6 +228,7 @@ export async function failDelivery(partner: RiderPartner, orderIdIn: unknown, re
     return { failed: true };
   }).then(async (out) => {
     await db().collection("riderLocations").doc(partner.id).delete().catch(() => undefined);
+    await db().collection("liveTrips").doc(orderId).delete().catch(() => undefined);
     await recordPartnerEvent([partner.id], "failed");
     await notifyOrderEventById(orderId, "delivery_failed");
     return out;

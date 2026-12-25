@@ -8,6 +8,7 @@ import { db } from "@/lib/shop/server";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
 import { notifyOrderEventDeferred } from "@/lib/shop/orderEvents";
 import { notifyStoreOfOrder } from "@/lib/shop/roleNotify";
+import { LIVE_TRIPS, liveTripDoc } from "./liveTrip";
 import { readReason, RIDER_LATE_REASONS, tripLateMinutes } from "@/lib/shop/askedReasons";
 import { runAfter, timed } from "@/lib/shop/timing";
 import { recordDeliveredOrderLines } from "@/lib/pricing/lineSettlementStore";
@@ -26,6 +27,7 @@ import {
   deliveryDetailsView,
   DELIVERED,
   EXCEPTION_REASONS,
+  LOCATION_TTL_MS,
   etaMinutes,
   isAssignedTo,
   type ExceptionReason,
@@ -278,6 +280,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
       // Follow-up work runs after the answer has gone back to the app: the delivery is already recorded.
       await runAfter("rider delivered: follow-up", async () => {
         await locations().doc(partner.id).delete().catch(() => undefined);
+        await endLiveTrip(orderId);
         // A friend's first delivered order earns the referral reward (once per friend; never fails the delivery).
         await grantOnDelivered(firestoreRepo(store), orderId, `Delivery partner ${partner.id}`, Date.now());
       });
@@ -403,14 +406,27 @@ export async function recordSplitCash(partner: RiderPartner, orderId: string, am
 
 /** Sends the partner's position. Only while one of their orders is out for delivery. Stored as the last point only. */
 export async function shareLocation(partnerId: string, lat: number, lng: number, accuracy: number | null, now = Date.now()): Promise<void> {
-  const busy = await orders().where("deliveryPartnerId", "==", partnerId).where("status", "==", OUT).limit(1).get();
+  const busy = await outWith(partnerId);
   if (busy.empty) throw new RiderError("NOT_ON_DELIVERY", 409, "Location is shared only while a delivery is out for delivery.");
-  await locations().doc(partnerId).set(locationDoc(partnerId, lat, lng, accuracy, now));
+  const batch = db().batch();
+  batch.set(locations().doc(partnerId), locationDoc(partnerId, lat, lng, accuracy, now));
+  for (const d of busy.docs) {
+    const trip = liveTripDoc(d.data() as Doc, lat, lng, now, LOCATION_TTL_MS);
+    if (trip) batch.set(db().collection(LIVE_TRIPS).doc(d.id), trip);
+  }
+  await batch.commit();
 }
 
 export async function stopLocation(partnerId: string): Promise<void> {
-  await locations().doc(partnerId).delete();
+  const busy = await outWith(partnerId);
+  await Promise.all([locations().doc(partnerId).delete(), ...busy.docs.map((d) => endLiveTrip(d.id))]);
 }
+
+/** The orders a rider is carrying now (2 at most by default). */
+const outWith = (partnerId: string) => orders().where("deliveryPartnerId", "==", partnerId).where("status", "==", OUT).limit(5).get();
+
+/** The trip is over: the customer's app stops seeing the rider. Never throws. */
+export const endLiveTrip = (orderId: string): Promise<unknown> => db().collection(LIVE_TRIPS).doc(orderId).delete().catch(() => undefined);
 
 async function ownOrder(uid: string, orderId: string) {
   const snap = await orders().doc(orderId).get();
