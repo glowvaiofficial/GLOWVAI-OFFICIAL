@@ -81,6 +81,7 @@ describe("live tracking view", () => {
   test("stage 8 has no code in the view: the code comes from the delivery-code route only", () => {
     const v = view({ status: "OUT_FOR_DELIVERY", riderArrivedAt: NOW, userId: "u" }, { riderFirstName: "Ravi" });
     assert.equal(v.stage, 8);
+    assert.deepEqual([v.etaMinutes, v.estimateMinutes], [null, null], "no countdown once the rider is at the door");
     assert.equal(v.subtitle, "Share your delivery OTP to collect your order.");
     assert.ok(!JSON.stringify(v).includes("deliveryCode"));
   });
