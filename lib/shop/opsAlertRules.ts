@@ -59,8 +59,9 @@ export function stuckOrder(id: string, order: Doc, overlay: Doc | null | undefin
     if (refunds.some((r) => r.status === "FAILED") && !refunds.some((r) => r.status === "PENDING" || r.status === "PROCESSED")) {
       return item("refund-failed", "refund failed", updated);
     }
-    // The automatic refund (latePayment) is still being sent by the system.
-    if (str(order.status) === "CANCELLED" && str(obj(order.payment).status) === "PAID" && refunds.length === 0) {
+    // The automatic refund (latePayment) is still being sent by the system. An order paid wholly with GlowVai Money has
+    // nothing to refund: the money went back to the wallet when it was cancelled.
+    if (obj(order.pricing).grandTotal !== 0 && str(order.status) === "CANCELLED" && str(obj(order.payment).status) === "PAID" && refunds.length === 0) {
       return item("refund", "cancelled after paying, refund not sent", at(obj(order.refundRequested).at, updated), STUCK_AFTER.refund);
     }
   }

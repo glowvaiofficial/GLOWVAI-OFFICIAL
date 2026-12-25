@@ -22,7 +22,8 @@ type Row = Record<string, unknown>;
 
 export interface RefundStore {
   // Reads the order and writes fn's patch (if any) atomically. fn may run more than once (transaction retries).
-  update<T>(orderId: string, fn: (order: Row | null) => { result: T; patch?: Row | null }): Promise<T>;
+  // releaseMoney: in the same transaction, the GlowVai Money used on the order goes back to the customer (once per order).
+  update<T>(orderId: string, fn: (order: Row | null) => { result: T; patch?: Row | null; releaseMoney?: boolean }): Promise<T>;
 }
 
 export interface RefundProvider {
@@ -49,6 +50,7 @@ function respond(entry: RefundEntry, order: Row | null): RefundResponse {
       reason: entry.reason,
       at: entry.at,
       error: entry.error,
+      source: entry.source,
     },
     paymentStatus: payment.status ?? null,
     refundable: order ? toRupees(refundablePaise(order)) : null,
@@ -88,7 +90,13 @@ export async function processRefund(req: RefundRequest, deps: { store: RefundSto
     const plan = planRefund(order, req, now());
     if (plan.kind === "create" && order) {
       const next = [...refundsOf(order), plan.entry];
-      return { result: { plan, order }, patch: refundPatch(order, next, now(), describeRefund(plan.entry)) };
+      // A refund of everything that was paid online also gives back the GlowVai Money used beside it.
+      const whole = req.amountPaise >= refundablePaise(order);
+      return { result: { plan, order }, patch: refundPatch(order, next, now(), describeRefund(plan.entry)), releaseMoney: whole };
+    }
+    if (plan.kind === "money" && order) {
+      const patch = refundPatch(order, [...refundsOf(order), plan.entry], now(), describeRefund(plan.entry));
+      return { result: { plan, order: { ...order, payment: { ...((order.payment ?? {}) as Row), status: "REFUNDED" } } }, patch, releaseMoney: true };
     }
     return { result: { plan, order } };
   });
@@ -96,6 +104,7 @@ export async function processRefund(req: RefundRequest, deps: { store: RefundSto
   if (plan.kind === "error") {
     return { status: plan.status, body: { ok: false, code: plan.code, error: plan.message, ...(plan.refundable !== undefined ? { refundable: plan.refundable } : {}) } };
   }
+  if (plan.kind === "money") return respond(plan.entry, order);
   if (plan.kind === "create") return send(deps.store, deps.provider, req, plan.paymentId, now);
 
   // A repeat of an earlier request.

@@ -65,7 +65,7 @@ export async function cancelIfNobodyHasIt(store: Firestore, orderId: string, now
       if (!mayEnd(o, now) || (fulfilment && fulfilment !== "CREATED")) return false; // a store or staff took it meanwhile
       uid = String(o.userId ?? "");
       paymentId = refundablePaymentId(o, overlay.data());
-      const paid = String(((o.payment ?? {}) as Doc).status ?? "") === "PAID";
+      const paid = String(((o.payment ?? {}) as Doc).status ?? "") === "PAID" && Number(((o.pricing ?? {}) as Doc).grandTotal) > 0;
       const coins = await releaseCoinsTx(wrapTx(tx, store), (path: string) => repo.ref(path), o, { uid, orderId, reason: `Coins returned for cancelled order ${orderId}`, actor: "system", now });
       const stock = await releaseStockTx(tx, store, o.stockReservation, now);
       coins.commit();

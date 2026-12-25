@@ -13,6 +13,7 @@
 import { createHash } from "node:crypto";
 import { planLedgerEntry, writeLedgerPlan, numberOr0, walletPath, type LedgerInput } from "./growth/ledger";
 import type { GrowthRef, GrowthTx } from "./growth/repo";
+import { releaseMoneyTx, retakeMoneyTx } from "./money";
 
 // How long an unpaid online order holds its stock and coins.
 export const PENDING_PAYMENT_WINDOW_MS = 30 * 60_000;
@@ -28,7 +29,9 @@ export interface PendingOrderLike {
   createdAt?: unknown;
   paymentAttemptAt?: unknown;
   payment?: { method?: unknown; status?: unknown } | null;
-  pricing?: { coinsRedeemed?: unknown; grandTotal?: unknown } | null;
+  pricing?: { coinsRedeemed?: unknown; grandTotal?: unknown; moneyUsed?: unknown } | null;
+  moneyReleasedAt?: unknown;
+  moneyReleaseCount?: unknown;
   coinsReleasedAt?: unknown;
   coinsReleaseCount?: unknown;
   bagKey?: unknown;
@@ -95,6 +98,7 @@ export interface BagFingerprintInput {
   couponCode: string | null | undefined;
   tip: number;
   coinsRequested: number;
+  moneyToUse?: number;
 }
 
 export function bagFingerprint(input: BagFingerprintInput): string {
@@ -117,6 +121,8 @@ export function bagFingerprint(input: BagFingerprintInput): string {
     c: (input.couponCode ?? "").trim().toUpperCase(),
     t: input.tip,
     k: input.coinsRequested,
+    // Only when some is used, so bags fingerprinted before GlowVai Money still match.
+    ...(input.moneyToUse ? { w: input.moneyToUse } : {}),
   });
   return createHash("sha256").update(canonical).digest("hex").slice(0, 40);
 }
@@ -175,9 +181,22 @@ export function coinsRetakePlan(order: PendingOrderLike, orderId: string): { amo
 
 type RefOf = (path: string) => GrowthRef;
 
+// Gives back what the customer put into the order from their wallets: the coins, and any GlowVai Money (lib/shop/money.ts).
+// Every way an order can end without a delivery calls this one function, so neither can be forgotten.
+export async function releaseCoinsTx(
+  tx: GrowthTx,
+  ref: RefOf,
+  order: PendingOrderLike,
+  input: { uid: string; orderId: string; reason: string; actor: string; now: number },
+): Promise<{ commit: () => void; patch: Record<string, unknown>; credited: number }> {
+  const coins = await releaseOnlyCoinsTx(tx, ref, order, input);
+  const money = await releaseMoneyTx(tx, ref, order, input);
+  return { ...coins, commit: () => { coins.commit(); money.commit(); }, patch: { ...coins.patch, ...money.patch } };
+}
+
 // Reads what the give-back needs (call before any write in the transaction) and returns the writes as `commit`, plus the
 // order fields to set. Nothing is due: commit does nothing and the patch is empty.
-export async function releaseCoinsTx(
+async function releaseOnlyCoinsTx(
   tx: GrowthTx,
   ref: RefOf,
   order: PendingOrderLike,
@@ -204,10 +223,26 @@ export async function releaseCoinsTx(
   };
 }
 
+// Takes the coins and the GlowVai Money again for an order they were given back from.
+//  strict: true  - refuses when either is short, before the customer pays
+//  strict: false - the money was already paid, so the order goes ahead; what could not be taken is reported
+export async function retakeCoinsTx(
+  tx: GrowthTx,
+  ref: RefOf,
+  order: PendingOrderLike,
+  input: { uid: string; orderId: string; now: number; strict: boolean },
+): Promise<{ ok: true; commit: () => void; patch: Record<string, unknown>; taken: number; short: number; moneyShortPaise: number } | { ok: false; short: number }> {
+  const money = await retakeMoneyTx(tx, ref, order, input);
+  if (input.strict && money.shortPaise > 0) return { ok: false, short: 0 };
+  const coins = await retakeOnlyCoinsTx(tx, ref, order, input);
+  if (!coins.ok) return coins;
+  return { ...coins, commit: () => { coins.commit(); money.commit(); }, patch: { ...coins.patch, ...money.patch }, moneyShortPaise: money.shortPaise };
+}
+
 // Takes the coins again when a payment arrives for an order whose coins were given back.
 //  strict: true  - refuses when the balance is short (a retry of the same bag: the customer is told before paying)
 //  strict: false - takes what is there and reports the rest (money was already taken, so the order must go ahead)
-export async function retakeCoinsTx(
+async function retakeOnlyCoinsTx(
   tx: GrowthTx,
   ref: RefOf,
   order: PendingOrderLike,

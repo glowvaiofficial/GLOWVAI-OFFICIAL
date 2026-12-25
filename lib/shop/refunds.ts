@@ -53,7 +53,7 @@ export interface RefundEntry {
   at: number;
   updatedAt: number;
   error: string | null;
-  source: "admin" | "razorpay";
+  source: "admin" | "razorpay" | "money";
 }
 
 export const MAX_REFUNDS_PER_ORDER = 50;
@@ -79,6 +79,12 @@ export function capturedPaise(order: Row | null | undefined): number {
   const pricing = (order?.pricing ?? {}) as Row;
   const total = Number(pricing.grandTotal);
   return Number.isFinite(total) && total > 0 ? toPaise(total) : 0;
+}
+
+// GlowVai Money the customer put into the order (lib/shop/money.ts), in paise.
+export function moneyUsedPaise(order: Row | null | undefined): number {
+  const used = Number(((order?.pricing ?? {}) as Row).moneyUsed);
+  return Number.isFinite(used) && used > 0 ? toPaise(used) : 0;
 }
 
 // Money already promised back: every refund that has not failed, including one still being sent.
@@ -124,6 +130,8 @@ export function parseRefundRequest(body: unknown): { ok: true; value: RefundRequ
 export type RefundPlan =
   | { kind: "existing"; entry: RefundEntry; paymentId: string }
   | { kind: "create"; entry: RefundEntry; paymentId: string }
+  // Paid wholly with GlowVai Money: nothing goes through Razorpay, the money goes back to the customer's wallet.
+  | { kind: "money"; entry: RefundEntry }
   | { kind: "error"; status: number; code: string; message: string; refundable?: number };
 
 export function planRefund(order: Row | null | undefined, req: RefundRequest, now: number): RefundPlan {
@@ -143,6 +151,17 @@ export function planRefund(order: Row | null | undefined, req: RefundRequest, no
     return { kind: "error", status: 409, code: "COD_MANUAL_REFUND", message: "This is a cash on delivery order. Refund the cash by hand, then mark the refund done in the admin panel." };
   }
   if (method !== "ONLINE") return { kind: "error", status: 409, code: "NOT_ONLINE", message: "Only online payments can be refunded through Razorpay." };
+  const moneyUsed = moneyUsedPaise(order);
+  if (!paymentId && moneyUsed > 0 && capturedPaise(order) === 0 && String(payment.status ?? "") === "PAID") {
+    if (order.moneyReleasedAt) return { kind: "error", status: 409, code: "NOTHING_TO_REFUND", message: "This order's GlowVai Money was already given back.", refundable: 0 };
+    if (req.amountPaise !== moneyUsed) {
+      return { kind: "error", status: 409, code: "MONEY_FULL_ONLY", message: `This order was paid with GlowVai Money. Only the whole ₹${toRupees(moneyUsed)} can be given back.`, refundable: toRupees(moneyUsed) };
+    }
+    return {
+      kind: "money",
+      entry: { requestId: req.requestId, razorpayRefundId: null, amount: toRupees(moneyUsed), amountPaise: moneyUsed, status: "PROCESSED", reason: req.reason, at: now, updatedAt: now, error: null, source: "money" },
+    };
+  }
   if (!paymentId || !CAPTURED_STATES.has(String(payment.status ?? ""))) {
     return { kind: "error", status: 409, code: "PAYMENT_NOT_CAPTURED", message: "This order has no captured Razorpay payment to refund." };
   }
@@ -209,6 +228,7 @@ export function mergeRefund(entry: RefundEntry, update: { razorpayRefundId?: str
 }
 
 export function describeRefund(entry: RefundEntry): string {
+  if (entry.source === "money") return `Refund of ₹${entry.amount} added to the customer's GlowVai Money`;
   const ref = entry.razorpayRefundId ? ` (${entry.razorpayRefundId})` : "";
   if (entry.status === "PROCESSED") return `Refund of ₹${entry.amount} processed by Razorpay${ref}`;
   if (entry.status === "PENDING") return `Refund of ₹${entry.amount} accepted by Razorpay${ref}`;

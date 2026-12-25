@@ -1,6 +1,7 @@
 // Erases a customer's personal data once staff complete a deletion request (PRD 11). Server only, Admin SDK. Called by the
 // signed internal route /api/shop/internal/privacy/erase, never by a customer. Idempotent: every step looks the customer up
 // again and finds nothing the second time. Refused while the customer has an order in progress.
+import { balanceOf, moneyPath } from "../money";
 import "server-only";
 import type { Auth } from "firebase-admin/auth";
 import { FieldValue, type DocumentReference, type Firestore, type Query, type QueryDocumentSnapshot } from "firebase-admin/firestore";
@@ -113,6 +114,10 @@ export async function eraseCustomer(store: Firestore, auth: Auth, input: { uid: 
   counts.walletEntriesDeleted = 0;
   for (const c of await walletRef.listCollections()) counts.walletEntriesDeleted += (await c.count().get()).data().count;
   await store.recursiveDelete(walletRef);
+  // GlowVai Money: the amount left is kept as a number in the tombstone, so staff can settle it if the customer asks.
+  const moneyRef = store.doc(moneyPath(uid));
+  counts.moneyPaiseLeft = balanceOf((await moneyRef.get()).data());
+  await store.recursiveDelete(moneyRef);
   for (const path of [`referrals/${uid}`, `admin_customers/${uid}`]) {
     const ref = store.doc(path);
     counts[`${path.split("/")[0]}Deleted`] = (await ref.get()).exists ? 1 : 0;

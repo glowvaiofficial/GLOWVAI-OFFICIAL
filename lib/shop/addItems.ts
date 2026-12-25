@@ -77,6 +77,6 @@ export interface Pricing {
 export function repriced(p: Pricing, addedTotal: number, deliveryFeeFor: (itemTotal: number) => number): Pricing {
   const subtotal = Number(p.subtotal) + addedTotal;
   const deliveryFee = deliveryFeeFor(subtotal);
-  const grandTotal = subtotal - Number(p.discountAmount) + deliveryFee + Number(p.tip) - Number(p.coinsRedeemed) + Number(p.packagingFee ?? 0) + Number(p.handlingFee ?? 0);
+  const grandTotal = subtotal - Number(p.discountAmount) + deliveryFee + Number(p.tip) - Number(p.coinsRedeemed) - Number(p.moneyUsed ?? 0) + Number(p.packagingFee ?? 0) + Number(p.handlingFee ?? 0);
   return { ...p, subtotal, itemTotal: subtotal, deliveryFee, grandTotal };
 }

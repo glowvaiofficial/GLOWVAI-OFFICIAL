@@ -21,6 +21,7 @@ import { readVendorRouting } from "../vendor/offerWindowStore";
 import { logOrderEvent } from "./orderEventLogStore";
 import { runOrderSideEffects, type DeferFn } from "./orderSideEffects";
 import { applyCoins, maxRedeemable } from "./growth/coins";
+import { balanceOf, checkoutMove, moneyEnabled, moneyPath, paiseOf, planMoney } from "./money";
 import { wrapTx, firestoreRepo } from "./growth/firestoreRepo";
 import { razorpayKeyId } from "./razorpay";
 import type { OfferLine } from "./offers";
@@ -45,6 +46,8 @@ export class OrderBlocked extends Error {
     this.code = code;
   }
 }
+
+const MONEY_SHORT = "Your GlowVai Money balance has changed. Check the amount and try again.";
 
 class OrderDuplicate extends Error {}
 
@@ -75,6 +78,7 @@ export type OrderFailure =
   | "COINS_OVER_CAP"
   | "COINS_NOT_ENOUGH"
   | "PAYMENT_START_FAILED"
+  | "MONEY_CHANGED"
   | "DUPLICATE";
 
 export interface PlaceOrderInput extends ParsedOrderRequest {
@@ -211,10 +215,18 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
 
   const coinsRequested = input.coinsRequested;
   const coinsRedeemed = coinsRequested;
-  const grandTotal = subtotal - discountAmount + deliveryFee + tip - coinsRedeemed + fees.packaging + fees.handling;
+  const billTotal = subtotal - discountAmount + deliveryFee + tip - coinsRedeemed + fees.packaging + fees.handling;
   // A coupon plus coins can never take the bill to zero or below: the order is refused, the customer removes some coins.
-  if (grandTotal < 1) return fail(400, "TOTAL_TOO_LOW", "This order total is too low after the coupon and coins. Use fewer coins or remove the coupon.");
-  const online = input.paymentMethod === "ONLINE";
+  if (billTotal < 1) return fail(400, "TOTAL_TOO_LOW", "This order total is too low after the coupon and coins. Use fewer coins or remove the coupon.");
+  // GlowVai Money pays first and the rest is paid as chosen (lib/shop/money.ts). It may pay the whole bill; a rest under ₹1 is
+  // refused, because Razorpay cannot take it.
+  const moneyUsed = input.moneyToUse ?? 0;
+  if (moneyUsed > 0 && !moneyEnabled()) return fail(409, "MONEY_CHANGED", "GlowVai Money cannot be used right now. Choose another way to pay.");
+  const grandTotal = Math.round((billTotal - moneyUsed) * 100) / 100;
+  if (grandTotal < 0 || (grandTotal > 0 && grandTotal < 1)) return fail(409, "MONEY_CHANGED", "The bill has changed. Refresh your bag and try again.");
+  // Nothing left to pay: placed at once as a paid order, so nobody collects cash at the door.
+  const paidByMoney = moneyUsed > 0 && grandTotal === 0;
+  const online = input.paymentMethod === "ONLINE" && !paidByMoney;
   const idempotencyDocId = input.idempotencyDocId ?? null;
 
   // Before the unpaid orders are touched below: a refusal closes nothing, and an unpaid order no store can fill any more is
@@ -233,6 +245,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   // bag and total is reused, so a retry never creates a second order or takes the coins twice.
   const bagKey = bagFingerprint({
     paymentMethod: input.paymentMethod,
+    moneyToUse: moneyUsed,
     lines,
     addressId: input.addressId,
     address: input.addressId ? null : (input.address as unknown as Record<string, unknown> | null),
@@ -256,10 +269,16 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     if (coinsRequested > cap) return fail(409, "COINS_OVER_CAP", `You can use at most ${cap} coins on this order.`);
   }
 
+  // The same quick check for GlowVai Money, before a payment is started for the rest.
+  if (moneyUsed > 0) {
+    const wallet = await repo.get(repo.ref(moneyPath(input.uid)));
+    if (balanceOf(wallet.data()) < paiseOf(moneyUsed)) return fail(409, "MONEY_CHANGED", MONEY_SHORT);
+  }
+
   const day = new Date(now + 5.5 * 3600000).toISOString().slice(2, 10).replace(/-/g, "");
   const orderId = input.orderId ?? `GV-${day}-${randomBytes(3).toString("hex").toUpperCase()}`;
   // Identifiers the customer and GlowVai use to follow the order: transaction (payment) reference and tracking number.
-  const transactionId = online ? null : `COD-${randomBytes(4).toString("hex").toUpperCase()}`;
+  const transactionId = online ? null : `${paidByMoney ? "MONEY" : "COD"}-${randomBytes(4).toString("hex").toUpperCase()}`;
   const trackingId = `TRK-${randomBytes(4).toString("hex").toUpperCase()}`;
   // Online orders are created first and become PLACED only when Razorpay confirms the payment (see payments/razorpay).
   let razorpay: { id: string; amount: number; currency: string } | null = null;
@@ -310,8 +329,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       area: address.area,
       isDefault: true,
     },
-    pricing: { subtotal, itemTotal: subtotal, deliveryFee, discountAmount, tip, coinsRedeemed, beautyProtectionTotal: 0, packagingFee: fees.packaging, handlingFee: fees.handling, grandTotal },
-    payment: { method: online ? "ONLINE" : "COD", status: "PENDING", transactionId, paymentId: null },
+    pricing: { subtotal, itemTotal: subtotal, deliveryFee, discountAmount, tip, coinsRedeemed, ...(moneyUsed > 0 ? { moneyUsed } : {}), beautyProtectionTotal: 0, packagingFee: fees.packaging, handlingFee: fees.handling, grandTotal },
+    payment: { method: online || paidByMoney ? "ONLINE" : "COD", status: paidByMoney ? "PAID" : "PENDING", transactionId, paymentId: null },
     status: online ? "PAYMENT_PENDING" : "PLACED",
     couponCode: discountAmount > 0 ? storedCoupon : null,
     offerId: discountAmount > 0 ? storedOfferId : null,
@@ -320,13 +339,14 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     affiliateCode: input.affiliateCode ?? null,
     source: input.source ?? "web_shop",
     ...(input.subscriptionId ? { subscriptionId: input.subscriptionId } : {}),
-    events: [{ at: now, actor: "Customer", event: online ? "Payment started (online)" : "Order placed (cash on delivery)" }],
+    events: [{ at: now, actor: "Customer", event: online ? "Payment started (online)" : paidByMoney ? "Order placed (paid with GlowVai Money)" : "Order placed (cash on delivery)" }],
     // Unpaid-order bookkeeping (lib/shop/pendingPayment.ts): the bag fingerprint for a retry, when the payment window
     // started, and whether the coins on this order are currently back in the wallet.
     bagKey,
     ...(online ? { paymentAttemptAt: now } : {}),
     coinsReleasedAt: null,
     coinsReleaseCount: 0,
+    ...(moneyUsed > 0 ? { moneyReleasedAt: null, moneyReleaseCount: 0 } : {}),
     createdAt: now,
     updatedAt: now,
   };
@@ -356,6 +376,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       if (!plan.ok) throw new OrderBlocked(409, plan.message, "OUT_OF_STOCK");
       const coins = await applyCoins(wrapTx(tx, store), (path) => repo.ref(path), { uid: input.uid, requested: coinsRedeemed, itemTotal: subtotal, orderId, now });
       if (!coins.ok) throw new OrderBlocked(coins.status, coins.message, coins.code);
+      const money = moneyUsed > 0 ? await planMoney(wrapTx(tx, store), (path) => repo.ref(path), input.uid, checkoutMove(orderId, paiseOf(moneyUsed), now)) : null;
+      if (money && !money.ok) throw new OrderBlocked(409, MONEY_SHORT, "MONEY_CHANGED");
       // The offer's limits are counted again here (the last read), so simultaneous checkouts cannot pass a limit together.
       const claim = await claimOfferTx(tx, store, { uid: input.uid, orderId, now, offer: bag.offer, onceCode: bag.onceCode });
       if (!claim.ok) throw new OrderBlocked(400, claim.error, "COUPON_INVALID");
@@ -363,6 +385,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       writeStockChanges(tx, store, plan.decrements, now);
       writeVariantStockChanges(tx, store, plan.variantWrites, now);
       coins.commit();
+      if (money?.ok) money.commit();
       tx.create(ref, { ...order, stockReservation: orderReservationFor(plan) });
       if (idemRef) tx.set(idemRef, idempotencyRecord(input.uid, orderId, now));
       // Only an account that exists is touched: an order must not leave a bare users document (no phone, no name) behind for

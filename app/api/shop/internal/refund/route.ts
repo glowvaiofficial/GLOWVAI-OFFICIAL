@@ -11,6 +11,8 @@ import {
   verifyInternalRequest,
   type RazorpayCreds,
 } from "@/lib/shop/refunds";
+import { firestoreRepo, wrapTx } from "@/lib/shop/growth/firestoreRepo";
+import { releaseMoneyTx } from "@/lib/shop/money";
 import { runAfter } from "@/lib/shop/timing";
 import { recordRefundAdjustment } from "@/lib/pricing/lineSettlementStore";
 import { processRefund, type RefundProvider, type RefundStore } from "@/lib/shop/refundFlow";
@@ -59,13 +61,18 @@ export async function POST(req: NextRequest) {
   const creds: RazorpayCreds = { keyId, secret: keySecret };
 
   const store = db();
+  const repo = firestoreRepo(store);
   const orders: RefundStore = {
     update: (orderId, fn) =>
       store.runTransaction(async (tx) => {
         const ref = store.collection("orders").doc(orderId);
         const snap = await tx.get(ref);
-        const { result, patch } = fn(snap.exists ? (snap.data() as Record<string, unknown>) : null);
-        if (patch && snap.exists) tx.update(ref, patch);
+        const order = snap.exists ? (snap.data() as Record<string, unknown>) : null;
+        const { result, patch, releaseMoney } = fn(order);
+        if (!patch || !order) return result;
+        const money = releaseMoney ? await releaseMoneyTx(wrapTx(tx, store), (path) => repo.ref(path), order, { uid: String(order.userId ?? ""), orderId, now: Date.now() }) : null;
+        money?.commit();
+        tx.update(ref, { ...patch, ...money?.patch });
         return result;
       }),
   };
