@@ -1,6 +1,7 @@
 // Everything the delivery partner portal needs beyond the delivery steps in deliveries.ts: availability, the job list with
 // store and drop details, accept and decline, failed delivery, proof photo, earnings, history, issue reports and profile.
 // Every write is one transaction with an audit entry; nothing here logs a PIN, a code or a phone number.
+import { readReason, RIDER_OFFLINE_REASONS } from "@/lib/shop/askedReasons";
 import "server-only";
 import type { Transaction } from "firebase-admin/firestore";
 import { db } from "@/lib/shop/server";
@@ -61,15 +62,18 @@ export async function profileOf(partnerId: string) {
   };
 }
 
-/** Online or offline. The partner must be active (riderFrom already refuses a suspended partner). Going offline is always allowed. */
-export async function setOnline(partner: RiderPartner, online: unknown, now = Date.now()) {
+/** Online or offline. The partner must be active (riderFrom already refuses a suspended partner). Going offline is always allowed.
+ *  The app sends why (lib/shop/askedReasons.ts); older installed apps do not, and may still go offline. */
+export async function setOnline(partner: RiderPartner, online: unknown, reasonIn?: unknown, noteIn?: unknown, now = Date.now()) {
   if (typeof online !== "boolean") throw new RiderError("INVALID_INPUT", 400, "Choose online or offline.");
+  const why = online ? null : readReason(RIDER_OFFLINE_REASONS, reasonIn, noteIn);
+  if (!online && reasonIn !== undefined && !why) throw new RiderError("INVALID_INPUT", 400, "Choose why you are going offline.");
   const ref = partners().doc(partner.id);
   await db().runTransaction(async (tx) => {
     const snap = await tx.get(ref);
     if (!snap.exists || (snap.data() as Doc).active !== true) throw new RiderError("SUSPENDED", 403, "Your account is not active. Contact GlowVai support.");
-    tx.update(ref, { online, onlineChangedAt: now, lastSeenAt: now });
-    audit(tx, { partnerId: partner.id, action: online ? "WENT_ONLINE" : "WENT_OFFLINE", now });
+    tx.update(ref, { online, onlineChangedAt: now, lastSeenAt: now, offlineReason: why?.text ?? null });
+    audit(tx, { partnerId: partner.id, action: online ? "WENT_ONLINE" : "WENT_OFFLINE", now, extra: why ? { reason: why.code, note: why.note } : undefined });
   });
   return { online };
 }

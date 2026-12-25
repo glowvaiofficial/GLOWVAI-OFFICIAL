@@ -24,6 +24,7 @@ import { notifyRiderOffer } from "./notify";
 import { candidateOf, rankPartners, waveOrder, type RankedPartner } from "./score";
 import { readPartnerRates, recordPartnerEvent } from "./statsStore";
 import { runAfter } from "@/lib/shop/timing";
+import { readReason, RIDER_PASS_REASONS } from "@/lib/shop/askedReasons";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { askInRounds } from "@/lib/shop/keepOffering";
 import { ringCheckDue } from "@/lib/vendor/offerRing";
@@ -417,9 +418,10 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
 
 /** The rider passes on an offer. Other riders are asked at once; if none takes it, it comes back to this rider after a short rest
  *  (restDeclines), and then they cannot decline it a second time. */
-export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, reasonIn: unknown, now = Date.now()) {
+export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, reasonIn: unknown, noteIn?: unknown, now = Date.now()) {
   const orderId = typeof orderIdIn === "string" && ORDER_ID_RE.test(orderIdIn) ? orderIdIn : refuse("NOT_OFFERED");
   const reason = typeof reasonIn === "string" && (DECLINE_REASONS as readonly string[]).includes(reasonIn) ? reasonIn : "OTHER";
+  const why = readReason(RIDER_PASS_REASONS, reason, noteIn);
   let counted = false;
   await db().runTransaction(async (tx) => {
     const [o, ov] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId));
@@ -430,8 +432,8 @@ export async function declineOffer(partner: RiderPartner, orderIdIn: unknown, re
     const s = riderStateOf(order);
     if (!canDecline(s, partner.id)) throw new RiderError("DECLINE_USED", 409, "You already declined this order once and no other rider took it. Please accept it.");
     counted = !s.declinedBy.includes(partner.id);
-    if (counted) tx.update(o.ref, { "dispatch.rider.declinedBy": [...s.declinedBy, partner.id], "dispatch.rider.declinedAt": now, "dispatch.rider.refusedBy": [...(s.refusedBy ?? []), partner.id] });
-    tx.set(db().collection("riderAudit").doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "OFFER_DECLINED", reason });
+    if (counted) tx.update(o.ref, { "dispatch.rider.declinedBy": [...s.declinedBy, partner.id], "dispatch.rider.declinedAt": now, "dispatch.rider.refusedBy": [...(s.refusedBy ?? []), partner.id], events: [...arr(order.events), { at: now, actor: "Delivery partner", event: `${partner.name || "A delivery partner"} passed on the offer: ${why?.text ?? "no reason given"}`, internal: true }] });
+    tx.set(db().collection("riderAudit").doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "OFFER_DECLINED", reason, note: why?.note ?? "" });
   });
   if (counted) {
     await recordPartnerEvent([partner.id], "declined");
