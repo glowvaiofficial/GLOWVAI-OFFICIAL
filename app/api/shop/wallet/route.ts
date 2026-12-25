@@ -20,5 +20,5 @@ export async function GET(req: NextRequest) {
   const [summary, history, money] = await Promise.all([walletSummaryLive(customer.uid), walletHistoryLive(customer.uid, null), moneyView(firestoreRepo(db()), customer.uid)]);
   if (!history.ok) return json({ ok: false, error: "Your wallet could not be loaded." }, 500);
   // topupEnabled tells the app whether to offer "Add coins" at all (it is off until the owner turns top-ups on).
-  return json({ ok: true, wallet: { ...summary, topupEnabled: topupsEnabled() }, history: history.rows, nextCursor: history.nextCursor, money });
+  return json({ ok: true, wallet: { ...summary, topupEnabled: topupsEnabled() }, history: history.rows, nextCursor: history.nextCursor, money: { ...money, enabled: money.enabled && customer.phoneAccount } });
 }
