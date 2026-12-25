@@ -24,8 +24,9 @@ export const EXHAUSTED_RETRY_MS = 15_000;
  *  accepts (owner decision, 25 Dec 2026). A rider may simply have missed the window. */
 export const FAST_REOFFERS = 5;
 export const SLOW_REOFFER_MS = 2 * 60_000;
-/** A rider who declined is asked again after this long, if everyone else let it pass too. */
-export const DECLINE_REST_MS = 10 * 60_000;
+/** A rider who declined is asked again after this long, once every other rider has been asked and nobody took it. With no other
+ *  rider that is about a minute (owner decision, 25 Dec 2026). They can decline an order once; after that they may only let it pass. */
+export const DECLINE_REST_MS = 60_000;
 /** After the quick rounds nobody is woken between 11 pm and 9 am IST; the rounds go on in the morning. */
 const QUIET_FROM_HOUR = 23;
 const QUIET_UNTIL_HOUR = 9;
@@ -81,6 +82,8 @@ export interface RiderState {
   waveEndsAt: number;
   offeredTo: string[];
   declinedBy: string[];
+  /** Every rider who used their one decline for this order. Unlike declinedBy it is never emptied by a rest. */
+  refusedBy?: string[];
   /** When a rider last declined. */
   declinedAt?: number;
   exhausted: boolean;
@@ -103,6 +106,7 @@ export function riderStateOf(order: Doc): RiderState {
     declinedBy: ids(r.declinedBy),
     exhausted: r.exhausted === true,
   };
+  if (ids(r.refusedBy).length) s.refusedBy = ids(r.refusedBy);
   if (num(r.declinedAt)) s.declinedAt = num(r.declinedAt);
   if (num(r.exhaustedAt)) s.exhaustedAt = num(r.exhaustedAt);
   if (num(r.reoffers)) s.reoffers = Math.floor(num(r.reoffers));
@@ -205,6 +209,9 @@ export function restDeclines(s: RiderState, now: number): RiderState {
   return { ...s, declinedBy: [] };
 }
 
+/** Whether this rider may still decline: one time for each order. */
+export const canDecline = (s: RiderState, partnerId: string): boolean => !(s.refusedBy ?? []).includes(partnerId);
+
 export interface Advance {
   state: RiderState;
   /** Riders added to the offer by this step (the ones to push to). */
@@ -245,6 +252,7 @@ export function advance(s: RiderState, ranked: string[], settings: DispatchSetti
 /** What a dispatch run writes: the state as a plain object (no undefined keys, Firestore refuses them). */
 export function stateDoc(s: RiderState): Doc {
   const out: Doc = { wave: s.wave, waveStartedAt: s.waveStartedAt, waveEndsAt: s.waveEndsAt, offeredTo: s.offeredTo, declinedBy: s.declinedBy, exhausted: s.exhausted };
+  if (s.refusedBy?.length) out.refusedBy = s.refusedBy;
   if (s.declinedAt) out.declinedAt = s.declinedAt;
   if (s.exhaustedAt) out.exhaustedAt = s.exhaustedAt;
   if (s.reoffers) out.reoffers = s.reoffers;
@@ -309,6 +317,8 @@ export interface OfferView {
   secondsLeft: number;
   expiresAt: number;
   targeted: boolean;
+  /** False when this rider already declined this order once: the app then hides Decline. */
+  canDecline: boolean;
 }
 
 /**
@@ -337,6 +347,7 @@ export function offerView(order: Doc, store: Doc | null, rates: Rates, rider: Ri
     secondsLeft: left,
     expiresAt: now + left * 1000,
     targeted: targetActive(riderStateOf(order), now),
+    canDecline: !rider || canDecline(riderStateOf(order), rider.id),
   };
 }
 

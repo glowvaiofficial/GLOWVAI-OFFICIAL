@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, DECLINE_REST_MS, FAST_REOFFERS, SLOW_REOFFER_MS, isQuietHour, restDeclines, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, isReadyUnassigned, needsEvaluation,
+  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, DECLINE_REST_MS, FAST_REOFFERS, SLOW_REOFFER_MS, isQuietHour, restDeclines, canDecline, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, isReadyUnassigned, needsEvaluation,
   offerStatus, offerView, pushText, rankRiders, riderBlock, riderStateOf, stateDoc, type OrderCtx, type RiderRec, type RiderState,
 } from "../../lib/rider/dispatch/logic";
 import { buildOfferMessage, notifyRiderOfferWith, type RiderPushDeps } from "../../lib/rider/dispatch/push";
@@ -138,6 +138,17 @@ describe("waves", () => {
     assert.deepEqual(advance(rested, ["r1"], S, NOW + DECLINE_REST_MS).newlyOffered, ["r1"]);
     assert.deepEqual(restDeclines({ ...st, exhausted: false }, NOW + DECLINE_REST_MS).declinedBy, ["r1"], "others are still being asked");
     assert.equal(stateDoc(st).declinedAt, NOW);
+    assert.equal(DECLINE_REST_MS, 60_000);
+  });
+  test("a rider can decline an order once: the note of it survives the rest and storage", () => {
+    const st: RiderState = { ...EMPTY_STATE, wave: 3, offeredTo: ["r1"], declinedBy: ["r1"], refusedBy: ["r1"], declinedAt: NOW, exhausted: true, exhaustedAt: NOW };
+    const back = advance(restDeclines(st, NOW + DECLINE_REST_MS), ["r1", "r2"], S, NOW + DECLINE_REST_MS);
+    assert.deepEqual(back.newlyOffered, ["r2"], "a new rider is asked before the one who declined");
+    const alone = advance(restDeclines(st, NOW + DECLINE_REST_MS), ["r1"], S, NOW + DECLINE_REST_MS);
+    assert.deepEqual(alone.newlyOffered, ["r1"]);
+    const stored = riderStateOf({ dispatch: { rider: stateDoc(alone.state) } });
+    assert.equal(canDecline(stored, "r1"), false);
+    assert.equal(canDecline(stored, "r2"), true);
   });
   test("one rider who never answers keeps being asked", () => {
     let st = EMPTY_STATE;
