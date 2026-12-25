@@ -17,7 +17,7 @@ type Doc = Record<string, unknown>;
 
 export interface Incident {
   kind: WatchKind;
-  side: "STORE" | "RIDER" | "ORDER";
+  side: "STORE" | "RIDER" | "ORDER" | "APP";
   orderId: string;
   /** The store or rider it is about; the pincode for an order nobody can take. */
   partyId: string;
@@ -57,7 +57,7 @@ export async function raise(store: Firestore, it: Incident, now = Date.now(), pu
       return true;
     });
     if (!tell) return;
-    const text = { title: WATCH_TITLES[it.kind], body: `${it.side === "STORE" ? `${it.partyName}, ` : ""}${it.orderId}: ${it.detail}` };
+    const text = { title: WATCH_TITLES[it.kind], body: it.side === "APP" ? `${it.partyName}: ${it.detail}` : `${it.side === "STORE" ? `${it.partyName}, ` : ""}${it.orderId}: ${it.detail}` };
     await Promise.all((await staffToTell(store)).map((uid) => push(uid, text)));
   } catch (err) {
     failed("alert not saved", err);

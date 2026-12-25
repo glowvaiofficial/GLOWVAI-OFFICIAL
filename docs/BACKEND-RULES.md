@@ -112,6 +112,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/home` | GET | none |  IP 120/min (mem). CDN cache 60 s | none (read) | None. |
 | `/api/shop/layout` | GET | none (staff preview token optional) |  IP 120/min (mem). CDN cache 60 s | preview token | None. |
 | `/api/shop/theme` | GET | none (preview token optional) |  IP 120/min (mem). CDN cache 60 s | preview token | None. |
+| `/api/shop/app-error` | POST | none (an app can fail before sign-in) | IP 6/min (mem), 120/h for all (shared) | app from a list, text cleaned of links, emails, ids and numbers, body 4 KB | None. |
 | `/api/shop/config` | GET | none |  IP 120/min (mem) | none | CDN cache `s-maxage=60`, swr 300 (same for every caller). |
 | `/api/shop/flash-sales` | GET | none |  IP 120/min (mem). CDN cache 30 s | none | None. |
 | `/api/shop/ratings` | GET | none |  IP 60/min (mem) | id list | CDN cache `s-maxage=60`, swr 300. |
