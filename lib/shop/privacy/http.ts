@@ -1,17 +1,20 @@
 // Small helpers the privacy routes share. Server only.
 import "server-only";
 import type { NextRequest } from "next/server";
-import { customerFrom, json, limitByIp, limitByUser } from "../server";
+import { customerFrom, json, limitByIp, limitByUser, requirePhoneAccount } from "../server";
 import { deviceHash, isDeviceId } from "./rules";
 
 export const DEVICE_HEADER = "x-glowvai-device";
 
-// The signed-in customer, or the response to send back (rate limit or sign-in). Checked before any work.
-export async function gate(req: NextRequest, route: string, perMinute: number) {
+// The signed-in customer, or the response to send back (rate limit or sign-in). Checked before any work. Money routes pass
+// phoneOnly; the privacy routes do not, because a guest may still ask for their data or have it deleted.
+export async function gate(req: NextRequest, route: string, perMinute: number, phoneOnly = false) {
   const ipLimited = limitByIp(req, route, perMinute);
   if (ipLimited) return { response: ipLimited, uid: null, anonymous: false };
   const customer = await customerFrom(req);
   if (!customer) return { response: json({ ok: false, error: "Sign in again to continue." }, 401), uid: null, anonymous: false };
+  const phoneGate = phoneOnly ? requirePhoneAccount(customer) : null;
+  if (phoneGate) return { response: phoneGate, uid: null, anonymous: false };
   const userLimited = limitByUser(customer.uid, route, perMinute);
   if (userLimited) return { response: userLimited, uid: null, anonymous: false };
   return { response: null, uid: customer.uid, anonymous: customer.anonymous };

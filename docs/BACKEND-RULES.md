@@ -155,10 +155,10 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/coins` | GET | customer |  IP 60/min, user 60/min (mem) | none | None. |
 | `/api/shop/coins/redeem-preview` | POST | customer |  IP 60/min, user 20/hour (mem) | parseBagLines | None. |
 | `/api/shop/referral` | GET | customer |  IP 60/min, user 60/min (mem) | none | None. |
-| `/api/shop/referral/apply` | POST | customer (guest ok) |  IP 10/day (S, changed 19 Nov). User 10/day (S) | code format, one-time rule | Guests can apply a code once. |
+| `/api/shop/referral/apply` | POST | phone account (since 27 Dec 2026) |  IP 10/day (S, changed 19 Nov). User 10/day (S) | code format, one-time rule | Guests get 403 PHONE_REQUIRED. |
 | `/api/shop/affiliate` | GET, POST | customer (applying needs a verified email or a 7-day-old account) |  GET IP 120/min, user 60/min (mem). POST IP 10/day (mem), user 3/day (S, changed 19 Nov) | parseApplication | The IP daily cap is still in memory. |
-| `/api/shop/subscriptions` | GET, POST | customer |  GET IP 60/min, user 60/min. POST IP 30/min, user 20/hour (mem) | validateSubscriptionInput, parseDeliveryAddress | None. |
-| `/api/shop/subscriptions/[id]` | POST | customer, owner only |  IP 60/min, user 20/hour (mem) | status allow-list | None. |
+| `/api/shop/subscriptions` | GET, POST | customer; POST needs a phone account |  GET IP 60/min, user 60/min. POST IP 30/min, user 20/hour (mem) | validateSubscriptionInput, parseDeliveryAddress | None. |
+| `/api/shop/subscriptions/[id]` | POST | customer, owner only; a phone account for all but cancel |  IP 60/min, user 20/hour (mem) | status allow-list | None. |
 | `/api/shop/wallet` | GET | customer |  IP 120/min, user 60/min (mem) | none | None. |
 | `/api/shop/wallet/history` | GET | customer |  IP 120/min, user 60/min (mem) | none | None. |
 | `/api/shop/wallet/topup` | GET, POST | customer |  POST IP 20/hour, user 5/hour (S). GET IP 120/min, user 60/min (mem) | amount limits (TOPUP_LIMITS, wallet-config) | Guests can start a wallet top-up. Decision 1. |
@@ -167,7 +167,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/gift-cards` | GET | customer (gate) |  IP and user 60/min (mem) | none | None. |
 | `/api/shop/gift-cards/purchase` | POST | customer (gate) |  IP and user 10/min (mem); 10 purchases a day per account (Firestore counter) | validateGiftAmount, validateGiftDetails | Guests can buy. Per-minute limit is in memory. |
 | `/api/shop/gift-cards/purchase/verify` | POST | customer (gate) |  IP and user 30/min (mem) | Razorpay signature check | Money route with an in-memory limit only. Decision 2. |
-| `/api/shop/gift-cards/redeem` | POST | customer |  IP 30/min (mem). User 5 per 15 min (S) | code format | None. |
+| `/api/shop/gift-cards/redeem` | POST | phone account |  IP 30/min (mem). User 5 per 15 min (S) | code format | None. |
 | `/api/shop/payment-methods` | GET, POST | customer (gate). Off unless PAYMENT_METHODS_SAVE_ENABLED=true |  GET 30/min, POST 10/min, IP and user (mem) | Razorpay token API | Off by default. |
 | `/api/shop/payment-methods/confirm` | POST | customer (gate) |  IP and user 20/min (mem) | isPaymentId | Money-adjacent, in-memory limit only. |
 | `/api/shop/payment-methods/preferred` | POST | customer (gate) |  IP and user 20/min (mem) | token id | None. |

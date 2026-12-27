@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { customerFrom, db, json, limitByIp, limitByUser } from "@/lib/shop/server";
+import { customerFrom, db, json, limitByIp, limitByUser, requirePhoneAccount } from "@/lib/shop/server";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
 import { transition, type SubscriptionAction } from "@/lib/shop/growth/subscriptions";
 import { GROWTH_CONFIG } from "@/lib/shop/growth-config";
@@ -24,6 +24,9 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   const action = String(body?.action ?? "") as SubscriptionAction;
   if (!ACTIONS.includes(action)) return json({ ok: false, error: "Choose a change to make." }, 400);
+  // Cancelling stays open, so an old guest subscription can always be stopped.
+  const phoneGate = action === "cancel" ? null : requirePhoneAccount(customer);
+  if (phoneGate) return phoneGate;
 
   const repo = firestoreRepo(db());
   const ref = repo.ref(`subscriptions/${id}`);

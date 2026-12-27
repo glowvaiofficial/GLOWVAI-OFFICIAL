@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { customerFrom, db, json, limitByIpShared, limitByUserShared } from "@/lib/shop/server";
+import { customerFrom, db, json, limitByIpShared, limitByUserShared, requirePhoneAccount } from "@/lib/shop/server";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
 import { applyReferralCode } from "@/lib/shop/growth/referrals";
 import { GROWTH_CONFIG } from "@/lib/shop/growth-config";
@@ -15,6 +15,8 @@ export async function POST(req: NextRequest) {
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  const phoneGate = requirePhoneAccount(customer);
+  if (phoneGate) return phoneGate;
   const userLimited = await limitByUserShared(customer.uid, "referral-apply", 10, DAY_MS, "Too many attempts. Try again tomorrow.");
   if (userLimited) return userLimited;
 

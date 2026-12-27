@@ -18,7 +18,7 @@ export async function POST(req: NextRequest) {
   if (!giftPurchaseEnabled()) return json({ ok: false, error: "Gift cards are not available yet." }, 503);
   const paused = await maintenanceRefusal(db());
   if (paused) return json(paused.body, paused.status);
-  const g = await gate(req, "gift-card-purchase", 10);
+  const g = await gate(req, "gift-card-purchase", 10, true);
   if (g.response) return g.response;
   const uid = g.uid as string;
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
