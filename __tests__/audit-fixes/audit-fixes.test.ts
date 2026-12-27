@@ -29,8 +29,8 @@ describe("hide categories with no products", () => {
 });
 
 describe("one delivery promise", () => {
-  test("the shop default matches the website: 15 minutes", () => {
-    assert.equal(DELIVERY_ETA_MINUTES, 15);
+  test("the shop default is 30 minutes (owner, 27 Dec 2026)", () => {
+    assert.equal(DELIVERY_ETA_MINUTES, 30);
   });
   test("a guest area with no area time uses the shared constant", () => {
     assert.equal(guestAreaAddress({ area: "Benz Circle", pincode: "520010" }).deliveryMinutes, DELIVERY_ETA_MINUTES);
