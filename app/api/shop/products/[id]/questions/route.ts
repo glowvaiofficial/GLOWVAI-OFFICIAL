@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { customerFrom, json, jsonPublic, limitByIp, limitByIpShared, limitByUser, limitByUserShared } from "@/lib/shop/server";
+import { customerFrom, json, jsonPublic, limitByIp, limitByIpShared, limitByUser, limitByUserShared, requirePhoneAccount } from "@/lib/shop/server";
 import { PRODUCT_ID_PATTERN, reviewFailure } from "@/lib/shop/reviews";
 import { createQuestion, listApprovedQuestions } from "@/lib/shop/qna";
 import { validateQuestionText } from "@/lib/shop/qnaRules";
@@ -24,6 +24,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  const phoneGate = requirePhoneAccount(customer);
+  if (phoneGate) return phoneGate;
   const userLimited = limitByUser(customer.uid, "product-questions", 60);
   if (userLimited) return userLimited;
   const askLimited = await limitByUserShared(customer.uid, "question", 3, 60 * 60 * 1000, "You have asked several questions recently. Try again in an hour.");

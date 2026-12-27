@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import { randomBytes } from "node:crypto";
-import { customerFrom, db, json, limitByIp, limitByUser } from "@/lib/shop/server";
+import { customerFrom, db, json, limitByIp, limitByUser, requirePhoneAccount } from "@/lib/shop/server";
 import { parseDeliveryAddress } from "@/lib/shop/orderRequest";
 import { readProductVariants, resolveVariant } from "@/lib/shop/variants";
 import { firestoreRepo } from "@/lib/shop/growth/firestoreRepo";
@@ -51,6 +51,8 @@ export async function POST(req: NextRequest) {
   if (ipLimited) return ipLimited;
   const customer = await customerFrom(req);
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
+  const phoneGate = requirePhoneAccount(customer);
+  if (phoneGate) return phoneGate;
   const userLimited = limitByUser(customer.uid, "subscriptions-write", GROWTH_CONFIG.subscriptions.writesPerUserPerHour, HOUR_MS);
   if (userLimited) return userLimited;
 
