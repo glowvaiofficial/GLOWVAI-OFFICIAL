@@ -39,8 +39,9 @@ export function parseEntry(body: unknown, now: number = Date.now()): HistoryEntr
     if (typeof key !== "string" || !CONCERN_KEY.test(key) || !isNum(score) || score < 0 || score > 1) return null;
     concerns.push({ key, score: Math.round(score * 1000) / 1000 });
   }
-  // The phone's clock is only trusted a little: a time in the future or older than a day is replaced with now.
-  const savedAt = isNum(b.savedAt) && b.savedAt <= now + 60_000 && b.savedAt >= now - 86_400_000 ? Math.round(b.savedAt) : now;
+  // The phone's clock is only trusted a little: a time in the future or older than the history is kept is
+  // replaced with now. Scans from the last 90 days keep their own date, so a backup switched on later is in the right order.
+  const savedAt = isNum(b.savedAt) && b.savedAt <= now + 60_000 && b.savedAt > now - HISTORY_RETENTION_DAYS * 86_400_000 ? Math.round(b.savedAt) : now;
   return { scanId: b.scanId, savedAt, skinScore, skinType, concerns };
 }
 

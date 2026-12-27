@@ -22,7 +22,8 @@ test("rejects bad ids, types, scores and shapes", () => {
 });
 test("replaces an untrustworthy phone clock with now", () => {
     assert.equal(parseEntry({ ...ok, savedAt: NOW + 10 * 86_400_000 }, NOW)?.savedAt, NOW);
-    assert.equal(parseEntry({ ...ok, savedAt: NOW - 30 * 86_400_000 }, NOW)?.savedAt, NOW);
+    assert.equal(parseEntry({ ...ok, savedAt: NOW - 30 * 86_400_000 }, NOW)?.savedAt, NOW - 30 * 86_400_000); // a backup switched on later keeps its dates
+    assert.equal(parseEntry({ ...ok, savedAt: NOW - 91 * 86_400_000 }, NOW)?.savedAt, NOW);
 });
 test("expires after 90 days", () => {
     assert.equal(expireAtFor(NOW) - NOW, 90 * 86_400_000);
