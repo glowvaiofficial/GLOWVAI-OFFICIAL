@@ -77,7 +77,7 @@ export const neverList = [
 export const neverListVerified = false;
 
 export const deliveryStatsClaims = [
-  { id: 'ds1', label: 'Average ETA', value: '~15 min', verified: false },
+  { id: 'ds1', label: 'Average ETA', value: '~30 min', verified: false },
   { id: 'ds2', label: 'Pincodes', value: '50+ Active', verified: false },
   { id: 'ds3', label: 'Temperature Control', value: 'Chilled Bags', verified: false },
 ];

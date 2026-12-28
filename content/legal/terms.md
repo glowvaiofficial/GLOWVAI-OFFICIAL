@@ -1,6 +1,6 @@
 # Terms and Conditions
 
-Last updated: December 25, 2026
+Last updated: December 28, 2026
 
 ## 1. About these terms
 These terms apply when you use glowvai.in, the free face scan, or order through us. By using the site you agree to them. If you do not agree, please do not use it.
@@ -34,7 +34,7 @@ You must be 18 or older to use the scan and to order.
 - Delivery areas: Vijayawada, Visakhapatnam, Hyderabad, and major postal regions across India.
 
 ## 7. Delivery
-- In Vijayawada, orders are dispatched from neighborhood dark store hubs aiming for express delivery in 15 to 30 minutes depending on rider availability and weather.
+- In Vijayawada, orders are dispatched from neighborhood dark store hubs aiming for express delivery in about 30 minutes, depending on rider availability and weather.
 - Standard deliveries across Andhra Pradesh, Telangana, and other states take 2 to 4 business days. Free shipping applies on orders above INR 499.
 
 ## 8. Cancellations

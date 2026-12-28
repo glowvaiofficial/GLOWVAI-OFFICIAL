@@ -122,7 +122,7 @@ export const storyData = {
           title: "October 2026: Still Here, Still Building",
           content: [
             "By October 2026, Sardar has experienced the full startup cycle: research, public launch, V1 traction, V2 scope traps, team lessons, and technical partnership.",
-            "The story is still being written, focused on execution, customer trust, and 15-minute delivery value."
+            "The story is still being written, focused on execution, customer trust, and 30-minute delivery value."
           ]
         }
       ]
@@ -334,7 +334,7 @@ export const storyData = {
       period: "Oct 2026 to Present",
       title: "Building the Quick-Commerce Delivery Network",
       description: [
-        "Delivery from partner stores in Vijayawada, about 15 minutes in covered areas.",
+        "Delivery from partner stores in Vijayawada, about 30 minutes in covered areas.",
         "Combining the skin scan app with doorstep delivery."
       ],
       badge: "LIVE TODAY",
