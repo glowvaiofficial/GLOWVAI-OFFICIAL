@@ -37,7 +37,7 @@ export default function TermsPage() {
       id="terms-title"
       eyebrow="Legal agreement"
       title="Terms and conditions."
-      updated="October 2026"
+      updated="December 2026"
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
@@ -73,7 +73,7 @@ export default function TermsPage() {
 
       <DocSection id="shipping" title={sections[5].title}>
         <p>
-          Delivery estimates (such as doorstep express delivery) are operational goals based on hub proximity and traffic conditions. Deliveries may experience delays during extreme weather or high volume periods. For full details on returns, see our{" "}
+          In covered areas of Vijayawada, we aim to deliver in about 30 minutes. This is an estimate and not a guarantee: it depends on distance, traffic and stock. Deliveries may experience delays during extreme weather or high volume periods. For full details on returns, see our{" "}
           <Link href="/returns" className={link}>Returns and refund policy</Link>.
         </p>
       </DocSection>
