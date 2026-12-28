@@ -5,6 +5,7 @@ import { chatWindow, cleanChatText, readMessages } from "../../lib/shop/orderCha
 test("window: open only with a partner and an on-the-way status", () => {
   assert.deepEqual(chatWindow({ status: "OUT_FOR_DELIVERY", deliveryPartnerId: "p1" }), { open: true });
   assert.deepEqual(chatWindow({ status: "READY_FOR_PICKUP", deliveryPartnerId: "p1" }), { open: true });
+  for (const status of ["PLACED", "VENDOR_ACCEPTED", "VENDOR_REJECTED"]) assert.deepEqual(chatWindow({ status }), { open: false, reason: "NO_PARTNER" });
   assert.deepEqual(chatWindow({ status: "PACKED" }), { open: false, reason: "NO_PARTNER" });
   assert.deepEqual(chatWindow({ status: "DELIVERED", deliveryPartnerId: "p1" }), { open: false, reason: "ORDER_ENDED" });
   assert.deepEqual(chatWindow({ status: "CANCELLED", deliveryPartnerId: "p1" }), { open: false, reason: "ORDER_ENDED" });
