@@ -58,9 +58,9 @@ describe("inventory extras", () => {
     assert.equal(parseInventory({ items: [{ productId: "p1", stock: 3, isAvailable: true, expiryDate: "31/03/2027" }] }).ok, false);
   });
   test("bulk paste", () => {
-    const r = parseBulkPaste("product, stock\nP1, 12\nP2\t5\t499\nbad line here\nP3 7");
+    const r = parseBulkPaste("product, stock\nP1, 12\nP2\t5\nbad line here\nP3 7");
     assert.deepEqual(r.rows.map((x) => x.productId), ["P1", "P2", "P3"]);
-    assert.equal(r.rows[1].price, "499");
+    assert.equal(r.rows[1].stock, "5");
     assert.deepEqual(r.bad, [4]);
   });
 });

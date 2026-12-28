@@ -90,7 +90,6 @@ export interface InventoryLine {
   variantId: string | null;
   stock: number;
   isAvailable: boolean;
-  unitPriceOverride?: number;
   batchNo?: string;
   expiryDate?: string;
   updatedAt: number;

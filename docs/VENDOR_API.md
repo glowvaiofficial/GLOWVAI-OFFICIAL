@@ -19,7 +19,7 @@ Order of checks on every route: CORS origin, IP limit, Firebase ID token, per-us
 | `POST /api/vendor/orders/{id}/decline` | 30/min / 20/min | `{ reason, note? }`. |
 | `POST /api/vendor/orders/{id}/packed` | 30/min / 20/min | `{ checkedProductIds }` must cover every item. |
 | `GET /api/vendor/inventory` | 60/min / 30/min | Up to 500 lines. `?variants=1` also returns each listed product's options (read-only, one extra read per product). |
-| `PUT /api/vendor/inventory` | 30/min / 20/min | 1-100 lines; products must be PUBLISHED; store price at most MRP. A line may carry `variantId` (one of the product's options): stock and availability only, no price. |
+| `PUT /api/vendor/inventory` | 30/min / 20/min | 1-100 lines; products must be PUBLISHED; a price sent here is ignored (only admin sets prices). A line may carry `variantId` (one of the product's options): stock and availability only. |
 | `GET /api/vendor/support` | 30/min / 30/min | My tickets (30). |
 | `POST /api/vendor/support` | 10/min / 5/hour | Creates `admin_tickets/TKT-VND-...` in the admin ticket shape. |
 | `GET /api/vendor/product-requests` | 60/min / 30/min | My product requests (50, newest first) with status. |

@@ -164,9 +164,15 @@ describe("order inputs", () => {
 
 describe("parseInventory", () => {
   test("accepts valid items", () => {
-    const r = parseInventory({ items: [{ productId: "p1", stock: 5, isAvailable: true, unitPriceOverride: 199 }, { productId: "p2", stock: 0, isAvailable: false }] });
+    const r = parseInventory({ items: [{ productId: "p1", stock: 5, isAvailable: true }, { productId: "p2", stock: 0, isAvailable: false }] });
     assert.ok(r.ok);
-    if (r.ok) assert.ok(!("unitPriceOverride" in r.value[1]));
+  });
+
+  test("a price sent by a store is ignored, whatever it is, and the stock still saves", () => {
+    for (const unitPriceOverride of [199, 0, -5, "free", null]) {
+      const r = parseInventory({ items: [{ productId: "p1", stock: 5, isAvailable: true, unitPriceOverride }] });
+      assert.deepEqual(r, { ok: true, value: [{ productId: "p1", stock: 5, isAvailable: true }] });
+    }
   });
 
   test("refuses bad items", () => {
@@ -175,7 +181,6 @@ describe("parseInventory", () => {
     assert.equal(parseInventory({ items: [{ productId: "p1", stock: 1.5, isAvailable: true }] }).ok, false);
     assert.equal(parseInventory({ items: [{ productId: "p1", stock: 100001, isAvailable: true }] }).ok, false);
     assert.equal(parseInventory({ items: [{ productId: "p1", stock: 1, isAvailable: "yes" }] }).ok, false);
-    assert.equal(parseInventory({ items: [{ productId: "p1", stock: 1, isAvailable: true, unitPriceOverride: 0 }] }).ok, false);
     assert.equal(parseInventory({ items: [{ productId: "p1", stock: 1, isAvailable: true }, { productId: "p1", stock: 2, isAvailable: true }] }).ok, false);
   });
 

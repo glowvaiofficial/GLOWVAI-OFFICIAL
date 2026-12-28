@@ -47,10 +47,9 @@ describe("per-option inventory writes", () => {
     }
   });
 
-  test("a store price cannot be set on an option (prices stay on the product line)", () => {
+  test("a price sent for an option is ignored (only GlowVai's admin sets prices)", () => {
     const r = parseInventory({ items: [{ productId: "serum-1", variantId: "50ml", stock: 1, isAvailable: true, unitPriceOverride: 300 }] });
-    assert.equal(r.ok, false);
-    if (!r.ok) assert.equal(r.field, "items.unitPriceOverride");
+    assert.deepEqual(r, { ok: true, value: [{ productId: "serum-1", variantId: "50ml", stock: 1, isAvailable: true }] });
   });
 
   test("the same option twice in one request is refused", () => {

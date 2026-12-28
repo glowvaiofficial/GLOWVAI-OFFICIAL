@@ -246,7 +246,6 @@ export interface InventoryInput {
   variantId?: string;
   stock: number;
   isAvailable: boolean;
-  unitPriceOverride?: number;
   /** Optional batch label and expiry (YYYY-MM-DD) for the stock on the shelf. Empty string clears it. */
   batchNo?: string;
   expiryDate?: string;
@@ -257,6 +256,10 @@ export const EXPIRY_RE = /^20\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
 /** Key of a stock line: the product id, or "productId::variantId" for one option of a product. */
 export const inventoryKey = (productId: string, variantId?: string | null): string => (variantId ? `${productId}::${variantId}` : productId);
 
+/**
+ * Reads a stock save. Only GlowVai's admin sets prices: a price sent by a store (older apps may still send
+ * `unitPriceOverride`) is ignored, never stored, so the stock itself still saves.
+ */
 export function parseInventory(body: unknown): Result<InventoryInput[]> {
   const b = (body && typeof body === "object" ? body : {}) as Doc;
   if (!Array.isArray(b.items) || b.items.length === 0) return fail("items", "Send at least one product.");
@@ -271,9 +274,6 @@ export function parseInventory(body: unknown): Result<InventoryInput[]> {
     if (it.variantId !== undefined && it.variantId !== null) {
       if (typeof it.variantId !== "string" || !VARIANT_ID_PATTERN.test(it.variantId)) return fail("items.variantId", "That option is not valid.");
       variantId = it.variantId;
-      if (it.unitPriceOverride !== undefined && it.unitPriceOverride !== null) {
-        return fail("items.unitPriceOverride", "Store prices are set per product, not per option.");
-      }
     }
     const key = inventoryKey(productId, variantId);
     if (seen.has(key)) return fail("items.productId", "A product or option appears twice. Send each one once.");
@@ -284,11 +284,6 @@ export function parseInventory(body: unknown): Result<InventoryInput[]> {
     if (typeof it.isAvailable !== "boolean") return fail("items.isAvailable", "Say whether each product is available.");
     const item: InventoryInput = { productId, stock: it.stock, isAvailable: it.isAvailable };
     if (variantId) item.variantId = variantId;
-    if (it.unitPriceOverride !== undefined && it.unitPriceOverride !== null) {
-      const price = it.unitPriceOverride;
-      if (typeof price !== "number" || !Number.isFinite(price) || price <= 0) return fail("items.unitPriceOverride", "A store price must be more than ₹0.");
-      item.unitPriceOverride = Math.round(price * 100) / 100;
-    }
     if (it.batchNo !== undefined && it.batchNo !== null) {
       const batchNo = text(it.batchNo, 31);
       if (batchNo.length > 30 || /[<>]/.test(batchNo)) return fail("items.batchNo", "The batch number can be up to 30 characters.");

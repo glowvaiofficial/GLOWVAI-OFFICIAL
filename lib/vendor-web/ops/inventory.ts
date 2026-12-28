@@ -1,4 +1,4 @@
-// Stock and store-price rules for the inventory screen. Bounds match the server (lib/vendor/validation.ts). Pure.
+// Stock rules for the inventory screen. Prices are set only by GlowVai's admin, never here. Bounds match the server (lib/vendor/validation.ts). Pure.
 import type { InventoryLine } from "./types";
 
 export const STOCK_MIN = 0;
@@ -20,51 +20,26 @@ export function parseStockInput(raw: string): Parsed<number> {
   return { ok: true, value: n };
 }
 
-/** Empty means no store price (the catalogue price applies). Otherwise a number greater than 0, to two decimals. */
-export function parsePriceInput(raw: string): Parsed<number | null> {
-  const t = raw.trim();
-  if (t === "") return { ok: true, value: null };
-  const n = Number(t);
-  if (!/^\d+(\.\d{1,2})?$/.test(t) || !Number.isFinite(n) || n <= 0) {
-    return { ok: false, error: "A store price must be more than ₹0, with at most two decimals." };
-  }
-  return { ok: true, value: Math.round(n * 100) / 100 };
-}
-
 export interface StockEdit {
   productId: string;
   stock: string;
   isAvailable: boolean;
-  price: string;
 }
 
 export interface SaveItem {
   productId: string;
   stock: number;
   isAvailable: boolean;
-  /** Omitted when there is no store price (the server then clears any override). */
-  unitPriceOverride?: number;
   batchNo?: string;
   expiryDate?: string;
 }
 
-export type EditCheck = { ok: true; item: SaveItem } | { ok: false; errors: { stock?: string; price?: string } };
+export type EditCheck = { ok: true; item: SaveItem } | { ok: false; errors: { stock?: string } };
 
 export function checkEdit(edit: StockEdit): EditCheck {
   const stock = parseStockInput(edit.stock);
-  const price = parsePriceInput(edit.price);
-  if (!stock.ok || !price.ok) {
-    return {
-      ok: false,
-      errors: {
-        ...(stock.ok ? {} : { stock: stock.error }),
-        ...(price.ok ? {} : { price: price.error }),
-      },
-    };
-  }
-  const item: SaveItem = { productId: edit.productId, stock: stock.value, isAvailable: edit.isAvailable };
-  if (price.value !== null) item.unitPriceOverride = price.value;
-  return { ok: true, item };
+  if (!stock.ok) return { ok: false, errors: { stock: stock.error } };
+  return { ok: true, item: { productId: edit.productId, stock: stock.value, isAvailable: edit.isAvailable } };
 }
 
 /** Splits a save into requests of at most SAVE_BATCH_MAX lines. */
@@ -82,12 +57,11 @@ export function productLines(lines: InventoryLine[]): InventoryLine[] {
 export interface BulkRow {
   productId: string;
   stock: string;
-  price?: string;
 }
 
 /**
- * Reads pasted lines like "PRODUCT-ID, 12" or "PRODUCT-ID<TAB>12<TAB>499" (comma, tab, semicolon or spaces; a header row
- * "product, stock" is skipped). Returns the rows and the line numbers that could not be read. Nothing is saved here.
+ * Reads pasted lines like "PRODUCT-ID, 12" or "PRODUCT-ID<TAB>12" (comma, tab, semicolon or spaces; a header row
+ * "product, stock" is skipped). A line with a third value, such as a price, is not read. Returns the rows and the line numbers that could not be read. Nothing is saved here.
  */
 export function parseBulkPaste(text: string): { rows: BulkRow[]; bad: number[] } {
   const rows: BulkRow[] = [];
@@ -98,11 +72,11 @@ export function parseBulkPaste(text: string): { rows: BulkRow[]; bad: number[] }
     const parts = line.split(/[,;\t]+/).map((x) => x.trim()).filter(Boolean);
     const cols = parts.length >= 2 ? parts : line.split(/\s+/);
     if (i === 0 && /^(product|sku|id)/i.test(cols[0] ?? "") && !/^\d+$/.test(cols[1] ?? "")) return;
-    if (cols.length < 2 || cols.length > 3 || !/^[A-Za-z0-9_-]{1,140}$/.test(cols[0]) || !/^\d+$/.test(cols[1])) {
+    if (cols.length !== 2 || !/^[A-Za-z0-9_-]{1,140}$/.test(cols[0]) || !/^\d+$/.test(cols[1])) {
       bad.push(i + 1);
       return;
     }
-    rows.push({ productId: cols[0], stock: cols[1], ...(cols[2] ? { price: cols[2] } : {}) });
+    rows.push({ productId: cols[0], stock: cols[1] });
   });
   return { rows, bad };
 }

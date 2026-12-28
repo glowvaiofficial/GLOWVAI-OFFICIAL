@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { ordersPollDelay, heartbeatActive, ORDERS_POLL_ONLINE_MS, ORDERS_POLL_OFFLINE_MS, HEARTBEAT_MS } from "../../lib/vendor-web/ops/poll";
 import { applyOrdersPage, nextSince, upsertOrder, dropOrder, ordersInTab, tabCounts, tabOf, type OrderBook } from "../../lib/vendor-web/ops/merge";
 import { allTicked, checkedProductIds, packLines } from "../../lib/vendor-web/ops/pack";
-import { checkEdit, parseStockInput, parsePriceInput, isLowStock, chunkForSave, SAVE_BATCH_MAX } from "../../lib/vendor-web/ops/inventory";
+import { checkEdit, parseStockInput, parseBulkPaste, isLowStock, chunkForSave, SAVE_BATCH_MAX } from "../../lib/vendor-web/ops/inventory";
 import { declineNoteError, declineBody } from "../../lib/vendor-web/ops/decline";
 import { validateProductRequest, pictureUrlAllowed, type ProductRequestForm } from "../../lib/vendor-web/ops/productRequest";
 import { ANALYTICS_LABELS, ORDER_VALUE_LABEL, TRUNCATED_NOTE, summaryRows } from "../../lib/vendor-web/ops/analytics";
@@ -165,23 +165,19 @@ describe("inventory validation bounds", () => {
     assert.equal(parseStockInput("1e3").ok, false);
   });
 
-  test("price override must be more than 0; empty means none", () => {
-    assert.deepEqual(parsePriceInput(""), { ok: true, value: null });
-    assert.deepEqual(parsePriceInput("199.5"), { ok: true, value: 199.5 });
-    assert.equal(parsePriceInput("0").ok, false);
-    assert.equal(parsePriceInput("-5").ok, false);
-    assert.equal(parsePriceInput("12.345").ok, false);
-  });
-
-  test("checkEdit omits the price when none is set", () => {
-    const r = checkEdit({ productId: "p1", stock: "4", isAvailable: true, price: "" });
+  test("checkEdit sends stock and availability only, never a price", () => {
+    const r = checkEdit({ productId: "p1", stock: "4", isAvailable: true });
     assert.deepEqual(r, { ok: true, item: { productId: "p1", stock: 4, isAvailable: true } });
   });
 
-  test("checkEdit reports the field that is wrong", () => {
-    const r = checkEdit({ productId: "p1", stock: "abc", isAvailable: true, price: "0" });
+  test("checkEdit reports a wrong stock number", () => {
+    const r = checkEdit({ productId: "p1", stock: "abc", isAvailable: true });
     assert.equal(r.ok, false);
-    if (!r.ok) assert.ok(r.errors.stock && r.errors.price);
+    if (!r.ok) assert.ok(r.errors.stock);
+  });
+
+  test("bulk paste reads id and stock; a line with a price is not read", () => {
+    assert.deepEqual(parseBulkPaste("P-1, 12\nP-2, 5, 499"), { rows: [{ productId: "P-1", stock: "12" }], bad: [2] });
   });
 
   test("low stock is 3 or less", () => {
