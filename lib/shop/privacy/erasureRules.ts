@@ -40,6 +40,8 @@ export function anonymiseOrder(order: Doc, uid: string, now: number): FieldPatch
     set["shippingAddress.fullAddress"] = ERASED_ADDRESS_TEXT;
     for (const f of ["phoneNumber", "landmark", "area", "addressId", "label"]) if (f in ship) remove.push(`shippingAddress.${f}`);
   }
+  // The delivery stars stay (a count, no name); the words the customer wrote go.
+  if (order.deliveryRating && typeof order.deliveryRating === "object") remove.push("deliveryRating.note");
   return { set, remove: remove.filter((f) => f.includes(".") || f in order) };
 }
 

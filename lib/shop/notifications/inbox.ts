@@ -33,6 +33,7 @@ export function categoryOfType(type: string): InboxCategory {
     case "question_answered":
     case "referral_reward":
     case "coins_credited":
+    case "support_reply":
       return "account";
     default:
       return isNotificationType(type) ? "orders" : "account";

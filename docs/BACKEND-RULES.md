@@ -131,6 +131,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/orders/[id]/delivery-code` | GET | customer, owner only |  IP 60/min, user 60/min (mem) | ORDER_ID_RE | Returns the code that hands over the parcel. In-memory limit only. |
 | `/api/shop/orders/[id]/invoice` | GET | customer, owner only |  IP 30/min, user 20/hour (mem) | ORDER_ID_PATTERN | None. |
 | `/api/shop/orders/[id]/preferences` | PATCH | customer, owner only |  IP 60/min, user 30/hour (mem) | parseSubstitutionPreference | None. |
+| `/api/shop/orders/[id]/rating` | GET, POST | customer, owner only |  GET IP and user 60/min (mem). POST IP 30/min (S), user 20/hour (S) | ORDER_ID_PATTERN, parseDeliveryRating | Delivered orders only, changeable for 7 days. One or two stars open one help request per order. |
 | `/api/shop/orders/[id]/reorder` | GET | customer, owner only |  IP 30/min, user 60/min (mem) | ORDER_ID | None. |
 | `/api/shop/orders/[id]/share` | POST, DELETE | customer, owner only |  IP 20/min, user 10 (POST) or 20 (DELETE) per min, order 10/hour (mem) | ORDER_ID_RE | None. |
 | `/api/shop/orders/[id]/tracking` | GET | customer, owner only |  IP 120/min, user 60/min (mem) | ORDER_ID_RE | None. |
@@ -140,7 +141,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/returns/[id]` | GET | customer, owner only |  IP 60/min, user 120/min (mem) | none | None. |
 | `/api/shop/support` | GET, POST | customer (guest ok) |  GET IP 30/min, user 60/min (mem). POST IP 30/min (S), user 5/hour (S) | text, length caps | Guests can open tickets. Decision 1. |
 | `/api/shop/support/reply` | POST | customer, owner only |  IP 30/min, user 60/min (mem) | validateCustomerReply | None. |
-| `/api/shop/reviews` | GET, POST, PATCH | customer (guest ok) |  GET IP 60/min, user 60/min (mem). POST and PATCH IP 30/min (S), 5 reviews/hour (S) | validateReviewInput | Guests can post reviews (buyer rules apply). |
+| `/api/shop/reviews` | GET, POST, PATCH | customer (guest ok) |  GET IP 60/min, user 60/min (mem). POST and PATCH IP 30/min (S), 20 reviews/hour (S) | validateReviewInput | Guests can post reviews (buyer rules apply). |
 | `/api/shop/profile` | GET, POST | customer |  GET IP 60/min, user 60/min (mem). POST IP 20/min, user 20/hour (mem) | validateProfileInput, indianMobile | Phone is recorded as typed until verified (phoneChangeAllowed locks a verified number). |
 | `/api/shop/profile/language` | POST | customer |  IP 20/min, user 30/min and 30/hour (mem) | language allow-list | None. |
 | `/api/shop/addresses` | GET, POST, PATCH, DELETE | customer |  GET IP 60/min, user 60/min. Writes IP 30/min, user 60/min and 60/hour (mem) | address rules, MAX_BODY_KEYS | None. |

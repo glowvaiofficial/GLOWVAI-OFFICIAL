@@ -56,8 +56,9 @@ describe("customer projection", () => {
 
   test("the fields the shop already reads are kept", () => {
     const view = customerTicket(stored());
-    assert.deepEqual(Object.keys(view).sort(), ["category", "createdAt", "id", "messages", "orderId", "resolution", "status", "subject"]);
+    assert.deepEqual(Object.keys(view).sort(), ["category", "createdAt", "description", "id", "messages", "orderId", "resolution", "status", "subject"]);
     assert.equal(view.id, "TKT-APP-1A2B");
+    assert.equal(view.description, "Still not here");
     assert.equal(view.orderId, "GV-10231");
     assert.equal(view.status, "IN_PROGRESS");
   });
@@ -111,10 +112,12 @@ describe("reply ownership and status", () => {
     assert.equal(d.messages.length, 5, "the stored messages are kept and the reply is added");
   });
 
-  test("a reply to a request waiting for the customer hands it back to the team", () => {
-    const d = decideCustomerReply(stored({ status: "WAITING_CUSTOMER" }), "uid-customer-1", "Here is the photo", NOW);
-    assert.equal(d.code, 200);
-    if (d.code === 200) assert.equal(d.status, "IN_PROGRESS");
+  test("a reply hands the request back to the team as OPEN, which the admin badge counts", () => {
+    for (const status of ["WAITING_CUSTOMER", "IN_PROGRESS", "OPEN"]) {
+      const d = decideCustomerReply(stored({ status }), "uid-customer-1", "Here is the photo", NOW);
+      assert.equal(d.code, 200);
+      if (d.code === 200) assert.equal(d.status, "OPEN");
+    }
   });
 
   test("another customer gets the same answer as a missing request", () => {

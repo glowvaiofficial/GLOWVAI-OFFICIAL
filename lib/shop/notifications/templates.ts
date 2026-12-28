@@ -33,6 +33,7 @@ export const NOTIFICATION_TYPES = [
   "delivery_failed",
   "chat_message",
   "no_store_available",
+  "support_reply",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -41,7 +42,7 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export type NotificationCategory = "orders" | "reviews" | "offers";
 
 // What the related id points at, so the app knows where a tap goes.
-export type RelatedType = "order" | "review" | "question" | "account" | "subscription";
+export type RelatedType = "order" | "review" | "question" | "account" | "subscription" | "support";
 
 export interface NotificationTemplate {
   category: NotificationCategory;
@@ -77,6 +78,8 @@ export const TEMPLATES: Readonly<Record<NotificationType, NotificationTemplate>>
   delivery_failed: { category: "orders", relatedType: "order", title: "Delivery attempt failed", body: "We could not deliver your order this time. Open your order to see the reason and what happens next." },
   chat_message: { category: "orders", relatedType: "order", title: "New message", body: "Your delivery partner sent you a message. Open your order to read it." },
   no_store_available: { category: "orders", relatedType: "order", title: "No store available", body: "No nearby store could take your order, so it was cancelled. You are not charged: if you already paid, the full amount goes back to the way you paid." },
+  // relatedId: the help request, then "_" and the number of its message, so each reply is told once.
+  support_reply: { category: "orders", relatedType: "support", title: "GlowVai replied", body: "Our team answered your message. Open Help to read it." },
   tracking_delayed: { category: "orders", relatedType: "order", title: "Running a little late", body: "Your delivery is running a little late. Open your order for the new arrival time." },
 };
 

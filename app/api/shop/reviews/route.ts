@@ -6,7 +6,8 @@ import { recordActivity } from "@/lib/shop/activity";
 
 export const dynamic = "force-dynamic";
 
-// The signed-in customer's own review of one product. Writes (post and edit) are limited to 5 an hour per customer.
+// The signed-in customer's own review of one product. Writes (post and edit) are limited to 20 an hour per customer, so a full
+// bag can be reviewed in one go.
 // The server decides who may write and says why not; the customer's name is read from their profile, never from here.
 
 // GET ?productId=...  -> the customer's review (if any), whether they can write, and the reason when they cannot.
@@ -30,7 +31,7 @@ async function writeGate(req: NextRequest): Promise<{ uid: string } | Response> 
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
   const userLimited = limitByUser(customer.uid, "reviews-own", 60);
   if (userLimited) return userLimited;
-  const reviewLimited = await limitByUserShared(customer.uid, "review-write", 5, 60 * 60 * 1000, "You have sent several reviews recently. Try again in an hour.");
+  const reviewLimited = await limitByUserShared(customer.uid, "review-write", 20, 60 * 60 * 1000, "You have sent several reviews recently. Try again in an hour.");
   if (reviewLimited) return reviewLimited;
   return { uid: customer.uid };
 }
