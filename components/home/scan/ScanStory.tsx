@@ -177,7 +177,7 @@ export function ScanStory({ city = "Vijayawada" }: { city?: string }) {
             <br /> starts <span className="text-brand">here.</span>
           </h1>
           <p className="mt-4 max-w-[40ch] text-[clamp(1.0625rem,1rem+0.4vw,1.3125rem)] leading-[1.5] text-ink-muted">
-            A free skin scan in the GlowVai app, and a simple routine at your door in about 15 minutes in {city}.
+            A free skin scan in the GlowVai app, and a simple routine at your door in about 30 minutes in {city}.
           </p>
           <div className="mt-6 flex flex-col gap-x-7 gap-y-2 sm:flex-row sm:items-center">
             <Link href={GET_APP_HREF} data-track="get_app_click" data-track-location="hero" className={cta}>

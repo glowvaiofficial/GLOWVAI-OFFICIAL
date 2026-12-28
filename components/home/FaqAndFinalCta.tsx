@@ -114,7 +114,7 @@ export function FinalCta() {
           </a>
         </p>
         <p className="mx-auto mt-3 max-w-[52ch] text-[13px] text-white/70">
-          About 15 minutes in Vijayawada, depending on distance and stock.
+          About 30 minutes in Vijayawada, depending on distance and stock.
         </p>
       </div>
     </Section>

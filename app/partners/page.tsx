@@ -47,7 +47,7 @@ const tracks = [
       "Get your cleansers, serums, and sunscreens listed in the GLOW VAI shop.",
     benefits: [
       "Your products listed with ingredients, size and price",
-      "Doorstep delivery in about 15 minutes in Vijayawada",
+      "Doorstep delivery in about 30 minutes in Vijayawada",
     ],
     requirements: "CDSCO / AYUSH approval, complete active ingredient transparency, verified batch test records.",
     cta: "Submit Brand Catalogue",

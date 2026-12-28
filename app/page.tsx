@@ -17,9 +17,9 @@ import { buildHomeGraph } from "@/lib/seo/entity-graph";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata: Metadata = {
-  title: "GLOW VAI | Skin Scan App and 15-Min Skincare Delivery",
+  title: "GLOW VAI | Skin Scan App and 30-Min Skincare Delivery",
   description:
-    "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 15 minutes in Vijayawada.",
+    "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 30 minutes in Vijayawada.",
   alternates: {
     canonical: SITE_URL,
   },
@@ -27,9 +27,9 @@ export const metadata: Metadata = {
     type: "website",
     siteName: "GLOW VAI",
     locale: "en_IN",
-    title: "GLOW VAI | Skin Scan App and 15-Min Skincare Delivery",
+    title: "GLOW VAI | Skin Scan App and 30-Min Skincare Delivery",
     description:
-      "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 15 minutes in Vijayawada.",
+      "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 30 minutes in Vijayawada.",
     url: SITE_URL,
     images: [
       {
@@ -44,9 +44,9 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     site: "@glowvai",
     creator: "@glowvai",
-    title: "GLOW VAI | Skin Scan App and 15-Min Skincare Delivery",
+    title: "GLOW VAI | Skin Scan App and 30-Min Skincare Delivery",
     description:
-      "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 15 minutes in Vijayawada.",
+      "A free skin scan in the GlowVai app, and a simple skincare routine delivered in about 30 minutes in Vijayawada.",
     images: ["/opengraph-image"],
   },
 };

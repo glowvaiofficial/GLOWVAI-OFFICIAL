@@ -23,7 +23,7 @@ const groups: TopicGroup[] = [
     topics: [
       { title: "Orders and cancellations", href: "/help/orders", body: "Place, change or cancel an order." },
       { title: "Payments", href: "/help/payments", body: "How you pay and what to do if something goes wrong." },
-      { title: "Delivery", href: "/delivery", body: "How the 15-minute estimate works and what can slow it." },
+      { title: "Delivery", href: "/delivery", body: "How the 30-minute estimate works and what can slow it." },
       { title: "Returns and refunds", href: "/returns", body: "What you can return and how long refunds take." },
     ],
   },

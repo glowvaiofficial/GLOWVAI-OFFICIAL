@@ -54,7 +54,7 @@ export async function FeaturedProducts() {
 
       <p className="mt-8 flex items-center gap-1.5 text-[13px] text-ink-light">
         <Clock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        About 15 minutes in Vijayawada, depending on distance and stock.
+        About 30 minutes in Vijayawada, depending on distance and stock.
       </p>
       <Link href={GET_APP_HREF} data-track="shop_cta_click" data-track-location="routine" className={`${pillGhost} mt-5 md:hidden`}>
         <span>Shop in the app</span>

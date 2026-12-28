@@ -12,7 +12,7 @@ import { FaqList, type FaqGroup } from "../help/_ui/FaqList";
 
 export const metadata: Metadata = {
   title: "Frequently Asked Questions & Support",
-  description: "Find instant answers regarding GLOW VAI 15-minute quick commerce delivery, the app skin scan, return policies, and product formulations.",
+  description: "Find instant answers regarding GLOW VAI 30-minute quick commerce delivery, the app skin scan, return policies, and product formulations.",
   alternates: {
     canonical: `${SITE_URL}/faq`,
   },
@@ -26,8 +26,8 @@ export const metadata: Metadata = {
 
 const faqList = [
   {
-    question: "How does GLOW VAI deliver skincare in 15 minutes?",
-    answer: "Orders are packed at partner stores in Vijayawada and sent by rider. The 15-minute time is an estimate for covered areas and depends on distance, traffic and stock.",
+    question: "How does GLOW VAI deliver skincare in 30 minutes?",
+    answer: "Orders are packed at partner stores in Vijayawada and sent by rider. The 30-minute time is an estimate for covered areas and depends on distance, traffic and stock.",
   },
   {
     question: "Is the skin scan free and private?",
