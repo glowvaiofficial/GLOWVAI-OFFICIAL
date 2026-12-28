@@ -20,6 +20,8 @@ export interface CustomerMessage {
 export interface CustomerTicket {
   id: string;
   subject: string;
+  // The customer's own first words, so the conversation starts with them.
+  description: string;
   category: string;
   status: string;
   orderId: string | null;
@@ -60,6 +62,7 @@ export function customerTicket(doc: Doc, fallbackId = ""): CustomerTicket {
   return {
     id: typeof doc.id === "string" && doc.id ? doc.id : fallbackId,
     subject: typeof doc.subject === "string" ? doc.subject : "",
+    description: typeof doc.description === "string" ? doc.description : "",
     category: typeof doc.category === "string" ? doc.category : "",
     status: typeof doc.status === "string" ? doc.status : "OPEN",
     orderId: typeof doc.orderId === "string" && doc.orderId ? doc.orderId : null,
@@ -74,9 +77,10 @@ export function canCustomerReply(status: string): boolean {
   return status === "OPEN" || status === "IN_PROGRESS" || status === "WAITING_CUSTOMER";
 }
 
-// A reply to "waiting for you" hands the request back to the team.
+// A customer reply hands the request back to the team as OPEN. The admin panel's Support badge counts OPEN requests, so a
+// new reply is seen; an answer from staff moves it on again.
 export function statusAfterCustomerReply(status: string): string {
-  return status === "WAITING_CUSTOMER" ? "IN_PROGRESS" : status;
+  return canCustomerReply(status) ? "OPEN" : status;
 }
 
 // Returns the trimmed reply, or an error for the customer. The 2000 character limit applies after trimming spaces.

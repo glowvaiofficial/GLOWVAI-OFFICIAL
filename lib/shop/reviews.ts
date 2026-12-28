@@ -91,11 +91,11 @@ function ratingDoc(productId: string, totals: RatingTotals, nowMs: number) {
   return { productId, count: totals.count, sum: totals.sum, average: averageOf(totals), updatedAtMs: nowMs };
 }
 
-// The verified-purchase check. Reads the customer's orders (capped), then the staff overlays of only those orders that
+// The verified-purchase check. Reads the customer's newest orders (capped), then the staff overlays of only those orders that
 // contain the product.
 async function deliveredOrderIdFor(uid: string, productId: string): Promise<string | null> {
   const store = db();
-  const snap = await store.collection("orders").where("userId", "==", uid).limit(100).get();
+  const snap = await store.collection("orders").where("userId", "==", uid).orderBy("createdAt", "desc").limit(100).get();
   const candidates: OrderLike[] = snap.docs
     .filter((d) => orderHasProduct(d.data().items, productId))
     .map((d) => ({ id: d.id, userId: d.data().userId, status: d.data().status, items: d.data().items }));
