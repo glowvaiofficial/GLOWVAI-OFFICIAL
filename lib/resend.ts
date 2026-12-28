@@ -74,7 +74,7 @@ export function generateGlowVaiEmailHTML(
                         </tr>
                       </table>
 
-                      <h3 style="font-size: 16px; color: #0F172A; font-weight: 800; margin-bottom: 10px;">Recommended 15-Min Routine:</h3>
+                      <h3 style="font-size: 16px; color: #0F172A; font-weight: 800; margin-bottom: 10px;">Recommended 30-Min Routine:</h3>
                       <p style="font-size: 13px; color: #475569; line-height: 1.5; background-color: #F1F5F9; padding: 15px; border-radius: 12px; margin-bottom: 25px;">
                         • <strong>Morning:</strong> Niacinamide 10% + Invisible Fluid SPF 50<br>
                         • <strong>Night:</strong> Dew Barrier Daily Hydrator with Centella Extract
@@ -85,7 +85,7 @@ export function generateGlowVaiEmailHTML(
                         <tr>
                           <td align="center">
                             <a href="https://glowvai.in/shop" target="_blank" style="display: inline-block; background-color: #0050FF; color: #FFFFFF; font-size: 14px; font-weight: 800; text-decoration: none; padding: 14px 32px; border-radius: 14px; box-shadow: 0 4px 12px rgba(0,80,255,0.3);">
-                              Dispatch Routine in 15 Minutes &rarr;
+                              Dispatch Routine in 30 Minutes &rarr;
                             </a>
                           </td>
                         </tr>
@@ -126,7 +126,7 @@ export function generateGlowVaiEmailHTML(
                   
                   <td style="background-color: #059669; padding: 30px; text-align: center;">
                     <h1 style="color: #FFFFFF; font-size: 26px; font-weight: 900; margin: 0;">GLOW VAI EXPRESS</h1>
-                    <p style="color: #A7F3D0; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-top: 5px; margin-bottom: 0;">⚡ 15-Minute Dark Store Dispatch</p>
+                    <p style="color: #A7F3D0; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 2px; margin-top: 5px; margin-bottom: 0;">⚡ 30-Minute Dark Store Dispatch</p>
                   </td>
 
                   <tr>

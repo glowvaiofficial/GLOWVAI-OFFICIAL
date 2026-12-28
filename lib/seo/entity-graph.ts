@@ -121,7 +121,7 @@ export function buildHomeGraph(): Record<string, any> {
         "@type": "WebPage",
         "@id": `${SITE_URL}/#webpage`,
         "url": `${SITE_URL}/`,
-        "name": "GLOW VAI | Skin Scan App and 15-Min Skincare Delivery",
+        "name": "GLOW VAI | Skin Scan App and 30-Min Skincare Delivery",
         "description": entityConfig.brand.description,
         "publisher": { "@id": ORG_ID },
         "inLanguage": "en-IN",

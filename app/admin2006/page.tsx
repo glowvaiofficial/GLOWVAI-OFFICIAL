@@ -518,7 +518,7 @@ export default function AdminDashboardPage() {
                       const val = e.target.value as typeof emailTemplateType;
                       setEmailTemplateType(val);
                       if (val === "scan_report") setEmailSubject("Your GLOW VAI Custom AI Skin Analysis Report");
-                      if (val === "order_confirmation") setEmailSubject("Order Confirmed | GLOW VAI 15-Min Express");
+                      if (val === "order_confirmation") setEmailSubject("Order Confirmed | GLOW VAI 30-Min Express");
                       if (val === "support_reply") setEmailSubject("GLOW VAI Support Response");
                     }}
                     className="w-full px-3.5 py-2.5 rounded-[10px] bg-paper-deep border border-ink/20 text-ink font-bold focus:outline-none focus:border-brand"

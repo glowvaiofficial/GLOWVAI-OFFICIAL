@@ -11,17 +11,17 @@ import { Eyebrow, PageHero, Panel, StepCard, pillCta, pillGhost } from "@/compon
 import { JumpNav } from "../help/_ui/JumpNav";
 
 const DESCRIPTION =
-  "Orders are packed at partner stores in Vijayawada and dispatched by local riders, reaching your doorstep in about 15 minutes in covered areas.";
+  "Orders are packed at partner stores in Vijayawada and dispatched by local riders, reaching your doorstep in about 30 minutes in covered areas.";
 
 export const metadata: Metadata = {
-  title: "15-Minute Skincare Delivery in Vijayawada",
+  title: "30-Minute Skincare Delivery in Vijayawada",
   description: DESCRIPTION,
   alternates: {
     canonical: `${SITE_URL}/delivery`,
   },
   openGraph: {
     images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "GLOW VAI skincare" }],
-    title: "15-Minute Skincare Delivery in Vijayawada | GLOW VAI",
+    title: "30-Minute Skincare Delivery in Vijayawada | GLOW VAI",
     description: DESCRIPTION,
     url: `${SITE_URL}/delivery`,
   },
@@ -37,7 +37,7 @@ const fulfillmentSteps = [
 export default function DeliveryPage() {
   const pageSchema = {
     "@context": "https://schema.org",
-    ...buildWebPageSchema("/delivery", "About 15-Minute Delivery in Vijayawada | GLOW VAI", DESCRIPTION),
+    ...buildWebPageSchema("/delivery", "About 30-Minute Delivery in Vijayawada | GLOW VAI", DESCRIPTION),
   };
 
   return (
@@ -50,10 +50,10 @@ export default function DeliveryPage() {
         crumbs={[{ label: "Home", href: "/" }, { label: "Delivery" }]}
         title={
           <>
-            Fresh skincare at your door in <span className="text-brand">about 15 minutes.</span>
+            Fresh skincare at your door in <span className="text-brand">about 30 minutes.</span>
           </>
         }
-        intro="Orders are packed at partner stores in Vijayawada and sent by rider. The 15-minute time is an estimate for covered areas and depends on distance, traffic and stock."
+        intro="Orders are packed at partner stores in Vijayawada and sent by rider. The 30-minute time is an estimate for covered areas and depends on distance, traffic and stock."
         art={{ src: "/images/home/how-3-delivery.webp", alt: "A rider handing an order to a customer at the door" }}
         actions={
           <>

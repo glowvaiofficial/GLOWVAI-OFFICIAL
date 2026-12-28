@@ -70,7 +70,7 @@ export function DeliverySection() {
         <div className="lg:col-span-5">
           <SectionTitle id="delivery-title">Do we deliver to you?</SectionTitle>
           <p className="mt-5 max-w-[46ch] text-ink-muted">
-            About 15 minutes in covered areas of Vijayawada. Orders are packed at partner stores and sent by rider.
+            About 30 minutes in covered areas of Vijayawada. Orders are packed at partner stores and sent by rider.
           </p>
           <ArtSlot art={HOME_ART.deliveryRider} sizes="(max-width: 1024px) 100vw, 460px" className="gv-reveal-scale mt-7 aspect-[4/3] w-full rounded-[20px]" />
           <p className="mt-3 text-[13px] text-ink-light">Illustration. Times are estimates.</p>

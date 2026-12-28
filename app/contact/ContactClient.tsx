@@ -134,7 +134,7 @@ export function ContactClient() {
 
             <div className="mt-5 flex flex-wrap gap-2 text-sm">
               <Link href="/delivery" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-1.5 text-ink gv-ring-soft hover:text-brand">
-                15-Min Delivery Info &rarr;
+                30-Min Delivery Info &rarr;
               </Link>
               <Link href="/returns" className="inline-flex min-h-11 items-center rounded-full bg-white px-4 py-1.5 text-ink gv-ring-soft hover:text-brand">
                 Returns & 7-Day Guarantee &rarr;

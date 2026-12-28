@@ -9,7 +9,7 @@ import { emailFor } from "@/config/emails";
 import { cn, getAssetPath } from "@/lib/utils";
 
 const DESC =
-  "Join GLOW VAI in Andhra Pradesh. We are building a skin scan app and 15-minute skincare delivery.";
+  "Join GLOW VAI in Andhra Pradesh. We are building a skin scan app and 30-minute skincare delivery.";
 
 export const metadata: Metadata = {
   title: "Careers at GLOW VAI | Join Our Team in Andhra Pradesh",
@@ -57,7 +57,7 @@ const roles = [
     type: "Full-time",
     loc: "Vijayawada, AP",
     summary:
-      "Oversee local pharmacy partner inventory, rider dispatch speed, and 15-minute SLA fulfillment across Vijayawada hubs.",
+      "Oversee local pharmacy partner inventory, rider dispatch speed, and 30-minute SLA fulfillment across Vijayawada hubs.",
     skills: ["Fleet Operations", "Inventory Audits", "Pharmacy Partner Relations", "Routing SLAs"],
   },
   {
@@ -95,7 +95,7 @@ export default function CareersPage() {
         label="Join GLOW VAI"
         crumbs={[{ label: "Careers" }]}
         title={<>Build the future of <span className="text-brand">quick-commerce skincare.</span></>}
-        intro="We pair a skin scan app with doorstep delivery in about 15 minutes in Vijayawada. We are a fast-moving, high-conviction team looking for craft-focused builders."
+        intro="We pair a skin scan app with doorstep delivery in about 30 minutes in Vijayawada. We are a fast-moving, high-conviction team looking for craft-focused builders."
         actions={
           <>
             <a href="#open-roles" className={pillCta}>

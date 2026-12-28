@@ -33,7 +33,7 @@ export default async function Image() {
             </div>
           </div>
           <div style={{ marginTop: 32, fontSize: 30, color: "#44506B", lineHeight: 1.4 }}>
-            Skin scan in the GlowVai app. Skincare in about 15 minutes in Vijayawada.
+            Skin scan in the GlowVai app. Skincare in about 30 minutes in Vijayawada.
           </div>
         </div>
 

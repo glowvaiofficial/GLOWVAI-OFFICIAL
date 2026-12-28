@@ -167,7 +167,7 @@ export function Footer() {
                 Skincare starts here.
               </p>
               <p className="mt-3 max-w-md text-[1.0625rem] leading-relaxed text-white/80">
-                Free skin scan in the GlowVai app. Delivery in about 15 minutes in covered areas of Vijayawada.
+                Free skin scan in the GlowVai app. Delivery in about 30 minutes in covered areas of Vijayawada.
               </p>
             </div>
             <Link
@@ -184,7 +184,7 @@ export function Footer() {
           <ul className="mt-10 grid grid-cols-2 gap-x-6 gap-y-6 border-t border-white/15 pt-7 lg:grid-cols-4">
             {[
               { Icon: ScanLine, t: "Skin scan", d: "In the GlowVai app" },
-              { Icon: Truck, t: "Delivery by rider", d: "About 15 min in covered areas" },
+              { Icon: Truck, t: "Delivery by rider", d: "About 30 min in covered areas" },
               { Icon: ShieldCheck, t: "Private by design", d: "Delete your data anytime" },
               { Icon: Headphones, t: "Real support", d: "WhatsApp and email" },
             ].map(({ Icon, t, d }) => (

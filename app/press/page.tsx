@@ -28,7 +28,7 @@ const pressFacts = [
   { label: "Company", val: "GLOW VAI (Glow Vai Retail)" },
   { label: "Founded", val: "2025 in Vijayawada, AP" },
   { label: "Founding Team", val: "Sardar Musthafa (Founder), Nalla Satvik (Tech Lead), Rehmit (Marketing)" },
-  { label: "Core Model", val: "Skin scan app + delivery in about 15 minutes" },
+  { label: "Core Model", val: "Skin scan app + delivery in about 30 minutes" },
   { label: "Headquarters", val: "Vijayawada, Andhra Pradesh, India" },
   { label: "Delivery area", val: "Vijayawada" },
 ];
@@ -75,7 +75,7 @@ export default function PressPage() {
         label="Press & Media"
         crumbs={[{ label: "Press" }]}
         title={<>The story of <span className="text-brand">accessible skin science.</span></>}
-        intro="GLOW VAI is a skincare platform. We combine a skin scan in our mobile app, a cosmetic skin check, with doorstep delivery in about 15 minutes in Vijayawada."
+        intro="GLOW VAI is a skincare platform. We combine a skin scan in our mobile app, a cosmetic skin check, with doorstep delivery in about 30 minutes in Vijayawada."
         actions={
           <>
             <a href={`mailto:${mail}?subject=Media Inquiry: GLOW VAI`} className={pillCta}>
@@ -112,7 +112,7 @@ export default function PressPage() {
               Shopping for skincare often means guessing in supermarket aisles or relying on confusing influencer sponsorships.
             </p>
             <p>
-              GLOW VAI began when three founders in Vijayawada, Visakhapatnam, and Hyderabad asked: <span className="font-medium text-ink">What if choosing skincare on your phone took 30 seconds, and your routine arrived at your door in 15 minutes?</span>
+              GLOW VAI began when three founders in Vijayawada, Visakhapatnam, and Hyderabad asked: <span className="font-medium text-ink">What if choosing skincare on your phone took 30 seconds, and your routine arrived at your door in 30 minutes?</span>
             </p>
             <p>
               GLOW VAI works with partner stores, so your routine can be packed nearby and brought to you.
@@ -137,7 +137,7 @@ export default function PressPage() {
           </div>
           <div className="gv-card gv-reveal p-6 sm:p-7">
             <span aria-hidden="true" className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-full bg-white text-brand gv-ring-soft"><Award className="h-5 w-5" /></span>
-            <h3 className="font-display font-bold text-xl text-ink">About 15 Minutes</h3>
+            <h3 className="font-display font-bold text-xl text-ink">About 30 Minutes</h3>
             <p className="mt-2 text-sm text-ink-muted leading-relaxed">
               Orders go out from partner stores in Vijayawada, depending on distance and stock, with live order tracking.
             </p>
@@ -197,7 +197,7 @@ export default function PressPage() {
               Journalists may quote the following overview in reporting:
             </p>
             <div className="gv-card p-6 text-base leading-relaxed text-ink">
-              &ldquo;GLOW VAI is an Indian quick-commerce skincare brand founded in Vijayawada, Andhra Pradesh. It combines a free skin scan in its mobile app, a cosmetic skin check and not a medical diagnosis, with delivery from partner stores in about 15 minutes in Vijayawada. GLOW VAI is an independent retailer and does not manufacture the products it sells.&rdquo;
+              &ldquo;GLOW VAI is an Indian quick-commerce skincare brand founded in Vijayawada, Andhra Pradesh. It combines a free skin scan in its mobile app, a cosmetic skin check and not a medical diagnosis, with delivery from partner stores in about 30 minutes in Vijayawada. GLOW VAI is an independent retailer and does not manufacture the products it sells.&rdquo;
             </div>
           </div>
 
