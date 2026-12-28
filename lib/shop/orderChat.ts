@@ -5,6 +5,9 @@ export const CHAT_MAX_LEN = 300;
 export const CHAT_MAX_MESSAGES = 100;
 export const CHAT_OPEN_STATUSES = ["PACKED", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY"] as const;
 
+/** The order is still with GlowVai or the store, so no partner has it yet. */
+const BEFORE_PARTNER = ["PAYMENT_PENDING", "PLACED", "ACCEPTED", "VENDOR_ACCEPTED", "VENDOR_REJECTED"];
+
 export type ChatSide = "customer" | "rider";
 export interface ChatMessage {
   id: string;
@@ -20,7 +23,7 @@ export function chatWindow(order: { status?: unknown; deliveryPartnerId?: unknow
   const partner = typeof order?.deliveryPartnerId === "string" && order.deliveryPartnerId !== "";
   const status = String(order?.status ?? "");
   if ((CHAT_OPEN_STATUSES as readonly string[]).includes(status)) return partner ? { open: true } : { open: false, reason: "NO_PARTNER" };
-  return { open: false, reason: "ORDER_ENDED" };
+  return { open: false, reason: BEFORE_PARTNER.includes(status) ? "NO_PARTNER" : "ORDER_ENDED" };
 }
 
 export const CHAT_CLOSED_TEXT = { NO_PARTNER: "Chat opens when a delivery partner is assigned.", ORDER_ENDED: "This chat is closed. The order is no longer on its way." } as const;
