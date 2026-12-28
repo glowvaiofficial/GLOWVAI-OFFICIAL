@@ -27,18 +27,14 @@ type Mode = "edit" | "count";
 interface RowEdit {
   stock: string;
   isAvailable: boolean;
-  price: string;
   batchNo: string;
   expiryDate: string;
 }
 
 interface RowErrors {
   stock?: string;
-  price?: string;
   expiry?: string;
 }
-
-const priceText = (line: InventoryLine) => (line.unitPriceOverride !== undefined ? String(line.unitPriceOverride) : "");
 
 export function InventoryScreen() {
   // The last answer (kept by the API client) shows at once while a fresh one loads.
@@ -90,8 +86,8 @@ export function InventoryScreen() {
   const optionLines = useMemo(() => lines.filter((l) => l.variantId !== null), [lines]);
 
   const editFor = (line: InventoryLine): RowEdit =>
-    edits[line.productId] ?? { stock: String(line.stock), isAvailable: line.isAvailable, price: priceText(line), batchNo: line.batchNo ?? "", expiryDate: line.expiryDate ?? "" };
-  // Count mode only tracks stock; edit mode tracks stock, availability and the store price.
+    edits[line.productId] ?? { stock: String(line.stock), isAvailable: line.isAvailable, batchNo: line.batchNo ?? "", expiryDate: line.expiryDate ?? "" };
+  // Count mode only tracks stock; edit mode tracks stock, availability, batch and expiry.
   const dirtyIds = productLines.filter((line) => {
     const e = edits[line.productId];
     if (!e) return false;
@@ -99,7 +95,6 @@ export function InventoryScreen() {
     return (
       e.stock !== String(line.stock) ||
       e.isAvailable !== line.isAvailable ||
-      e.price !== priceText(line) ||
       e.batchNo !== (line.batchNo ?? "") ||
       e.expiryDate !== (line.expiryDate ?? "")
     );
@@ -149,13 +144,11 @@ export function InventoryScreen() {
     for (const line of dirtyIds) {
       const e = editFor(line);
       const isCount = mode === "count";
-      // A product with options has no store-price field here, so its current price is sent back unchanged (an empty
-      // price would clear it). Count mode keeps availability and price exactly as they are.
+      // Count mode keeps availability exactly as it is.
       const result = checkEdit({
         productId: line.productId,
         stock: e.stock,
         isAvailable: isCount ? line.isAvailable : e.isAvailable,
-        price: isCount || hasVariants(line.productId) ? priceText(line) : e.price,
       });
       if (result.ok) {
         if (!isCount) {
@@ -216,7 +209,7 @@ export function InventoryScreen() {
         unknown.push(r.productId);
         continue;
       }
-      nextEdits[line.productId] = { ...editFor(line), ...(nextEdits[line.productId] ?? {}), stock: r.stock, ...(r.price && !hasVariants(line.productId) ? { price: r.price } : {}) };
+      nextEdits[line.productId] = { ...editFor(line), ...(nextEdits[line.productId] ?? {}), stock: r.stock };
       applied += 1;
     }
     setEdits(nextEdits);
@@ -233,10 +226,6 @@ export function InventoryScreen() {
     if (onlyLow && !isLowStock(l.stock)) return false;
     return true;
   });
-
-  function hasVariants(productId: string): boolean {
-    return (variants[productId] ?? []).length > 0;
-  }
 
   if (data.status === "loading" && !data.res) {
     return (
@@ -287,9 +276,9 @@ export function InventoryScreen() {
         </Notice>
       ) : null}
       {mode === "count" ? (
-        <p className="text-[14px] text-[#44506B]">Enter the number you counted on the shelf, then save all counts together. Availability and store prices are unchanged in this mode.</p>
+        <p className="text-[14px] text-[#44506B]">Enter the number you counted on the shelf, then save all counts together. Availability is unchanged in this mode.</p>
       ) : (
-        <p className="text-[14px] text-[#44506B]">Low stock is 3 or fewer. Store prices must not be more than the MRP. Saves are sent in batches of up to {SAVE_BATCH_MAX} products.</p>
+        <p className="text-[14px] text-[#44506B]">Low stock is 3 or fewer. Prices are set by GlowVai. Saves are sent in batches of up to {SAVE_BATCH_MAX} products.</p>
       )}
 
       {productLines.length === 0 ? (
@@ -325,8 +314,8 @@ export function InventoryScreen() {
           </div>
           {bulkOpen ? (
             <Card className="!p-4">
-              <label htmlFor="bulk-paste" className="text-[14px] font-semibold text-[#10182C]">Paste one product per line: id, stock, optional price</label>
-              <textarea id="bulk-paste" rows={5} value={bulkText} onChange={(ev) => setBulkText(ev.target.value)} placeholder={"PRODUCT-ID, 12\nPRODUCT-ID, 5, 499"} className="mt-2 w-full rounded-xl border border-[#E2E7F0] p-3 font-mono text-[14px]" />
+              <label htmlFor="bulk-paste" className="text-[14px] font-semibold text-[#10182C]">Paste one product per line: id, stock</label>
+              <textarea id="bulk-paste" rows={5} value={bulkText} onChange={(ev) => setBulkText(ev.target.value)} placeholder={"PRODUCT-ID, 12\nPRODUCT-ID, 5"} className="mt-2 w-full rounded-xl border border-[#E2E7F0] p-3 font-mono text-[14px]" />
               <div className="mt-2 flex items-center gap-3">
                 <Button onClick={applyBulk} disabled={!bulkText.trim()}>Fill in rows</Button>
                 {bulkNote ? <span className="text-[13px] text-[#44506B]">{bulkNote}</span> : null}
@@ -367,18 +356,6 @@ export function InventoryScreen() {
                       />
                     </StockStepper>
                   </Field>
-                  {mode === "edit" && opts.length === 0 ? (
-                    <Field id={`${idBase}-price`} label="Store price (₹)" error={err.price ?? null} hint="Optional. Leave empty to use the catalogue price.">
-                      <TextInput
-                        id={`${idBase}-price`}
-                        inputMode="decimal"
-                        value={e.price}
-                        onChange={(ev) => setEdit(line, { price: ev.target.value })}
-                        invalid={!!err.price}
-                        error={err.price ?? null}
-                      />
-                    </Field>
-                  ) : null}
                 </div>
 
                 {mode === "edit" ? (

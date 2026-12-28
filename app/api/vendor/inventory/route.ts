@@ -4,7 +4,7 @@ import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { inventoryCol, loadVendor, operatorOf } from "@/lib/vendor/store";
 import { mayManageStore } from "@/lib/vendor/state";
-import { inventoryKey, parseInventory, productMrp, variantLineProblem } from "@/lib/vendor/validation";
+import { inventoryKey, parseInventory, variantLineProblem } from "@/lib/vendor/validation";
 import { isLiveStatus } from "@/lib/catalog/liveStatus";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +19,6 @@ interface InventoryItem {
   variantId: string | null;
   stock: number;
   isAvailable: boolean;
-  unitPriceOverride?: number;
   batchNo?: string;
   expiryDate?: string;
   updatedAt: number;
@@ -56,7 +55,6 @@ function toItem(id: string, d: Doc): InventoryItem {
     updatedAt: Number(d.updatedAt) || 0,
     lastRestockedAt: Number(d.lastRestockedAt) || 0,
   };
-  if (typeof d.unitPriceOverride === "number" && d.unitPriceOverride > 0) item.unitPriceOverride = d.unitPriceOverride;
   if (typeof d.batchNo === "string" && d.batchNo) item.batchNo = d.batchNo;
   if (typeof d.expiryDate === "string" && d.expiryDate) item.expiryDate = d.expiryDate;
   return item;
@@ -92,7 +90,7 @@ export const GET = vendorRoute({ route: "inventory-get", ip: perMinute(600), use
 });
 
 // Saves stock for 1-100 lines. A product line needs a published product; a per-option line (variantId) needs an option
-// the product really has. A store price may not exceed MRP and is only set on a product line.
+// the product really has. Prices are set only by GlowVai's admin: any price sent here is ignored.
 export const PUT = vendorRoute({ route: "inventory-put", ip: perMinute(30), user: perMinute(20) }, async ({ req, me }) => {
   const parsed = parseInventory(await readJson(req));
   if (!parsed.ok) throw invalid(parsed.error, { field: parsed.field });
@@ -118,15 +116,6 @@ export const PUT = vendorRoute({ route: "inventory-put", ip: perMinute(30), user
     if (problem) throw invalid(problem, { field: "items.variantId", productId: it.productId });
   });
 
-  items.forEach((it, i) => {
-    if (it.unitPriceOverride === undefined) return;
-    const mrp = productMrp(products[i].data() as Doc);
-    if (!(mrp > 0) || it.unitPriceOverride > mrp) {
-      const label = String(products[i].get("productName") ?? it.productId);
-      throw invalid(`The store price for ${label} cannot be more than its MRP (₹${mrp}).`, { field: "items.unitPriceOverride", productId: it.productId });
-    }
-  });
-
   const now = Date.now();
   const batch = store.batch();
   const saved: InventoryItem[] = items.map((it, i) => {
@@ -141,7 +130,6 @@ export const PUT = vendorRoute({ route: "inventory-put", ip: perMinute(30), user
       updatedAt: now,
       lastRestockedAt: !prev || it.stock > prevStock || !prevRestock ? now : prevRestock,
     };
-    if (it.unitPriceOverride !== undefined) doc.unitPriceOverride = it.unitPriceOverride;
     // Batch and expiry: keep what is stored unless this save sends them (an empty value clears).
     const batchNo = it.batchNo !== undefined ? it.batchNo : typeof prev?.batchNo === "string" ? prev.batchNo : "";
     const expiryDate = it.expiryDate !== undefined ? it.expiryDate : typeof prev?.expiryDate === "string" ? prev.expiryDate : "";

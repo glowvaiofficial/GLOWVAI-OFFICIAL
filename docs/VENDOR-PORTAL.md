@@ -27,7 +27,7 @@ A store's state (`lib/vendor/state.ts`) is its application (`vendorApplications/
 | `GET /api/vendor/returns` | 60/min / 30/min | Read-only return requests on this store's orders; staff decide, no refund here (PR #135) |
 | `GET /api/vendor/payouts` | 30/min / 15/min | Read-only payout ledger (PR #138), see below |
 | `GET /api/vendor/analytics` | 30/min / 20/min | 7 or 30 days from this store's own orders (two reads of up to 500); cached 5 min per instance |
-| `GET`, `PUT /api/vendor/inventory` | 60/30 and 30/20 per min | Stock lines, up to 500; PUT saves 1 to 100 lines, per option (`variantId`), store price may not exceed MRP |
+| `GET`, `PUT /api/vendor/inventory` | 60/30 and 30/20 per min | Stock lines, up to 500; PUT saves 1 to 100 lines, per option (`variantId`); prices are set only by admin, a price sent here is ignored |
 | `GET`, `POST /api/vendor/product-requests` | 60/30 and 10/10 per min | Request a product not in the catalogue; 5 per IST day per vendor, counted in the same transaction as the write (shared limiter) |
 | `GET`, `POST /api/vendor/support` | 30/30 per min and 10/min / 5 per hour | Own tickets; creates an `admin_tickets` document; internal notes never leave the server |
 | `POST /api/vendor/push-token` | 10/min / 5/min | Register a device for notifications (Expo or FCM, web), max devices per vendor, token never returned |
@@ -56,7 +56,7 @@ Operations group (`app/vendor/(ops)/`, shell `components/vendor-web/Shell.tsx`, 
 | `/vendor/orders` | Tabs Offers, Preparing, Packed, Completed, Cancelled and **Returns** (read-only panel). Polls every 20 s while online and visible, 60 s offline; loading, empty, error and stale states |
 | `/vendor/orders/[orderId]` | Offer or order detail; accept, or decline with a reason |
 | `/vendor/orders/[orderId]/pack` | Tick every item, mark packed, then **Ready for pickup** (copy no longer claims a rider) |
-| `/vendor/inventory` | Stock per option, MRP cap on store price, low-stock chip, unsaved-change warning, Save disabled when unchanged |
+| `/vendor/inventory` | Stock per option, no price field (admin sets prices), low-stock chip, unsaved-change warning, Save disabled when unchanged |
 | `/vendor/product-requests` | Ask for new products, status chips, daily cap of 5 |
 | `/vendor/analytics` | 7 or 30 day activity, truncation noted |
 | `/vendor/earnings` | Honest: "Settlements will appear here once GlowVai sets up payouts" plus 30-day order value labelled "Order value, not your earnings" |
