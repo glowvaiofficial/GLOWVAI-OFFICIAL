@@ -138,7 +138,7 @@ export const faqItems: FAQItemData[] = [
   },
   {
     question: "How fast is delivery?",
-    answer: "About 15 minutes in covered areas of Vijayawada. Time depends on distance, traffic and stock. Check your pincode in the delivery section to see if we reach you.",
+    answer: "About 30 minutes in covered areas of Vijayawada. Time depends on distance, traffic and stock. Check your pincode in the delivery section to see if we reach you.",
     category: "Delivery",
   },
   {
