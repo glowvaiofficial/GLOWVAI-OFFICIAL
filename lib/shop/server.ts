@@ -13,7 +13,7 @@ import { checkRateLimit, memoryCheck, type RateLimitInput, type RateLimitResult 
 
 let app: App | undefined;
 
-function adminApp(): App {
+export function adminApp(): App {
   if (app) return app;
   const existing = getApps().find((a) => a.name === "shop");
   if (existing) return (app = existing);

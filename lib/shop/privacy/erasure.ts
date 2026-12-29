@@ -2,6 +2,8 @@
 // signed internal route /api/shop/internal/privacy/erase, never by a customer. Idempotent: every step looks the customer up
 // again and finds nothing the second time. Refused while the customer has an order in progress.
 import { balanceOf, moneyPath } from "../money";
+import { eraseProgram } from "@/lib/refundProgram/store";
+import { deleteFolder } from "@/lib/refundProgram/media";
 import "server-only";
 import type { Auth } from "firebase-admin/auth";
 import { FieldValue, type DocumentReference, type Firestore, type Query, type QueryDocumentSnapshot } from "firebase-admin/firestore";
@@ -106,6 +108,9 @@ export async function eraseCustomer(store: Firestore, auth: Auth, input: { uid: 
   counts.scansDeleted += await forEachDoc(store.collection("scans").where("user_id", "==", uid), (ref) => ref.delete());
   counts.subscriptionsDeleted = await forEachDoc(store.collection("subscriptions").where("uid", "==", uid), (ref) => ref.delete());
   counts.referralCodesDeleted = await forEachDoc(store.collection("referralCodes").where("ownerUid", "==", uid), (ref) => ref.delete());
+
+  // The Refund Program: videos and photos are deleted now, whatever stage it is in.
+  counts.refundProgramsErased = await eraseProgram(store, { deleteFolder }, uid, erasedOwner(uid), now);
 
   // 5. Documents with subcollections: the profile (addresses, wishlist, activity, devices, notifications, push tokens,
   // payment-method references), the wallet and its ledger, the referral link, and the staff overlay.

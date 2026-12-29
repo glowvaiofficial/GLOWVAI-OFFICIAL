@@ -5,6 +5,7 @@ import { plausibleName, plausiblePhone } from "./places/rules";
 import { text, indianMobile } from "./text";
 import { parseCoinsRequested } from "./growth/coins";
 import { parseCartLines, type CartLine } from "./variants";
+import { parseJoin, type JoinRequest } from "@/lib/refundProgram/rules";
 import { isLatLng, type LatLng } from "./tracking";
 
 export const MAX_LINES = 20;
@@ -43,6 +44,8 @@ export interface ParsedOrderRequest {
   expectedItemTotal?: number;
   // A short note for the delivery partner ("leave at the gate"): plain text, one line, at most 200 characters, "" when none.
   deliveryInstructions?: string;
+  // One product of this order added to the Refund Program, with the rules accepted (lib/refundProgram/rules.ts).
+  refundProgram?: JoinRequest | null;
 }
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
@@ -71,6 +74,8 @@ export function parseOrderRequest(body: Record<string, unknown>, options: { onli
   if (!coins.ok) return { ok: false, status: 400, error: coins.error };
   const money = parseMoneyToUse(body.moneyToUse);
   if (!money.ok) return { ok: false, status: 400, error: money.error };
+  const join = parseJoin(body.refundProgram, Date.now());
+  if (!join.ok) return { ok: false, status: 400, error: join.error };
   const couponCode = text(body.couponCode, 20).toUpperCase();
   const loc = body.customerLocation;
   const sharedLocation = isLatLng(loc) ? { lat: Math.round(loc.lat * 1e6) / 1e6, lng: Math.round(loc.lng * 1e6) / 1e6 } : null;
@@ -86,6 +91,7 @@ export function parseOrderRequest(body: Record<string, unknown>, options: { onli
       couponCode,
       tipRaw: body.tip,
       coinsRequested: coins.value,
+      ...(join.value ? { refundProgram: join.value } : {}),
       ...(money.value > 0 ? { moneyToUse: money.value } : {}),
       ...(typeof body.expectedItemTotal === "number" && Number.isFinite(body.expectedItemTotal) && body.expectedItemTotal > 0 ? { expectedItemTotal: Math.round(body.expectedItemTotal) } : {}),
       deliveryInstructions: cleanDeliveryInstructions(body.deliveryInstructions),

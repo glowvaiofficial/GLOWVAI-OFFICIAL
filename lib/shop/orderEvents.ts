@@ -9,6 +9,7 @@ import { claimNotification, releaseNotificationClaim } from "./notifyStore";
 import { notifyOnce } from "./internalNotify";
 import { EVENT_TYPE, eventsForOrder, type OrderEvent } from "./orderEventRules";
 import type { Doc } from "./orderState";
+import { onOrderEvent } from "@/lib/refundProgram/store";
 
 export async function notifyOrderEvent(uid: unknown, event: OrderEvent, orderId: string): Promise<void> {
   if (typeof uid !== "string" || !uid || !orderId) return;
@@ -22,6 +23,7 @@ export async function notifyOrderEvent(uid: unknown, event: OrderEvent, orderId:
   } catch (err) {
     console.error("[order-notify] failed", { event, code: String((err as { code?: unknown })?.code ?? "unknown") });
   }
+  await onOrderEvent(db(), orderId, event); // the Refund Program of this order, if it has one (never throws)
 }
 
 // For paths that only know the order id (vendor and rider routes, webhooks): reads the owner, then notifies.

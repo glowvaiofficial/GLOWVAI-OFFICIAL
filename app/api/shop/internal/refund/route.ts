@@ -88,7 +88,8 @@ export async function POST(req: NextRequest) {
       await notifyOrderEventById(parsed.value.orderId, refundStatus === "PROCESSED" ? "refund_completed" : "refund_initiated");
       // Per-line refund adjustment (off unless the settlement flag is on; never throws, never changes this response).
       const refundedAmount = Number((out as { refund?: { amount?: unknown } }).refund?.amount);
-      if (Number.isFinite(refundedAmount) && refundedAmount > 0) {
+      // A Refund Program payment is GlowVai's own cost: it never comes off a store's settlement.
+      if (Number.isFinite(refundedAmount) && refundedAmount > 0 && !parsed.value.requestId.startsWith("refund-program:")) {
         const orderId = parsed.value.orderId;
         const requestId = parsed.value.requestId;
         await runAfter("line settlement: refund", () => recordRefundAdjustment(orderId, { requestId, refundedPaise: Math.round(refundedAmount * 100) }));

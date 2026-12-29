@@ -13,7 +13,7 @@ export const BROADCAST_ID_PREFIX = "bc_";
 export const MAX_BROADCASTS_SHOWN = 30;
 export const MAX_STATE_ENTRIES = 300;
 
-export type LinkKind = "order" | "tracking" | "product" | "category" | "brand" | "offer" | "coupon" | "path";
+export type LinkKind = "order" | "tracking" | "product" | "category" | "brand" | "offer" | "coupon" | "path" | "refund_program";
 export interface InboxLink {
   kind: LinkKind;
   value: string;
@@ -47,6 +47,7 @@ const TRACKING_TYPES = new Set(["store_accepted", "order_packed", "out_for_deliv
 export function linkForPersonal(type: string, relatedType: RelatedType, relatedId: string | null): InboxLink | null {
   if (!relatedId) return null;
   if (relatedType === "order") return { kind: TRACKING_TYPES.has(type) ? "tracking" : "order", value: relatedId };
+  if (relatedType === "refund_program") return { kind: "refund_program", value: relatedId };
   return null;
 }
 
