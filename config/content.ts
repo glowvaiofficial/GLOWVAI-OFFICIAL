@@ -123,7 +123,7 @@ export const faqItems: FAQItemData[] = [
   },
   {
     question: "Is my photo stored on a server?",
-    answer: "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at glowvai.official@gmail.com.",
+    answer: "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at support@glowvai.in.",
     category: "Privacy & Scan",
   },
   {
@@ -163,7 +163,7 @@ export const faqItems: FAQItemData[] = [
   },
   {
     question: "How do I contact you?",
-    answer: "Message us on WhatsApp at +91 89778 55998 or email glowvai.official@gmail.com.",
+    answer: "Message us on WhatsApp at +91 8977855598 or email support@glowvai.in.",
     category: "Orders & Returns",
   },
 ];

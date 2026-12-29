@@ -10,7 +10,7 @@ const input = "gv-field";
 
 function UnsubscribeContent() {
   const searchParams = useSearchParams();
-  // The signed token from the link in a GLOW VAI email. Without it nothing can be unsubscribed, so the form is not shown.
+  // The signed token from the link in a Glowvai email. Without it nothing can be unsubscribed, so the form is not shown.
   const token = searchParams.get("token") || "";
 
   const [email, setEmail] = useState("");
@@ -26,7 +26,7 @@ function UnsubscribeContent() {
           setEmail(data.email);
         } else {
           setStatus("error");
-          setErrorMessage("This unsubscribe link is not valid. Use the unsubscribe link at the bottom of any GLOW VAI email.");
+          setErrorMessage("This unsubscribe link is not valid. Use the unsubscribe link at the bottom of any Glowvai email.");
         }
       })
       .catch(() => {});
@@ -70,14 +70,14 @@ function UnsubscribeContent() {
             <div role="status" className="mt-10 gv-pg-card p-6 sm:p-8 space-y-3">
               <p className="font-display font-semibold text-2xl">You are unsubscribed.</p>
               <p className="text-[17px] text-ink-muted">
-                Your email has been removed from GLOW VAI marketing emails. Order updates about any orders you place will still be sent.
+                Your email has been removed from Glowvai marketing emails. Order updates about any orders you place will still be sent.
               </p>
             </div>
           ) : !token ? (
             <div role="status" className="mt-10 gv-pg-card p-6 sm:p-8 space-y-3">
               <p className="font-display font-semibold text-2xl">Use the link in your email.</p>
               <p className="text-[17px] text-ink-muted">
-                To stop GLOW VAI marketing emails, open the &ldquo;Unsubscribe&rdquo; link at the bottom of any email we sent you. That link
+                To stop Glowvai marketing emails, open the &ldquo;Unsubscribe&rdquo; link at the bottom of any email we sent you. That link
                 proves the address is yours, so nobody else can unsubscribe you.
               </p>
             </div>

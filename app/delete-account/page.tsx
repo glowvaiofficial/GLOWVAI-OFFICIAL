@@ -4,13 +4,12 @@ import { siteConfig, BRAND_NAME } from "@/config/site";
 import { DataRequestForm } from "@/components/privacy/DataRequestForm";
 import { DocPage, DocSection, DocList } from "@/components/pages/DocPage";
 import { focusRing } from "@/components/home/shared";
-import { MobileContents } from "../help/_ui/MobileContents";
 import { SITE_URL } from "@/lib/site-url";
 import { emailFor } from "@/config/emails";
 
 export const metadata: Metadata = {
   title: "Delete your account",
-  description: "How to delete your GLOW VAI account and data, what is removed and what we must keep.",
+  description: "How to delete your Glowvai account and data, what is removed and what we must keep.",
   alternates: { canonical: `${SITE_URL}/delete-account` },
 };
 
@@ -33,7 +32,6 @@ export default function DeleteAccountPage() {
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
-      <MobileContents sections={sections} />
 
       <DocSection id="in-app" title={sections[0].title}>
         <p>Open the {BRAND_NAME} app, then go to Account, Settings and security, Privacy centre, and tap &ldquo;Request account deletion&rdquo;. Our team removes your account within 7 business days. You can cancel the request until we start.</p>

@@ -62,6 +62,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | Route | Methods | Auth | Rate limit | Validation | Gap |
 |---|---|---|---|---|---|
 | `/api/contact` | POST | none |  Retired: answers 410 first. Old in-memory IP 5/min sits behind it | zod contactFormSchema | Retired (RETIRED_FORM_ROUTES). None. |
+| `/api/enquiry` | POST | none | IP 6/min (mem) and IP 10/hour (S); body 6 KB; hidden trap field | zod contact and partner schemas (lib/enquiry/rules.ts) | Saves to the Contact sheet and emails support when RESEND_API_KEY is set. 502 when neither works, so nobody is told "sent" for nothing. |
 | `/api/data-request` | POST | none |  Retired (410). Old in-memory IP 5/min | zod dataRequestSchema | Retired. None. |
 | `/api/feedback` | POST | none |  Retired (410). Old in-memory IP 10/min | zod | Retired. None. |
 | `/api/lead` | POST, PATCH | POST none; PATCH admin cookie |  Retired (410). Old in-memory IP limits | zod | Retired. None. |

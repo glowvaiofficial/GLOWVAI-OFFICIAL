@@ -4,7 +4,6 @@ import { siteConfig, BRAND_NAME } from "@/config/site";
 import { DataRequestForm } from "@/components/privacy/DataRequestForm";
 import { DocPage, DocSection, DocList } from "@/components/pages/DocPage";
 import { focusRing } from "@/components/home/shared";
-import { MobileContents } from "../help/_ui/MobileContents";
 import { SITE_URL } from "@/lib/site-url";
 import { emailFor } from "@/config/emails";
 
@@ -40,11 +39,10 @@ export default function PrivacyPage() {
       id="privacy-title"
       eyebrow="Privacy policy"
       title="Privacy policy."
-      updated="24 December 2026"
+      updated="30 December 2026"
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
-      <MobileContents sections={sections} />
 
       <DocSection id="fiduciary" title={sections[0].title}>
         <p>
@@ -75,7 +73,7 @@ export default function PrivacyPage() {
           You need to sign in to use the face scan. It uses your camera only while you scan: the front one, or the back one if you switch to it. The photo is analysed {b("on your phone")}; it is not sent to any outside AI service. We do not identify you or match your face to anyone, and the result is an estimate of visible skin features, {b("not a medical test or diagnosis")}.
         </p>
         <p>
-          Your original photo is deleted from your phone shortly after analysis. If you tick the optional box &ldquo;Keep my scan photos on this phone&rdquo;, a small copy stays inside the app on your phone so you can compare your scans. That copy is not uploaded, and it is deleted when you delete it in Skin history, turn the choice off or sign out. No photo leaves your phone unless you tick the separate, optional box &ldquo;Save my scan to help improve GlowVai&rdquo;. If you tick it, a small compressed copy of the photo and its result are saved to our secure cloud storage, linked to your account, to improve the scan model, and {b("deleted automatically after 90 days")}, or sooner if you ask. Deletion runs automatically and can take up to a few days after day 90. You can delete an uploaded scan yourself in the app, under Scan history, and you can withdraw this consent at any time. We never sell or share face data, and never use it for advertising.
+          Your original photo is deleted from your phone shortly after analysis. If you tick the optional box &ldquo;Keep my scan photos on this phone&rdquo;, a small copy stays inside the app on your phone so you can compare your scans. That copy is not uploaded, and it is deleted when you delete it in Skin history, turn the choice off or sign out. No photo leaves your phone unless you tick the separate, optional box &ldquo;Save my scan to help improve GlowVai&rdquo;. If you tick it, a small compressed copy of the photo and its result are saved to our secure cloud storage, linked to your account, to improve the scan model. That one consent covers both saving the photo and using it to improve the model; without it we do neither. The copy is {b("deleted automatically after 90 days")}, or sooner if you ask. Deletion runs automatically and can take up to a few days after day 90. You can delete an uploaded scan yourself in the app, under Scan history, and you can withdraw this consent at any time. We never sell or share face data, and never use it for advertising.
         </p>
       </DocSection>
 

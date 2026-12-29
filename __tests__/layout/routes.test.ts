@@ -58,10 +58,9 @@ describe("layout route check list", () => {
     assert.doesNotMatch(vendorBranch, /gv-clear-sticky-cta/);
   });
 
-  test("site pages keep clear of the phone sticky CTA", () => {
+  test("public pages sit inside the paper-and-ink style, with nothing floating over them", () => {
     const wrapper = readFileSync(join(root, "components/layout/HeaderAndFooterWrapper.tsx"), "utf8");
-    assert.match(wrapper, /<main id="main" className="flex-1 gv-clear-sticky-cta">/);
-    const sticky = readFileSync(join(root, "components/layout/StickyCtaBar.tsx"), "utf8");
-    assert.match(sticky, /md:hidden fixed inset-x-0 bottom-0/);
+    assert.match(wrapper, /<div className="gv-art">/);
+    assert.doesNotMatch(wrapper, /StickyCtaBar|WhatsAppButton|AnnouncementBar/);
   });
 });

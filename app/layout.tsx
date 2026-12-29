@@ -1,27 +1,29 @@
 import type { Metadata, Viewport } from "next";
-import { Roboto } from "next/font/google";
+import { DM_Sans, Fraunces, Roboto } from "next/font/google";
 import { Suspense } from "react";
 import "./globals.css";
+import "./art.css";
 import { siteConfig } from "@/config/site";
 import { HeaderAndFooterWrapper } from "@/components/layout/HeaderAndFooterWrapper";
-import { getLocationFromIP } from "@/lib/location";
 import { SITE_URL } from "@/lib/site-url";
 import { CookieNotice } from "@/components/consent/CookieNotice";
 import { GA4Script } from "@/components/analytics/GA4Script";
 import { RouteTracker } from "@/components/analytics/RouteTracker";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 
-// One typeface for the whole brand: Roboto, the same face the app renders on Android. Self-hosted by next/font as a variable font
-// (one file covers every weight) and exposed as --font-roboto; --font-display and --font-body point at it in globals.css.
+// The website: Fraunces for headings, DM Sans for everything else (app/art.css). Self-hosted by next/font.
+const headingFont = Fraunces({ subsets: ["latin"], style: ["normal", "italic"], variable: "--font-fraunces", display: "swap" });
+const textFont = DM_Sans({ subsets: ["latin"], variable: "--font-dm", display: "swap" });
+// The shop preview and the store and rider pages keep Roboto; it loads only where it is used.
 const brandFont = Roboto({
   subsets: ["latin"],
   variable: "--font-roboto",
   display: "swap",
-  preload: true,
+  preload: false,
 });
 
 export const viewport: Viewport = {
-  themeColor: "#0057FB",
+  themeColor: "#FAF8F3",
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
@@ -33,10 +35,10 @@ const yandexVerification = process.env.NEXT_PUBLIC_YANDEX_VERIFICATION;
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "GLOW VAI | Skin scan and skincare app",
-    template: "%s | GLOW VAI",
+    default: "Glowvai | Skin scan, 30-minute delivery and refund promise",
+    template: "%s | Glowvai",
   },
-  description: "GLOW VAI is a skincare platform: a free skin scan in the GlowVai app, and a simple routine delivered to you.",
+  description: "A free skin scan in the Glowvai app, skincare that suits you in 30 minutes in Vijayawada, and your money back if a product causes a reaction.",
   authors: [{ name: siteConfig.name, url: SITE_URL }],
   creator: siteConfig.name,
   icons: {
@@ -53,15 +55,15 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: SITE_URL,
-    title: "GLOW VAI | Skin scan and skincare app",
-    description: "GLOW VAI is a skincare platform: a free skin scan in the GlowVai app, and a simple routine delivered to you.",
+    title: "Glowvai | Skin scan, 30-minute delivery and refund promise",
+    description: "A free skin scan in the Glowvai app, skincare that suits you in 30 minutes in Vijayawada, and your money back if a product causes a reaction.",
     siteName: siteConfig.name,
     images: [
       {
         url: "/opengraph-image",
         width: 1200,
         height: 630,
-        alt: "GLOW VAI skincare",
+        alt: "Glowvai: a woman's face in profile, painted in ink and blue watercolour",
       },
     ],
   },
@@ -84,26 +86,24 @@ export const metadata: Metadata = {
     : {}),
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const locationData = await getLocationFromIP();
-
   return (
-    <html lang="en-IN" className={brandFont.variable}>
+    <html lang="en-IN" className={`${brandFont.variable} ${headingFont.variable} ${textFont.variable}`}>
       <head>
         <link rel="icon" href="/favicon.ico" sizes="any" />
         <link rel="icon" href="/favicon-32x32.png" type="image/png" sizes="32x32" />
         <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
       </head>
-      <body className="min-h-screen bg-white text-ink flex flex-col font-sans selection:bg-brand selection:text-white">
+      <body className="min-h-screen text-ink flex flex-col font-sans selection:bg-brand selection:text-white">
         <GA4Script />
         <Suspense fallback={null}>
           <RouteTracker />
         </Suspense>
-        <HeaderAndFooterWrapper city={locationData.city}>
+        <HeaderAndFooterWrapper>
           {children}
         </HeaderAndFooterWrapper>
         <CookieNotice />

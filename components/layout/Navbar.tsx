@@ -1,109 +1,74 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { navLinks } from "@/config/nav";
-import { GET_APP_HREF } from "@/config/app";
-import { Menu, Smartphone } from "lucide-react";
-import { MobileMenu } from "./MobileMenu";
-import { cn, getAssetPath } from "@/lib/utils";
+import { MainCta } from "@/components/art/art";
 
-function GlowVaiLogo() {
-  return (
-    <span className="flex items-center gap-2.5 select-none">
-      <Image src={getAssetPath("/brand/glowvai-wordmark.png")} alt="GLOW VAI" width={132} height={35} priority className="h-8 w-auto" />
-    </span>
-  );
-}
+const Logo = () => (
+  <Link href="/" className="a-logo" aria-label="Glowvai home">
+    <Image src="/brand/glowvai-wordmark.png" alt="Glowvai" width={132} height={35} priority />
+  </Link>
+);
 
-const focusRing =
-  "focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand";
+/** Two or three pen strokes: the menu mark, or the cross that closes it. */
+const Strokes = ({ open }: { open: boolean }) => (
+  <svg width="30" height="24" viewBox="0 0 30 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+    {open ? <path d="M6 3.5C11 9 18 15.5 24 20.5M24 3C18 9.5 11 15 6.5 21" /> : <path d="M2 5C9 4.2 20 5.6 28 4.6M2.5 12.2C11 11.4 19 12.8 27.5 11.8M2 19.4C8 18.8 16 19.8 22 19" />}
+  </svg>
+);
 
 export function Navbar() {
   const pathname = usePathname();
-  const [isScrolled, setIsScrolled] = useState(false);
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [open, setOpen] = useState(false);
+  const opener = useRef<HTMLButtonElement>(null);
+  const sheet = useRef<HTMLDivElement>(null);
+  const current = (href: string) => (pathname === href ? "page" : undefined);
+
+  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
-    const handleScroll = () => setIsScrolled(window.scrollY > 8);
-    handleScroll();
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, []);
+    if (!open) return;
+    const before = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    sheet.current?.querySelector<HTMLElement>("button")?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return setOpen(false);
+      if (e.key !== "Tab" || !sheet.current) return;
+      const stops = [...sheet.current.querySelectorAll<HTMLElement>("a, button")];
+      const edge = e.shiftKey ? stops[0] : stops[stops.length - 1];
+      if (document.activeElement === edge) { e.preventDefault(); (e.shiftKey ? stops[stops.length - 1] : stops[0]).focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    const button = opener.current;
+    return () => { document.removeEventListener("keydown", onKey); document.body.style.overflow = before; button?.focus(); };
+  }, [open]);
 
   return (
-    <>
-      <a
-        href="#main"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[300] focus:bg-white focus:text-ink focus:px-4 focus:py-3 focus:rounded-full focus:border-2 focus:border-brand"
-      >
-        Skip to main content
-      </a>
-
-      <header
-        className={cn(
-          "sticky top-0 z-40 w-full min-h-16 lg:min-h-[72px] border-b flex items-center transition-[background-color,border-color,box-shadow] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]",
-          // One height at all times, so nothing jumps; only the surface changes once the page scrolls.
-          isScrolled ? "bg-white/90 backdrop-blur-md border-[#E2E7F0] shadow-[0_8px_24px_-18px_rgba(10,46,138,0.45)]" : "bg-paper border-transparent"
-        )}
-      >
-        <div className="w-full gv-page flex items-center justify-between gap-4">
-          <Link href="/" className={cn("-ml-1 p-1 rounded-lg min-h-11 inline-flex items-center", focusRing)}>
-            <GlowVaiLogo />
-          </Link>
-
-          <nav className="hidden lg:flex items-center gap-2" aria-label="Primary">
-            {navLinks.map((link) => {
-              const active = !link.href.includes("#") && (pathname === link.href || pathname.startsWith(link.href + "/"));
-              return (
-                <Link
-                  key={link.title}
-                  href={link.href}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "gv-navlink relative inline-flex min-h-11 items-center px-3.5 text-[15px] font-medium rounded-lg transition-colors duration-200",
-                    active ? "text-brand" : "text-ink hover:text-brand",
-                    focusRing
-                  )}
-                >
-                  {link.title}
-                </Link>
-              );
-            })}
-          </nav>
-
-          <div className="flex items-center gap-2 sm:gap-3">
-            <div>
-              <Link
-                href={GET_APP_HREF}
-                data-track="get_app_click"
-                data-track-location="nav"
-                className={cn(
-                  "gv-scanring inline-flex min-h-11 items-center justify-center gap-2 rounded-full bg-brand px-5 text-[15px] font-medium text-white transition-colors duration-200 hover:bg-brand-dark",
-                  focusRing
-                )}
-              >
-                <Smartphone className="h-[18px] w-[18px]" aria-hidden="true" />
-                Get the app
-              </Link>
-            </div>
-
-            <button
-              onClick={() => setIsMobileMenuOpen(true)}
-              aria-label="Open navigation menu"
-              className={cn("lg:hidden w-11 h-11 inline-flex items-center justify-center rounded-full text-ink transition-colors cursor-pointer hover:bg-brand/[0.07]", focusRing)}
-            >
-              <Menu className="w-6 h-6" aria-hidden="true" />
-            </button>
+    <header className="a-head">
+      <a href="#main" className="sr-only focus:not-sr-only">Skip to the page</a>
+      <div className="gv-page a-head-in">
+        <Logo />
+        <nav aria-label="Main" className="a-nav">
+          {navLinks.map((l) => <Link key={l.href} href={l.href} aria-current={current(l.href)}>{l.title}</Link>)}
+        </nav>
+        <MainCta from="header" small />
+        <button ref={opener} type="button" className="a-burger" aria-label="Open the menu" aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(true)}><Strokes open={false} /></button>
+      </div>
+      {open && (
+        <div ref={sheet} role="dialog" aria-modal="true" aria-label="Menu" className="a-menu">
+          <div className="gv-page a-head-in">
+            <Logo />
+            <button type="button" className="a-burger" aria-label="Close the menu" onClick={() => setOpen(false)}><Strokes open /></button>
           </div>
+          <nav aria-label="Main" className="gv-page">
+            <ul>
+              {[{ title: "Home", href: "/" }, ...navLinks].map((l) => <li key={l.href}><Link href={l.href} aria-current={current(l.href)} onClick={() => setOpen(false)}>{l.title}</Link></li>)}
+            </ul>
+          </nav>
         </div>
-      </header>
-
-      <MobileMenu
-        isOpen={isMobileMenuOpen}
-        onClose={() => setIsMobileMenuOpen(false)}
-      />
-    </>
+      )}
+    </header>
   );
 }

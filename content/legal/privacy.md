@@ -6,7 +6,7 @@ Last updated: October 11, 2026
 GLOW VAI ("we", "us") runs glowvai.in. We are an independent retailer of skincare products from Minimalist and The Derma Co. We do not make those products.
 Legal entity: GLOW VAI Technologies Pvt. Ltd.
 Registered address: A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015
-Contact: glowvai.official@gmail.com, +91 89778 55998
+Contact: support@glowvai.in, +91 8977855598
 Under India's Digital Personal Data Protection Act, 2023 ("DPDP Act"), we are the Data Fiduciary for the personal data described here.
 
 ## 2. What we collect and why
@@ -91,13 +91,13 @@ Under the DPDP Act you can:
 - withdraw consent
 - raise a grievance
 - nominate someone to exercise these rights if you die or cannot act
-Request form: glowvai.in/privacy#your-rights, or email glowvai.official@gmail.com.
+Request form: glowvai.in/privacy#your-rights, or email support@glowvai.in.
 We reply to data requests as quickly as we can, within the time the law allows. We may ask you to confirm who you are before acting.
 
 ## 11. Grievance officer
 Name: Grievance Officer, GLOW VAI Technologies
-Email: glowvai.official@gmail.com
-Phone: +91 89778 55998
+Email: support@glowvai.in
+Phone: +91 8977855598
 Hours: Monday to Friday, 10:00 AM to 6:00 PM IST
 We acknowledge complaints within 48 hours and resolve them as quickly as we can, within the time the law allows.
 If you are not satisfied, you may approach the Data Protection Board of India as the law provides.
@@ -109,4 +109,4 @@ We send promotions only if you opted in. Every email has an unsubscribe link. Yo
 We will post updates here with a new date. For material changes we will tell you in a clear way, and ask for fresh consent where the law requires it.
 
 ## 14. Contact
-GLOW VAI Technologies Pvt. Ltd., A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015, glowvai.official@gmail.com, +91 89778 55998
+GLOW VAI Technologies Pvt. Ltd., A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015, support@glowvai.in, +91 8977855598

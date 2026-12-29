@@ -31,7 +31,7 @@ export function renderEmail(
   switch (template) {
     case "contact_ack": {
       const ref = escapeHtml(data.ref || "CT-PENDING");
-      const waLink = "https://wa.me/918977855998?text=" + encodeURIComponent(`Hello GLOW VAI, following up on enquiry ${ref}`);
+      const waLink = "https://wa.me/918977855598?text=" + encodeURIComponent(`Hello GLOW VAI, following up on enquiry ${ref}`);
       const copy = emailCopy.contact_ack;
 
       const htmlContent = `
@@ -116,7 +116,7 @@ export function renderEmail(
         .join("");
 
       const waMsg = encodeURIComponent(`Hello GLOW VAI, I would like to order my routine (Ref: ${orderRef}, Persona: ${persona})`);
-      const waLink = `https://wa.me/918977855998?text=${waMsg}`;
+      const waLink = `https://wa.me/918977855598?text=${waMsg}`;
 
       const htmlContent = `
         <h2 style="font-size: 20px; color: #0F172A; margin-top: 0;">${copy.title}</h2>

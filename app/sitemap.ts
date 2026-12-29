@@ -25,10 +25,15 @@ const page = (route: string, file: string, priority: number, changeFrequency: "d
 export default function sitemap(): MetadataRoute.Sitemap {
   return [
     page("", "app/page.tsx", 1, "daily"),
+    page("/how-it-works", "app/how-it-works/page.tsx", 0.9),
+    page("/refund-program", "app/refund-program/page.tsx", 0.9),
+    page("/partners", "app/partners/page.tsx", 0.8),
+    page("/investors", "app/investors/page.tsx", 0.8),
+    page("/about", "app/about/page.tsx", 0.8),
     page("/get-app", "app/get-app/page.tsx", 0.9, "weekly"),
     page("/delivery", "app/delivery/page.tsx", 0.7),
     page("/contact", "app/contact/page.tsx", 0.6),
-    page("/returns", "app/returns/page.tsx", 0.6),
+    page("/refund-policy", "app/refund-policy/page.tsx", 0.6),
     page("/help", "app/help/page.tsx", 0.5),
     page("/help/orders", "app/help/[topic]/page.tsx", 0.4),
     page("/help/payments", "app/help/[topic]/page.tsx", 0.4),

@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { captureUtmParameters } from "@/lib/analytics/utm";
-import { isCookieNoticeHidden, isShopPath } from "@/lib/consent/notice";
+import { isCookieNoticeHidden } from "@/lib/consent/notice";
 
 /**
  * GLOW VAI Basic Consent Mode Banner.
@@ -105,36 +105,15 @@ export function CookieNotice() {
       ref={barRef}
       role="dialog"
       aria-label="Privacy and analytics choice"
-      className="gv-consent-banner fixed bottom-24 md:bottom-4 left-3 right-[76px] sm:right-auto z-[60] sm:w-[360px] bg-white text-ink border border-brand/15 rounded-[22px] md:rounded-[24px] p-2 pl-4 md:p-5 shadow-[0_12px_32px_-12px_rgba(0,87,251,.3)] max-md:flex max-md:items-center max-md:gap-2"
+      className="gv-consent-banner"
     >
-      <div className="max-md:min-w-0 max-md:flex-1">
-      <h2 className={`${isShopPath(pathname) ? "" : "font-display "}font-semibold text-sm md:text-base text-ink max-md:sr-only`}>Analytics, your choice</h2>
-      <p className="md:mt-1.5 text-xs md:text-sm leading-snug md:leading-relaxed text-ink-muted">
-        {/* Phones get one short line, so the notice stays a slim row and does not cover the main button. */}
-        <span className="md:hidden">Allow analytics? </span>
-        <span className="max-md:hidden">We use analytics to see which pages help people. We never send your name, phone, email or photos. </span>
-        <Link href="/privacy" className="gv-link-inline text-brand underline underline-offset-[3px] font-medium">
-          Privacy policy
-        </Link>
-        .
+      <p>
+        May we count which pages people read? We never send your name, phone, email or photos.{" "}
+        <Link href="/privacy">Privacy policy</Link>
       </p>
-      </div>
-      {/* Positioned, so the privacy link's tall tap area never takes a tap meant for a button. */}
-      <div className="relative max-md:flex max-md:shrink-0 max-md:gap-1.5 md:mt-4 md:grid md:grid-cols-2 md:gap-3">
-        <button
-          id="btn-accept-analytics"
-          onClick={() => updateConsent(true)}
-          className="min-h-11 px-3 md:px-4 rounded-full border border-ink/20 bg-white text-ink text-[0.9375rem] font-semibold hover:border-brand hover:text-brand transition-colors cursor-pointer focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          Accept
-        </button>
-        <button
-          id="btn-decline-analytics"
-          onClick={() => updateConsent(false)}
-          className="min-h-11 px-3 md:px-4 rounded-full border border-ink/20 bg-white text-ink text-[0.9375rem] font-semibold hover:border-brand hover:text-brand transition-colors cursor-pointer focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-brand"
-        >
-          Reject
-        </button>
+      <div>
+        <button id="btn-accept-analytics" onClick={() => updateConsent(true)}>Yes</button>
+        <button id="btn-decline-analytics" onClick={() => updateConsent(false)}>No thanks</button>
       </div>
     </div>
   );

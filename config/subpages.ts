@@ -14,7 +14,7 @@ export const careerAreas: SubPageData[] = [
     slug: "marketing-sales-revenue",
     eyebrow: "Careers",
     title: "Marketing, sales and revenue",
-    intro: "Grow GLOW VAI in Andhra Pradesh and turn interest into orders.",
+    intro: "Grow Glowvai in Andhra Pradesh and turn interest into orders.",
     sections: [
       { title: "What you would do", items: ["Plan and run campaigns for the free skin scan in our app.", "Work with partner stores, campus ambassadors and auto partners.", "Track sales and revenue and report what is working."] },
       { title: "What we look for", items: ["Clear writing in English, Telugu or both.", "Comfort talking to customers and shop owners.", "Curiosity about numbers."] },
@@ -63,7 +63,7 @@ export const helpTopics: SubPageData[] = [
     title: "Orders and cancellations",
     intro: "How to place, change or cancel an order.",
     sections: [
-      { title: "Placing an order", items: ["Add items to your bag and send the order, or message us on WhatsApp at +91 89778 55998.", "We confirm the order with you before dispatch."] },
+      { title: "Placing an order", items: ["Add items to your bag and send the order, or message us on WhatsApp at +91 8977855598.", "We confirm the order with you before dispatch."] },
       { title: "Changing or cancelling", items: ["Write to us as soon as you can, with your order number.", "If your order has not left the store yet, we will do our best to cancel it."] },
       { title: "Something wrong with your order", items: ["Missing or damaged items: write to support with a photo.", "Late order: see how delivery works on the delivery page."] },
     ],
@@ -85,11 +85,11 @@ export const helpTopics: SubPageData[] = [
     slug: "face-scan",
     eyebrow: "Help center",
     title: "App skin scan help",
-    intro: "The skin scan is in the GlowVai app. Get a good result.",
+    intro: "The skin scan is in the Glowvai app. Get a good result.",
     sections: [
       { title: "Before you scan", items: ["Face a window for even light.", "Remove glasses.", "Keep hair off your face."] },
-      { title: "Your photo", items: ["Your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan.", "Delete your data anytime by writing to glowvai.official@gmail.com."] },
-      { title: "If the scan will not start", items: ["Allow camera access for the GlowVai app in your phone settings.", "Close other apps that use the camera and try again."] },
+      { title: "Your photo", items: ["Your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan.", "Delete your data anytime by writing to support@glowvai.in."] },
+      { title: "If the scan will not start", items: ["Allow camera access for the Glowvai app in your phone settings.", "Close other apps that use the camera and try again."] },
     ],
     apply: { label: "Email us about the scan", emailKey: "contact", subject: "Face scan help" },
   },
@@ -111,7 +111,7 @@ export const partnerKinds: SubPageData[] = [
     slug: "brands",
     eyebrow: "Partners",
     title: "Brands and suppliers",
-    intro: "Want your skincare stocked on GLOW VAI?",
+    intro: "Want your skincare stocked on Glowvai?",
     sections: [
       { title: "What to send", items: ["Your catalogue with MRP.", "Batch and expiry details.", "Proof you may sell the products."] },
       { title: "How we decide", items: ["Genuine, labelled stock only.", "Full ingredient lists.", "Fair prices."] },
@@ -122,7 +122,7 @@ export const partnerKinds: SubPageData[] = [
     slug: "rider",
     eyebrow: "Partners",
     title: "Become a rider",
-    intro: "Deliver GLOW VAI orders in your area.",
+    intro: "Deliver Glowvai orders in your area.",
     sections: [
       { title: "What you do", items: ["Collect orders from partner stores.", "Deliver to the customer quickly and safely.", "Keep the customer informed."] },
       { title: "What to send", items: ["Your name, phone number and area.", "Vehicle type and licence details."] },
