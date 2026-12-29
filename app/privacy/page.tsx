@@ -75,6 +75,9 @@ export default function PrivacyPage() {
         <p>
           Your original photo is deleted from your phone shortly after analysis. If you tick the optional box &ldquo;Keep my scan photos on this phone&rdquo;, a small copy stays inside the app on your phone so you can compare your scans. That copy is not uploaded, and it is deleted when you delete it in Skin history, turn the choice off or sign out. No photo leaves your phone unless you tick the separate, optional box &ldquo;Save my scan to help improve GlowVai&rdquo;. If you tick it, a small compressed copy of the photo and its result are saved to our secure cloud storage, linked to your account, to improve the scan model. That one consent covers both saving the photo and using it to improve the model; without it we do neither. The copy is {b("deleted automatically after 90 days")}, or sooner if you ask. Deletion runs automatically and can take up to a few days after day 90. You can delete an uploaded scan yourself in the app, under Scan history, and you can withdraw this consent at any time. We never sell or share face data, and never use it for advertising.
         </p>
+        <p>
+          If you join the Glowvai Refund Program for an order, the app asks you to record a short daily video without sound, a before and an after photo, and photos of your skin if you report a reaction. These are uploaded to private, encrypted storage. Only our review team, and a dermatologist we ask for an opinion, can open them, and only after you file a claim. We compare them by eye; no software matches your face. They are {b("deleted automatically a few days after the program ends or your claim is closed")}; the app shows the exact date. We also keep a one-way code of your phone number and device, so the program is used once. You agree to this when you join, and joining is your choice.
+        </p>
       </DocSection>
 
       <DocSection id="processors" title={sections[3].title}>
@@ -98,6 +101,7 @@ export default function PrivacyPage() {
         <DocList
           items={[
             <>{b("Uploaded scan photos (only if you opted in)")}: deleted after 90 days.</>,
+            <>{b("Refund Program videos and photos (only if you joined)")}: deleted a few days after the program ends or the claim is closed. The app shows the date.</>,
             <>{b("Order, payment and invoice records")}: kept for as long as tax, consumer and accounting laws require, and in any case at least one year after the order, even if you delete your account.</>,
             <>{b("Account and profile data")}: kept while your account is active, and deleted when you ask us to delete your account. We do not keep it longer than needed once it is no longer in use.</>,
             <>{b("Security and access logs")}: kept only as long as needed to keep the service secure and as the law requires.</>,
