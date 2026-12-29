@@ -69,6 +69,15 @@ describe("analytics maths (7 days)", () => {
     assert.equal(r.averageAcceptSeconds, 75);
   });
 
+  test("a night order counts from opening time, not from when it was placed", () => {
+    const placed = NOW - 12 * 3_600_000;
+    const opening = NOW - 3 * 3_600_000;
+    const night = { orderId: "N", createdAt: placed, openingAt: opening, offerStartedAt: opening, vendorAcceptedAt: opening + 180_000, status: "ACCEPTED" };
+    assert.equal(computeAnalytics({ mine: [night], declined: [] }, { now: NOW, days: 7 }).averageAcceptSeconds, 180);
+    // Sent to a store by staff before opening time: there is no waiting time to measure.
+    assert.equal(computeAnalytics({ mine: [{ ...night, vendorAcceptedAt: placed + 60_000 }], declined: [] }, { now: NOW, days: 7 }).averageAcceptSeconds, null);
+  });
+
   test("fulfilment rate: packed-or-later over settled (packed-or-later, plus cancelled); open orders are left out", () => {
     assert.equal(r.fulfilled, 2);
     assert.equal(r.settled, 3);
