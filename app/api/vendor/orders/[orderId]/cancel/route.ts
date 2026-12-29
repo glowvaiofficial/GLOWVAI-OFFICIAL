@@ -4,11 +4,11 @@ import { notifyRiderCancelled } from "@/lib/shop/roleNotify";
 import { db } from "@/lib/shop/server";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
+import { giveBackTx } from "@/lib/vendor/giveBack";
 import { notifyOfferPool } from "@/lib/vendor/notify";
-import { heldUntil } from "@/lib/vendor/offerWindow";
-import { declinedBy, isMine, isStaffCancelled, isStockReason, orderPincode } from "@/lib/vendor/orders";
+import { isMine, isStaffCancelled, isStockReason, orderPincode } from "@/lib/vendor/orders";
 import { loadVendor, operatorOf } from "@/lib/vendor/store";
-import { ORDER_ID_RE, PRODUCT_ID_RE, parseDecline } from "@/lib/vendor/validation";
+import { ORDER_ID_RE, parseDecline } from "@/lib/vendor/validation";
 import { cancelIfNobodyHasIt } from "@/lib/shop/noStock";
 import { noteStoreDecline } from "@/lib/shop/watch";
 
@@ -41,58 +41,10 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "cancel", ip: perM
     if (order.status !== "VENDOR_ACCEPTED" && order.status !== "PACKED") {
       throw new VendorError("INVALID_STATE", 409, "Only an accepted or packed order can be given back. Ask support once it is ready for pickup.");
     }
-    const reservation = (order.stockReservation ?? {}) as Doc;
-    const items = reservation.vendorUid === me.uid && Array.isArray(reservation.items) ? (reservation.items as Doc[]) : [];
-    const inventory = store.collection("vendors").doc(me.uid).collection("vendorInventory");
-    const lines = items
-      .map((it) => {
-        const productId = String(it.productId ?? "");
-        const variantId = typeof it.variantId === "string" && it.variantId ? it.variantId : null;
-        return { key: variantId ? `${productId}::${variantId}` : productId, productId, quantity: Math.floor(Number(it.quantity) || 0) };
-      })
-      .filter((l) => PRODUCT_ID_RE.test(l.productId) && l.quantity > 0);
-    const snaps = lines.length ? await tx.getAll(...lines.map((l) => inventory.doc(l.key))) : [];
-
-    const now = Date.now();
-    snaps.forEach((s, i) => {
-      if (s.exists) tx.update(s.ref, { stock: (Number((s.data() as Doc).stock) || 0) + lines[i].quantity, updatedAt: now });
+    const riderId = await giveBackTx(tx, store, {
+      orderId, order, uid: me.uid, reason: parsed.value.reason, note: parsed.value.note, now: Date.now(),
+      actor: `Vendor ${vendor.storeName}`, event: `Store gave the order back (${parsed.value.reason}); offered to other stores`, by: "vendor",
     });
-    const dispatch = (order.dispatch ?? {}) as Doc;
-    const riderId = typeof order.deliveryPartnerId === "string" ? order.deliveryPartnerId : "";
-    const entry: Doc = { vendorUid: me.uid, reason: parsed.value.reason, at: now, stage: String(order.status) };
-    if (parsed.value.note) entry.note = parsed.value.note;
-    tx.update(ref, {
-      status: "PLACED",
-      // The other stores get the full time to accept from now (lib/vendor/offerWindow.ts).
-      // One still held for the morning stays held.
-      offerStartedAt: heldUntil(order, now) ?? now,
-      vendorId: null,
-      vendorUid: null,
-      vendorName: null,
-      vendorStatus: "PENDING",
-      vendorAcceptedAt: null,
-      vendorPackedAt: null,
-      // The rider was going to this store. Another store may be far from them, so riders are asked again once it has packed.
-      deliveryPartnerId: null,
-      deliveryPartnerName: null,
-      assignedAt: null,
-      riderAcceptedAt: null,
-      riderAtStoreAt: null,
-      "dispatch.rider": null,
-      "stockReservation.vendorUid": null,
-      "stockReservation.items": [],
-      // Staff may have sent the order to this store alone: that ends here, or no other store could take it.
-      "dispatch.targetVendorUid": null,
-      "dispatch.targetUntil": null,
-      "dispatch.declinedBy": [...new Set([...declinedBy(order), me.uid])],
-      "dispatch.declines": [...(Array.isArray(dispatch.declines) ? dispatch.declines : []), entry],
-      updatedAt: now,
-      events: [
-        ...(Array.isArray(order.events) ? order.events : []),
-        { at: now, actor: `Vendor ${vendor.storeName}`, event: `Store gave the order back (${parsed.value.reason}); offered to other stores` },
-      ],
-    });
-    if (riderId) tx.set(store.collection("riderAudit").doc(), { at: now, action: "STORE_GAVE_BACK", orderId, partnerId: riderId, from: String(order.status), to: "PLACED", actor: "vendor" });
     return { pincode: orderPincode(order), riderId, order };
   });
   // This store is in dispatch.declinedBy now, so it is not rung.
