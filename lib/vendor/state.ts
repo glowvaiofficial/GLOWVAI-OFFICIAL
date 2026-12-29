@@ -106,13 +106,13 @@ export function decisionAt(overlay: Doc): number {
 }
 
 /** Newest history entry that carries a reason (the team's note on a rejection or a documents request). */
-function latestReason(overlay: Doc): string | undefined {
+function latestReason(overlay: Doc, event?: RegExp): string | undefined {
   let bestAt = -1;
   let bestReason: string | undefined;
   for (const raw of arr(overlay.history)) {
     const h = (raw ?? {}) as Doc;
     const reason = str(h.reason).trim();
-    if (!reason) continue;
+    if (!reason || (event && !event.test(str(h.event)))) continue;
     const at = toMs(h.at);
     // Later entries win ties: history is appended in order.
     if (at >= bestAt) {
@@ -122,6 +122,8 @@ function latestReason(overlay: Doc): string | undefined {
   }
   return bestReason;
 }
+
+const reasonField = (reason: string | undefined): { reason?: string } => (reason ? { reason } : {});
 
 export interface StateResult {
   state: VendorStateName;
@@ -139,8 +141,9 @@ export function vendorStateOf(app: Doc | null, overlay: Doc | null): StateResult
   const approved = applicationStatus === "APPROVED";
   const canOperate = approved && operationalStatus === "ACTIVE";
 
-  if (operationalStatus === "SUSPENDED") return { state: "SUSPENDED", canOperate: false, approved };
-  if (approved) return { state: canOperate ? "APPROVED_ACTIVE" : "APPROVED_PAUSED", canOperate, approved };
+  // The team's own words for a suspension or a pause: only that entry, never an unrelated note from the history.
+  if (operationalStatus === "SUSPENDED") return { state: "SUSPENDED", canOperate: false, approved, ...reasonField(latestReason(o, /suspended$/i)) };
+  if (approved) return { state: canOperate ? "APPROVED_ACTIVE" : "APPROVED_PAUSED", canOperate, approved, ...(canOperate ? {} : reasonField(latestReason(o, /paused$/i))) };
 
   if (applicationStatus === "REJECTED" || applicationStatus === "DOCUMENTS_REQUESTED") {
     // A resubmission made after the team's last change goes back to the queue (no reason or document list).
@@ -157,7 +160,7 @@ export function vendorStateOf(app: Doc | null, overlay: Doc | null): StateResult
     }
     return result;
   }
-  if (applicationStatus === "UNDER_REVIEW") return { state: "UNDER_REVIEW", canOperate: false, approved: false };
+  if (applicationStatus === "UNDER_REVIEW") return { state: "UNDER_REVIEW", canOperate: false, approved: false, ...(str(o.kycStatus).toUpperCase() === "FAILED" ? reasonField(latestReason(o, /^KYC failed/i)) : {}) };
   // No staff decision yet (or SUBMITTED): the application's own status.
   if (str(app.status).toUpperCase() === "REJECTED") return { state: "REJECTED", canOperate: false, approved: false };
   return { state: "SUBMITTED", canOperate: false, approved: false };

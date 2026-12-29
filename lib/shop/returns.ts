@@ -182,6 +182,8 @@ export interface CustomerReturnView {
   reason: ReturnReason;
   note: string;
   status: ReturnStatus;
+  /** Why it was turned down, written by staff for the customer. Null for every other status. */
+  rejectionReason: string | null;
   items: ReturnLine[];
   createdAt: number | null;
   updatedAt: number | null;
@@ -199,6 +201,7 @@ export function customerReturnView(doc: Doc, returnId: string): CustomerReturnVi
     reason: (RETURN_REASONS as readonly string[]).includes(String(doc.reason)) ? (doc.reason as ReturnReason) : "DAMAGED",
     note: typeof doc.note === "string" ? doc.note : "",
     status: (RETURN_STATUSES as readonly string[]).includes(String(doc.status)) ? (doc.status as ReturnStatus) : "REQUESTED",
+    rejectionReason: doc.status === "REJECTED" && typeof doc.rejectionReason === "string" ? doc.rejectionReason.trim().slice(0, RETURN_NOTE_MAX) || null : null,
     items: (Array.isArray(doc.items) ? doc.items : []).map((raw) => {
       const it = (raw ?? {}) as Doc;
       return {

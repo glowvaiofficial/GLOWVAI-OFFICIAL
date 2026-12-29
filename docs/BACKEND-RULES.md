@@ -205,10 +205,12 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/vendor/catalog/image-upload` | POST | approved vendor |  IP 20/min, user 6/min (S) plus 20/day per store (S) | parseImageUpload (JPEG/PNG/WebP by magic bytes, 1.5 MB decoded), 2 MB body cap | Writes 1 + up to 3 Firestore documents (catalogImages). |
 | `/api/shop/catalog-image/[id]` | GET | public (random 24-hex id) | IP 240/min (mem) | id pattern | Read-only: 1 + up to 3 reads on a CDN miss; cached for a year. |
 | `/api/vendor/product-requests` | GET, POST | vendor |  GET IP 60/min, user 30/min (mem). POST IP 10/min, user 10/min (S) | parseProductRequest | None. Since Stage 2, a request with size/variant/tagline/subcategory/confirmNew first runs the catalogue match (about 85 reads); older callers do not. |
+| `/api/vendor/product-requests/answer` | POST | vendor | IP 10/min, user 20/hour (S) | parseRequestAnswer | Own request only, and only while it is NEEDS_INFO; it goes back to PENDING. |
 | `/api/vendor/push-token` | DELETE, POST | vendor |  IP 10/min, user 5/min (mem) | parseVendorPushToken | None. |
 | `/api/vendor/returns` | GET | vendor |  IP 60/min, user 30/min (mem) | none | None. |
 | `/api/vendor/status` | POST | vendor |  IP 30/min, user 20/min (mem) | status allow-list | None. |
 | `/api/vendor/support` | GET, POST | vendor |  GET IP and user 30/min. POST IP 10/min, user 5/hour (mem) | parseTicket | None. |
+| `/api/vendor/support/reply` | POST | vendor | IP 10/min, user 10/hour (S) | validateCustomerReply (2000 characters) | Own open ticket only; the read and the write are one transaction. |
 
 ### G. Rider API (riderRoute: same-origin and JSON on writes, IP limit, rider session cookie, partner limit)
 
@@ -443,7 +445,7 @@ These routes exist and are listed so the table is complete. Their limits and val
 | `/api/rider/settlements` | GET | approved rider, own data only | IP 300/min, partner 30/min (mem) | none (no input) | Payout history in rupees: `riderSettlements` (paid weeks, reference as `utr`) plus unsettled `riderEarnings` grouped by week. Newest first, 100 rows max (`truncated`). Never `paidBy`, other riders or bank details. |
 | `/api/rider/heartbeat` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/history` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
-| `/api/rider/issues` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/rider/issues` | GET, POST | approved rider | GET IP 600/min, partner 30/min. POST IP 20/hour, partner 8/hour | route file | GET lists the partner's own reports with the answer written for them. |
 | `/api/rider/offers` | GET | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/offers/[orderId]/accept` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/rider/offers/[orderId]/decline` | POST | approved rider | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
@@ -458,6 +460,7 @@ These routes exist and are listed so the table is complete. Their limits and val
 | `/api/shop/internal/dispatch` | POST | server-to-server signature | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/shop/internal/keep-offering` | POST | HMAC (INTERNAL_API_SECRET) plus 5-minute timestamp | IP 120/min (mem), before the HMAC | orderId pattern, 1 KB body cap | The shop calls itself. Answers at once, then asks the stores again for about 5 minutes while the order waits. Never changes the order; each ring is claimed first, so a repeat rings nobody twice. An order never runs out (owner decision 25 Dec 2026): only a store or a cancellation ends the wait. |
 | `/api/shop/internal/order-cancelled` | POST | HMAC (INTERNAL_API_SECRET) plus 5-minute timestamp | IP 60/min (mem), before the HMAC | orderId pattern, 1 KB body cap | The admin calls it after staff cancelled an order. Answers at once, then tells the customer, the store and the rider once (stamp staffCancelNotifiedAt) and closes the open alerts. Leaves an order that staff did not cancel alone. |
+| `/api/shop/internal/partner-notice` | POST | HMAC (INTERNAL_API_SECRET) plus 5-minute timestamp | IP 60/min (mem), before the HMAC | parsePartnerNotice, 1 KB body cap | The admin tells a store or a rider about their own account. Fixed texts only (lib/shop/partnerNotice.ts); each (role, id, type, key) is sent once (partnerNoticeClaims). |
 | `/api/shop/internal/ring-offer` | POST | HMAC (INTERNAL_API_SECRET) plus 5-minute timestamp | IP 60/min (mem), before the HMAC | orderId pattern, 1 KB body cap | The admin calls it after a re-offer. Answers at once, then rings only the store staff chose (while that lasts), else every store that may take the order. Never changes the order; an order that is not waiting for a store rings nobody, and a repeated call for the same offer rings nobody again. Added 23 Dec 2026. |
 | `/api/shop/layout-image/[id]` | GET | public | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/shop/notifications/dismiss` | POST | signed-in customer | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |

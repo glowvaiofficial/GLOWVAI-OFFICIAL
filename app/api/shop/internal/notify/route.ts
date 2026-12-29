@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 // Server-to-server only: another GlowVai service asks the shop to tell a customer about an event. The request is signed
 // with INTERNAL_API_SECRET (lib/shop/refunds.ts). The copy comes from lib/shop/notifications/templates.ts; the caller
 // sends only the type and a related id. Each (uid, type, relatedId) is sent once: a repeat returns duplicate: true.
-// Body: { uid, type, relatedId? }.
+// Body: { uid, type, relatedId?, step? }. `step` makes each stage of one return its own notification.
 export async function POST(req: NextRequest) {
   const ipLimited = limitByIp(req, "internal-notify", 60);
   if (ipLimited) return ipLimited;

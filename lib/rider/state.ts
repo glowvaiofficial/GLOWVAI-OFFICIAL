@@ -65,13 +65,13 @@ const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 
-function latestReason(overlay: Doc): string | undefined {
+function latestReason(overlay: Doc, event?: RegExp): string | undefined {
   let bestAt = -1;
   let best: string | undefined;
   for (const raw of arr(overlay.history)) {
     const h = (raw ?? {}) as Doc;
     const reason = str(h.reason).trim();
-    if (!reason) continue;
+    if (!reason || (event && !event.test(str(h.event)))) continue;
     const at = toMs(h.at);
     if (at >= bestAt) {
       bestAt = at;
@@ -97,7 +97,7 @@ export function riderStateOf(app: Doc | null, overlay: Doc | null): StateResult 
   const approved = applicationStatus === "APPROVED";
 
   if (operationalStatus === "SUSPENDED") {
-    const reason = latestReason(o);
+    const reason = latestReason(o, /suspended$/i) ?? latestReason(o);
     return { state: "SUSPENDED", canDeliver: false, ...(reason ? { reason } : {}) };
   }
   if (approved) return { state: "APPROVED", canDeliver: true };
@@ -117,7 +117,10 @@ export function riderStateOf(app: Doc | null, overlay: Doc | null): StateResult 
     }
     return result;
   }
-  if (applicationStatus === "UNDER_REVIEW") return { state: "UNDER_REVIEW", canDeliver: false };
+  if (applicationStatus === "UNDER_REVIEW") {
+    const reason = str(o.kycStatus).toUpperCase() === "FAILED" ? latestReason(o, /^KYC failed/i) : undefined;
+    return { state: "UNDER_REVIEW", canDeliver: false, ...(reason ? { reason } : {}) };
+  }
   return { state: "SUBMITTED", canDeliver: false };
 }
 

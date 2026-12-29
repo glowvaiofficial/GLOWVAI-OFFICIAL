@@ -4,6 +4,7 @@ import { invalid } from "@/lib/vendor/errors";
 import { perHour, perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { isMine } from "@/lib/vendor/orders";
 import { loadVendor } from "@/lib/vendor/store";
+import { vendorMayReply } from "@/lib/vendor/supportReply";
 import { parseTicket } from "@/lib/vendor/validation";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,7 @@ export const GET = vendorRoute({ route: "support-get", ip: perMinute(600), user:
         orderId: (t.orderId as string | null) ?? null,
         createdAt: String(t.createdAt ?? ""),
         resolution: (t.resolution as string | null) ?? null,
+        canReply: vendorMayReply(t.status),
         messages: (Array.isArray(t.messages) ? t.messages : []).map((m: Doc) => ({ at: m.at, kind: m.kind, text: m.text })),
       };
     })
