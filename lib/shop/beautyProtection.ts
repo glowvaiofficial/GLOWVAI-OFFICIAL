@@ -128,6 +128,8 @@ export function claimView(id: string, data: Record<string, unknown>) {
     photos: Array.isArray(data.photos) ? data.photos.filter((p): p is string => typeof p === "string").slice(0, CLAIM_MAX_PHOTOS) : [],
     status,
     statusText: CLAIM_STATUS_TEXT[status],
+    // Only what staff wrote for the customer. The reviewer's own note (decisionNote) stays in the admin.
+    answer: typeof data.customerNote === "string" ? data.customerNote.trim().slice(0, 500) || null : null,
     fee: 0,
     createdAt: Number(data.createdAt) || 0,
     updatedAt: Number(data.updatedAt) || 0,

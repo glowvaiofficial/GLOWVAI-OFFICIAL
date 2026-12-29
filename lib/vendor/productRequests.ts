@@ -161,6 +161,33 @@ export function parseProductRequest(body: unknown): Result<ProductRequestInput> 
   return { ok: true, value };
 }
 
+const REQUEST_ID = /^PR-[A-Z0-9]{4,40}$/;
+
+/** The store's answer to a request that came back with a question: a few words, and optionally more pictures. */
+export function parseRequestAnswer(body: unknown): { ok: true; value: { requestId: string; answer: string; pictureUrls: string[] } } | { ok: false; field: string; error: string } {
+  const b = (body && typeof body === "object" ? body : {}) as Record<string, unknown>;
+  const requestId = typeof b.requestId === "string" ? b.requestId : "";
+  if (!REQUEST_ID.test(requestId)) return { ok: false, field: "requestId", error: "That request could not be found." };
+  const answer = clean(b.answer);
+  if (answer.length < 3 || answer.length > 500) return { ok: false, field: "answer", error: "Write your answer in 3 to 500 characters." };
+  const list = b.pictureUrls ?? [];
+  if (!Array.isArray(list) || list.length > MAX_PICTURES) return { ok: false, field: "pictureUrls", error: `Add up to ${MAX_PICTURES} pictures.` };
+  const pictureUrls: string[] = [];
+  for (const raw of list) {
+    const url = typeof raw === "string" ? raw.trim() : "";
+    if (!pictureUrlAllowed(url)) return { ok: false, field: "pictureUrls", error: "Pictures must be https links from an image host GlowVai accepts." };
+    if (!pictureUrls.includes(url)) pictureUrls.push(url);
+  }
+  return { ok: true, value: { requestId, answer, pictureUrls } };
+}
+
+/** What to write for an answer, or null when the request does not wait for one. New pictures replace the oldest beyond the limit. */
+export function planRequestAnswer(d: Record<string, unknown>, answer: string, pictureUrls: string[], now: number): Record<string, unknown> | null {
+  if (normaliseStatus(d.status) !== "NEEDS_INFO") return null;
+  const old = Array.isArray(d.pictureUrls) ? d.pictureUrls.filter((u): u is string => typeof u === "string") : [];
+  return { status: "PENDING", vendorAnswer: answer, vendorAnsweredAt: now, updatedAt: now, pictureUrls: [...new Set([...pictureUrls, ...old])].slice(0, MAX_PICTURES) };
+}
+
 /** The status a request is shown with. Anything the admin team sets outside the enum is shown as PENDING. */
 export function normaliseStatus(v: unknown): ProductRequestStatus {
   const s = typeof v === "string" ? v.toUpperCase() : "";
@@ -182,6 +209,8 @@ export interface ProductRequestView {
   staffNote: string | null;
   createdAt: number;
   updatedAt: number;
+  /** The store's own last answer to GlowVai's question, when it gave one. */
+  vendorAnswer?: string;
   /** Only present when the request was sent with them. */
   size?: string;
   variant?: string;
@@ -224,6 +253,7 @@ export function toRequestView(id: string, d: Record<string, unknown>): ProductRe
     staffNote: note || null,
     createdAt: msOf(d.createdAt),
     updatedAt: msOf(d.updatedAt),
+    ...(clean(d.vendorAnswer) ? { vendorAnswer: clean(d.vendorAnswer) } : {}),
     ...extra,
     ...wizardExtras(d),
   };

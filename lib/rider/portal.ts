@@ -301,6 +301,18 @@ export async function historyOf(partnerId: string) {
     .sort((a, b) => b.deliveredAt - a.deliveredAt);
 }
 
+/** The partner's own reports. `answer` is what staff wrote for the partner; an internal note is never copied. */
+export async function issuesOf(partnerId: string) {
+  const snap = await db().collection("riderIssues").where("partnerId", "==", partnerId).limit(60).get();
+  return snap.docs
+    .map((d) => {
+      const i = d.data() as Doc;
+      return { id: d.id, at: num(i.at), type: str(i.type), orderId: str(i.orderId) || null, note: str(i.note), resolved: i.status === "RESOLVED", resolvedAt: num(i.resolvedAt) || null, answer: str(i.partnerAnswer).slice(0, 500) || null };
+    })
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 20);
+}
+
 export async function reportIssue(partner: RiderPartner, type: unknown, orderIdIn: unknown, note: unknown, now = Date.now()) {
   if (typeof type !== "string" || !(ISSUE_TYPES as readonly string[]).includes(type)) throw new RiderError("INVALID_INPUT", 400, "Choose what the problem is about.");
   const text = cleanNote(note);

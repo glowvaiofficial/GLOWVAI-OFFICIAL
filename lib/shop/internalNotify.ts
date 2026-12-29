@@ -10,6 +10,8 @@ export interface InternalNotifyBody {
   uid: string;
   type: NotificationType;
   relatedId: string | null;
+  /** Tells two events of the same thing apart (each step of one return). Without it a thing is announced once. */
+  step?: string;
 }
 
 export function parseInternalNotify(body: unknown): { ok: true; value: InternalNotifyBody } | { ok: false; error: string } {
@@ -22,12 +24,13 @@ export function parseInternalNotify(body: unknown): { ok: true; value: InternalN
     if (!isRelatedId(b.relatedId)) return { ok: false, error: "relatedId must be a plain id (letters, digits, - and _)." };
     relatedId = b.relatedId;
   }
-  return { ok: true, value: { uid, type: b.type, relatedId } };
+  if (b.step !== undefined && (typeof b.step !== "string" || !/^[A-Za-z0-9_-]{1,40}$/.test(b.step))) return { ok: false, error: "step must be a short plain word." };
+  return { ok: true, value: { uid, type: b.type, relatedId, ...(typeof b.step === "string" ? { step: b.step } : {}) } };
 }
 
 // One claim per (uid, type, relatedId). The id is a hash so no raw id is used as a document name.
-export function notifyClaimId(uid: string, type: string, relatedId: string | null): string {
-  return createHash("sha256").update(`${uid}\n${type}\n${relatedId ?? ""}`, "utf8").digest("hex");
+export function notifyClaimId(uid: string, type: string, relatedId: string | null, step?: string): string {
+  return createHash("sha256").update(`${uid}\n${type}\n${relatedId ?? ""}${step ? `\n${step}` : ""}`, "utf8").digest("hex");
 }
 
 export interface ClaimStore {
@@ -45,7 +48,7 @@ export async function notifyOnce(
   notify: (uid: string, event: NotifyEvent) => Promise<NotifyResult>,
   body: InternalNotifyBody,
 ): Promise<NotifyOnceOutcome> {
-  const claimId = notifyClaimId(body.uid, body.type, body.relatedId);
+  const claimId = notifyClaimId(body.uid, body.type, body.relatedId, body.step);
   const first = await store.claim(body.uid, claimId);
   if (!first) return { duplicate: true };
   const result = await notify(body.uid, { type: body.type, relatedId: body.relatedId });
