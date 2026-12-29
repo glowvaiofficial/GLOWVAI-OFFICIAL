@@ -82,7 +82,11 @@ export async function eraseCustomer(store: Firestore, auth: Auth, input: { uid: 
 
   const counts: ErasureCounts = {};
   // 2. Kept records, stripped of personal fields.
-  for (const o of orders) await o.ref.update(toUpdate(anonymiseOrder(o.data, uid, now)));
+  for (const o of orders) {
+    // The delivery chat can hold an address or a phone number typed by the customer.
+    await store.recursiveDelete(o.ref.collection("chat"));
+    await o.ref.update(toUpdate(anonymiseOrder(o.data, uid, now)));
+  }
   counts.ordersAnonymised = orders.length;
   counts.returnsAnonymised = await forEachDoc(store.collection("returns").where("uid", "==", uid), (ref) => ref.update(anonymiseReturn(uid)));
   counts.ticketsAnonymised = await forEachDoc(store.collection("admin_tickets").where("customerId", "==", uid), (ref, data) => ref.update(toUpdate(anonymiseTicket(data, uid))));

@@ -45,6 +45,8 @@ export function cleanChatText(raw: unknown): { ok: true; text: string } | { ok: 
 export function readMessages(docs: Array<{ id: string; data: Record<string, unknown> }>): ChatMessage[] {
   const out: ChatMessage[] = [];
   for (const d of docs) {
+    // GlowVai took this message down after a report.
+    if (d.data.hidden === true) continue;
     const from = d.data.from === "customer" || d.data.from === "rider" ? d.data.from : null;
     const text = typeof d.data.text === "string" ? d.data.text.slice(0, CHAT_MAX_LEN) : "";
     const at = Number(d.data.at);
