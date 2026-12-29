@@ -163,7 +163,7 @@ export const faqItems: FAQItemData[] = [
   },
   {
     question: "How do I contact you?",
-    answer: "Message us on WhatsApp at +91 8977855598 or email support@glowvai.in.",
+    answer: "Message us on WhatsApp at +91 8977855998 or email support@glowvai.in.",
     category: "Orders & Returns",
   },
 ];

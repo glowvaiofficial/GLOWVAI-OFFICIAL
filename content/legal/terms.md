@@ -8,7 +8,7 @@ These terms apply when you use glowvai.in, the free face scan, or order through 
 ## 2. Who we are
 GLOW VAI is an independent online retailer of skincare products made by other brands, currently Minimalist and The Derma Co. We are not the manufacturer and we are not owned by, affiliated with, or endorsed by those brands.
 Minimalist and The Derma Co are trademarks of their respective owners.
-Seller details: GLOW VAI Technologies Pvt. Ltd., A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015, support@glowvai.in, +91 8977855598.
+Seller details: GLOW VAI Technologies Pvt. Ltd., A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015, support@glowvai.in, +91 8977855998.
 
 ## 3. Eligibility
 You must be 18 or older to use the scan and to order.
@@ -69,4 +69,4 @@ Indian law applies. Courts at Vijayawada, Andhra Pradesh have exclusive jurisdic
 We may update these terms. The date at the top shows the latest version. Continued use means you accept the update.
 
 ## 17. Contact
-GLOW VAI Technologies Pvt. Ltd., A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015, support@glowvai.in, +91 8977855598.
+GLOW VAI Technologies Pvt. Ltd., A8 FF6, Vambay Colony, near GNR Towers, Ajith Singh Nagar, Vijayawada, Andhra Pradesh 520015, support@glowvai.in, +91 8977855998.

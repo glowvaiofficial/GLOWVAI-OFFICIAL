@@ -11,7 +11,7 @@ export const siteConfig = {
   // The only place for the public contact details. Every page, form and email template reads these.
   supportEmail: "support@glowvai.in",
   foundersEmail: "founders@glowvai.in",
-  phone: "+91 8977855598",
+  phone: "+91 8977855998",
   city: "Vijayawada, Andhra Pradesh, India",
   // The dark store's own phone for the order tracking "Call store" button. Empty until the owner supplies it: no button is shown.
   storePhone: "",

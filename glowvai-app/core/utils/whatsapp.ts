@@ -7,7 +7,7 @@
 
 
 
-export const SUPPORT_HOTLINE = '8977855598';
+export const SUPPORT_HOTLINE = '8977855998';
 
 /**
  * Normalizes phone numbers to WhatsApp international format (e.g. +91XXXXXXXXXX -> 91XXXXXXXXXX)
