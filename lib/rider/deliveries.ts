@@ -220,13 +220,7 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     if (!order) notFound();
     const verdict = planDeliveryAction(order, overlay, partner.id);
     if (!verdict.ok) reject(verdict);
-    const rateSnap = await tx.get(db().collection("deliverySettings").doc("rates"));
-    const rates = cleanRates(rateSnap.exists ? (rateSnap.data() as Doc) : null);
-    const vendorUid = str(order.vendorUid);
-    const payoutSnap = await tx.get(db().collection("deliverySettings").doc("dispatch"));
-    const payout = cleanPayout(payoutSnap.exists ? (payoutSnap.data() as Doc) : null);
-    const stored = storedEarning(order);
-    const vendorSnap = vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
+    const { km, earn } = await readEarning(tx, order);
     const lock = codeOpen(order, now);
     if (lock.locked) {
       throw new RiderError("CODE_LOCKED", 423, "Too many wrong codes. Wait 30 minutes, or record a delivery exception.", Math.ceil(lock.retryAfterMs / 1000));
@@ -249,9 +243,6 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     }
 
     const from = str(order.status);
-    const pickupAt = coordsOf(vendorSnap?.exists ? (vendorSnap.data() as Doc) : null);
-    const dropAt = coordsOf((order.shippingAddress ?? null) as Doc | null);
-    const km = pickupAt && dropAt ? Math.round(haversineKm(pickupAt, dropAt) * 10) / 10 : null;
     // Over plan: the app asks the rider why (saveLateReason).
     const lateMinutes = tripLateMinutes(Number(order.riderDepartedAt) || Number(order.outForDeliveryAt) || 0, km === null ? null : etaMinutes(km), now);
     const patch: Doc = {
@@ -269,28 +260,49 @@ export async function completeWithCode(partner: RiderPartner, orderId: string, c
     }
     tx.update(ref, patch);
     tx.delete(codes().doc(orderId));
-    // The amount fixed when the rider accepted wins; an order assigned before that existed is priced now. Whole rupees.
-    const earn = stored !== null ? { amount: stored, configured: storedConfigured(order) || stored > 0 } : resolveEarning(payout, rates, km);
-    tx.set(db().collection("riderEarnings").doc(orderId), { orderId, partnerId: partner.id, amount: earn.amount, configured: earn.configured, km, deliveredAt: now, week: weekKey(now), settled: false });
+    writeEarning(tx, orderId, partner.id, { km, earn }, now);
     auditEntry(tx, { orderId, partnerId: partner.id, action: "STATUS_CHANGED", from, to: DELIVERED, now, extra: { method: "CODE" } });
     return { delivered: true, lateMinutes, order: deliveryDetailsView({ ...order, ...patch }), earning: earn.amount, earningConfigured: earn.configured, cashAmount: order.cashCollectedAt && paymentView(order).method === "COD" ? cashTotal(order) : null };
   }).then(async (outcome) => {
-    if (outcome.delivered) {
-      await recordPartnerEvent([partner.id], "delivered");
-      // Follow-up work runs after the answer has gone back to the app: the delivery is already recorded.
-      await runAfter("rider delivered: follow-up", async () => {
-        await locations().doc(partner.id).delete().catch(() => undefined);
-        await endLiveTrip(orderId);
-        // A friend's first delivered order earns the referral reward (once per friend; never fails the delivery).
-        await grantOnDelivered(firestoreRepo(store), orderId, `Delivery partner ${partner.id}`, Date.now());
-      });
-      await notifyOrderEventDeferred(orderId, "delivered");
-      await runAfter("store: delivered", () => notifyStoreOfOrder(orderId, "delivered"));
-      // Per-line settlement record (off unless admin_config/catalogPricing.recordLineSettlements is true; never throws).
-      await runAfter("line settlement: delivered", () => recordDeliveredOrderLines(orderId));
-    }
+    if (outcome.delivered) await afterDelivered(orderId, partner.id, `Delivery partner ${partner.id}`);
     return outcome;
   });
+}
+
+type Earned = { km: number | null; earn: { amount: number; configured: boolean } };
+
+/** What this delivery pays the rider. The amount fixed when the rider accepted wins; an older order is priced now. */
+export async function readEarning(tx: Transaction, order: Doc): Promise<Earned> {
+  const rateSnap = await tx.get(db().collection("deliverySettings").doc("rates"));
+  const rates = cleanRates(rateSnap.exists ? (rateSnap.data() as Doc) : null);
+  const payoutSnap = await tx.get(db().collection("deliverySettings").doc("dispatch"));
+  const payout = cleanPayout(payoutSnap.exists ? (payoutSnap.data() as Doc) : null);
+  const vendorUid = str(order.vendorUid);
+  const vendorSnap = vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
+  const pickupAt = coordsOf(vendorSnap?.exists ? (vendorSnap.data() as Doc) : null);
+  const dropAt = coordsOf((order.shippingAddress ?? null) as Doc | null);
+  const km = pickupAt && dropAt ? Math.round(haversineKm(pickupAt, dropAt) * 10) / 10 : null;
+  const stored = storedEarning(order);
+  return { km, earn: stored !== null ? { amount: stored, configured: storedConfigured(order) || stored > 0 } : resolveEarning(payout, rates, km) };
+}
+
+export function writeEarning(tx: Transaction, orderId: string, partnerId: string, { km, earn }: Earned, now: number): void {
+  tx.set(db().collection("riderEarnings").doc(orderId), { orderId, partnerId, amount: earn.amount, configured: earn.configured, km, deliveredAt: now, week: weekKey(now), settled: false });
+}
+
+/** Follow-up of a delivery, by code or by staff. It runs after the answer has gone back: the delivery is already recorded. */
+export async function afterDelivered(orderId: string, partnerId: string, actor: string): Promise<void> {
+  if (partnerId) await recordPartnerEvent([partnerId], "delivered");
+  await runAfter("rider delivered: follow-up", async () => {
+    if (partnerId) await locations().doc(partnerId).delete().catch(() => undefined);
+    await endLiveTrip(orderId);
+    // A friend's first delivered order earns the referral reward (once per friend; never fails the delivery).
+    await grantOnDelivered(firestoreRepo(db()), orderId, actor, Date.now());
+  });
+  await notifyOrderEventDeferred(orderId, "delivered");
+  await runAfter("store: delivered", () => notifyStoreOfOrder(orderId, "delivered"));
+  // Per-line settlement record (off unless admin_config/catalogPricing.recordLineSettlements is true; never throws).
+  await runAfter("line settlement: delivered", () => recordDeliveredOrderLines(orderId));
 }
 
 /** Why a delivery ran late, from the rider who completed it. Kept once; a repeat changes nothing. For the team only. */
@@ -339,7 +351,8 @@ export async function recordException(partner: RiderPartner, orderId: string, re
 }
 
 /** COD: records the cash the partner collected. The amount must equal the order total exactly. Written once. */
-export async function recordCash(partner: RiderPartner, orderId: string, amount: unknown, now = Date.now()) {
+/** `staff` is set when GlowVai staff record the cash for a rider whose app does not work; the rider owes it all the same. */
+export async function recordCash(partner: Pick<RiderPartner, "id" | "name">, orderId: string, amount: unknown, now = Date.now(), staff = "") {
   const store = db();
   // A door QR that may still be paid is closed first. If it was paid, cash is refused (ALREADY_PAID_BY_QR).
   const before = await orders().doc(orderId).get();
@@ -374,8 +387,8 @@ export async function recordCash(partner: RiderPartner, orderId: string, amount:
         collectedAt: now,
       });
     }
-    tx.update(ref, { cashCollectedAt: now, updatedAt: now, events: [...eventsOf(order), event(now, `Cash collected: Rs ${amount}`)] });
-    auditEntry(tx, { orderId, partnerId: partner.id, action: "CASH_COLLECTED", from: OUT, to: OUT, now, extra: { amount } });
+    tx.update(ref, { cashCollectedAt: now, updatedAt: now, events: [...eventsOf(order), { ...event(now, `Cash collected: Rs ${amount}`), ...(staff ? { actor: "GlowVai" } : {}) }] });
+    auditEntry(tx, { orderId, partnerId: partner.id, action: "CASH_COLLECTED", from: OUT, to: OUT, now, extra: { amount, ...(staff ? { actor: "staff", staff } : {}) } });
     return { cashCollected: true, amount };
   });
 }
