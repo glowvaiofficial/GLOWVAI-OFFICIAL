@@ -35,7 +35,7 @@ You must be 18 or older to use the scan and to order.
 
 ## 7. Delivery
 - In Vijayawada, orders are dispatched from neighborhood dark store hubs aiming for express delivery in about 30 minutes, depending on rider availability and weather.
-- Standard deliveries across Andhra Pradesh, Telangana, and other states take 2 to 4 business days. Free shipping applies on orders above INR 499.
+- Standard deliveries across Andhra Pradesh, Telangana, and other states take 2 to 4 business days. Free shipping applies on orders above INR 699.
 
 ## 8. Cancellations
 You may cancel an order free of charge at any time before dispatch by messaging our team in the WhatsApp chat.

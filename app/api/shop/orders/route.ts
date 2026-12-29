@@ -6,6 +6,7 @@ import { timed } from "@/lib/shop/timing";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { clientSourceOf } from "@/lib/shop/clientSource";
 import { clientShowsFees } from "@/lib/shop/orderRules";
+import { freeAboveShownBy } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
 import { heldUntil } from "@/lib/vendor/offerWindow";
 import { parseOrderRequest } from "@/lib/shop/orderRequest";
@@ -252,6 +253,7 @@ export async function POST(req: NextRequest) {
     idempotencyDocId: idemDocId,
     source: clientSourceOf(req.headers),
     showsFees: clientShowsFees(req.headers),
+    freeDeliveryAbove: freeAboveShownBy(req.headers),
     defer: deferAfterResponse,
     startPayment: online ? (amount, orderId) => createRazorpayOrder(amount, orderId) : undefined,
   }));

@@ -1,6 +1,6 @@
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
-import { deliveryFeeFor } from "@/glowvai-app/shared/pricing-rules.mjs";
+import { deliveryFeeFor, OLD_FREE_DELIVERY_ABOVE } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { readProductStock, writeStockChanges } from "./platformStockTx";
 import { writeVariantStockChanges } from "./variantStockTx";
 import { currentUnitPrice, orderItemFor, orderReservationFor, planOrderStock, type CartLine, type ProductDoc } from "./variants";
@@ -61,7 +61,9 @@ export async function addItemsCore(store: Firestore, input: { uid: string; order
 
       const addedTotal = added.reduce((s, it) => s + Number(it.totalPrice), 0);
       const shipping = order.shippingAddress as { area?: string; city?: string } | undefined;
-      const pricing = repriced(order.pricing as Pricing, addedTotal, (itemTotal) => deliveryFeeFor({ itemTotal, area: shipping?.area || shipping?.city || "" }));
+      // The order keeps the free delivery limit it was placed with; older orders do not say, so they keep the old one.
+      const freeAbove = Number((order.pricing as Pricing)?.freeDeliveryAbove) || OLD_FREE_DELIVERY_ABOVE;
+      const pricing = repriced(order.pricing as Pricing, addedTotal, (itemTotal) => deliveryFeeFor({ itemTotal, area: shipping?.area || shipping?.city || "", freeAbove }));
       const addedReservation = orderReservationFor(plan);
       const reservation = mergeReservation(order.stockReservation, { platform: addedReservation.platform, variants: addedReservation.variants });
 

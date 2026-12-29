@@ -1,5 +1,5 @@
 // The order rules the owner sets in the admin console (admin_config/orderRules): a minimum order value, a packaging fee and a
-// handling fee. All default to 0 (= off), so nothing changes until the owner sets a value. No tax is added here: GlowVai is
+// handling fee. The minimum is 199 until the owner saves another value (0 = off); the fees default to 0 (= off). No tax is added here: GlowVai is
 // below the GST turnover limit for now.
 //
 // Safety for money: a fee is charged only when the client says it shows fees (header x-glowvai-fees: 1, sent by the current
@@ -12,7 +12,8 @@ export interface OrderRules {
   handlingFee: number;
 }
 
-export const DEFAULT_ORDER_RULES: OrderRules = { minOrderValue: 0, packagingFee: 0, handlingFee: 0 };
+export const DEFAULT_ORDER_RULES: OrderRules = { minOrderValue: 199, packagingFee: 0, handlingFee: 0 };
+export const NO_ORDER_RULES: OrderRules = { minOrderValue: 0, packagingFee: 0, handlingFee: 0 };
 export const FEES_HEADER = "x-glowvai-fees";
 export const MAX_MIN_ORDER = 100_000;
 export const MAX_FEE = 500;
@@ -22,10 +23,10 @@ const whole = (v: unknown, max: number): number => {
   return Number.isFinite(n) && n >= 0 ? Math.min(max, Math.round(n)) : 0;
 };
 
-/** The settings from the admin document: whole rupees, never negative, capped. Anything missing or odd becomes 0. */
+/** The settings from the admin document: whole rupees, never negative, capped. A missing minimum is the default; anything else missing or odd becomes 0. */
 export function cleanOrderRules(doc: Record<string, unknown> | null | undefined): OrderRules {
   const d = doc ?? {};
-  return { minOrderValue: whole(d.minOrderValue, MAX_MIN_ORDER), packagingFee: whole(d.packagingFee, MAX_FEE), handlingFee: whole(d.handlingFee, MAX_FEE) };
+  return { minOrderValue: whole(d.minOrderValue ?? DEFAULT_ORDER_RULES.minOrderValue, MAX_MIN_ORDER), packagingFee: whole(d.packagingFee, MAX_FEE), handlingFee: whole(d.handlingFee, MAX_FEE) };
 }
 
 /** True when the request comes from a client that shows fee lines. */

@@ -35,7 +35,7 @@ describe("mobile home", () => {
   });
 
   test("the built-in offers use the real rules", () => {
-    assert.match(homeParts, /COUPON_VALUES\.GLOW50/);
+    assert.match(homeParts, /COUPON_VALUES\.FIRST/);
     assert.match(homeParts, /FREE_DELIVERY_ABOVE/);
   });
 
