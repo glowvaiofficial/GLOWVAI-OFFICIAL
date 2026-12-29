@@ -23,6 +23,7 @@ import { affiliateCodeForOrder } from "@/lib/shop/affiliate/store";
 import { customerPaymentStatus } from "@/lib/shop/orderPayment";
 import { idempotencyDocId, parseIdempotencyKey } from "@/lib/shop/pendingPayment";
 import { expirePendingForCustomer, idempotentReplay } from "@/lib/shop/pendingOrders";
+import { deviceIdOf } from "@/lib/shop/privacy/rules";
 import { invalidateOrdersCache, ordersCacheKey, readOrdersCache, writeOrdersCache } from "@/lib/shop/ordersCache";
 
 export const dynamic = "force-dynamic";
@@ -248,6 +249,8 @@ export async function POST(req: NextRequest) {
   const online = parsed.value.paymentMethod === "ONLINE";
   const result = await timed("order placing: core", () => placeOrderCore(db(), {
     uid: customer.uid,
+    phone: customer.phone,
+    deviceId: deviceIdOf(req.headers),
     ...parsed.value,
     affiliateCode,
     idempotencyDocId: idemDocId,

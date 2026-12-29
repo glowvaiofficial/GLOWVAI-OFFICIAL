@@ -1,5 +1,6 @@
 // "Buy it again": splits the lines of a past order into what can be bought now and what cannot. Pure: the reorder route
 // reads the order and the products, builds CatalogView rows and calls splitReorder. Nothing is silently dropped.
+import { priceWithDiscount, type DiscountRule } from "../pricing/productDiscounts";
 import { trackedStock } from "./platformStock";
 import { lineKeyOf } from "./variants";
 import { isLiveStatus } from "../catalog/liveStatus";
@@ -28,6 +29,17 @@ export interface CatalogView {
   // Set when the line is one variant of the product (its own price, MRP and stock).
   variantId?: string | null;
   variantLabel?: string | null;
+}
+
+/** The rows with the admin's product discounts on them. `products` are the documents the rows were made from. */
+export function withDiscounts(catalog: Map<string, CatalogView | null>, products: Map<string, Record<string, unknown> | undefined>, rules: readonly DiscountRule[], now: number): Map<string, CatalogView | null> {
+  if (rules.length === 0) return catalog;
+  const out = new Map<string, CatalogView | null>();
+  for (const [key, v] of catalog) {
+    const category = String((v && products.get(v.productId)?.category) ?? "");
+    out.set(key, v && { ...v, unitPrice: priceWithDiscount(rules, { id: v.productId, category, price: v.unitPrice, mrp: v.originalPrice }, now).price });
+  }
+  return out;
 }
 
 export interface ReorderAvailable {

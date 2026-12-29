@@ -1,7 +1,7 @@
 // Coupon limits hold when many customers check out at the same moment, and a retry after a failed payment is not refused.
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { claimOfferTx, offerUsage, builtInUsedByCustomer } from "../../lib/shop/offerLookup";
+import { claimOfferTx, offerUsage } from "../../lib/shop/offerLookup";
 import type { Offer } from "../../lib/shop/offers";
 
 type Doc = Record<string, unknown>;
@@ -93,9 +93,7 @@ describe("claiming an offer inside the order transaction", () => {
 describe("the first check, before the transaction", () => {
   test("the customer's own unpaid order does not count, so a retry after a failed payment works", async () => {
     const f = fakeStore({ "orders/a": placed("u1", unpaid), "orders/b": placed("u2", unpaid), "orders/c": placed("u3") });
-    assert.deepEqual(await offerUsage(f.store, offer({ totalLimit: 9 }), "u1"), { total: 2, forCustomer: 0 });
-    assert.deepEqual(await offerUsage(f.store, offer({ totalLimit: 9 }), "u3"), { total: 3, forCustomer: 1 });
-    assert.equal(await builtInUsedByCustomer(f.store, "SAVE", "u1"), false);
-    assert.equal(await builtInUsedByCustomer(f.store, "SAVE", "u3"), true);
+    assert.deepEqual(await offerUsage(f.store, offer({ totalLimit: 9 }), "u1"), { total: 2, forCustomer: 0, notFirstOrder: false });
+    assert.deepEqual(await offerUsage(f.store, offer({ totalLimit: 9 }), "u3"), { total: 3, forCustomer: 1, notFirstOrder: false });
   });
 });

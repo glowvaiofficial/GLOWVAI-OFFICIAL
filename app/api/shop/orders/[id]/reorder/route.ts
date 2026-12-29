@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { customerFrom, db, json, limitByIp, limitByUser } from "@/lib/shop/server";
-import { REORDER_MAX_LINES, catalogViewOf, splitReorder, type CatalogView, type ReorderLine } from "@/lib/shop/reorder";
+import { discountRules } from "@/lib/shop/pricingStore";
+import { REORDER_MAX_LINES, catalogViewOf, splitReorder, type CatalogView, type ReorderLine, withDiscounts } from "@/lib/shop/reorder";
 import { lineKeyOf, readProductVariants, resolveVariant } from "@/lib/shop/variants";
 
 export const dynamic = "force-dynamic";
@@ -65,6 +66,8 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     }
   }
 
-  const { available, unavailable } = splitReorder(lines, catalog, previousPrices);
+  const now = Date.now();
+  const priced = withDiscounts(catalog, new Map(snaps.map((s) => [s.id, s.data() as Record<string, unknown> | undefined])), await discountRules(store, now), now);
+  const { available, unavailable } = splitReorder(lines, priced, previousPrices);
   return json({ ok: true, orderId: id, available, unavailable });
 }

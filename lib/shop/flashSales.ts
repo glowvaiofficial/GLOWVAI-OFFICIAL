@@ -85,6 +85,8 @@ export interface FlashLinePricing {
 // rest the normal price.
 export function priceFlashLine(input: {
   unitPrice: number;
+  // The price the sale percentage is taken from (before a product discount). Left out: unitPrice.
+  basePrice?: number;
   quantity: number;
   sale: FlashSale | null;
   soldSoFar: number;
@@ -95,7 +97,7 @@ export function priceFlashLine(input: {
   const saleRemaining = sale.stockCap === null ? Number.POSITIVE_INFINITY : Math.max(0, sale.stockCap - input.soldSoFar);
   const customerRemaining = Math.max(0, sale.perCustomerLimit - input.customerSoFar);
   const flashUnits = Math.max(0, Math.min(quantity, saleRemaining, customerRemaining));
-  const flashUnitPrice = saleUnitPrice(unitPrice, sale.discountPercent);
+  const flashUnitPrice = saleUnitPrice(input.basePrice ?? unitPrice, sale.discountPercent);
   return {
     totalPrice: flashUnits * flashUnitPrice + (quantity - flashUnits) * unitPrice,
     flashUnits,

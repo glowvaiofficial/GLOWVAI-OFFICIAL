@@ -121,6 +121,12 @@ export const DEVICE_CAP = 10;
 // A device's "last seen" time is written at most this often, so an active session does not write on every request.
 export const SIGHTING_MIN_GAP_MS = 10 * 60 * 1000;
 
+/** The id this phone sends with its requests (x-glowvai-device), or null when missing or malformed. */
+export const deviceIdOf = (headers: { get(name: string): string | null }): string | null => {
+  const raw = headers.get("x-glowvai-device") ?? "";
+  return isDeviceId(raw) ? raw : null;
+};
+
 export const isDeviceId = (v: unknown): v is string => typeof v === "string" && /^[A-Za-z0-9_-]{16,64}$/.test(v);
 
 // The stored device key: a SHA-256 of the account's uid and the client's device id. The uid is the salt, so the same

@@ -151,7 +151,8 @@ export function orderItems(order: Doc): VendorOrderItem[] {
       title: str(it.productName) || str(it.title),
       brand: str(it.brand),
       quantity: Math.max(0, Math.floor(num(it.quantity))),
-      unitPrice: num(it.unitPrice),
+      // GlowVai pays for its own product discounts: the store sees, and is paid on, the price without one.
+      unitPrice: num(it.listPrice) || num(it.unitPrice),
       imageUrl: str(it.imageUrl),
     };
   });

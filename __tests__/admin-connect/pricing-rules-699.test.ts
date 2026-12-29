@@ -33,14 +33,14 @@ describe("free delivery above 699", () => {
 describe("the built-in code", () => {
   test("GLOW50 no longer works", async () => {
     assert.equal("GLOW50" in COUPON_VALUES, false);
-    assert.deepEqual(await bag("GLOW50", 2000), { ok: false, error: "That coupon code is not valid." });
+    assert.deepEqual(await bag("GLOW50", 2000), { ok: false, error: "That coupon code is not valid.", badCode: true });
   });
   test("FIRST needs 699 of items", async () => {
-    assert.deepEqual(await bag("FIRST", 600), { ok: false, error: "Add ₹99 more to use this code." });
+    assert.deepEqual(await bag("FIRST", 600), { ok: false, error: "Minimum order ₹699. Add ₹99 more to use this code.", badCode: false });
     const r = await bag("first", 699);
-    assert.ok(r.ok && r.chosen?.discount === 50 && r.onceCode === "FIRST");
+    assert.ok(r.ok && r.chosen?.discount === 50 && r.chosen.source === "builtin" && r.offer?.firstOrderOnly);
   });
-  test("FIRST works once per customer; a cancelled order gives it back", async () => {
+  test("FIRST is for a first order; a cancelled order gives it back", async () => {
     const used = { userId: "u1", couponCode: "FIRST", status: "DELIVERED" };
     assert.equal((await bag("FIRST", 900, [used])).ok, false);
     assert.equal((await bag("FIRST", 900, [{ ...used, status: "CANCELLED" }])).ok, true);

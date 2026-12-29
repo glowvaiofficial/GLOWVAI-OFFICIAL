@@ -1,7 +1,8 @@
 import { NextRequest, after } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
 import { customerFrom, db, json, limitByIp, limitByUser, requirePhoneAccount } from "@/lib/shop/server";
-import { catalogViewOf, splitReorder, type CatalogView, type ReorderLine } from "@/lib/shop/reorder";
+import { discountRules } from "@/lib/shop/pricingStore";
+import { catalogViewOf, splitReorder, withDiscounts, type CatalogView, type ReorderLine } from "@/lib/shop/reorder";
 import { lineKeyOf, readProductVariants, resolveVariant } from "@/lib/shop/variants";
 import { recordAppOpen } from "@/lib/shop/appOpensStore";
 import { CART_SYNC_MAX_QTY, decideCartPut, readStoredLines } from "@/lib/shop/cartSync";
@@ -35,7 +36,8 @@ async function catalogFor(lines: ReorderLine[]): Promise<Map<string, CatalogView
       }
     }
   }
-  return catalog;
+  const now = Date.now();
+  return withDiscounts(catalog, new Map(snaps.map((s) => [s.id, s.data() as Record<string, unknown> | undefined])), await discountRules(store, now), now);
 }
 
 async function view(uid: string) {

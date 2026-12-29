@@ -2,7 +2,7 @@
 // each bag line. Used by the cart quote and by the order, so both give the same price.
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
-import { bestSaleFor, liveSalesFor, priceFlashLine, readFlashSale, type FlashSale, type FlashLinePricing } from "./flashSales";
+import { bestSaleFor, liveSalesFor, priceFlashLine, readFlashSale, saleUnitPrice, type FlashSale, type FlashLinePricing } from "./flashSales";
 
 const CANCELLED = new Set(["CANCELLED", "VENDOR_REJECTED"]);
 
@@ -11,6 +11,8 @@ export interface PricedLine {
   quantity: number;
   unitPrice: number;
   totalPrice: number;
+  // The price without a product discount. The sale is worked out from it, so the two never add up: the lower price wins.
+  listPrice?: number;
 }
 
 export interface FlashPricedLine extends PricedLine, FlashLinePricing {
@@ -55,13 +57,14 @@ export async function applyFlashSales(store: Firestore, lines: PricedLine[], uid
     for (const candidate of liveSalesFor(sales, line.productId, now)) {
       if (!used.has(candidate.id)) used.set(candidate.id, await flashUnitsUsed(store, candidate.id, uid));
     }
-    const sale = bestSaleFor(sales, line.productId, now, line.unitPrice, (id) => used.get(id));
-    if (!sale) {
+    const base = line.listPrice ?? line.unitPrice;
+    const sale = bestSaleFor(sales, line.productId, now, base, (id) => used.get(id));
+    if (!sale || saleUnitPrice(base, sale.discountPercent) >= line.unitPrice) {
       out.push({ ...line, flashUnits: 0, flashUnitPrice: null, flashSaleId: null });
       continue;
     }
     const u = used.get(sale.id)!;
-    const priced = priceFlashLine({ unitPrice: line.unitPrice, quantity: line.quantity, sale, soldSoFar: u.sold, customerSoFar: u.forCustomer });
+    const priced = priceFlashLine({ unitPrice: line.unitPrice, basePrice: base, quantity: line.quantity, sale, soldSoFar: u.sold, customerSoFar: u.forCustomer });
     // Units taken from this line count against the sale for the next line in the same bag.
     u.sold += priced.flashUnits;
     u.forCustomer += priced.flashUnits;

@@ -30,6 +30,7 @@ export function mergeItems(existing: Item[], added: Item[]): { ok: true; items: 
     const at = out.findIndex((it) => keyOf(it) === keyOf(add));
     if (at >= 0) {
       const quantity = Number(out[at].quantity) + Number(add.quantity);
+      if (Number(out[at].unitPrice) !== Number(add.unitPrice)) return { ok: false, error: "The price of this item has changed since your order. Place a new order for it." };
       if (quantity > ADD_MAX_QTY) return { ok: false, error: `You can order up to ${ADD_MAX_QTY} of one item.` };
       out[at] = { ...out[at], quantity, totalPrice: Number(out[at].unitPrice) * quantity };
     } else {

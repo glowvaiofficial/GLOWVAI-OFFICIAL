@@ -39,6 +39,8 @@ export interface ParsedOrderRequest {
   moneyToUse?: number;
   // The customer's own location, only when they chose to share it at checkout. Optional; never required.
   customerLocation?: LatLng;
+  // The item total the customer saw. When it is no longer right the order is refused, so a changed price is never charged unseen.
+  expectedItemTotal?: number;
   // A short note for the delivery partner ("leave at the gate"): plain text, one line, at most 200 characters, "" when none.
   deliveryInstructions?: string;
 }
@@ -85,6 +87,7 @@ export function parseOrderRequest(body: Record<string, unknown>, options: { onli
       tipRaw: body.tip,
       coinsRequested: coins.value,
       ...(money.value > 0 ? { moneyToUse: money.value } : {}),
+      ...(typeof body.expectedItemTotal === "number" && Number.isFinite(body.expectedItemTotal) && body.expectedItemTotal > 0 ? { expectedItemTotal: Math.round(body.expectedItemTotal) } : {}),
       deliveryInstructions: cleanDeliveryInstructions(body.deliveryInstructions),
       ...(sharedLocation ? { customerLocation: sharedLocation } : {}),
     },

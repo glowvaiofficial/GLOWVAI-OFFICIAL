@@ -3,7 +3,9 @@ import type { Firestore } from "firebase-admin/firestore";
 import { deliveryFeeFor, OLD_FREE_DELIVERY_ABOVE } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { readProductStock, writeStockChanges } from "./platformStockTx";
 import { writeVariantStockChanges } from "./variantStockTx";
-import { currentUnitPrice, orderItemFor, orderReservationFor, planOrderStock, type CartLine, type ProductDoc } from "./variants";
+import { orderItemFor, orderReservationFor, planOrderStock, type CartLine, type ProductDoc } from "./variants";
+import { discountRulesTx, profitSettings } from "./pricingStore";
+import { ORDER_PROFIT_COLLECTION, orderProfitRecord, type OrderProfitRecord } from "@/lib/pricing/orderProfit";
 import { canAddItems, mergeItems, mergeReservation, repriced, type Pricing } from "./addItems";
 import { OrderBlocked } from "./orderCore";
 import { UNAVAILABLE_NEARBY_MESSAGE, nearbyShortfall, type AvailabilityReader } from "@/lib/catalog/availability";
@@ -35,6 +37,7 @@ export async function addItemsCore(store: Firestore, input: { uid: string; order
     const unavailableProductIds = await nearbyShortfall(input.availability ?? firestoreAvailabilityReader, { items, dispatch: before.dispatch }, pincode, now);
     if (unavailableProductIds.length > 0) return { ok: false, status: 409, code: "UNAVAILABLE_NEARBY", error: UNAVAILABLE_NEARBY_MESSAGE, unavailableProductIds };
   }
+  const costs = await profitSettings(store, now);
   try {
     return await store.runTransaction(async (tx) => {
       const snap = await tx.get(ref);
@@ -46,12 +49,13 @@ export async function addItemsCore(store: Firestore, input: { uid: string; order
       if (!verdict.ok) return fail(409, verdict.code, verdict.error);
 
       const fresh = await readProductStock(tx, store, productIds);
+      const discounts = { rules: await discountRulesTx(tx, store), now };
+      const profitRef = store.collection(ORDER_PROFIT_COLLECTION).doc(input.orderId);
+      const profit = (await tx.get(profitRef)).data() as OrderProfitRecord | undefined;
       const added: Record<string, unknown>[] = [];
       for (const line of input.lines) {
-        const built = orderItemFor(fresh.get(line.productId) as ProductDoc | undefined, line);
+        const built = orderItemFor(fresh.get(line.productId) as ProductDoc | undefined, line, discounts);
         if (!built.ok) return fail(409, "UNAVAILABLE", built.error);
-        const price = currentUnitPrice(fresh.get(line.productId) as ProductDoc | undefined, line.variantId ?? null);
-        if (price === null || price !== Number(built.item.unitPrice)) throw new OrderBlocked(409, "The price of an item has changed. Try again.", "PRICE_CHANGED");
         added.push(built.item);
       }
       const plan = planOrderStock(input.lines, fresh);
@@ -79,6 +83,16 @@ export async function addItemsCore(store: Firestore, input: { uid: string; order
         events: [...events, { at: now, actor: "Customer", event: `Added ${added.length === 1 ? "an item" : `${added.length} items`} to the order` }],
         updatedAt: now,
       });
+      // The order's profit record follows its items, at the costs it was placed with.
+      if (profit) {
+        const categories = new Map(profit.lines.map((l) => [l.productId, l.category]));
+        for (const line of input.lines) categories.set(line.productId, String((fresh.get(line.productId) as ProductDoc | undefined)?.category ?? ""));
+        tx.set(profitRef, orderProfitRecord({
+          orderId: input.orderId, createdAt: profit.createdAt, now, items: merged.items, categoryOf: (id) => categories.get(id) ?? "", pricing,
+          couponCode: profit.couponCode, offerId: profit.offerId, online: profit.online,
+          settings: { ...profit.settings, productOverrides: { ...costs.productOverrides, ...profit.settings.productOverrides } },
+        }));
+      }
       return { ok: true as const, pricing, items: merged.items, replay: false };
     });
   } catch (err) {
