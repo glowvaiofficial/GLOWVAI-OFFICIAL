@@ -2,6 +2,7 @@
 // orders from the published catalogue and writes in the shape the GlowVai admin panel reads.
 import { apiFetch, type ApiResult } from './customerSession';
 import { auth } from '../config/firebase';
+import { DELIVERY_HEADER, FREE_DELIVERY_ABOVE } from '../../shared/pricing-rules.mjs';
 
 export interface ShopProfileAddress {
   fullAddress: string;
@@ -233,7 +234,8 @@ export async function placeOrder(
   options: { idempotencyKey?: string | null } = {},
 ): Promise<ApiResult<{ orderId: string; trackingId?: string; pricing: ShopOrderPricing; status: string; payment?: OnlinePaymentStart; replayed?: boolean }>> {
   const init = post({ ...input, paymentMethod: input.paymentMethod ?? 'COD', couponCode: input.couponCode || undefined });
-  if (options.idempotencyKey) init.headers = { 'Idempotency-Key': options.idempotencyKey };
+  // The cart shows free delivery above FREE_DELIVERY_ABOVE, so the server may price the order by it.
+  init.headers = { [DELIVERY_HEADER]: String(FREE_DELIVERY_ABOVE), ...(options.idempotencyKey ? { 'Idempotency-Key': options.idempotencyKey } : {}) };
   return apiFetch('/api/shop/orders', init);
 }
 

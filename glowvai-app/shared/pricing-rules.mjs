@@ -1,9 +1,15 @@
 // Single source of truth for checkout pricing. Imported by the browser app and by the payments server,
 // so the amount shown to the customer is the amount Razorpay charges.
 
-export const FREE_DELIVERY_ABOVE = 499;
+export const FREE_DELIVERY_ABOVE = 699;
+// Apps built before 30 Dec 2026 show free delivery above this amount. They do not send DELIVERY_HEADER, and are charged by the
+// rule they show, so the amount on the screen is always the amount charged.
+export const OLD_FREE_DELIVERY_ABOVE = 499;
+export const DELIVERY_HEADER = 'x-glowvai-free-above';
 export const DEFAULT_DELIVERY_FEE = 29;
-export const COUPON_VALUES = { GLOW50: 50, FIRST: 50 };
+// Built-in codes: once per customer, and only on an item total of at least COUPON_MIN_ORDER.
+export const COUPON_VALUES = { FIRST: 50 };
+export const COUPON_MIN_ORDER = 699;
 
 // Keep in step with serviceability (src/data/serviceability.ts). Matched by substring, longest name first.
 export const AREA_DELIVERY_FEES = [
@@ -39,4 +45,8 @@ export const areaDeliveryFee = (area = '') => {
 };
 
 // itemTotal is the product total after product discounts, before insurance and coupons.
-export const deliveryFeeFor = ({ itemTotal, area }) => (itemTotal > FREE_DELIVERY_ABOVE ? 0 : areaDeliveryFee(area));
+export const deliveryFeeFor = ({ itemTotal, area, freeAbove = FREE_DELIVERY_ABOVE }) => (itemTotal > freeAbove ? 0 : areaDeliveryFee(area));
+
+// The free delivery limit the client shows its customer: today's limit when it says so, otherwise the old one.
+export const freeAboveShownBy = (headers) =>
+  (headers.get(DELIVERY_HEADER) ?? '').trim() === String(FREE_DELIVERY_ABOVE) ? FREE_DELIVERY_ABOVE : OLD_FREE_DELIVERY_ABOVE;

@@ -9,7 +9,7 @@ import { useCustomerStore } from '../../../core/state/customerStore';
 import { useInbox } from '../../../core/notifications/inboxStore';
 import { coolAccent, coolSectionAccent } from '../../../../lib/shop/accents';
 import { fromPrice } from '../../../../lib/shop/variants';
-import { COUPON_VALUES, FREE_DELIVERY_ABOVE } from '../../../shared/pricing-rules.mjs';
+import { COUPON_MIN_ORDER, COUPON_VALUES, FREE_DELIVERY_ABOVE } from '../../../shared/pricing-rules.mjs';
 import { itemsLabel, useShellCart } from '../../../components/common/useShellCart';
 import { isActiveOrder } from '../../orders/orderUtils';
 import { BrandLogo } from '../../../shared/BrandLogo';
@@ -1069,10 +1069,10 @@ export const ShopDesktopHome: React.FC = () => {
                   dark
                   accent={BRAND}
                   kicker="Coupon"
-                  title={`Flat ₹${COUPON_VALUES.GLOW50} OFF`}
+                  title={`Flat ₹${COUPON_VALUES.FIRST} OFF`}
                   sub={
                     <>
-                      Use code <b className="shop-desk-code">GLOW50</b> in your cart
+                      Code <b className="shop-desk-code">FIRST</b>, once, on orders from ₹{COUPON_MIN_ORDER}
                     </>
                   }
                   Icon={Ticket}

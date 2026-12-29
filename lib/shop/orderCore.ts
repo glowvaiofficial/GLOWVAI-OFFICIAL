@@ -5,7 +5,7 @@
 import "server-only";
 import { randomBytes } from "node:crypto";
 import type { Firestore } from "firebase-admin/firestore";
-import { COUPON_VALUES, deliveryFeeFor } from "@/glowvai-app/shared/pricing-rules.mjs";
+import { deliveryFeeFor, OLD_FREE_DELIVERY_ABOVE } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { stockProblemMessage, type ProductStock } from "./platformStock";
 import { readProductStock, writeStockChanges } from "./platformStockTx";
 import { writeVariantStockChanges } from "./variantStockTx";
@@ -96,6 +96,8 @@ export interface PlaceOrderInput extends ParsedOrderRequest {
   source?: "web_shop" | "customer_app";
   // True when the client shows packaging and handling fee lines (header x-glowvai-fees: 1). Only then are those fees charged.
   showsFees?: boolean;
+  // The free delivery limit the client shows (freeAboveShownBy). Left out: the old limit, which is never more than was shown.
+  freeDeliveryAbove?: number;
   // Runs the order's pushes after the answer is sent (the route passes after()); left out, they are awaited (cron).
   defer?: DeferFn;
   // Reads the nearby stores and their shelves; left out, the live Firestore reader (tests pass a stub).
@@ -202,7 +204,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   const discountAmount = bag.chosen?.discount ?? 0;
   const storedCoupon = bag.chosen?.code ?? null;
   const storedOfferId = bag.chosen?.offerId ?? null;
-  const deliveryFee = deliveryFeeFor({ itemTotal: subtotal, area: address.area || address.city });
+  const freeDeliveryAbove = input.freeDeliveryAbove ?? OLD_FREE_DELIVERY_ABOVE;
+  const deliveryFee = deliveryFeeFor({ itemTotal: subtotal, area: address.area || address.city, freeAbove: freeDeliveryAbove });
   // Owner-set rules (admin console): a minimum order value (never applied to a subscription run) and the packaging and
   // handling fees (charged only to a client that shows them, so the amount shown is the amount charged).
   const rules = await readOrderRules(store, now);
@@ -329,7 +332,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       area: address.area,
       isDefault: true,
     },
-    pricing: { subtotal, itemTotal: subtotal, deliveryFee, discountAmount, tip, coinsRedeemed, ...(moneyUsed > 0 ? { moneyUsed } : {}), beautyProtectionTotal: 0, packagingFee: fees.packaging, handlingFee: fees.handling, grandTotal },
+    pricing: { subtotal, itemTotal: subtotal, deliveryFee, freeDeliveryAbove, discountAmount, tip, coinsRedeemed, ...(moneyUsed > 0 ? { moneyUsed } : {}), beautyProtectionTotal: 0, packagingFee: fees.packaging, handlingFee: fees.handling, grandTotal },
     payment: { method: online || paidByMoney ? "ONLINE" : "COD", status: paidByMoney ? "PAID" : "PENDING", transactionId, paymentId: null },
     status: online ? "PAYMENT_PENDING" : "PLACED",
     couponCode: discountAmount > 0 ? storedCoupon : null,

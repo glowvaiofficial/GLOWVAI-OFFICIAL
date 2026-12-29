@@ -1,5 +1,5 @@
 import type { CartItem } from '../../../core/state/cartStore';
-import { COUPON_VALUES, deliveryFeeFor, FREE_DELIVERY_ABOVE } from '../../../shared/pricing-rules.mjs';
+import { COUPON_MIN_ORDER, COUPON_VALUES, deliveryFeeFor, FREE_DELIVERY_ABOVE } from '../../../shared/pricing-rules.mjs';
 import type { BagQuote } from './checkoutSession';
 
 // One rule set for the cart, checkout, express checkout and the payment amount: shared/pricing-rules.mjs,
@@ -43,7 +43,7 @@ export const computeCartTotals = (items: CartItem[], couponCode: string | null, 
   // With the server's answer, its discount is used (it may be an automatic offer). Before the answer arrives, a built-in
   // code shows its fixed value; an offer code shows nothing until the server has checked it.
   // The server's answer (bag) already has the best discount and the flash sale saving, so its figures are used as they are.
-  const builtIn = normaliseCoupon(couponCode);
+  const builtIn = discountedTotal >= COUPON_MIN_ORDER ? normaliseCoupon(couponCode) : null;
   const code = bag ? bag.code : builtIn;
   const couponDiscount = bag ? Math.min(bag.discount, discountedTotal) : builtIn ? Math.min(couponValue(builtIn), discountedTotal) : 0;
   const flashSavings = bag ? Math.min(bag.flashSavings, discountedTotal) : 0;
@@ -63,7 +63,7 @@ export const computeCartTotals = (items: CartItem[], couponCode: string | null, 
     flashSavings,
     deliveryFee,
     isFreeDelivery,
-    // "Above ₹499" means the item total has to reach ₹500.
+    // "Above ₹699" means the item total has to reach ₹700.
     amountNeededForFreeDelivery: isFreeDelivery ? 0 : FREE_DELIVERY_ABOVE + 1 - discountedTotal,
     freeDeliveryProgress: Math.min(1, discountedTotal / (FREE_DELIVERY_ABOVE + 1)),
     grandTotal,

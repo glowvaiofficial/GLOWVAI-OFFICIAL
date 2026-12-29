@@ -286,7 +286,7 @@ describe("FAQ, terms and privacy pages", () => {
     assert.ok(items.length >= 6);
     const all = items.map((i) => i.answer).join(" ");
     assert.ok(all.includes("₹49"), "Gannavaram fee");
-    assert.ok(all.includes("₹499"), "free delivery threshold");
+    assert.ok(all.includes("₹699"), "free delivery threshold");
     assert.ok(all.includes("7 days"), "return window");
     assert.ok(items.every((i) => i.question.length > 0 && i.answer.length > 0));
   });

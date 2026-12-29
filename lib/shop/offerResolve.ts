@@ -3,7 +3,7 @@
 // A code the customer typed that is not valid is an error (the order is not placed), as before.
 import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
-import { COUPON_VALUES } from "@/glowvai-app/shared/pricing-rules.mjs";
+import { COUPON_MIN_ORDER, COUPON_VALUES } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { chooseBest, evaluateOffer, normalizeCode, type BagCandidate, type Offer, type OfferLine } from "./offers";
 import { builtInUsedByCustomer, findAutomaticOffers, findOfferByCode, offerUsage } from "./offerLookup";
 
@@ -21,8 +21,9 @@ export async function resolveBag(
   if (typed) {
     const builtIn = (COUPON_VALUES as Record<string, number>)[typed];
     if (builtIn !== undefined) {
-      // FIRST is a first-order code: once per customer. (GLOW50 stays open to everyone, as advertised.)
-      if (typed === "FIRST" && input.uid && (await builtInUsedByCustomer(store, typed, input.uid))) return { ok: false, error: "The FIRST code is for your first order only." };
+      // Built-in codes: once per customer, on an item total of at least COUPON_MIN_ORDER.
+      if (subtotal < COUPON_MIN_ORDER) return { ok: false, error: `Add ₹${COUPON_MIN_ORDER - subtotal} more to use this code.` };
+      if (input.uid && (await builtInUsedByCustomer(store, typed, input.uid))) return { ok: false, error: "You have already used this code." };
       candidates.push({ source: "builtin", code: typed, offerId: null, discount: Math.min(builtIn, subtotal), label: `₹${builtIn} off` });
     } else {
       const code = normalizeCode(typed);
@@ -50,6 +51,6 @@ export async function resolveBag(
     ok: true,
     chosen,
     offer: (chosen?.offerId ? offers.get(chosen.offerId) : null) ?? null,
-    onceCode: chosen?.source === "builtin" && chosen.code === "FIRST" ? "FIRST" : null,
+    onceCode: chosen?.source === "builtin" ? chosen.code : null,
   };
 }

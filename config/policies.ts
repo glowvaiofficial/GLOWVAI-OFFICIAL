@@ -28,7 +28,7 @@ export const sitePolicies: SitePolicies = {
     transitDaysMin: 2,
     transitDaysMax: 4,
     cost: 0,
-    freeAbove: 499,
+    freeAbove: 699,
     regions: ["IN"],
   },
   returns: {

@@ -5,7 +5,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useApp } from '../../../context/useApp';
 import type { SkincareProduct } from '../../../core/data/indianSkincareCatalog';
 import { useCartStore } from '../../../core/state/cartStore';
-import { COUPON_VALUES, FREE_DELIVERY_ABOVE } from '../../../shared/pricing-rules.mjs';
+import { COUPON_MIN_ORDER, COUPON_VALUES, FREE_DELIVERY_ABOVE } from '../../../shared/pricing-rules.mjs';
 import { HeaderSearch } from '../shared/HeaderSearch';
 import { HeaderCartButton } from '../shared/HeaderCartButton';
 import { formatRupee, getDiscountPercent, getProductImageUrl, getProductThumbUrl, hasProductPhoto, markWidePic } from '../shared/shopUtils';
@@ -667,7 +667,7 @@ export function PromosBlock({ settings, onOpenLink }: { settings?: BlockSettings
   }
   return (
     <section className="shop-home-promos gvh-promos" aria-label="Offers">
-      <PromoCard kicker="Coupon" title={`Flat ₹${COUPON_VALUES.GLOW50} OFF`} sub="Use code GLOW50 in your cart" accent="#1E293B" index={0} Icon={Ticket} onOpen={() => navigate('cart-tab')} />
+      <PromoCard kicker="Coupon" title={`Flat ₹${COUPON_VALUES.FIRST} OFF`} sub={`Code FIRST, once, on orders from ₹${COUPON_MIN_ORDER}`} accent="#1E293B" index={0} Icon={Ticket} onOpen={() => navigate('cart-tab')} />
       <PromoCard title="Free Delivery" sub={`On orders above ₹${FREE_DELIVERY_ABOVE}`} accent="#0EA5E9" index={1} Icon={Truck} onOpen={() => navigate('shop-browse')} />
     </section>
   );
