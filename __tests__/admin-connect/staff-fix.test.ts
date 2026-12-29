@@ -8,6 +8,7 @@ import { NextRequest } from "next/server";
 import { SIGNATURE_HEADER, signInternalRequest, TIMESTAMP_HEADER } from "../../lib/shop/refunds";
 import { parseAddressFix } from "../../lib/shop/staffFix";
 import { POST as TAKE_BACK } from "../../app/api/shop/internal/order-take-back/route";
+import { POST as RESULT } from "../../app/api/shop/internal/delivery-result/route";
 import { POST as ADDRESS } from "../../app/api/shop/internal/order-address/route";
 
 type Doc = Record<string, unknown>;
@@ -128,5 +129,61 @@ describe("correcting the delivery details", () => {
     docs["orders/GV-1"] = order({ status: "DELIVERED" });
     assert.equal((await call(ADDRESS, { orderId: "GV-1", landmark: "Near the temple" })).status, 409);
     for (const bad of [{}, { streetAddress: "short" }, { phoneNumber: "12345" }, { landmark: "<b>x</b>" }]) assert.equal(parseAddressFix(bad).ok, false);
+  });
+});
+
+describe("staff record how a delivery ended", () => {
+  const cur = () => docs["orders/GV-261229-AB12CD"] as Doc;
+  const out = (over: Doc = {}) => order({ status: "OUT_FOR_DELIVERY", deliveryPartnerName: "Ravi", pricing: { grandTotal: 300 }, riderEarning: 30, payment: { method: "ONLINE", status: "PAID" }, ...over });
+
+  test("delivered: the rider is paid once, the open exception closes, the code dies and an old overlay step goes", async () => {
+    docs["orders/GV-261229-AB12CD"] = out({ deliveryException: { status: "OPEN", reason: "CUSTOMER_NO_CODE" } });
+    docs["riderDeliveryCodes/GV-261229-AB12CD"] = { sealed: "x" };
+    docs["admin_orders/GV-261229-AB12CD"] = { fulfilment: "FAILED", internalNotes: ["keep"] };
+    assert.equal((await call(RESULT, { orderId: "GV-261229-AB12CD", outcome: "DELIVERED", note: "Customer confirmed on call", actor: "Asha" })).status, 200);
+    await settle();
+    assert.equal(cur().status, "DELIVERED");
+    assert.ok(Number(cur().deliveredAt) > 0);
+    assert.equal((cur().deliveryException as Doc).status, "RESOLVED");
+    assert.equal(docs["riderDeliveryCodes/GV-261229-AB12CD"], undefined);
+    assert.equal(docs["riderEarnings/GV-261229-AB12CD"]!.partnerId, "MP-1");
+    assert.equal(docs["riderEarnings/GV-261229-AB12CD"]!.settled, false);
+    assert.deepEqual(docs["admin_orders/GV-261229-AB12CD"], { internalNotes: ["keep"] });
+    docs["riderEarnings/GV-261229-AB12CD"]!.settled = true;
+    assert.equal((await call(RESULT, { orderId: "GV-261229-AB12CD", outcome: "DELIVERED", note: "again" })).status, 409);
+    assert.equal(docs["riderEarnings/GV-261229-AB12CD"]!.settled, true);
+  });
+
+  test("cash on delivery: refused until the cash is recorded; with the cash box the rider owes it", async () => {
+    docs["orders/GV-261229-AB12CD"] = out({ payment: { method: "COD" } });
+    const no = await call(RESULT, { orderId: "GV-261229-AB12CD", outcome: "DELIVERED", note: "Customer confirmed" });
+    assert.equal(no.status, 409);
+    assert.equal(no.body.code, "PAYMENT_PENDING");
+    assert.equal(cur().status, "OUT_FOR_DELIVERY");
+    assert.equal((await call(RESULT, { orderId: "GV-261229-AB12CD", outcome: "DELIVERED", note: "Customer confirmed", cashTaken: true, actor: "Asha" })).status, 200);
+    assert.equal(cur().status, "DELIVERED");
+    assert.equal(docs["riderCollections/GV-261229-AB12CD"]!.amount, 300);
+    assert.equal(docs["riderCollections/GV-261229-AB12CD"]!.partnerId, "MP-1");
+  });
+
+  test("failed: it waits for the team with the reason, also after a code problem, and nobody is paid", async () => {
+    docs["orders/GV-261229-AB12CD"] = out({ deliveryException: { status: "OPEN", reason: "CODE_NOT_WORKING" } });
+    assert.equal((await call(RESULT, { orderId: "GV-261229-AB12CD", outcome: "FAILED", note: "Rider phone is off", actor: "Asha" })).status, 200);
+    const ex = cur().deliveryException as Doc;
+    assert.equal(cur().status, "DELIVERY_FAILED");
+    assert.deepEqual([ex.status, ex.kind, ex.note], ["OPEN", "FAILED_DELIVERY", "Rider phone is off"]);
+    assert.equal(docs["riderEarnings/GV-261229-AB12CD"], undefined);
+  });
+
+  test("refused when not out for delivery, cancelled, without a note, with a wrong outcome or signature", async () => {
+    for (const status of ["PACKED", "DELIVERY_FAILED", "CANCELLED"]) {
+      docs["orders/GV-261229-AB12CD"] = out({ status });
+      assert.equal((await call(RESULT, { orderId: "GV-261229-AB12CD", outcome: "DELIVERED", note: "test note" })).status, 409, status);
+    }
+    docs["orders/GV-261229-AB12CD"] = out();
+    assert.equal((await call(RESULT, { orderId: "GV-261229-AB12CD", outcome: "FAILED", note: "" })).status, 400);
+    assert.equal((await call(RESULT, { orderId: "GV-261229-AB12CD", outcome: "LOST", note: "test note" })).status, 400);
+    assert.equal((await call(RESULT, { orderId: "GV-261229-AB12CD", outcome: "FAILED", note: "test note" }, "x".repeat(40))).status, 401);
+    assert.equal(cur().status, "OUT_FOR_DELIVERY");
   });
 });
