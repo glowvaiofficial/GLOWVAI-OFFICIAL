@@ -16,6 +16,9 @@ export interface RingDeps {
   wait: (ms: number) => Promise<unknown>;
 }
 
+/** When the order was last offered: staff offering it again starts a new offer without moving the first one's start time. */
+export const offeredAtOf = (order: Doc | undefined): number => Math.max(offerStartOf(order), Number((order?.dispatch as Doc | undefined)?.reofferedAt) || 0);
+
 /** Forgets the rings of the earlier offer: its used-up fast repeats would otherwise slow the new offer down. */
 export async function forgetRings(store: Firestore, orderId: string): Promise<void> {
   try {
@@ -55,7 +58,7 @@ export async function ringOffer(store: Firestore, orderId: string, deps: RingDep
   const read = async () => (await store.collection("orders").doc(orderId).get()).data() as Doc | undefined;
   const order = await read();
   if (!orderStillRinging(order, Date.now())) return;
-  if (!(await claimOffer(store, orderId, offerStartOf(order)))) return;
+  if (!(await claimOffer(store, orderId, offeredAtOf(order)))) return;
   const target = activeTarget(order, Date.now());
   if (!target) {
     await deps.ringPool(store, orderId, orderPincode(order)); // keeps ringing by itself

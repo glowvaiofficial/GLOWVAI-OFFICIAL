@@ -11,6 +11,7 @@ import { releaseCoinsTx } from "@/lib/shop/pendingPayment";
 import { VARIANT_ID_PATTERN, planVariantRelease, reservedProductIds } from "@/lib/shop/variants";
 import { writeVariantStockChanges } from "@/lib/shop/variantStockTx";
 import { notifyOrderEventById } from "@/lib/shop/orderEvents";
+import { notifyRiderOfOrder, notifyStoreOfOrder } from "@/lib/shop/roleNotify";
 import { planResolve } from "./failedRules";
 import { RiderError } from "./errors";
 import { ORDER_ID_RE } from "./assignments";
@@ -108,6 +109,13 @@ export async function resolveFailedDelivery(input: { orderId: unknown; action: u
     return { orderId, status: plan.toStatus, action: plan.action, refundNeeded: plan.refundNeeded, codCashHeld: Boolean(o.cashCollectedAt || o.codSplit) && plan.action !== "REATTEMPT" };
   });
   if (result.action === "REATTEMPT") await notifyOrderEventById(orderId, "out_for_delivery");
-  else await notifyOrderEventById(orderId, "cancelled");
+  else {
+    const back = result.action === "RETURN_TO_STORE";
+    await Promise.all([
+      notifyOrderEventById(orderId, "cancelled"),
+      notifyStoreOfOrder(orderId, back ? "returned" : "staff_cancelled"),
+      notifyRiderOfOrder(orderId, back ? "returned" : "cancelled"),
+    ]);
+  }
   return result;
 }

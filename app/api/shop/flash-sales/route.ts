@@ -1,4 +1,5 @@
 import { NextRequest } from "next/server";
+import { isLiveStatus } from "@/lib/catalog/liveStatus";
 import { db, json, limitByIp } from "@/lib/shop/server";
 import { loadFlashSales, flashUnitsUsed } from "@/lib/shop/flashPricing";
 import { bestSaleFor, saleUnitPrice } from "@/lib/shop/flashSales";
@@ -8,10 +9,12 @@ export const dynamic = "force-dynamic";
 
 // The flash sales running now, for customers. Public and read only. A sale shows only while it is on and inside its
 // window, lists only products that are published, and shows the units left. A sold-out sale is not listed.
+// ?catalogue=2 (the app that shows imported products) lists those products too; without it an old client never gets one.
 // Prices are worked out from the catalogue here. Limit: 120 requests a minute per IP address.
 export async function GET(req: NextRequest) {
   const limited = limitByIp(req, "shop-flash-sales", 120);
   if (limited) return limited;
+  const wholeCatalogue = req.nextUrl.searchParams.get("catalogue") === "2";
   try {
     const store = db();
     const now = Date.now();
@@ -38,7 +41,7 @@ export async function GET(req: NextRequest) {
     for (const snap of snaps) {
       if (!snap.exists) continue;
       const p = snap.data() as ProductDoc & { category?: unknown };
-      if (p.status !== "PUBLISHED") continue;
+      if (p.status !== "PUBLISHED" && !(wholeCatalogue && isLiveStatus(p.status))) continue;
       const stored = readProductVariants(p.variants);
       const price = stored.ok && stored.variants && stored.variants.length > 0 ? fromPrice(stored.variants).price : Math.round(Number(p.brandPrice) || 0);
       if (price <= 0) continue;
