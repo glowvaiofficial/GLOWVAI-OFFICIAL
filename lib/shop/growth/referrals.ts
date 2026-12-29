@@ -46,7 +46,7 @@ export type ApplyResult =
   | { ok: false; code: "INVALID_CODE" | "UNKNOWN_CODE" | "OWN_CODE" | "ALREADY_APPLIED" | "NOT_NEW_CUSTOMER"; message: string };
 
 const MESSAGES: Record<Exclude<ApplyResult, { ok: true }>["code"], string> = {
-  INVALID_CODE: "Enter an 8-character referral code.",
+  INVALID_CODE: "Check the code. It has 8 letters and numbers, and never 0, O, 1, I or L.",
   UNKNOWN_CODE: "That referral code was not found. Check it and try again.",
   OWN_CODE: "You cannot use your own referral code.",
   ALREADY_APPLIED: "You have already used a referral code on this account.",
@@ -83,6 +83,8 @@ function fail(code: Exclude<ApplyResult, { ok: true }>["code"]): ApplyResult {
 export interface ReferralStatus {
   code: string | null;
   applied: boolean;
+  // Whether a friend's code can still be used: none applied and no order placed yet (the same rule as applying one).
+  canApply: boolean;
   // PENDING: applied, no reward yet. REWARDED: both credits are in the ledger. NONE: no code was applied.
   rewardStatus: "NONE" | "PENDING" | "REWARDED";
   rewardCoins: number;
@@ -97,10 +99,12 @@ export async function referralStatus(repo: GrowthRepo, uid: string): Promise<Ref
   const referred = await repo.query("referrals", [["referrerUid", "==", uid]], { limit: 200 });
   const rewardedCount = referred.filter((r) => r.data()?.rewardStatus === "REWARDED").length;
   const applied = typeof d.appliedCode === "string" && d.appliedCode.length > 0;
+  const canApply = !applied && (await repo.query("orders", [["userId", "==", uid]], { limit: 1 })).length === 0;
   const rewardStatus = !applied ? "NONE" : d.rewardStatus === "REWARDED" ? "REWARDED" : "PENDING";
   return {
     code: typeof d.code === "string" && d.code ? d.code : null,
     applied,
+    canApply,
     rewardStatus,
     rewardCoins: rewardStatus === "REWARDED" ? GROWTH_CONFIG.referral.refereeCoins : 0,
     referredCount: referred.length,
