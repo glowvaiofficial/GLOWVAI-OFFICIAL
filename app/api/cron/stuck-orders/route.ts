@@ -3,6 +3,8 @@ import { db, json, limitByIp } from "@/lib/shop/server";
 import { bearerToken, sameSecret } from "@/lib/shop/growth/secrets";
 import { alertStuck } from "@/lib/shop/opsAlerts";
 import { askWhileWaiting } from "@/lib/shop/waitingOrders";
+import { sweepProgram } from "@/lib/refundProgram/store";
+import { deleteFolder } from "@/lib/refundProgram/media";
 import { sweepIncidents } from "@/lib/shop/watch";
 
 export const dynamic = "force-dynamic";
@@ -21,5 +23,8 @@ export async function GET(req: NextRequest) {
   after(() => askWhileWaiting(db()));
   // First, so what is over does not stay on the admin screen.
   await sweepIncidents(db());
-  return json({ ok: true, ...(await alertStuck(db())) });
+  // The Refund Program: reminders, missed days, and deleting videos and photos when their time is over. It has its own
+  // try, so neither job can stop the other.
+  const refundProgram = await sweepProgram(db(), { deleteFolder }).catch(() => ({ error: true }));
+  return json({ ok: true, ...(await alertStuck(db())), refundProgram });
 }

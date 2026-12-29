@@ -162,6 +162,7 @@ function orderView(orderId: string, o: DocumentData, overlay: Record<string, unk
     updatedAt: o.updatedAt ?? null,
     deliveredAt: deliveredAtOf(o),
     hasReturn,
+    ...(o.refundProgram ? { refundProgram: { productId: String(o.refundProgram.productId ?? "") } } : {}),
   };
 }
 

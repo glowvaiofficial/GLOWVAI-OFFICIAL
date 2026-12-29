@@ -99,6 +99,8 @@ export interface BagFingerprintInput {
   tip: number;
   coinsRequested: number;
   moneyToUse?: number;
+  /** The product added to the Refund Program, when there is one. */
+  refundProgram?: string | null;
 }
 
 export function bagFingerprint(input: BagFingerprintInput): string {
@@ -123,6 +125,7 @@ export function bagFingerprint(input: BagFingerprintInput): string {
     k: input.coinsRequested,
     // Only when some is used, so bags fingerprinted before GlowVai Money still match.
     ...(input.moneyToUse ? { w: input.moneyToUse } : {}),
+    ...(input.refundProgram ? { r: input.refundProgram } : {}),
   });
   return createHash("sha256").update(canonical).digest("hex").slice(0, 40);
 }

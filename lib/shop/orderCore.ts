@@ -36,6 +36,7 @@ import { existingOrderReply, idempotencyRecord, idempotentReplay, settlePendingB
 import { serviceVerdict } from "./serviceAreas";
 import { UNAVAILABLE_NEARBY_MESSAGE, nearbyShortfall, type AvailabilityReader } from "@/lib/catalog/availability";
 import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
+import { planJoinTx } from "@/lib/refundProgram/store";
 import { RESTRICTED_COLLECTION, RESTRICTED_MESSAGE, isCustomerRestricted } from "./restriction";
 
 // Thrown inside the order transaction to stop it with a customer message and an HTTP status.
@@ -82,6 +83,7 @@ export type OrderFailure =
   | "COINS_NOT_ENOUGH"
   | "PAYMENT_START_FAILED"
   | "MONEY_CHANGED"
+  | "REFUND_PROGRAM"
   | "DUPLICATE";
 
 export interface PlaceOrderInput extends ParsedOrderRequest {
@@ -257,6 +259,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   const bagKey = bagFingerprint({
     paymentMethod: input.paymentMethod,
     moneyToUse: moneyUsed,
+    refundProgram: input.refundProgram?.productId ?? null,
     lines,
     addressId: input.addressId,
     address: input.addressId ? null : (input.address as unknown as Record<string, unknown> | null),
@@ -390,15 +393,18 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       if (!coins.ok) throw new OrderBlocked(coins.status, coins.message, coins.code);
       const money = moneyUsed > 0 ? await planMoney(wrapTx(tx, store), (path) => repo.ref(path), input.uid, checkoutMove(orderId, paiseOf(moneyUsed), now)) : null;
       if (money && !money.ok) throw new OrderBlocked(409, MONEY_SHORT, "MONEY_CHANGED");
+      const join = await planJoinTx(tx, store, input.refundProgram, { orderId, uid: input.uid, who: { phone: input.phone ?? null, deviceId: input.deviceId ?? null }, items, categoryOf: (id) => categoryById.get(id) ?? "", subtotal, discount: discountAmount, now });
+      if (!join.ok) throw new OrderBlocked(409, join.error, "REFUND_PROGRAM");
       // The offer's limits are counted again here (the last read), so simultaneous checkouts cannot pass a limit together.
       const claim = await claimOfferTx(tx, store, { uid: input.uid, orderId, now, offer: bag.offer, onceCode: bag.onceCode, who });
       if (!claim.ok) throw new OrderBlocked(400, claim.error, "COUPON_INVALID");
       claim.commit();
+      join.commit();
       writeStockChanges(tx, store, plan.decrements, now);
       writeVariantStockChanges(tx, store, plan.variantWrites, now);
       coins.commit();
       if (money?.ok) money.commit();
-      tx.create(ref, { ...order, stockReservation: orderReservationFor(plan) });
+      tx.create(ref, { ...order, ...join.mark, stockReservation: orderReservationFor(plan) });
       // The profit breakdown at the costs of this moment, in its own admin-only document: never in the order.
       tx.set(store.collection(ORDER_PROFIT_COLLECTION).doc(orderId), orderProfitRecord({
         orderId, createdAt: now, now, items, categoryOf: (id) => categoryById.get(id) ?? "", pricing: order.pricing,

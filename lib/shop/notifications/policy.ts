@@ -199,6 +199,9 @@ export function isQuietHour(nowMs: number): boolean {
   return hour >= QUIET_HOURS.startHour || hour < QUIET_HOURS.endHour;
 }
 
+// Sent also in quiet hours: the last call for a daily video that the customer signed up for, and safety steps after a reaction.
+const ANY_HOUR = new Set(["refund_program_last_call", "refund_program_daily", "refund_program_reaction"]);
+
 export type PushSkip = "preference-off" | "no-marketing-consent" | "quiet-hours";
 
 export interface PushInput {
@@ -217,7 +220,7 @@ export function pushDecision(input: PushInput): { send: true } | { send: false; 
   const topic = input.type ? TOPIC_FOR_TYPE[input.type] : undefined;
   if (topic && !input.prefs[topic]) return { send: false, reason: "preference-off" };
   if (input.category === "offers" && input.marketingConsent !== true) return { send: false, reason: "no-marketing-consent" };
-  if (isQuietHour(input.nowMs)) return { send: false, reason: "quiet-hours" };
+  if (!ANY_HOUR.has(input.type ?? "") && isQuietHour(input.nowMs)) return { send: false, reason: "quiet-hours" };
   return { send: true };
 }
 

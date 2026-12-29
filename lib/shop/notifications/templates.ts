@@ -34,6 +34,16 @@ export const NOTIFICATION_TYPES = [
   "chat_message",
   "no_store_available",
   "support_reply",
+  "refund_program_joined",
+  "refund_program_before_scan",
+  "refund_program_daily",
+  "refund_program_last_call",
+  "refund_program_missed",
+  "refund_program_cancelled",
+  "refund_program_reaction",
+  "refund_program_finish",
+  "refund_program_claim",
+  "refund_program_media_deleted",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -42,7 +52,7 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export type NotificationCategory = "orders" | "reviews" | "offers";
 
 // What the related id points at, so the app knows where a tap goes.
-export type RelatedType = "order" | "review" | "question" | "account" | "subscription" | "support";
+export type RelatedType = "order" | "review" | "question" | "account" | "subscription" | "support" | "refund_program";
 
 export interface NotificationTemplate {
   category: NotificationCategory;
@@ -80,6 +90,17 @@ export const TEMPLATES: Readonly<Record<NotificationType, NotificationTemplate>>
   no_store_available: { category: "orders", relatedType: "order", title: "No store available", body: "No nearby store could take your order, so it was cancelled. You are not charged: if you already paid, the full amount goes back to the way you paid." },
   // relatedId: the help request, then "_" and the number of its message, so each reply is told once.
   support_reply: { category: "orders", relatedType: "support", title: "GlowVai replied", body: "Our team answered your message. Open Help to read it." },
+  // The Glowvai Refund Program (relatedId: the order it belongs to). Sent only to customers who joined it.
+  refund_program_joined: { category: "orders", relatedType: "refund_program", title: "Refund Program added", body: "Your order has the Glowvai Refund Program. It starts with a before scan when your order arrives." },
+  refund_program_before_scan: { category: "orders", relatedType: "refund_program", title: "Take your before scan", body: "Your product is here. Take your before scan first, then start using it." },
+  refund_program_daily: { category: "orders", relatedType: "refund_program", title: "Time for today's video", body: "Record your short video for today. It takes 10 seconds." },
+  refund_program_last_call: { category: "orders", relatedType: "refund_program", title: "Today's video is still missing", body: "Record it before midnight so the day counts." },
+  refund_program_missed: { category: "orders", relatedType: "refund_program", title: "A day was missed", body: "Open your program to see the days left and what your refund is now." },
+  refund_program_cancelled: { category: "orders", relatedType: "refund_program", title: "Refund Program closed", body: "Too many days were missed, so this program is closed. Your files will be deleted soon." },
+  refund_program_reaction: { category: "orders", relatedType: "refund_program", title: "Stop using the product now", body: "Wash it off with water and do not use it again. Then send your claim. See a doctor if it gets worse." },
+  refund_program_finish: { category: "orders", relatedType: "refund_program", title: "Your days are complete", body: "Take your after scan. If the product did not suit you, you can send a claim." },
+  refund_program_claim: { category: "orders", relatedType: "refund_program", title: "Update on your refund claim", body: "There is an update on your Refund Program claim. Open it to read more." },
+  refund_program_media_deleted: { category: "orders", relatedType: "refund_program", title: "Your files are deleted", body: "The videos and photos of your Refund Program have been deleted." },
   tracking_delayed: { category: "orders", relatedType: "order", title: "Running a little late", body: "Your delivery is running a little late. Open your order for the new arrival time." },
 };
 
