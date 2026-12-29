@@ -5,7 +5,8 @@
 // - accepted: orders this store accepted (vendorUid = me) created in the window.
 // - declined: orders this store declined (dispatch.declinedBy contains me) created in the window.
 // - orders (per day): accepted + declined.
-// - averageAcceptSeconds: mean of (vendorAcceptedAt - createdAt) over accepted orders with a valid accept time.
+// - averageAcceptSeconds: mean of (vendorAcceptedAt - when the stores were first asked) over accepted orders with a valid accept
+//   time. A night order is asked at opening time, so the hours the shop was closed do not count against the store.
 // - fulfilmentRate: fulfilled / settled, where settled = accepted orders that are packed or later, or cancelled, and
 //   fulfilled = packed or later (not cancelled). Orders still waiting to be packed are left out, so the rate is not
 //   diluted by work in progress. null while nothing has settled.
@@ -15,6 +16,7 @@
 //
 // Bound: the queries read at most ANALYTICS_QUERY_LIMIT documents per source with no ordering, so on a very busy store
 // the window can be partial. `bounds.truncated` says so; the app shows it.
+import { offerStartOf } from "./offerWindow";
 import { orderItems, type VendorOrderItem } from "./orders";
 
 type Doc = Record<string, unknown>;
@@ -138,8 +140,9 @@ export function computeAnalytics(input: AnalyticsInput, opts: { now: number; day
       row.orders++;
     }
     const acceptedAt = num(o.vendorAcceptedAt);
-    if (acceptedAt > created && created > 0) {
-      acceptSum += acceptedAt - created;
+    const askedAt = offerStartOf(o);
+    if (askedAt > 0 && acceptedAt > askedAt) {
+      acceptSum += acceptedAt - askedAt;
       acceptCount++;
     }
     if (FULFILLED.has(status)) {
