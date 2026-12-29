@@ -13,14 +13,21 @@ const RIDER_CHANNEL = RIDER_PUSH_CHANNEL;
 
 export const STORE_TEXT = {
   cancelled: { title: "Order cancelled", body: "The customer cancelled an order your store had accepted. Open the app to see it." },
+  staff_cancelled: { title: "Order cancelled by GlowVai", body: "GlowVai cancelled an order your store had accepted. Do not hand it over. Open the app to see it." },
+  returned: { title: "Order returned to your store", body: "The delivery did not work and GlowVai is returning this order to your store. Open the app to see it." },
   rider_coming: { title: "Delivery partner is coming", body: "A delivery partner accepted the pickup. Keep the order and the pickup code ready." },
   delivered: { title: "Order delivered", body: "An order from your store was delivered." },
 } as const;
 
 export const RIDER_TEXT = {
   ready: { title: "Order is ready", body: "The store marked your pickup as ready. Head to the store." },
+  returned: { title: "Return the order to the store", body: "GlowVai ended this delivery. Take the parcel back to the store. Open the app to see it." },
   cancelled: { title: "Delivery cancelled", body: "This delivery was cancelled. Open the app to see your deliveries." },
 } as const;
+
+// The apps already know these push types; a new kind of ending travels under the closest one.
+const PUSH_TYPE: Record<string, string> = { staff_cancelled: "cancelled", returned: "cancelled" };
+const pushType = (kind: string) => PUSH_TYPE[kind] ?? kind;
 
 export type StoreKind = keyof typeof STORE_TEXT;
 export type RiderKind = keyof typeof RIDER_TEXT;
@@ -39,7 +46,7 @@ export async function notifyStoreOfOrder(orderId: string, kind: StoreKind): Prom
   const uid = typeof o?.vendorUid === "string" ? o.vendorUid : "";
   if (!uid) return;
   const t = STORE_TEXT[kind];
-  await notifyVendorMessage(uid, orderId, { title: t.title, body: t.body, data: { type: `vendor_${kind}`, orderId, channelId: kind === "delivered" ? STORE_QUIET_CHANNEL : STORE_LOUD_CHANNEL } });
+  await notifyVendorMessage(uid, orderId, { title: t.title, body: t.body, data: { type: `vendor_${pushType(kind)}`, orderId, channelId: kind === "delivered" ? STORE_QUIET_CHANNEL : STORE_LOUD_CHANNEL } });
 }
 
 export async function notifyRiderOfOrder(orderId: string, kind: RiderKind): Promise<void> {
@@ -53,5 +60,5 @@ export const notifyRiderCancelled = (partnerId: string, orderId: string): Promis
 
 async function sendToRider(partnerId: string, orderId: string, kind: RiderKind): Promise<void> {
   const t = RIDER_TEXT[kind];
-  await notifyRiderMessage(partnerId, orderId, { title: t.title, body: t.body, data: { type: `rider_${kind}`, orderId, channelId: RIDER_CHANNEL } });
+  await notifyRiderMessage(partnerId, orderId, { title: t.title, body: t.body, data: { type: `rider_${pushType(kind)}`, orderId, channelId: RIDER_CHANNEL } });
 }

@@ -79,8 +79,13 @@ describe("vendor inventory and brand loader", () => {
     assert.deepEqual(seen, ["status", "in", ["PUBLISHED", "PUBLISHED_V2"]]);
   });
   test("old-client surfaces keep the strict PUBLISHED check", () => {
-    for (const f of ["app/api/shop/recommendations/route.ts", "app/api/shop/flash-sales/route.ts", "lib/shop/productSharePage.ts"]) {
+    for (const f of ["app/api/shop/recommendations/route.ts", "lib/shop/productSharePage.ts"]) {
       assert.doesNotMatch(readFileSync(f, "utf8"), /isLiveStatus|PUBLISHED_V2/, f);
     }
+  });
+  test("flash sales list an imported product only for a client that asks for the whole catalogue", () => {
+    const src = readFileSync("app/api/shop/flash-sales/route.ts", "utf8");
+    assert.match(src, /p\.status !== "PUBLISHED" && !\(wholeCatalogue && isLiveStatus\(p\.status\)\)/);
+    assert.match(src, /get\("catalogue"\) === "2"/);
   });
 });
