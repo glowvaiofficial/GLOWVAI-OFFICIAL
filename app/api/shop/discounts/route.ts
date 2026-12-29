@@ -1,0 +1,18 @@
+import { NextRequest } from "next/server";
+import { db, jsonPublic, limitByIp } from "@/lib/shop/server";
+import { discountRules } from "@/lib/shop/pricingStore";
+
+export const dynamic = "force-dynamic";
+
+const SOON_MS = 10 * 60_000;
+
+// The product discounts running now (and those starting in the next 10 minutes), so open apps show the new price without an
+// update. Public and read only: the percentage, what it covers and its times. The price charged is always worked out again on
+// the server. Cached 10 seconds.
+export async function GET(req: NextRequest) {
+  const limited = limitByIp(req, "discounts-get", 120);
+  if (limited) return limited;
+  const now = Date.now();
+  const rules = (await discountRules(db(), now)).filter((r) => r.enabled && r.startsAt <= now + SOON_MS && (r.endsAt === null || r.endsAt > now));
+  return jsonPublic({ ok: true, now, rules: rules.map((r) => ({ id: r.id, scope: r.scope, target: r.target, percent: r.percent, startsAt: r.startsAt, endsAt: r.endsAt, enabled: true })) }, 10, 20);
+}

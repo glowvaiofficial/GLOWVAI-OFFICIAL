@@ -52,7 +52,7 @@ export function jsonPublic(body: unknown, sMaxAge = 60, staleWhileRevalidate = 3
 
 // The signed-in customer, from the Firebase ID token in the Authorization header. Anonymous sign-in counts: it gives
 // every device a stable id, so its profile, orders and requests stay together.
-export async function customerFrom(req: NextRequest): Promise<{ uid: string; anonymous: boolean; phoneAccount: boolean } | null> {
+export async function customerFrom(req: NextRequest): Promise<{ uid: string; anonymous: boolean; phoneAccount: boolean; phone: string | null } | null> {
   const header = req.headers.get("authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (!token) return null;
@@ -70,7 +70,7 @@ export async function customerFrom(req: NextRequest): Promise<{ uid: string; ano
       if (code === "auth/id-token-revoked" || code === "auth/user-disabled") return null;
       decoded = await auth.verifyIdToken(token);
     }
-    return { uid: decoded.uid, anonymous: decoded.firebase?.sign_in_provider === "anonymous", phoneAccount: isPhoneAccountClaims(decoded) };
+    return { uid: decoded.uid, anonymous: decoded.firebase?.sign_in_provider === "anonymous", phoneAccount: isPhoneAccountClaims(decoded), phone: decoded.phone_number ?? null };
   } catch {
     return null;
   }

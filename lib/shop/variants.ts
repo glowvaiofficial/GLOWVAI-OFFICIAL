@@ -12,6 +12,7 @@
 // uses the shop database is ./variantsServer.ts (server only); setVariants here takes the Firestore as an argument.
 import type { Firestore } from "firebase-admin/firestore";
 import { productMrp } from "../vendor/validation";
+import { priceWithDiscount, type DiscountRule } from "../pricing/productDiscounts";
 import { MAX_STOCK, planReservation, reservationFor, stockProblemMessage, trackedStock, type ProductStock, type Shortage, type StockChange, type StockLine } from "./platformStock";
 import { isLiveStatus } from "../catalog/liveStatus";
 
@@ -243,23 +244,35 @@ export interface ProductDoc {
   variants?: unknown;
   mrp?: unknown;
   brandDiscount?: unknown;
+  category?: unknown;
+}
+
+// The admin's product discounts to apply, at a moment in time. Left out: the product's own price.
+export interface DiscountContext {
+  rules: readonly DiscountRule[];
+  now: number;
+}
+
+function discounted(product: ProductDoc, productId: string, price: number, mrp: number, d: DiscountContext | undefined) {
+  return d ? priceWithDiscount(d.rules, { id: productId, category: String(product.category ?? ""), price, mrp }, d.now) : { price, rule: null };
 }
 
 // The order item for one cart line, priced from the product document (never from the browser).
 export type OrderItemResult = { ok: true; item: Record<string, unknown> } | { ok: false; status: number; error: string };
-export function orderItemFor(product: ProductDoc | undefined, line: CartLine): OrderItemResult {
+export function orderItemFor(product: ProductDoc | undefined, line: CartLine, discounts?: DiscountContext): OrderItemResult {
   if (!product || !isLiveStatus(product.status)) return { ok: false, status: 409, error: UNAVAILABLE_PRODUCT_MESSAGE };
   const stored = readProductVariants(product.variants);
   if (!stored.ok) return { ok: false, status: 409, error: UNAVAILABLE_PRODUCT_MESSAGE };
   const pick = resolveVariant(stored.variants, line.variantId);
   if (!pick.ok) return { ok: false, status: 409, error: pick.error };
   const variant = pick.variant;
-  const unitPrice = variant ? variant.price : Math.round(Number(product.brandPrice) || 0);
+  const listPrice = variant ? variant.price : Math.round(Number(product.brandPrice) || 0);
   const name = String(product.productName ?? "");
-  if (unitPrice <= 0) return { ok: false, status: 409, error: `${name || "A product"} has no price yet.` };
+  if (listPrice <= 0) return { ok: false, status: 409, error: `${name || "A product"} has no price yet.` };
   // MRP snapshot in rupees (same unit as unitPrice): the variant's MRP, else the product's (productMrp rule). Additive: left
   // out when unknown, and never used for price or totals. Line settlement reads it first.
   const mrp = variant ? variant.mrp : productMrp(product as Record<string, unknown>);
+  const { price: unitPrice, rule } = discounted(product, line.productId, listPrice, mrp, discounts);
   return {
     ok: true,
     item: {
@@ -277,18 +290,22 @@ export function orderItemFor(product: ProductDoc | undefined, line: CartLine): O
       hasBeautyProtection: false,
       beautyProtectionFee: 0,
       ...(Number.isFinite(mrp) && mrp > 0 ? { mrp } : {}),
+      // A product discount: the price without it (what the store is paid on) and which discount it was.
+      ...(rule ? { listPrice, discountPercent: rule.percent, discountId: rule.id } : {}),
     },
   };
 }
 
 // The price a line should cost right now, or null when the line can no longer be bought.
-export function currentUnitPrice(product: ProductDoc | undefined, variantId: string | null): number | null {
+export function currentUnitPrice(product: ProductDoc | undefined, variantId: string | null, productId = "", discounts?: DiscountContext): number | null {
   if (!product || !isLiveStatus(product.status)) return null;
   const stored = readProductVariants(product.variants);
   if (!stored.ok) return null;
   const pick = resolveVariant(stored.variants, variantId);
   if (!pick.ok) return null;
-  return pick.variant ? pick.variant.price : Math.round(Number(product.brandPrice) || 0);
+  const listPrice = pick.variant ? pick.variant.price : Math.round(Number(product.brandPrice) || 0);
+  const mrp = pick.variant ? pick.variant.mrp : productMrp(product as Record<string, unknown>);
+  return discounted(product, productId, listPrice, mrp, discounts).price;
 }
 
 // ---- Server: stock planning. Pure: callers read the products and write what these return.

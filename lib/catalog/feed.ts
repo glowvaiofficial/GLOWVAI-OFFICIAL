@@ -15,6 +15,7 @@
 //    to serve (the route answers 503 and the app falls back to its own path).
 //  - Pure module: no server-only imports, so it can be tested without a database. The Firestore reads are behind FeedSource.
 import { createHash } from "node:crypto";
+import { productMrp } from "../vendor/validation";
 
 export const REBUILD_MS = 5 * 60_000;
 export const FULL_REFRESH_MS = 6 * 60 * 60_000;
@@ -158,7 +159,8 @@ export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
     name,
     brand: str(d.brandName),
     price,
-    mrp: discount > 0 ? Math.round(price / (1 - discount / 100)) : price,
+    // The stored MRP when it is known, so the app and the order take a discount off the same number.
+    mrp: Math.max(price, productMrp(d)),
     discountPercent: discount,
     size: str(d.volume),
     category: str(d.category),
@@ -188,7 +190,7 @@ const byId = (a: { id: string }, b: { id: string }) => (a.id < b.id ? -1 : a.id 
 function versionOf(rows: FeedRow[], tombstones: Map<string, number>): string {
   const h = createHash("sha1");
   for (const r of rows) {
-    h.update(`${r.id}:${r.updatedAt}:${r.price}:${r.stock ?? ""}|`);
+    h.update(`${r.id}:${r.updatedAt}:${r.price}:${r.mrp}:${r.stock ?? ""}|`);
     // So a release that starts sending these never answers 304 to a copy saved without them.
     if (r.concerns || r.keyActives || r.skinType) h.update(JSON.stringify([r.concerns, r.keyActives, r.skinType]));
   }
@@ -240,7 +242,7 @@ export function applyDelta(previous: Snapshot, raw: RawProduct[], now: number): 
 }
 
 /** Raise this whenever FeedRow or toFeedRow changes, so a new release never serves rows saved in the old shape. */
-export const SNAPSHOT_FORMAT = 1;
+export const SNAPSHOT_FORMAT = 2;
 
 export function snapshotToText(s: Snapshot): string {
   return JSON.stringify({ ...s, format: SNAPSHOT_FORMAT, tombstones: [...s.tombstones] });

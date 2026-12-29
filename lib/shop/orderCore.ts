@@ -27,6 +27,8 @@ import { razorpayKeyId } from "./razorpay";
 import type { OfferLine } from "./offers";
 import { resolveBag } from "./offerResolve";
 import { claimOfferTx } from "./offerLookup";
+import { discountRules, discountRulesTx, profitSettings } from "./pricingStore";
+import { ORDER_PROFIT_COLLECTION, orderProfitRecord } from "@/lib/pricing/orderProfit";
 import { applyFlashSales } from "./flashPricing";
 import { effectiveProfile } from "./profileOverlay";
 import { IDEMPOTENCY_COLLECTION, bagFingerprint, idempotentOrderId } from "./pendingPayment";
@@ -47,6 +49,7 @@ export class OrderBlocked extends Error {
   }
 }
 
+const PRICE_CHANGED_MESSAGE = "Price updated. Check your cart, then place the order again.";
 const MONEY_SHORT = "Your GlowVai Money balance has changed. Check the amount and try again.";
 
 class OrderDuplicate extends Error {}
@@ -83,6 +86,9 @@ export type OrderFailure =
 
 export interface PlaceOrderInput extends ParsedOrderRequest {
   uid: string;
+  // The verified phone number of the account and this phone's id, for coupons kept for some customers or first orders.
+  phone?: string | null;
+  deviceId?: string | null;
   // Subscription orders: the subscription they belong to, and a fixed order id so a repeat run cannot create two.
   subscriptionId?: string | null;
   orderId?: string;
@@ -168,11 +174,11 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     if (!deliverySlot) return fail(409, "SLOT_NOT_OFFERED", "That delivery time is no longer available. Choose another time.");
   }
 
-  const productSnaps = await productsRead;
+  const [productSnaps, rulesNow, costs] = await Promise.all([productsRead, discountRules(store, now, true), profitSettings(store, now)]);
   const items: Record<string, unknown>[] = [];
   for (const line of lines) {
     const snap = productSnaps.find((s) => s.id === line.productId);
-    const built = orderItemFor(snap?.data() as ProductDoc | undefined, line);
+    const built = orderItemFor(snap?.data() as ProductDoc | undefined, line, { rules: rulesNow, now });
     if (!built.ok) return fail(built.status, built.status === 409 && built.error.includes("has no price") ? "NO_PRICE" : "UNAVAILABLE", built.error);
     items.push(built.item);
   }
@@ -187,7 +193,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   const nearbyRead = nearbyShortfall(input.availability ?? firestoreAvailabilityReader, { items }, address.pincode, now);
 
   // Flash sales: units inside a live sale (and the sale limit) get the sale price; the rest keep their price.
-  const flashed = await applyFlashSales(store, items.map((it) => ({ productId: String(it.productId), quantity: Number(it.quantity), unitPrice: Number(it.unitPrice), totalPrice: Number(it.totalPrice) })), input.uid, now);
+  const flashed = await applyFlashSales(store, items.map((it) => ({ productId: String(it.productId), quantity: Number(it.quantity), unitPrice: Number(it.unitPrice), totalPrice: Number(it.totalPrice), ...(it.listPrice ? { listPrice: Number(it.listPrice) } : {}) })), input.uid, now);
   flashed.forEach((f, i) => {
     items[i].totalPrice = f.totalPrice;
     items[i].flashSaleId = f.flashSaleId;
@@ -196,10 +202,12 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   });
   const flashSaleIds = [...new Set(flashed.map((f) => f.flashSaleId).filter((x): x is string => x !== null))];
   const subtotal = items.reduce((s, it) => s + Number(it.totalPrice), 0);
+  if (input.expectedItemTotal !== undefined && input.expectedItemTotal !== subtotal) return fail(409, "PRICE_CHANGED", PRICE_CHANGED_MESSAGE);
   // Coupons and automatic offers: one rule set (lib/shop/offerResolve.ts), the largest discount wins.
   const categoryById = new Map(productSnaps.map((s) => [s.id, String((s.data() as { category?: unknown } | undefined)?.category ?? "")]));
-  const offerLines: OfferLine[] = items.map((it) => ({ productId: String(it.productId), category: categoryById.get(String(it.productId)) ?? "", total: Number(it.totalPrice) }));
-  const bag = await resolveBag(store, { rawCode: input.couponCode ?? null, lines: offerLines, uid: input.uid, now });
+  const offerLines: OfferLine[] = items.map((it) => ({ productId: String(it.productId), category: categoryById.get(String(it.productId)) ?? "", total: Number(it.totalPrice), discounted: Boolean(it.discountId || it.flashSaleId) }));
+  const who = { phone: input.phone ?? (userSnap.data()?.phone as string | undefined) ?? null, deviceId: input.deviceId ?? null };
+  const bag = await resolveBag(store, { rawCode: input.couponCode ?? null, lines: offerLines, uid: input.uid, ...who, now });
   if (!bag.ok) return fail(400, "COUPON_INVALID", bag.error);
   const discountAmount = bag.chosen?.discount ?? 0;
   const storedCoupon = bag.chosen?.code ?? null;
@@ -370,10 +378,11 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
         if (earlier) throw new OrderReplay(earlier);
       }
       const fresh = await readProductStock(tx, store, productIds);
+      const rules = await discountRulesTx(tx, store);
       for (const it of items) {
-        const price = currentUnitPrice(fresh.get(String(it.productId)) as ProductDoc | undefined, (it.variantId as string | null) ?? null);
+        const price = currentUnitPrice(fresh.get(String(it.productId)) as ProductDoc | undefined, (it.variantId as string | null) ?? null, String(it.productId), { rules, now });
         if (price === null) throw new OrderBlocked(409, UNAVAILABLE, "UNAVAILABLE");
-        if (price !== Number(it.unitPrice)) throw new OrderBlocked(409, "The price of an item has changed. Refresh your bag and try again.", "PRICE_CHANGED");
+        if (price !== Number(it.unitPrice)) throw new OrderBlocked(409, PRICE_CHANGED_MESSAGE, "PRICE_CHANGED");
       }
       const plan = planOrderStock(lines, fresh);
       if (!plan.ok) throw new OrderBlocked(409, plan.message, "OUT_OF_STOCK");
@@ -382,7 +391,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       const money = moneyUsed > 0 ? await planMoney(wrapTx(tx, store), (path) => repo.ref(path), input.uid, checkoutMove(orderId, paiseOf(moneyUsed), now)) : null;
       if (money && !money.ok) throw new OrderBlocked(409, MONEY_SHORT, "MONEY_CHANGED");
       // The offer's limits are counted again here (the last read), so simultaneous checkouts cannot pass a limit together.
-      const claim = await claimOfferTx(tx, store, { uid: input.uid, orderId, now, offer: bag.offer, onceCode: bag.onceCode });
+      const claim = await claimOfferTx(tx, store, { uid: input.uid, orderId, now, offer: bag.offer, onceCode: bag.onceCode, who });
       if (!claim.ok) throw new OrderBlocked(400, claim.error, "COUPON_INVALID");
       claim.commit();
       writeStockChanges(tx, store, plan.decrements, now);
@@ -390,6 +399,11 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       coins.commit();
       if (money?.ok) money.commit();
       tx.create(ref, { ...order, stockReservation: orderReservationFor(plan) });
+      // The profit breakdown at the costs of this moment, in its own admin-only document: never in the order.
+      tx.set(store.collection(ORDER_PROFIT_COLLECTION).doc(orderId), orderProfitRecord({
+        orderId, createdAt: now, now, items, categoryOf: (id) => categoryById.get(id) ?? "", pricing: order.pricing,
+        couponCode: order.couponCode, offerId: order.offerId, online: order.payment.method === "ONLINE", settings: costs,
+      }));
       if (idemRef) tx.set(idemRef, idempotencyRecord(input.uid, orderId, now));
       // Only an account that exists is touched: an order must not leave a bare users document (no phone, no name) behind for
       // a visitor who never signed up, which the admin would list as a blank customer.
@@ -447,11 +461,12 @@ export async function previewCoins(
   uid: string,
   lines: CartLine[],
 ): Promise<{ ok: true; itemTotal: number; balance: number; maxRedeemable: number } | { ok: false; status: number; error: string }> {
-  const snaps = await store.getAll(...[...new Set(lines.map((l) => l.productId))].map((id) => store.collection("products").doc(id)));
+  const now = Date.now();
+  const [rules, snaps] = await Promise.all([discountRules(store, now), store.getAll(...[...new Set(lines.map((l) => l.productId))].map((id) => store.collection("products").doc(id)))]);
   let itemTotal = 0;
   for (const line of lines) {
     const snap = snaps.find((s) => s.id === line.productId);
-    const built = orderItemFor(snap?.data() as ProductDoc | undefined, line);
+    const built = orderItemFor(snap?.data() as ProductDoc | undefined, line, { rules, now });
     if (!built.ok) return { ok: false, status: built.status, error: built.error };
     itemTotal += Number(built.item.totalPrice);
   }

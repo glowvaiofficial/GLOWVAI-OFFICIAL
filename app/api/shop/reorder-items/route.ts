@@ -4,7 +4,8 @@ import { customerFrom, db, json, limitByIp } from "@/lib/shop/server";
 import { customerStatus } from "@/lib/shop/orderHistory";
 import { listCustomerOrderPage, type OrderPagingPort, type StoredOrderRow } from "@/lib/shop/orderPaging";
 import { toMillis } from "@/lib/shop/orderState";
-import { catalogViewOf, type CatalogView } from "@/lib/shop/reorder";
+import { discountRules } from "@/lib/shop/pricingStore";
+import { catalogViewOf, withDiscounts, type CatalogView } from "@/lib/shop/reorder";
 import { REORDER_RAIL_ORDERS, reorderProductIds, reorderRailItems } from "@/lib/shop/reorderRail";
 
 export const dynamic = "force-dynamic";
@@ -41,10 +42,12 @@ export async function GET(req: NextRequest) {
     customer.uid,
   );
 
-  const catalog = new Map<string, CatalogView | null>();
+  let catalog = new Map<string, CatalogView | null>();
   if (ids.length) {
     const snaps = await store.getAll(...ids.map((pid) => store.collection("products").doc(pid)));
     for (const snap of snaps) catalog.set(snap.id, catalogViewOf(snap.id, snap.exists ? (snap.data() as Record<string, unknown>) : undefined));
+    const now = Date.now();
+    catalog = withDiscounts(catalog, new Map(snaps.map((s) => [s.id, s.data() as Record<string, unknown> | undefined])), await discountRules(store, now), now);
   }
 
   const res = json({ ok: true, items: reorderRailItems(ids, catalog) });

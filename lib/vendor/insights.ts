@@ -172,11 +172,15 @@ export function computeOffers(input: { offers: { id: string; data: unknown }[]; 
   for (const raw of input.offers) {
     const offer = readOffer(raw.id, raw.data);
     if (!offer || !offerIsActive(offer, input.now)) continue;
-    const all = offer.category === null;
+    // Codes for chosen customers, and codes kept off the public list, are not shown to stores.
+    if ((offer.customers ?? []).length > 0 || offer.listed === false) continue;
+    const products = offer.productIds ?? [];
+    const categories = offer.categories ?? [];
+    const all = offer.category === null && products.length + categories.length === 0;
     const yourProducts = all
       ? []
       : [...input.products.entries()]
-          .filter(([, p]) => p.category === offer.category)
+          .filter(([id, p]) => (offer.category !== null ? p.category === offer.category : products.includes(id) || categories.includes(p.category)))
           .map(([productId, p]) => ({ productId, name: p.name }))
           .sort((a, b) => a.name.localeCompare(b.name));
     out.push({

@@ -2,11 +2,16 @@
 // cart quote and the order, through lib/shop/offerResolve.ts.
 import "server-only";
 import { createHash } from "node:crypto";
-import type { AggregateField, AggregateQuery, Firestore, Query, QuerySnapshot, Transaction } from "firebase-admin/firestore";
-import { readOffer, type Offer, type OfferUsage } from "./offers";
+import type { AggregateField, AggregateQuery, DocumentReference, DocumentSnapshot, Firestore, Query, QuerySnapshot, Transaction } from "firebase-admin/firestore";
+import { phoneKey, readOffer, type Offer, type OfferUsage } from "./offers";
 import { isUnpaidPending } from "./pendingPayment";
 
 const CANCELLED = new Set(["CANCELLED", "VENDOR_REJECTED"]);
+
+/** An order that gives its coupon back: cancelled, refused by the store, or fully refunded. */
+export function gaveBack(d: Record<string, unknown> | undefined): boolean {
+  return !d || CANCELLED.has(String(d.status ?? "")) || (d.payment as { status?: unknown } | undefined)?.status === "REFUNDED";
+}
 
 // The enabled offer with this code, or null. Only a valid stored offer is returned.
 export async function findOfferByCode(store: Firestore, code: string): Promise<Offer | null> {
@@ -16,6 +21,16 @@ export async function findOfferByCode(store: Firestore, code: string): Promise<O
     if (offer && !offer.automatic && offer.code === code) return offer;
   }
   return null;
+}
+
+/** Every offer with a code, for the coupon list. Kept 30 seconds: the list is the same for everyone, the checks are not. */
+let codeOffers: { at: number; value: Offer[] } | null = null;
+export async function listCodeOffers(store: Firestore, now = Date.now()): Promise<Offer[]> {
+  if (codeOffers && now - codeOffers.at < 30_000) return codeOffers.value;
+  const snap = await store.collection("offers").where("automatic", "==", false).limit(100).get();
+  const value = snap.docs.map((doc) => readOffer(doc.id, doc.data())).filter((o): o is Offer => o !== null && !o.automatic);
+  codeOffers = { at: now, value };
+  return value;
 }
 
 // The automatic offers that are switched on. Each is checked again by the rules before it is applied.
@@ -50,39 +65,72 @@ async function ownUse(read: Reader, orders: Query, uid: string): Promise<{ used:
   let unpaid = 0;
   for (const doc of snap.docs) {
     const d = doc.data();
-    if (CANCELLED.has(String(d.status ?? ""))) continue;
+    if (gaveBack(d)) continue;
     if (isUnpaidPending(d)) unpaid += 1;
     else used += 1;
   }
   return { used, unpaid };
 }
 
-/** True when this customer already has a not-cancelled order that used this built-in code (for example FIRST). */
-export async function builtInUsedByCustomer(store: Firestore, code: string, uid: string): Promise<boolean> {
-  return (await ownUse(plainReader, store.collection("orders").where("couponCode", "==", code), uid)).used > 0;
-}
-
 const ordersWith = (store: Firestore, offer: Offer): Query =>
   offer.automatic ? store.collection("orders").where("offerId", "==", offer.id) : store.collection("orders").where("couponCode", "==", offer.code);
 
-// All orders that are not cancelled. Two count queries, not a read of every order, so it stays cheap and has no ceiling.
+// All orders that still hold their use. Count queries, not a read of every order, so it stays cheap and has no ceiling.
 async function totalUse(read: Reader, orders: Query): Promise<number> {
-  const [all, cancelled] = await Promise.all([read.count(orders.count()), read.count(orders.where("status", "in", [...CANCELLED]).count())]);
-  return all - cancelled;
-}
-
-// How often an offer has been used: all orders (only read when the offer has a total limit) and this customer's orders.
-export async function offerUsage(store: Firestore, offer: Offer, uid: string | null): Promise<OfferUsage> {
-  const orders = ordersWith(store, offer);
-  const [total, own] = await Promise.all([
-    offer.totalLimit === null ? 0 : totalUse(plainReader, orders),
-    uid ? ownUse(plainReader, orders, uid) : { used: 0, unpaid: 0 },
-  ]);
-  return { total: Math.max(0, total - own.unpaid), forCustomer: own.used };
+  const refunded = orders.where("payment.status", "==", "REFUNDED");
+  const ended = (q: Query) => q.where("status", "in", [...CANCELLED]);
+  // A cancelled order that was also refunded is in both counts, so it is added back once.
+  const [all, cancelled, paidBack, both] = await Promise.all([read.count(orders.count()), read.count(ended(orders).count()), read.count(refunded.count()), read.count(ended(refunded).count())]);
+  return all - cancelled - paidBack + both;
 }
 
 const LOCKS = "offerLocks";
 const lockId = (...parts: string[]) => createHash("sha256").update(parts.join("\n")).digest("hex").slice(0, 40);
+
+// First-order offers: one per phone number and one per device, whatever account is used. Each keeps a document named by a
+// hash (no phone number or device id is stored) that points at the order that used it. The order decides whether the use
+// still counts, so a cancelled or refunded order frees it with no extra bookkeeping.
+export const COUPON_CLAIMS = "couponClaims";
+export interface FirstOrderKeys {
+  phone?: string | null;
+  deviceId?: string | null;
+}
+const claimRefs = (store: Firestore, who: FirstOrderKeys) => {
+  const phone = phoneKey(who.phone);
+  const ids = [phone ? lockId("first-order", "phone", phone) : null, who.deviceId ? lockId("first-order", "device", who.deviceId) : null];
+  return ids.filter((x): x is string => x !== null).map((id) => store.collection(COUPON_CLAIMS).doc(id));
+};
+
+type Get = (ref: DocumentReference) => Promise<DocumentSnapshot>;
+async function claimed(get: Get, store: Firestore, uid: string, refs: DocumentReference[], ownUnpaidCounts: boolean): Promise<boolean> {
+  for (const ref of refs) {
+    const orderId = (await get(ref)).data()?.orderId;
+    if (typeof orderId !== "string" || !orderId) continue;
+    const order = (await get(store.collection("orders").doc(orderId))).data();
+    if (gaveBack(order)) continue;
+    if (!ownUnpaidCounts && order && order.userId === uid && isUnpaidPending(order)) continue;
+    return true;
+  }
+  return false;
+}
+
+/** True when a first-order offer is no longer open to this customer: an order already, or the phone or device used one. */
+async function firstOrderUsed(store: Firestore, uid: string, who: FirstOrderKeys): Promise<boolean> {
+  if ((await ownUse(plainReader, store.collection("orders"), uid)).used > 0) return true;
+  return claimed((ref) => ref.get(), store, uid, claimRefs(store, who), false);
+}
+
+// How often an offer has been used: all orders (only read when the offer has a total limit) and this customer's orders.
+export async function offerUsage(store: Firestore, offer: Offer, uid: string | null, who: FirstOrderKeys = {}): Promise<OfferUsage> {
+  const orders = ordersWith(store, offer);
+  const [total, own, notFirstOrder] = await Promise.all([
+    offer.totalLimit === null ? 0 : totalUse(plainReader, orders),
+    uid ? ownUse(plainReader, orders, uid) : { used: 0, unpaid: 0 },
+    offer.firstOrderOnly && uid ? firstOrderUsed(store, uid, who) : false,
+  ]);
+  return { total: Math.max(0, total - own.unpaid), forCustomer: own.used, notFirstOrder };
+}
+
 
 export interface OfferClaim {
   uid: string;
@@ -92,6 +140,8 @@ export interface OfferClaim {
   offer: Offer | null;
   /** A built-in code allowed once per customer (FIRST), or null. */
   onceCode: string | null;
+  /** The customer's phone number and device, for a first-order offer. */
+  who?: FirstOrderKeys;
 }
 
 /**
@@ -112,5 +162,19 @@ export async function claimOfferTx(tx: Transaction, store: Firestore, c: OfferCl
   if (c.offer && c.offer.totalLimit !== null && (await totalUse(read, orders)) >= c.offer.totalLimit) {
     return { ok: false, error: "This offer was just fully used. Check your bag total and try again." };
   }
-  return { ok: true, commit: () => locks.forEach((ref) => tx.set(ref, { offer: key, orderId: c.orderId, updatedAt: c.now })) };
+  const firstOnly = c.offer?.firstOrderOnly === true;
+  const claims = firstOnly ? claimRefs(store, c.who ?? {}) : [];
+  if (firstOnly) {
+    const mine = await ownUse(read, store.collection("orders"), c.uid);
+    if (mine.used + mine.unpaid > 0 || (await claimed((ref) => tx.get(ref), store, c.uid, claims, true))) {
+      return { ok: false, error: "This code is for your first order only. Remove it and try again." };
+    }
+  }
+  return {
+    ok: true,
+    commit: () => {
+      locks.forEach((ref) => tx.set(ref, { offer: key, orderId: c.orderId, updatedAt: c.now }));
+      claims.forEach((ref) => tx.set(ref, { orderId: c.orderId, updatedAt: c.now }));
+    },
+  };
 }
