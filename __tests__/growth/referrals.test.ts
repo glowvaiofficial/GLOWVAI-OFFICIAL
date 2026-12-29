@@ -61,6 +61,15 @@ describe("referral codes", () => {
 });
 
 describe("applying a friend's code", () => {
+  test("the status says whether a code can still be used: not after an order, not twice", async () => {
+    const repo = new MemoryRepo();
+    assert.equal((await referralStatus(repo, "newbie")).canApply, true);
+    seedOrder(repo, "o-old", "regular", "PLACED");
+    assert.equal((await referralStatus(repo, "regular")).canApply, false);
+    await pair(repo, "owner2", "newbie");
+    assert.equal((await referralStatus(repo, "newbie")).canApply, false);
+  });
+
   test("the code must exist, be well formed and not be the customer's own", async () => {
     const repo = new MemoryRepo();
     const own = (await getOrCreateReferralCode(repo, "owner", NOW)) as string;
