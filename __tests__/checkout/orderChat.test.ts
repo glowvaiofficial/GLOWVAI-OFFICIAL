@@ -20,6 +20,6 @@ test("text: trimmed, limited, no phone numbers", () => {
   assert.equal(cleanChatText("flat 402, floor 4").ok, true);
 });
 test("stored messages: malformed dropped, oldest first", () => {
-  const m = readMessages([{ id: "b", data: { from: "rider", text: "hi", at: 2 } }, { id: "a", data: { from: "customer", text: "yo", at: 1 } }, { id: "c", data: { from: "x", text: "no", at: 3 } }, { id: "d", data: { from: "rider", text: "", at: 4 } }]);
+  const m = readMessages([{ id: "b", data: { from: "rider", text: "hi", at: 2 } }, { id: "a", data: { from: "customer", text: "yo", at: 1 } }, { id: "c", data: { from: "x", text: "no", at: 3 } }, { id: "d", data: { from: "rider", text: "", at: 4 } }, { id: "e", data: { from: "rider", text: "taken down", at: 5, hidden: true } }]);
   assert.deepEqual(m.map((x) => x.id), ["a", "b"]);
 });
