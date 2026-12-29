@@ -4,7 +4,6 @@ import Link from "next/link";
 import { BRAND_NAME, siteConfig } from "@/config/site";
 import { DocPage, DocSection } from "@/components/pages/DocPage";
 import { focusRing } from "@/components/home/shared";
-import { MobileContents } from "../help/_ui/MobileContents";
 import { SITE_URL } from "@/lib/site-url";
 
 export const metadata: Metadata = {
@@ -37,11 +36,10 @@ export default function TermsPage() {
       id="terms-title"
       eyebrow="Legal agreement"
       title="Terms and conditions."
-      updated="December 2026"
+      updated="30 December 2026"
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
-      <MobileContents sections={sections} />
 
       <DocSection id="acceptance" title={sections[0].title}>
         <p>
@@ -61,7 +59,8 @@ export default function TermsPage() {
 
       <DocSection id="patch" title={sections[3].title}>
         <p>
-          Before applying any new cosmetic product to your face, you are strongly advised to perform a patch test behind the ear 24 hours prior to full face application. GLOW VAI is not liable for adverse reactions resulting from failure to patch test or un-disclosed allergies.
+          Before applying any new cosmetic product to your face, you are strongly advised to perform a patch test behind the ear 24 hours prior to full face application. GLOW VAI is not liable for adverse reactions resulting from failure to patch test or un-disclosed allergies. This does not take away our refund promise: if a product you bought from us causes a reaction, you can ask for your money back under our{" "}
+          <Link href="/refund-policy" className={link}>refund and cancellation policy</Link>.
         </p>
       </DocSection>
 
@@ -74,7 +73,7 @@ export default function TermsPage() {
       <DocSection id="shipping" title={sections[5].title}>
         <p>
           In covered areas of Vijayawada, we aim to deliver in about 30 minutes. This is an estimate and not a guarantee: it depends on distance, traffic and stock. Deliveries may experience delays during extreme weather or high volume periods. For full details on returns, see our{" "}
-          <Link href="/returns" className={link}>Returns and refund policy</Link>.
+          <Link href="/refund-policy" className={link}>Refund and cancellation policy</Link>.
         </p>
       </DocSection>
 

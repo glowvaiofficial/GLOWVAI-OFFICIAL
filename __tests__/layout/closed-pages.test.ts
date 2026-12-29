@@ -15,7 +15,7 @@ const closed = createRequire(join(root, "package.json"))("./config/closed-pages.
 };
 const read = (p: string) => readFileSync(join(root, p), "utf8");
 
-describe("the website is one landing page", () => {
+describe("the website is open where it should be", () => {
   test("every folder in app/ is listed once, open or closed", () => {
     const folders = readdirSync(join(root, "app"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name).sort();
     assert.deepEqual([...closed.TO_APP, ...closed.TO_HOME, ...closed.OPEN, ...closed.BY_MIDDLEWARE].sort(), folders);
@@ -32,9 +32,9 @@ describe("the website is one landing page", () => {
     for (const p of ["privacy", "terms", "returns", "grievance", "delete-account", "contact", "help", "admin2006", "api"]) assert.ok(closed.OPEN.includes(p), p);
   });
 
-  test("the landing page and the menus link to open pages only", () => {
-    const files = ["components/home", "components/home/scan", "components/layout"].flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith(".tsx")).map((f) => `${d}/${f}`));
-    const hrefs = files.flatMap((f) => [...read(f).matchAll(/href[=:]\s*\{?["'`]\/([a-z0-9-]*)/g)].map((m) => ({ f, page: m[1] })));
+  test("the public pages and the menus link to open pages only", () => {
+    const files = ["components/home", "components/layout", "components/art", "components/pages", "app/how-it-works", "app/refund-program", "app/refund-policy", "app/partners", "app/investors", "app/about", "app/contact", "app/delivery", "app/help"].flatMap((d) => readdirSync(join(root, d)).filter((f) => f.endsWith(".tsx")).map((f) => `${d}/${f}`));
+    const hrefs = [...files, "app/page.tsx", "app/not-found.tsx", "app/global-error.tsx"].flatMap((f) => [...read(f).matchAll(/href[=:]\s*\{?["'`]\/([a-z0-9-]*)/g)].map((m) => ({ f, page: m[1] })));
     const menus = [...navLinks, ...Object.values(footerLinks).flat()].map((l) => ({ f: "config/nav.ts", page: l.href.slice(1).split(/[/?#]/)[0] }));
     for (const { f, page } of [...hrefs, ...menus]) assert.ok(page === "" || closed.OPEN.includes(page), `${f} links to /${page}`);
   });

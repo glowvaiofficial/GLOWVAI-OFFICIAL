@@ -1,119 +1,40 @@
-import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight, MessageCircle, Phone } from "lucide-react";
-import { SITE_URL } from "@/lib/site-url";
-import { JsonLd } from "@/components/seo/JsonLd";
-import { buildWebPageSchema } from "@/lib/seo/schema/webpage";
-import { GET_APP_HREF } from "@/config/app";
+import React from "react";
+import { Art, Closing, PageTop } from "@/components/art/art";
 import { DeliverySection } from "@/components/home/DeliverySection";
-import { Section, SectionTitle, focusRing } from "@/components/home/shared";
-import { Eyebrow, PageHero, Panel, StepCard, pillCta, pillGhost } from "@/components/pages/kit";
-import { JumpNav } from "../help/_ui/JumpNav";
+import { JsonLd } from "@/components/seo/JsonLd";
+import { phoneHref, siteConfig, whatsappHref } from "@/config/site";
+import { pageMeta } from "@/lib/seo/page-meta";
+import { buildWebPageSchema } from "@/lib/seo/schema/webpage";
 
-const DESCRIPTION =
-  "Orders are packed at partner stores in Vijayawada and dispatched by local riders, reaching your doorstep in about 30 minutes in covered areas.";
+const DESC = "A partner store in Vijayawada packs your order and a rider brings it in about 30 minutes in covered areas. Check your pincode.";
+export const metadata = pageMeta("/delivery", "Delivery in Vijayawada", DESC);
 
-export const metadata: Metadata = {
-  title: "30-Minute Skincare Delivery in Vijayawada",
-  description: DESCRIPTION,
-  alternates: {
-    canonical: `${SITE_URL}/delivery`,
-  },
-  openGraph: {
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "GLOW VAI skincare" }],
-    title: "30-Minute Skincare Delivery in Vijayawada | GLOW VAI",
-    description: DESCRIPTION,
-    url: `${SITE_URL}/delivery`,
-  },
-};
-
-const fulfillmentSteps = [
-  { step: "01", title: "You order", desc: "Order from the shop, or message us on WhatsApp." },
-  { step: "02", title: "A partner store packs it", desc: "Orders are packed at partner stores in Vijayawada." },
-  { step: "03", title: "A rider brings it", desc: "The estimate depends on distance, traffic and stock." },
-  { step: "04", title: "Delivery code at the door", desc: "You see your delivery code on your order page and share it with the rider on arrival." },
+const steps = [
+  { title: "You order in the app", text: "Pick your address and pay online or in cash." },
+  { title: "A partner store packs it", text: "One near you that has your products." },
+  { title: "A rider brings it", text: "You can follow the rider on the map." },
+  { title: "You share your code", text: "Your order page shows a delivery code. Give it to the rider only when the order is in your hands." },
 ];
 
 export default function DeliveryPage() {
-  const pageSchema = {
-    "@context": "https://schema.org",
-    ...buildWebPageSchema("/delivery", "About 30-Minute Delivery in Vijayawada | GLOW VAI", DESCRIPTION),
-  };
-
   return (
-    <div className="bg-paper text-ink">
-      <JsonLd data={pageSchema} />
-
-      <PageHero
-        id="delivery-hero"
-        eyebrow="Hyperlocal Quick Commerce"
-        crumbs={[{ label: "Home", href: "/" }, { label: "Delivery" }]}
-        title={
-          <>
-            Fresh skincare at your door in <span className="text-brand">about 30 minutes.</span>
-          </>
-        }
-        intro="Orders are packed at partner stores in Vijayawada and sent by rider. The 30-minute time is an estimate for covered areas and depends on distance, traffic and stock."
-        art={{ src: "/images/home/how-3-delivery.webp", alt: "A rider handing an order to a customer at the door" }}
-        actions={
-          <>
-            <a href="#pincode-checker" className={pillCta}>
-              <span>Check Your Pincode</span>
-              <ArrowRight className="h-5 w-5" aria-hidden="true" />
-            </a>
-            <Link href={GET_APP_HREF} className={`gv-link-inline rounded font-medium underline decoration-ink/30 underline-offset-4 hover:decoration-brand ${focusRing}`}>
-              Shop in the app
-            </Link>
-          </>
-        }
-      />
-
-      <JumpNav
-        items={[
-          { id: "how", title: "How delivery works" },
-          { id: "pincode-checker", title: "Check your pincode" },
-        ]}
-      />
-
-      {/* Fulfillment Pipeline */}
-      <Section id="how" tone="deep" pad="tight" labelledBy="pipeline-title">
-        <Eyebrow className="mb-4">From order to door</Eyebrow>
-        <SectionTitle id="pipeline-title">How delivery works</SectionTitle>
-        <ol className="mt-10 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {fulfillmentSteps.map((s) => (
-            <StepCard key={s.step} n={s.step} title={s.title}>
-              {s.desc}
-            </StepCard>
-          ))}
-        </ol>
-      </Section>
-
-      {/* Embed Interactive Delivery Section / Pincode tool */}
-      <div id="pincode-checker">
-        <DeliverySection />
-      </div>
-
-      {/* Help with a delivery */}
-      <Section tone="deep" pad="tight" labelledBy="safety-title">
-        <div className="max-w-[640px]">
-          <Panel className="space-y-4">
-            <h2 id="safety-title" className="font-display text-2xl font-semibold text-ink">Questions about an active delivery?</h2>
-            <p className="text-[15px] text-ink-muted">
-              Reach us on WhatsApp or by phone with your order number.
-            </p>
-            <div className="flex flex-wrap gap-3 pt-2">
-              <a href="https://wa.me/918977855998" target="_blank" rel="noopener noreferrer" className={pillCta}>
-                <MessageCircle className="h-5 w-5" aria-hidden="true" />
-                <span>WhatsApp Support</span>
-              </a>
-              <a href="tel:+918977855998" className={`${pillGhost} min-h-[52px] px-6`}>
-                <Phone className="h-4 w-4" aria-hidden="true" />
-                <span>Call us</span>
-              </a>
-            </div>
-          </Panel>
+    <>
+      <JsonLd data={{ "@context": "https://schema.org", ...buildWebPageSchema("/delivery", "Delivery in Vijayawada | Glowvai", DESC) }} />
+      <PageTop id="delivery-hero" title="At your door in about 30 minutes" lead="In covered areas of Vijayawada. It is an estimate: distance, rain, traffic and stock can change it." art="delivery" />
+      <DeliverySection />
+      <section id="how" aria-labelledby="pipeline-title" className="a-sec">
+        <div className="gv-page a-pair !items-start">
+          <div><h2 id="pipeline-title" className="a-h2">From order to door</h2><Art name="shops" className="mt-8" /></div>
+          <ol className="a-steps">{steps.map((s) => <li key={s.title}><div><h3 className="a-h3">{s.title}</h3><p className="mt-2">{s.text}</p></div></li>)}</ol>
         </div>
-      </Section>
-    </div>
+      </section>
+      <section aria-labelledby="wait-title" className="a-sec-tight a-mist">
+        <div className="gv-page a-stack">
+          <h2 id="wait-title" className="a-h2">Waiting for an order?</h2>
+          <p className="a-lead">Send your order number on <a className="a-link" href={whatsappHref("Hi Glowvai, I need help with my order")} target="_blank" rel="noopener noreferrer">WhatsApp</a> or call <a className="a-link" href={phoneHref}>{siteConfig.phone}</a>.</p>
+        </div>
+      </section>
+      <Closing id="end-title" title="Live in Vijayawada?" text="Join early access and be one of the first to order." from="delivery_end" />
+    </>
   );
 }

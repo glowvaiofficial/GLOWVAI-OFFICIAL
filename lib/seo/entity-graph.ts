@@ -1,6 +1,6 @@
 import { getRenderableEntityConfig, entityConfig } from "@/config/entity";
 import { buildFAQSchema } from "@/lib/seo/schema/faq";
-import { faqItems } from "@/config/content";
+import { homeFaq } from "@/config/faq";
 import { SITE_URL } from "@/lib/site-url";
 
 export const ORG_ID = `${SITE_URL}/#organization`;
@@ -95,33 +95,17 @@ export function buildFounderNodes(): Record<string, any>[] {
 }
 
 export function buildHomeGraph(): Record<string, any> {
-  const routineSlugs = [
-    "velvet-cloud-cica-cleanser",
-    "clarity-pop-niacinamide-serum",
-    "dew-barrier-daily-hydrator",
-    "sun-shield-invisible-fluid-spf50",
-  ];
   return {
     "@context": "https://schema.org",
     "@graph": [
       buildOrganizationNode(),
       buildWebSiteNode(),
-      buildFAQSchema(faqItems, "/"),
-      {
-        "@type": "ItemList",
-        "@id": `${SITE_URL}/#routine`,
-        "name": "Starter routine",
-        "itemListElement": routineSlugs.map((slug, i) => ({
-          "@type": "ListItem",
-          "position": i + 1,
-          "url": `${SITE_URL}/product/${slug}`,
-        })),
-      },
+      buildFAQSchema(homeFaq, "/"),
       {
         "@type": "WebPage",
         "@id": `${SITE_URL}/#webpage`,
         "url": `${SITE_URL}/`,
-        "name": "GLOW VAI | Skin Scan App and 30-Min Skincare Delivery",
+        "name": "Glowvai | Skin scan, 30-minute delivery and refund promise",
         "description": entityConfig.brand.description,
         "publisher": { "@id": ORG_ID },
         "inLanguage": "en-IN",
@@ -167,7 +151,7 @@ export function buildAboutPageGraph(): Record<string, any> {
         "name": "How do I contact GLOW VAI?",
         "acceptedAnswer": {
           "@type": "Answer",
-          "text": "You can reach GLOW VAI by email at glowvai.official@gmail.com or by telephone and WhatsApp at +91 89778 55998.",
+          "text": "You can reach GLOW VAI by email at support@glowvai.in or by telephone and WhatsApp at +91 8977855998.",
         },
       },
     ],

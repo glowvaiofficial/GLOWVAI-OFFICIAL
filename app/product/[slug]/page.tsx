@@ -2,10 +2,9 @@ import React from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Section } from "@/components/home/shared";
-import { Crumbs, pillCta } from "@/components/pages/kit";
 import { BRAND_NAME } from "@/config/site";
-import { GET_APP_HREF } from "@/config/app";
+import { APP_CTA_LABEL, GET_APP_HREF } from "@/config/app";
+import { RETURN_WINDOW_DAYS } from "@/lib/shop/settings/rules";
 import { SITE_URL } from "@/lib/site-url";
 import { loadSharedProduct } from "@/lib/shop/productSharePage";
 import { buildProductShareMetadata, priceLabel } from "@/lib/shop/productShareMeta";
@@ -44,28 +43,22 @@ export default async function SharedProductPage({ params }: ProductPageProps) {
   const price = priceLabel(shared.price);
 
   return (
-    <div className="bg-paper text-ink">
-      <Section pad="tight" labelledBy="product-title" className="gv-pg-halo">
-        <Crumbs items={[{ label: "Home", href: "/" }, { label: name }]} />
-        <div className="grid grid-cols-1 items-start gap-x-12 gap-y-10 lg:grid-cols-12">
-          <div className="lg:col-span-7">
-            <div className="gv-ring relative aspect-square w-full overflow-hidden rounded-[28px] bg-white">
-              {/* Shop pictures are stored outside the site, so they are shown as plain images. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {picture && <img src={picture} alt={name} className="absolute inset-0 h-full w-full object-contain" />}
-            </div>
-          </div>
-          <div className="gv-pg-card gv-ring-soft space-y-5 p-6 sm:p-8 lg:col-span-5">
-            {brand && <p className="text-sm font-medium text-ink-muted">{brand}</p>}
-            <h1 id="product-title" className="font-display text-[clamp(1.75rem,1.4rem+1.5vw,2.5rem)] font-semibold leading-[1.05] tracking-[-0.02em]">{name}</h1>
-            {price && <p className="font-display text-3xl font-semibold">{price}</p>}
-            {description && <p className="text-[17px] leading-relaxed text-ink-muted">{description}</p>}
-            <Link href={GET_APP_HREF} data-track="get_app_click" data-track-location="shared_product" className={`${pillCta} w-full`}>
-              Get it in the app
-            </Link>
-          </div>
+    <section aria-labelledby="product-title" className="a-sec-tight">
+      <div className="gv-page a-pair">
+        <div className="a-shelf">
+          {/* Shop pictures are stored outside the site, so they are shown as plain images. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          {picture && <img src={picture} alt={name} />}
         </div>
-      </Section>
-    </div>
+        <div className="a-stack">
+          {brand && <p className="a-grey">{brand}</p>}
+          <h1 id="product-title" className="a-h2">{name}</h1>
+          {price && <p className="a-h3">{price}</p>}
+          {description && <p className="a-text">{description}</p>}
+          <p>Refund period: <strong>{RETURN_WINDOW_DAYS} days</strong> from delivery. <Link href="/refund-program" className="a-link">How it works</Link></p>
+          <Link href={GET_APP_HREF} data-track="get_app_click" data-track-location="shared_product" className="a-btn">{APP_CTA_LABEL}</Link>
+        </div>
+      </div>
+    </section>
   );
 }

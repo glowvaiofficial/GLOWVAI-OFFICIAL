@@ -10,38 +10,38 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          DEFAULT: "#0057FB",
-          dark: "#0046CC",
+          DEFAULT: "#0050FF",
+          dark: "#0036B3",
           light: "#3381FF",
         },
         coral: {
-          DEFAULT: "#0057FB",
-          hover: "#0046CC",
+          DEFAULT: "#0050FF",
+          hover: "#0036B3",
           light: "#3381FF",
         },
         yellow: {
           DEFAULT: '#DCE4F5',
           hover: '#CBD6EE',
         },
-        skymist: "#EDF1F8",
+        skymist: "#E8EFFF",
         blush: "#F6F8FC",
         mint: "#D9F7EA",
         "mint-scan": "#7CF5C8",
         ink: {
-          DEFAULT: "#10182C",
-          muted: "#44506B",
-          light: "#5D6680",
+          DEFAULT: "#0B1530",
+          muted: "#3B4358",
+          light: "#5F6675",
           subtle: "#F6F8FC",
         },
         paper: {
-          DEFAULT: "#F6F8FC",
-          deep: "#EDF1F8",
+          DEFAULT: "#FAF8F3",
+          deep: "#E8EFFF",
         },
       },
       fontFamily: {
-        display: ['var(--font-roboto)', 'system-ui', 'sans-serif'],
+        display: ['var(--font-display)', 'system-ui', 'sans-serif'],
         mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Consolas', 'Roboto Mono', 'monospace'],
-        sans: ['var(--font-roboto)', 'system-ui', 'sans-serif'],
+        sans: ['var(--font-body)', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         '2xl': '10px',

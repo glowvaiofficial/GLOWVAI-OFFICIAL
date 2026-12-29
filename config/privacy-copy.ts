@@ -3,7 +3,7 @@
 export const PRIVACY_LEAD =
   "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at";
 
-export const PRIVACY_EMAIL = "glowvai.official@gmail.com";
+export const PRIVACY_EMAIL = "support@glowvai.in";
 
 export const PRIVACY_STATEMENT = `${PRIVACY_LEAD} ${PRIVACY_EMAIL}.`;
 

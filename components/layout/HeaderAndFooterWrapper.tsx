@@ -2,13 +2,9 @@
 
 import React from "react";
 import { usePathname } from "next/navigation";
-import { AnnouncementBar } from "./AnnouncementBar";
 import { Navbar } from "./Navbar";
 import { Footer } from "./Footer";
-import { StickyCtaBar } from "./StickyCtaBar";
-import { WhatsAppButton } from "./WhatsAppButton";
 import { ReferralCapture } from "./ReferralCapture";
-import { RouteTransition } from "@/components/motion/RouteTransition";
 import { isVendorPath } from "@/lib/vendor-web/chrome";
 
 // Vendor and rider addresses whose page draws its own <main id="main"> (the portal shells). There the wrapper stays a
@@ -17,10 +13,9 @@ const RIDER_SHELL_PAGES = ["/rider/sign-in", "/rider/create-account", "/rider/ve
 
 interface HeaderAndFooterWrapperProps {
   children: React.ReactNode;
-  city: string;
 }
 
-export function HeaderAndFooterWrapper({ children, city }: HeaderAndFooterWrapperProps) {
+export function HeaderAndFooterWrapper({ children }: HeaderAndFooterWrapperProps) {
   const pathname = usePathname();
 
   // The shop runs the glowvai app shell, which has its own navigation and bottom bar.
@@ -47,18 +42,11 @@ export function HeaderAndFooterWrapper({ children, city }: HeaderAndFooterWrappe
   }
 
   return (
-    <>
+    <div className="gv-art">
       <ReferralCapture />
-      <RouteTransition />
-      <AnnouncementBar city={city} />
       <Navbar />
-      {/* The phone sticky CTA is fixed to the bottom edge: the page keeps clear of it. */}
-      <main id="main" className="flex-1 gv-clear-sticky-cta">{children}</main>
-      <div className={pathname?.startsWith("/product/") ? "gv-clear-sticky-cta" : undefined}>
-        <Footer />
-      </div>
-      <StickyCtaBar />
-      <WhatsAppButton />
-    </>
+      <main id="main" className="flex-1">{children}</main>
+      <Footer />
+    </div>
   );
 }

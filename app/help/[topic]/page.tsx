@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: { params: Promise<{ topic: st
     description: p.intro,
     alternates: { canonical: `${SITE_URL}/help/${p.slug}` },
     openGraph: {
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "GLOW VAI skincare" }], title: `${p.title} | GLOW VAI`, description: p.intro, url: `${SITE_URL}/help/${p.slug}` },
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Glowvai skincare" }], title: `${p.title} | Glowvai`, description: p.intro, url: `${SITE_URL}/help/${p.slug}` },
   };
 }
 

@@ -4,15 +4,17 @@ export interface NavItem {
   badge?: string;
 }
 
-// Sections of the landing page.
 export const navLinks: NavItem[] = [
-  { title: "How it works", href: "/#how-it-works" },
-  { title: "The routine", href: "/#products" },
-  { title: "Delivery", href: "/#delivery" },
-  { title: "Questions", href: "/#faq" },
+  { title: "How it works", href: "/how-it-works" },
+  { title: "Refund program", href: "/refund-program" },
+  { title: "Partners", href: "/partners" },
+  { title: "Investors", href: "/investors" },
+  { title: "About", href: "/about" },
+  { title: "Contact", href: "/contact" },
 ];
 
 export const footerLinks = {
+  explore: [{ title: "Home", href: "/" }, ...navLinks],
   help: [
     { title: "Help center", href: "/help" },
     { title: "Orders and cancellations", href: "/help/orders" },
@@ -22,7 +24,7 @@ export const footerLinks = {
   ],
   policies: [
     { title: "Delivery", href: "/delivery" },
-    { title: "Returns and refunds", href: "/returns" },
+    { title: "Refund and cancellation", href: "/refund-policy" },
     { title: "Delete your account", href: "/delete-account" },
   ],
   legal: [

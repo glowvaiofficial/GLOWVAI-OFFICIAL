@@ -14,7 +14,7 @@ async function load(orderId: string, token: string): Promise<{ tracking: Trackin
     const body = (await res.json().catch(() => null)) as { ok?: boolean; tracking?: Tracking; error?: string } | null;
     return res.ok && body?.ok && body.tracking ? { tracking: body.tracking, error: "" } : { tracking: null, error: body?.error || LINK_ERROR };
   } catch {
-    return { tracking: null, error: "We could not reach GlowVai. Check your connection and try again." };
+    return { tracking: null, error: "We could not reach Glowvai. Check your connection and try again." };
   }
 }
 
@@ -81,7 +81,7 @@ export function SharedTracking() {
         </div>
         <div className="mt-6 text-center">
           <Link href="/" className={pillGhost}>
-            About GlowVai
+            About Glowvai
           </Link>
         </div>
       </div>

@@ -4,8 +4,8 @@ export type Claim = { id: string; text: string; verified: boolean; proof?: strin
 
 export const photoWording = {
   short: "App scans are analysed on your phone.",
-  full: "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at glowvai.official@gmail.com.",
-  faq: "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at glowvai.official@gmail.com.",
+  full: "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at support@glowvai.in.",
+  faq: "In the GlowVai app your scan is analysed on your phone. Nothing leaves it unless you choose to save a scan. Delete your data anytime at support@glowvai.in.",
 };
 
 export const claims: Record<string, Claim> = {
