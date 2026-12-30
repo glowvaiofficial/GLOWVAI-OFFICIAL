@@ -118,6 +118,12 @@ describe("invoice: HTML escaping", () => {
     assert.match(html, /&lt;img src=x onerror=alert\(1\)&gt;/);
   });
 
+  test("it is a tax invoice only when the seller has a GST number", () => {
+    const title = (seller: InvoiceModel["seller"]) => /<h1>(.*?)<\/h1>/.exec(renderInvoiceHtml(buildInvoice(order(), null, seller)!))?.[1];
+    assert.equal(title({ name: "GlowVai" }), "Invoice");
+    assert.equal(title({ name: "GlowVai", gstin: "37ABCDE1234F1Z5" }), "Tax invoice");
+  });
+
   test("the delivered date and the order number are printed", () => {
     const inv: InvoiceModel = buildInvoice(order(), null, { name: "GlowVai" })!;
     assert.equal(inv.orderNumber, "GV-261101-ABCDEF");

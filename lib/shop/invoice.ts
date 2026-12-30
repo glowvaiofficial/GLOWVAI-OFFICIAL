@@ -32,6 +32,9 @@ export function sellerFromEnv(env: Record<string, string | undefined>): InvoiceS
   return seller;
 }
 
+/** A "Tax invoice" needs the seller's GST number. Without one the page is a plain invoice. */
+export const invoiceTitle = (seller: InvoiceSeller): string => (seller.gstin ? "Tax invoice" : "Invoice");
+
 export interface InvoiceLine {
   title: string;
   brand: string;
@@ -212,7 +215,7 @@ export function renderInvoiceHtml(inv: InvoiceModel): string {
 <main>
   <header>
     <div>
-      <h1>Tax invoice</h1>
+      <h1>${invoiceTitle(inv.seller)}</h1>
       <div class="muted">Order ${e(inv.orderNumber)}</div>
     </div>
     <div class="muted">

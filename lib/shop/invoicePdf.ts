@@ -1,6 +1,6 @@
 // A small, dependency-free PDF writer for the invoice (A4, Helvetica, text only, several pages when needed). Pure: it turns
 // the same InvoiceModel the HTML page uses into bytes. Helvetica has no rupee sign, so amounts read "Rs. 1,234.00".
-import type { InvoiceModel } from "./invoice";
+import { invoiceTitle, type InvoiceModel } from "./invoice";
 
 const PAGE_W = 595;
 const PAGE_H = 842;
@@ -50,7 +50,7 @@ interface Row {
 export function invoiceRows(inv: InvoiceModel): Row[] {
   const rows: Row[] = [];
   const t = inv.totals;
-  rows.push({ text: "TAX INVOICE / BILL OF SUPPLY", bold: true, size: 16, gap: 6 });
+  rows.push({ text: invoiceTitle(inv.seller).toUpperCase(), bold: true, size: 16, gap: 6 });
   rows.push({ text: inv.seller.legalName || inv.seller.name, bold: true, size: 12 });
   for (const l of [inv.seller.address, inv.seller.gstin ? `GSTIN: ${inv.seller.gstin}` : "", inv.seller.pan ? `PAN: ${inv.seller.pan}` : "", inv.seller.email ?? ""].filter(Boolean) as string[]) rows.push({ text: l });
   rows.push({ text: "", gap: 4 });

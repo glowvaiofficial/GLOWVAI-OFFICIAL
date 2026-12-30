@@ -64,6 +64,12 @@ describe("returns: request parsing", () => {
     }
   });
 
+  test("a skin reaction can be returned, never replaced with the same product", () => {
+    const ask = (type: string) => parseReturnRequest({ type, reason: "SKIN_REACTION", items: [{ productId: "p", quantity: 1 }] }).ok;
+    assert.equal(ask("RETURN"), true);
+    assert.equal(ask("REPLACEMENT"), false);
+  });
+
   test("note is capped at 500 characters", () => {
     assert.equal(parseReturnRequest({ type: "RETURN", reason: "DAMAGED", note: "x".repeat(501), items: [{ productId: "p", quantity: 1 }] }).ok, false);
     assert.equal(parseReturnRequest({ type: "RETURN", reason: "DAMAGED", note: "x".repeat(500), items: [{ productId: "p", quantity: 1 }] }).ok, true);
