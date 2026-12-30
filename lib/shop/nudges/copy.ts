@@ -124,6 +124,27 @@ export const DAILY: Readonly<Record<Slot, readonly Line[]>> = {
   ],
 };
 
+// One more a day, in the late afternoon, for customers who opened a message in the last days (rules.ts, extraFor).
+export const AFTER_OPENING: readonly Line[] = [
+  { en: ["You tapped. We blushed", "Come back in. We kept your place warm."], te: ["మీరు నొక్కారు, మేము సిగ్గుపడ్డాం", "మళ్లీ రండి. మీ చోటు అలాగే ఉంచాం."], link: SHOP },
+  { en: ["Is this becoming a thing?", "You open, we smile. We like how this is going."], te: ["ఇది ఎక్కడికి దారి తీస్తుందో?", "మీరు ఓపెన్ చేస్తారు, మేము నవ్వుకుంటాం. బాగుంది కదా."], link: SHOP },
+  { en: ["Okay, one more, just for you", "Not everybody gets this one. Have a lovely evening."], te: ["సరే, మీ కోసం ఇంకొకటి", "ఇది అందరికీ వెళ్లదు. మీ సాయంత్రం బాగుండాలి."], link: ROUTINE },
+  { en: ["You read our messages. We noticed", "So here is a small hello before the evening."], te: ["మీరు మా మెసేజ్‌లు చదువుతున్నారు కదా", "గమనించాం. అందుకే సాయంత్రానికి ముందు ఒక చిన్న హలో."], link: SHOP },
+  { en: ["Tea time. Sit with us?", "You bring the tea. We bring the beauty talk."], te: ["టీ టైమ్, మాతో కూర్చుంటారా?", "టీ మీది, బ్యూటీ కబుర్లు మావి."], link: ROUTINE },
+  { en: ["We told the serums about you", "They have been standing straighter since."], te: ["సీరమ్‌లకి మీ గురించి చెప్పాం", "అప్పటి నుంచి నీట్‌గా నిలబడుతున్నాయి."], link: find("serum") },
+  { en: ["Our favourite reader", "Do not tell the others."], te: ["మా ఫేవరెట్ మీరే", "మిగతా వాళ్లకి చెప్పకండి."], link: SHOP },
+  { en: ["Same time tomorrow?", "We will bring something nice to look at."], te: ["రేపు కూడా ఇదే టైమ్‌కి కలుద్దామా?", "చూడ్డానికి ఏదైనా మంచిది తెస్తాం."], link: SHOP },
+  { en: ["You have good taste", "You opened us, after all."], te: ["మీ టేస్ట్ చాలా బాగుంది", "మమ్మల్ని ఓపెన్ చేశారంటేనే తెలుస్తోంది."], link: SHOP },
+  { en: ["Four o'clock face is real", "A splash of water and you are back in the game."], te: ["సాయంత్రం అయ్యేసరికి అలసటా?", "ముఖం మీద కొంచెం నీళ్లు చల్లండి. మళ్లీ ఫ్రెష్."], link: find("cleanser") },
+  { en: ["We practised this message twice", "You make us a little nervous."], te: ["ఈ మెసేజ్ రెండుసార్లు ప్రాక్టీస్ చేశాం", "మీతో మాట్లాడాలంటే కొంచెం టెన్షన్ మరి."], link: SHOP },
+  { en: ["Samosa or skincare?", "Both. Life is short. Wash your hands in between."], te: ["సమోసానా, స్కిన్‌కేరా?", "రెండూ. మధ్యలో చేతులు మాత్రం కడగండి."], link: ROUTINE },
+  { en: ["How is our star doing?", "A quick skin check, and back to your evening."], te: ["మా స్టార్ ఎలా ఉన్నారు?", "ఒక చిన్న స్కిన్ చెక్, తర్వాత మీ సాయంత్రం మీది."], link: SCAN },
+  { en: ["Your cream says you two are close", "We are happy for you both."], te: ["మీ క్రీమ్ మీ గురించే చెప్తోంది", "మీ ఇద్దరి ఫ్రెండ్‌షిప్ మాకు నచ్చింది."], link: find("moisturizer") },
+  { en: ["Almost evening, still you", "Some things get better through the day."], te: ["సాయంత్రం అవుతోంది, మీరు మాత్రం అదే ఫ్రెష్", "కొన్ని రోజంతా బాగుంటాయి. మీలాగా."], link: ROUTINE },
+  { en: ["Knock knock. It is us again", "You opened last time, so we thought we would try."], te: ["టక్ టక్, మళ్లీ మేమే", "పోయినసారి తలుపు తీశారు కదా, అందుకే వచ్చాం."], link: SHOP },
+  { en: ["A tiny break for a nice person", "Shoulders down, face soft, phone away for a minute."], te: ["మంచి మనిషికి చిన్న బ్రేక్", "భుజాలు వదులు చేసి, ఒక్క నిమిషం కళ్లు మూసుకోండి."], link: ROUTINE },
+];
+
 // Sent only when the forecast for the reader's town says so (weather.ts). A few lines each, by day.
 export const WEATHER: Readonly<Record<WeatherKind, readonly Line[]>> = {
   rain: [

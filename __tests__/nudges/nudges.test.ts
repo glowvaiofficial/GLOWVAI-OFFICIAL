@@ -1,9 +1,9 @@
 // The automatic messages (lib/shop/nudges): the words, the calendar, which message goes out when, and that nobody is sent to twice.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { BODY_MAX, DAILY, NEW_PRODUCT, PRODUCT_LINES, SLOTS, STOCKED, TITLE_MAX, WEATHER, shelfOf, withName, type Line, type ProductWords } from "@/lib/shop/nudges/copy";
+import { AFTER_OPENING, BODY_MAX, DAILY, NEW_PRODUCT, PRODUCT_LINES, SLOTS, STOCKED, TITLE_MAX, WEATHER, shelfOf, withName, type Line, type ProductWords } from "@/lib/shop/nudges/copy";
 import { OCCASIONS } from "@/lib/shop/nudges/calendar";
-import { dayNumber, dealt, istDate, langFor, newProductsDay, nextDate, nudgeFor, preview, productSlot, settingsFrom, slotAt, type NudgeContext, type ShelfItem } from "@/lib/shop/nudges/rules";
+import { dayNumber, dealt, istDate, langFor, newProductsDay, extraFor, extraIsProduct, opensMessages, timeAt, nextDate, nudgeFor, preview, productSlot, settingsFrom, slotAt, type NudgeContext, type ShelfItem } from "@/lib/shop/nudges/rules";
 import { kindFrom, townOf } from "@/lib/shop/nudges/weather";
 import { runJob, type JobDeps, type JobState } from "@/lib/shop/nudges/job";
 import { isQuietHour } from "@/lib/shop/notifications/policy";
@@ -11,6 +11,7 @@ import { sanitiseLink } from "@/lib/shop/notifications/inbox";
 
 const every: { where: string; line: Line }[] = [
   ...SLOTS.flatMap((s) => DAILY[s].map((line, i) => ({ where: `${s} ${i}`, line }))),
+  ...AFTER_OPENING.map((line, i) => ({ where: `after opening ${i}`, line })),
   ...Object.entries(WEATHER).flatMap(([k, pool]) => pool.map((line, i) => ({ where: `${k} ${i}`, line }))),
   ...OCCASIONS.flatMap((o) => [{ where: `${o.name} day`, line: o.day }, ...(o.eve ? [{ where: `${o.name} eve`, line: o.eve }] : [])]),
 ];
@@ -174,6 +175,54 @@ describe("which message", () => {
   });
 });
 
+describe("one more for customers who open messages", () => {
+  const DAY = 86_400_000;
+  const c = (over: Partial<NudgeContext> = {}) => ctx({ shelf, ...over });
+  it("has its own time, away from the three others and from the quiet hours", () => {
+    assert.equal(timeAt(at("2027-06-10", "16:15")), null);
+    assert.equal(timeAt(at("2027-06-10", "16:30")), "extra");
+    assert.equal(timeAt(at("2027-06-10", "17:30")), null);
+    assert.equal(timeAt(at("2027-06-10", "09:00")), "morning");
+    assert.equal(settingsFrom({ slots: { extra: false } }).slots.extra, false);
+    assert.equal(settingsFrom({}).slots.extra, true);
+  });
+  it("only after a tap in the last seven days", () => {
+    const now = 100 * DAY;
+    assert.equal(opensMessages(null, now), false);
+    assert.equal(opensMessages({ at: now - 6 * DAY, productId: null }, now), true);
+    assert.equal(opensMessages({ at: now - 7 * DAY, productId: null }, now), false);
+  });
+  it("mixes products and friendly answers, and never repeats the product or the line of the same day", () => {
+    const opened = { at: 0, productId: null };
+    for (const uid of people.slice(0, 60)) {
+      const kinds = daysFrom("2027-06-10", 34).map((date) => {
+        const extra = extraFor(c({ date, uid }), opened)!;
+        const main = nudgeFor(c({ date, uid, slot: productSlot(date, uid) }))!;
+        if (extra.kind === "products") {
+          assert.notEqual(extra.link.value, main.link.value);
+          assert.notEqual(extra.title, main.title);
+        }
+        return extra.kind;
+      });
+      assert.equal(kinds.filter((k) => k === "products").length, 17);
+    }
+    const answers = daysFrom("2027-06-10", 34).filter((d) => !extraIsProduct(d, "u1")).map((date) => extraFor(c({ date }), opened)!.key.replace(/:(en|te)$/, ""));
+    assert.equal(new Set(answers).size, 17);
+  });
+  it("after a tap on a serum it shows another serum", () => {
+    const more = [...shelf, item("s2", "Vitamin C Serum"), item("s3", "Peptide Serum")];
+    for (const date of daysFrom("2027-06-10", 20).filter((d) => extraIsProduct(d, "u1"))) {
+      const n = extraFor(c({ date, shelf: more }), { at: 0, productId: "p3" })!;
+      assert.ok(["s2", "s3"].includes(n.link.value), n.link.value);
+    }
+  });
+  it("without stock it is a friendly line, and with everything off it is nothing", () => {
+    const opened = { at: 0, productId: "gone" };
+    for (const date of daysFrom("2027-06-10", 2)) assert.equal(extraFor(c({ date, shelf: [] }), opened)!.kind, "daily");
+    assert.equal(extraFor(c({ kinds: { ...on.kinds, daily: false, products: false } }), opened), null);
+  });
+});
+
 describe("the weather", () => {
   const now = Date.parse("2027-06-10T03:00:00Z");
   const forecast = (t: number, h: number, mm = 0) => ({ properties: { timeseries: [0, 3, 6].map((x) => ({ time: new Date(now + x * 3_600_000).toISOString(), data: { instant: { details: { air_temperature: t, relative_humidity: h } }, next_6_hours: { details: { precipitation_amount: mm } } } })) } });
@@ -207,7 +256,7 @@ describe("sending", () => {
       save: async (_j, s) => void (state = { ...s }),
       page: async (cursor) => {
         const rest = uids.filter((u) => cursor === null || u > cursor).slice(0, pageSize);
-        return { people: rest.map((uid) => ({ uid, pincode: "500001" })), last: rest.length === pageSize ? rest[rest.length - 1] : null };
+        return { people: rest.map((uid) => ({ uid, pincode: "500001", opened: null })), last: rest.length === pageSize ? rest[rest.length - 1] : null };
       },
       tokens: async (uid) => {
         if (uid === crashOn) throw new Error("server stopped");
