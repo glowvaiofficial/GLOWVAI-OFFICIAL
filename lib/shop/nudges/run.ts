@@ -18,7 +18,7 @@ import { isQuietHour } from "../notifications/policy";
 import { CALENDAR_ENDS } from "./calendar";
 import { shelfOf, type WeatherKind } from "./copy";
 import { SEND_MAX, runJob, type JobDeps, type JobState } from "./job";
-import { EXTRA, NEW_FOR_MS, extraFor, extraIsProduct, istDate, nudgeFor, opensMessages, preview, productSlot, settingsFrom, timeAt, type Nudge, type NudgeSettings, type Opened, type ShelfItem } from "./rules";
+import { EXTRA, NEW_FOR_MS, pushPhoto, extraFor, extraIsProduct, istDate, nudgeFor, opensMessages, preview, productSlot, settingsFrom, timeAt, type Nudge, type NudgeSettings, type Opened, type ShelfItem } from "./rules";
 import { TOWNS, kindFrom, townOf } from "./weather";
 
 const RUNS = "nudgeRuns";
@@ -36,8 +36,9 @@ const agreedCustomers = (store: Firestore) => store.collection("users").where("c
 
 /** The message as the phone gets it. Older app versions do not know the "beauty-tips" channel and use their default one. */
 export function messageOf(nudge: Pick<Nudge, "key" | "kind" | "title" | "body" | "link" | "imageUrl">, broadcastId?: string) {
+  const imageUrl = pushPhoto(nudge.imageUrl);
   return {
-    notification: { title: nudge.title, body: nudge.body, ...(nudge.imageUrl ? { imageUrl: nudge.imageUrl } : {}) },
+    notification: { title: nudge.title, body: nudge.body, ...(imageUrl ? { imageUrl } : {}) },
     data: { type: broadcastId ? "broadcast" : "nudge", title: nudge.title, body: nudge.body, linkKind: nudge.link.kind, linkValue: nudge.link.value, broadcastId: broadcastId ?? "" },
     android: {
       // Not "high": this must never wake a sleeping phone the way an order does. Late is worse than never, so it expires.
@@ -263,6 +264,7 @@ export async function sendTest(store: Firestore, text: { title: string; body: st
   const phones = (await Promise.all(staff.map((uid) => tokensFor(uid)))).flat().filter((t) => t.tokenType === "FCM_APP");
   if (phones.length === 0) return 0;
   const res = await messaging().sendEachForMulticast({ tokens: phones.slice(0, SEND_MAX).map((p) => p.token), ...messageOf({ key: "test", kind: "daily", ...text }) });
+  if (res.failureCount > 0) console.error("[nudges] test push refused", res.responses.find((r) => r.error)?.error?.code ?? "UNKNOWN");
   return res.successCount;
 }
 
