@@ -20,6 +20,11 @@
       "schedule": "*/15 * * * *",
       "path": "/api/cron/stuck-orders",
       "requestMethod": "GET"
+    },
+    "nudges": {
+      "schedule": "*/15 3-15 * * *",
+      "path": "/api/cron/nudges",
+      "requestMethod": "GET"
     }
   }
 }
