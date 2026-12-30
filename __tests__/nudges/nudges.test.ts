@@ -1,7 +1,7 @@
 // The automatic messages (lib/shop/nudges): the words, the calendar, which message goes out when, and that nobody is sent to twice.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { BODY_MAX, DAILY, SLOTS, TITLE_MAX, WEATHER, newProductsLine, type Line } from "@/lib/shop/nudges/copy";
+import { BODY_MAX, DAILY, SLOTS, STOCKED, TITLE_MAX, WEATHER, newProductsLine, type Line } from "@/lib/shop/nudges/copy";
 import { OCCASIONS } from "@/lib/shop/nudges/calendar";
 import { arrivalsDay, dayNumber, istDate, langFor, nextDate, nudgeFor, preview, settingsFrom, slotAt, type NudgeContext } from "@/lib/shop/nudges/rules";
 import { kindFrom, townOf } from "@/lib/shop/nudges/weather";
@@ -29,6 +29,8 @@ describe("the words", () => {
       }
       assert.match(line.te[0] + line.te[1], /[\u0c00-\u0c7f]/, "Telugu script");
       assert.deepEqual(sanitiseLink({ kind: "path", value: line.link }), { kind: "path", value: line.link });
+      const words = new URL(line.link, "https://x.test").searchParams.get("q");
+      if (words !== null) assert.ok((STOCKED as readonly string[]).includes(words), `"${words}" is not a shelf that stores have`);
     });
   it("every pool is odd, so each line comes round in both languages", () => SLOTS.forEach((s) => assert.equal(DAILY[s].length % 2, 1)));
   it("a long product name is cut", () => assert.ok(newProductsLine("x".repeat(200)).en[1].length <= BODY_MAX));
