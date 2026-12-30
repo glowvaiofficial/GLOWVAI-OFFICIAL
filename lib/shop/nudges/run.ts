@@ -27,6 +27,9 @@ export async function settings(store: Firestore): Promise<NudgeSettings> {
   return settingsFrom((await store.collection("admin_config").doc("nudges").get()).data());
 }
 
+// Exactly the customers whose app shows "Offers and beauty tips" as on: the consent and the switch together, as in pushDecision.
+const agreedCustomers = (store: Firestore) => store.collection("users").where("consents.marketing", "==", true).where("notificationPrefs.offers", "==", true);
+
 /** The message as the phone gets it. Older app versions do not know the "beauty-tips" channel and use their default one. */
 export function messageOf(nudge: Pick<Nudge, "key" | "kind" | "title" | "body" | "link" | "imageUrl">, broadcastId?: string) {
   return {
@@ -61,12 +64,10 @@ function deps(store: Firestore, broadcastId?: string): JobDeps {
       await run(jobId).set({ ...state, cursor: done ? null : state.cursor, leaseUntil: done ? 0 : now + LEASE_MS, updatedAt: now }, { merge: true });
     },
     async page(cursor) {
-      let q = store.collection("users").where("consents.marketing", "==", true).orderBy(FieldPath.documentId()).select("notificationPrefs.offers", "address.pincode").limit(PAGE);
+      let q = agreedCustomers(store).orderBy(FieldPath.documentId()).select("address.pincode").limit(PAGE);
       if (cursor) q = q.startAfter(cursor);
       const snap = await q.get();
-      const people = snap.docs
-        .filter((d) => d.get("notificationPrefs.offers") !== false)
-        .map((d) => ({ uid: d.id, pincode: String(d.get("address.pincode") ?? "").trim() }));
+      const people = snap.docs.map((d) => ({ uid: d.id, pincode: String(d.get("address.pincode") ?? "").trim() }));
       return { people, last: snap.size === PAGE ? snap.docs[PAGE - 1].id : null };
     },
     tokens: async (uid) => (await tokensFor(uid)).filter((t) => t.tokenType === "FCM_APP"),
@@ -190,7 +191,7 @@ export async function overview(store: Firestore, days: number) {
   const on = await settings(store);
   const [runs, agreed] = await Promise.all([
     store.collection(RUNS).orderBy("startedAt", "desc").limit(12).get(),
-    store.collection("users").where("consents.marketing", "==", true).count().get(),
+    agreedCustomers(store).count().get(),
   ]);
   return {
     settings: on,
