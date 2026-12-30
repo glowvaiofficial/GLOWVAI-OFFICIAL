@@ -56,7 +56,7 @@ export default function PrivacyPage() {
           items={[
             <>{b("Mobile number")}: to sign you in with a one-time code, send order updates and let your delivery partner reach you about your delivery.</>,
             <>{b("Name and email (optional)")}, {b("age range and gender (optional)")}: to set up your profile, send receipts and personalise suggestions.</>,
-            <>{b("Delivery addresses and location")}: the addresses you save, and your phone&apos;s location only when you tap &ldquo;use my location&rdquo; or place a pin on the map, to find your address and check we can deliver. While your order is out for delivery, you see the rider&apos;s location; we do not track your location in the background.</>,
+            <>{b("Delivery addresses and location")}: the addresses you save, and your phone&apos;s location only when you tap &ldquo;use my location&rdquo; or place a pin on the map, to find your address and check we can deliver. While your order is out for delivery, you see the rider&apos;s location; we do not track your location in the background. If you agree to offers and beauty tips, we use the first digits of your saved pincode to choose a message that suits the weather in your town.</>,
             <>{b("Orders and payments")}: items, amounts, coupons, coins, delivery status, returns, claims and invoices. Coins are earned from your orders and can only be used to pay for products; you cannot buy or deposit coins. Card, UPI and bank details are entered with our payment provider (Razorpay) and are not stored by us; we keep the payment reference and status. Cash on delivery orders store only the order.</>,
             <>{b("Messages")}: the short chat between you and your delivery partner for one order, and the notes you send to support. Product reviews and ratings you write are shown publicly with your first name only. If you report a review or a chat message we store the report (which item, why, when and your account) so our team can look at it; the person you reported is not told who reported them.</>,
             <>{b("Skin scan data")}: skin survey answers, scan scores and, only if you choose, a scan photo (see section 3). Scores and survey answers stay on your account until you delete them or delete your account.</>,
@@ -90,6 +90,7 @@ export default function PrivacyPage() {
             <>{b("httpSMS")}: sends one-time codes and order text messages through our SMS gateway.</>,
             <>{b("Google Analytics")} (website only): measures how the website is used, and only after you accept analytics cookies.</>,
             <>{b("Vercel")}: hosting of the website and our servers.</>,
+            <>{b("MET Norway")}: gives us the weather forecast for a town. It receives only the position of the town, nothing about you.</>,
             <>{b("Delivery partners and stores")}: the store that packs your order sees the items, and the rider sees your name, delivery address and delivery instructions, and can contact you about the delivery. They get no more than needed to deliver.</>,
             <>{b("Government and courts")}: we share data only when a law or a lawful order requires it.</>,
           ]}

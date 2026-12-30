@@ -1,0 +1,212 @@
+// The live side of the automatic messages and of the pushes for admin broadcasts. Server only.
+//   admin_config/nudges      the switches (written by the admin panel)
+//   nudgeRuns/{job}          one document per message round: counts and the place in the list. No customer is named in it
+//                            except the last uid of a page, which is removed when the round is done.
+//   nudgeWeather/{town}      a town's weather, kept for three hours
+import "server-only";
+import { FieldPath, type Firestore } from "firebase-admin/firestore";
+import { messaging } from "../server";
+import { dropTokens, tokensFor } from "../notifyStore";
+import { staffToTell } from "../opsStaff";
+import { isLiveStatus } from "@/lib/catalog/liveStatus";
+import { sanitiseLink, BROADCAST_ID_PREFIX } from "../notifications/inbox";
+import { isQuietHour } from "../notifications/policy";
+import { CALENDAR_ENDS } from "./calendar";
+import type { WeatherKind } from "./copy";
+import { SEND_MAX, runJob, type JobDeps, type JobState } from "./job";
+import { ARRIVALS_LOOK_BACK_MS, ARRIVALS_NEEDED, arrivalsDay, istDate, nudgeFor, preview, settingsFrom, slotAt, type NewProduct, type Nudge, type NudgeSettings } from "./rules";
+import { TOWNS, kindFrom, townOf } from "./weather";
+
+const RUNS = "nudgeRuns";
+const PAGE = 200;
+const LEASE_MS = 6 * 60_000;
+export const RUN_MS = 240_000;
+const GONE = new Set(["messaging/invalid-registration-token", "messaging/registration-token-not-registered"]);
+
+export async function settings(store: Firestore): Promise<NudgeSettings> {
+  return settingsFrom((await store.collection("admin_config").doc("nudges").get()).data());
+}
+
+/** The message as the phone gets it. Older app versions do not know the "beauty-tips" channel and use their default one. */
+export function messageOf(nudge: Pick<Nudge, "key" | "kind" | "title" | "body" | "link" | "imageUrl">, broadcastId?: string) {
+  return {
+    notification: { title: nudge.title, body: nudge.body, ...(nudge.imageUrl ? { imageUrl: nudge.imageUrl } : {}) },
+    data: { type: broadcastId ? "broadcast" : "nudge", title: nudge.title, body: nudge.body, linkKind: nudge.link.kind, linkValue: nudge.link.value, broadcastId: broadcastId ?? "" },
+    android: {
+      // Not "high": this must never wake a sleeping phone the way an order does. Late is worse than never, so it expires.
+      priority: "normal" as const,
+      ttl: 3 * 3_600_000,
+      collapseKey: "beauty-tips",
+      notification: { channelId: "beauty-tips", tag: broadcastId ? `bc-${broadcastId}` : "beauty-tips" },
+    },
+  };
+}
+
+function deps(store: Firestore, broadcastId?: string): JobDeps {
+  const run = (jobId: string) => store.collection(RUNS).doc(jobId);
+  return {
+    now: Date.now,
+    claim: (jobId) =>
+      store.runTransaction(async (tx) => {
+        const d = (await tx.get(run(jobId))).data();
+        const now = Date.now();
+        if (d && (d.status === "done" || Number(d.leaseUntil) > now)) return null;
+        const state: JobState = { status: "running", cursor: typeof d?.cursor === "string" ? d.cursor : null, people: Number(d?.people) || 0, sent: Number(d?.sent) || 0, failed: Number(d?.failed) || 0 };
+        tx.set(run(jobId), { ...state, startedAt: Number(d?.startedAt) || now, leaseUntil: now + LEASE_MS, updatedAt: now });
+        return state;
+      }),
+    async save(jobId, state) {
+      const now = Date.now();
+      const done = state.status === "done";
+      await run(jobId).set({ ...state, cursor: done ? null : state.cursor, leaseUntil: done ? 0 : now + LEASE_MS, updatedAt: now }, { merge: true });
+    },
+    async page(cursor) {
+      let q = store.collection("users").where("consents.marketing", "==", true).orderBy(FieldPath.documentId()).select("notificationPrefs.offers", "address.pincode").limit(PAGE);
+      if (cursor) q = q.startAfter(cursor);
+      const snap = await q.get();
+      const people = snap.docs
+        .filter((d) => d.get("notificationPrefs.offers") !== false)
+        .map((d) => ({ uid: d.id, pincode: String(d.get("address.pincode") ?? "").trim() }));
+      return { people, last: snap.size === PAGE ? snap.docs[PAGE - 1].id : null };
+    },
+    tokens: async (uid) => (await tokensFor(uid)).filter((t) => t.tokenType === "FCM_APP"),
+    async send(tokens, nudge) {
+      const res = await messaging().sendEachForMulticast({ tokens: tokens.slice(0, SEND_MAX), ...messageOf(nudge, broadcastId) });
+      return { sent: res.successCount, failed: res.failureCount, gone: res.responses.flatMap((r, i) => (r.error && GONE.has(r.error.code) ? [i] : [])) };
+    },
+    drop: dropTokens,
+  };
+}
+
+// ---- Weather -------------------------------------------------------------------------------------------------------
+
+const WEATHER_TTL_MS = 3 * 3_600_000;
+
+async function weatherIn(store: Firestore, town: string): Promise<WeatherKind | null> {
+  const ref = store.collection("nudgeWeather").doc(town);
+  const now = Date.now();
+  const kept = (await ref.get()).data();
+  if (kept && now - Number(kept.at) < WEATHER_TTL_MS) return (kept.kind as WeatherKind | null) ?? null;
+  const [lat, lon] = TOWNS[town];
+  // MET Norway asks every caller to say which service it is. Only the town's position is in the request.
+  const res = await fetch(`https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat}&lon=${lon}`, {
+    headers: { "User-Agent": "GlowVai/1.0 https://www.glowvai.in" },
+    signal: AbortSignal.timeout(5_000),
+    cache: "no-store",
+  });
+  if (!res.ok) return null;
+  const kind = kindFrom(await res.json(), now);
+  await ref.set({ kind, at: now });
+  return kind;
+}
+
+// ---- New products --------------------------------------------------------------------------------------------------
+
+async function newArrival(store: Firestore, date: string): Promise<NewProduct | null> {
+  if (!arrivalsDay(date)) return null;
+  const since = new Date(Date.now() - ARRIVALS_LOOK_BACK_MS).toISOString();
+  const snap = await store.collection("products").where("createdAt", ">=", since).orderBy("createdAt", "desc").select("status", "productName", "pictures").limit(60).get();
+  const live = snap.docs.flatMap((d) => {
+    const pictures: unknown = d.get("pictures");
+    const imageUrl = Array.isArray(pictures) ? pictures.find((p): p is string => typeof p === "string" && p.startsWith("https://")) : undefined;
+    const name = String(d.get("productName") ?? "").trim();
+    return isLiveStatus(d.get("status")) && imageUrl && name ? [{ id: d.id, name, imageUrl }] : [];
+  });
+  return live.length >= ARRIVALS_NEEDED ? live[0] : null;
+}
+
+// ---- The automatic round -------------------------------------------------------------------------------------------
+
+export async function runNudges(store: Firestore, untilMs: number): Promise<{ slot: string | null; result: JobState | null }> {
+  const now = Date.now();
+  const slot = slotAt(now);
+  if (!slot) return { slot: null, result: null };
+  const on = await settings(store);
+  if (!on.enabled || !on.slots[slot]) return { slot, result: null };
+  const date = istDate(now);
+  const jobId = `${date}-${slot}`;
+  // Every later run of the same window ends here, after two reads.
+  if ((await store.collection(RUNS).doc(jobId).get()).get("status") === "done") return { slot, result: null };
+
+  const arrival = slot === "evening" && on.kinds.products ? await newArrival(store, date).catch(() => null) : null;
+  const towns = new Map<string, Promise<WeatherKind | null>>();
+  const weatherFor = (pincode: string) => {
+    const town = on.kinds.weather && slot !== "evening" ? townOf(pincode) : null;
+    if (!town) return Promise.resolve(null);
+    // Without a forecast the customer simply gets the day's own message.
+    if (!towns.has(town)) towns.set(town, weatherIn(store, town).catch(() => null));
+    return towns.get(town)!;
+  };
+  const result = await runJob(deps(store), jobId, async ({ pincode }) => nudgeFor({ date, slot, pincode, weather: await weatherFor(pincode), arrival, kinds: on.kinds }), untilMs);
+  return { slot, result };
+}
+
+// ---- Broadcasts written by the team --------------------------------------------------------------------------------
+
+const BROADCAST_FRESH_MS = 24 * 3_600_000;
+
+/** Pushes one broadcast to every customer who agreed. At night it waits for the morning run. Repeating it is harmless. */
+export async function pushBroadcast(store: Firestore, id: string, untilMs: number): Promise<{ state: "sent" | "waiting" | "gone" | "busy"; result: JobState | null }> {
+  const ref = store.collection("broadcasts").doc(id);
+  const d = (await ref.get()).data();
+  if (!d || d.status !== "active" || (d.push as { state?: string } | undefined)?.state === "sent") return { state: "gone", result: null };
+  if (isQuietHour(Date.now())) return { state: "waiting", result: null };
+  const link = sanitiseLink(d.link);
+  const nudge = {
+    key: `${BROADCAST_ID_PREFIX}${id}`,
+    kind: "daily",
+    lang: "en",
+    title: String(d.title ?? ""),
+    body: String(d.body ?? ""),
+    link: link ?? { kind: "path", value: "/notifications" },
+    imageUrl: typeof d.imageUrl === "string" && d.imageUrl.startsWith("https://") ? d.imageUrl : null,
+  } as Nudge;
+  const result = await runJob(deps(store, id), `bc-${id}`, () => nudge, untilMs);
+  if (!result) return { state: "busy", result: null };
+  if (result.status === "done") await ref.update({ push: { state: "sent", people: result.people, phones: result.sent, at: Date.now() } });
+  return { state: result.status === "done" ? "sent" : "busy", result };
+}
+
+/** Broadcasts that wait for the morning, or were stopped half way. */
+export async function pushWaiting(store: Firestore, untilMs: number): Promise<number> {
+  if (isQuietHour(Date.now())) return 0;
+  const snap = await store.collection("broadcasts").where("push.state", "==", "waiting").limit(10).get();
+  let done = 0;
+  for (const doc of snap.docs) {
+    // Old news is not pushed. It stays in the notification list.
+    if (doc.get("status") !== "active" || Date.now() - Number(doc.get("createdAt")) > BROADCAST_FRESH_MS) {
+      await doc.ref.update({ "push.state": "missed" });
+      continue;
+    }
+    if (Date.now() >= untilMs) break;
+    if ((await pushBroadcast(store, doc.id, untilMs)).state === "sent") done += 1;
+  }
+  return done;
+}
+
+// ---- For the admin panel -------------------------------------------------------------------------------------------
+
+export async function overview(store: Firestore, days: number) {
+  const on = await settings(store);
+  const [runs, agreed] = await Promise.all([
+    store.collection(RUNS).orderBy("startedAt", "desc").limit(12).get(),
+    store.collection("users").where("consents.marketing", "==", true).count().get(),
+  ]);
+  return {
+    settings: on,
+    agreed: agreed.data().count,
+    calendarEnds: CALENDAR_ENDS,
+    preview: preview(Date.now(), days, on),
+    runs: runs.docs.map((r) => ({ id: r.id, status: String(r.get("status")), people: Number(r.get("people")) || 0, phones: Number(r.get("sent")) || 0, failed: Number(r.get("failed")) || 0, startedAt: Number(r.get("startedAt")) || 0 })),
+  };
+}
+
+/** One message to the phones of the staff accounts in admin_config/opsAlerts only, whatever the hour. */
+export async function sendTest(store: Firestore, text: { title: string; body: string; imageUrl: string | null; link: Nudge["link"] }): Promise<number> {
+  const staff = await staffToTell(store);
+  const phones = (await Promise.all(staff.map((uid) => tokensFor(uid)))).flat().filter((t) => t.tokenType === "FCM_APP");
+  if (phones.length === 0) return 0;
+  const res = await messaging().sendEachForMulticast({ tokens: phones.slice(0, SEND_MAX).map((p) => p.token), ...messageOf({ key: "test", kind: "daily", ...text }) });
+  return res.successCount;
+}
+
