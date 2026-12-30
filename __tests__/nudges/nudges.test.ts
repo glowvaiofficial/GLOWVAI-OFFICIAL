@@ -1,9 +1,9 @@
 // The automatic messages (lib/shop/nudges): the words, the calendar, which message goes out when, and that nobody is sent to twice.
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { BODY_MAX, DAILY, SLOTS, STOCKED, TITLE_MAX, WEATHER, newProductsLine, type Line } from "@/lib/shop/nudges/copy";
+import { BODY_MAX, DAILY, NEW_PRODUCT, PRODUCT_LINES, SLOTS, STOCKED, TITLE_MAX, WEATHER, shelfOf, withName, type Line, type ProductWords } from "@/lib/shop/nudges/copy";
 import { OCCASIONS } from "@/lib/shop/nudges/calendar";
-import { arrivalsDay, dayNumber, istDate, langFor, nextDate, nudgeFor, preview, settingsFrom, slotAt, type NudgeContext } from "@/lib/shop/nudges/rules";
+import { dayNumber, dealt, istDate, langFor, newProductsDay, nextDate, nudgeFor, preview, productSlot, settingsFrom, slotAt, type NudgeContext, type ShelfItem } from "@/lib/shop/nudges/rules";
 import { kindFrom, townOf } from "@/lib/shop/nudges/weather";
 import { runJob, type JobDeps, type JobState } from "@/lib/shop/nudges/job";
 import { isQuietHour } from "@/lib/shop/notifications/policy";
@@ -15,11 +15,17 @@ const every: { where: string; line: Line }[] = [
   ...OCCASIONS.flatMap((o) => [{ where: `${o.name} day`, line: o.day }, ...(o.eve ? [{ where: `${o.name} eve`, line: o.eve }] : [])]),
 ];
 const on = settingsFrom({ enabled: true });
-const ctx = (over: Partial<NudgeContext>): NudgeContext => ({ date: "2027-06-10", slot: "morning", pincode: "500081", weather: null, arrival: null, kinds: on.kinds, ...over });
+const ctx = (over: Partial<NudgeContext>): NudgeContext => ({ date: "2027-06-10", slot: "morning", uid: "u1", pincode: "500081", weather: null, shelf: [], kinds: on.kinds, ...over });
+const named = (words: ProductWords, name: string): Line => ({ en: withName(words.en, name), te: withName(words.te, name), link: "/routine" });
+const productWords = [...Object.entries(PRODUCT_LINES).flatMap(([k, pool]) => pool.map((words, i) => ({ where: `product ${k} ${i}`, words }))), { where: "new product", words: NEW_PRODUCT }];
+const item = (id: string, name: string, over: Partial<ShelfItem> = {}): ShelfItem => ({ id, name, imageUrl: `https://x.test/${id}.jpg`, shelf: shelfOf("", name), isNew: false, ...over });
+const shelf = [item("p1", "Rose Cleanser"), item("p2", "Oat Moisturizer"), item("p3", "Niacinamide Serum")];
+const daysFrom = (date: string, n: number) => Array.from({ length: n }, (_, i) => new Date((dayNumber(date) + i) * 86_400_000).toISOString().slice(0, 10));
+const people = Array.from({ length: 200 }, (_, i) => `customer-${i}`);
 const at = (date: string, hhmm: string) => Date.parse(`${date}T${hhmm}:00+05:30`);
 
 describe("the words", () => {
-  for (const { where, line } of every)
+  for (const { where, line } of [...every, ...productWords.map(({ where, words }) => ({ where, line: named(words, "Rose Water") }))])
     it(where, () => {
       for (const [title, body] of [line.en, line.te]) {
         assert.ok(title.length > 0 && title.length <= TITLE_MAX, `title ${title.length}`);
@@ -32,8 +38,27 @@ describe("the words", () => {
       const words = new URL(line.link, "https://x.test").searchParams.get("q");
       if (words !== null) assert.ok((STOCKED as readonly string[]).includes(words), `"${words}" is not a shelf that stores have`);
     });
-  it("every pool is odd, so each line comes round in both languages", () => SLOTS.forEach((s) => assert.equal(DAILY[s].length % 2, 1)));
-  it("a long product name is cut", () => assert.ok(newProductsLine("x".repeat(200)).en[1].length <= BODY_MAX));
+  it("there is a month of lines for every time of day, and no title comes twice", () => {
+    SLOTS.forEach((s) => assert.ok(DAILY[s].length >= 31, `${s} ${DAILY[s].length}`));
+    for (const lang of ["en", "te"] as const) {
+      const titles = [...every.filter((e) => !/ (day|eve)$/.test(e.where)).map((e) => e.line), ...productWords.map((p) => p.words)].map((l) => l[lang][0]);
+      assert.deepEqual(titles.filter((t, i) => titles.indexOf(t) !== i), []);
+    }
+  });
+  it("every product line has the name in both languages, and a long name is cut to fit", () => {
+    for (const { where, words } of productWords)
+      for (const lang of ["en", "te"] as const) {
+        assert.equal(words[lang][1].split("{p}").length, 2, where);
+        assert.doesNotMatch(words[lang][0], /\{p\}/, where);
+        const cut = withName(words[lang], "x".repeat(200))[1];
+        assert.ok(cut.length <= BODY_MAX && cut.includes("xxx..."), where);
+        assert.ok(BODY_MAX - words[lang][1].length >= 40, `${where}: no room for a name`);
+      }
+  });
+  it("puts a product on the right shelf", () => {
+    const cases: [string, string, string | null][] = [["Moisturizers", "Ceramide Cream", "moisturiser"], ["Serums", "10% Niacinamide Face Serum", "serum"], ["Cleansers", "Oat Cleanser", "cleanser"], ["Hair Care", "Hair Serum", "hair"], ["Makeup", "Matte Lipstick", "lipstick"], ["Lips", "Lip Balm", null], ["Sun care", "SPF 50 Gel", "sunscreen"], ["Eyes", "Kajal", "eyes"], ["Body", "Cocoa Body Lotion", "body"], ["Other", "Rose Water", null]];
+    for (const [category, name, want] of cases) assert.equal(shelfOf(category, name), want, name);
+  });
 });
 
 describe("the calendar", () => {
@@ -71,9 +96,9 @@ describe("when", () => {
   });
   it("uses the India date", () => assert.equal(istDate(at("2027-06-10", "00:10")), "2027-06-10"));
   it("mixes the languages through the day, and stays in English elsewhere", () => {
-    for (const date of ["2027-06-10", "2027-06-11"]) assert.equal(new Set(SLOTS.map((s) => langFor(date, s, "500081"))).size, 2);
-    assert.notEqual(langFor("2027-06-10", "morning", ""), langFor("2027-06-11", "morning", ""));
-    SLOTS.forEach((s) => assert.equal(langFor("2027-06-11", s, "400001"), "en"));
+    for (const date of ["2027-06-10", "2027-06-11"]) assert.equal(new Set(SLOTS.map((s) => langFor(date, s, "500081", "u1"))).size, 2);
+    assert.notEqual(langFor("2027-06-10", "morning", "", "u1"), langFor("2027-06-11", "morning", "", "u1"));
+    SLOTS.forEach((s) => assert.equal(langFor("2027-06-11", s, "400001", "u1"), "en"));
   });
 });
 
@@ -81,19 +106,54 @@ describe("which message", () => {
   it("weather once a day, never in the evening", () => {
     for (const date of ["2027-06-10", "2027-06-11"]) assert.equal(SLOTS.filter((slot) => nudgeFor(ctx({ date, slot, weather: "rain" }))!.kind === "weather").length, 1);
   });
-  it("new products every third evening, with the picture and the product page", () => {
-    let date = "2027-06-10";
-    while (!arrivalsDay(date)) date = nextDate(date);
-    const arrival = { id: "p1", name: "Rose Water", imageUrl: "https://x.test/a.jpg" };
-    const n = nudgeFor(ctx({ date, slot: "evening", arrival }))!;
-    assert.deepEqual([n.kind, n.link, n.imageUrl], ["products", { kind: "product", value: "p1" }, arrival.imageUrl]);
-    assert.equal(nudgeFor(ctx({ date: nextDate(date), slot: "evening", arrival }))!.kind, "daily");
+  it("one product a day, with its photo, and the tap opens that very product", () => {
+    for (const uid of people.slice(0, 40))
+      for (const date of daysFrom("2027-06-10", 6)) {
+        const sent = SLOTS.map((slot) => nudgeFor(ctx({ date, slot, uid, shelf, weather: "hot" }))!);
+        assert.deepEqual(sent.map((n) => n.kind).sort(), ["daily", "products", "weather"]);
+        const n = sent.find((x) => x.kind === "products")!;
+        const p = shelf.find((x) => x.id === n.link.value)!;
+        assert.deepEqual([n.link.kind, n.imageUrl, n.body.includes(p.name)], ["product", p.imageUrl, true]);
+      }
   });
-  it("the same line does not come back within ten days", () => {
-    let date = "2027-06-10";
-    const keys: string[] = [];
-    for (let i = 0; i < 11; i += 1, date = nextDate(date)) keys.push(nudgeFor(ctx({ date }))!.key.replace(/:(en|te)$/, ""));
-    assert.equal(new Set(keys).size, 11);
+  it("without stock near the customer there is a line without a product", () => {
+    const slot = productSlot("2027-06-10", "u1");
+    const n = nudgeFor(ctx({ slot }))!;
+    assert.deepEqual([n.kind, n.imageUrl, n.link.kind], ["daily", null, "path"]);
+  });
+  it("a strong product is shown in the evening only", () => {
+    const strong = [item("r", "0.3% Retinol Face Serum"), item("a", "10% AHA BHA Exfoliating Serum")];
+    const seen = new Set<string>();
+    for (const uid of people) for (const slot of SLOTS) if (nudgeFor(ctx({ uid, slot, shelf: strong }))!.kind === "products") seen.add(slot);
+    assert.deepEqual([...seen], ["evening"]);
+  });
+  it("a new product goes first every third day", () => {
+    const withNew = [...shelf, item("n", "Aloe Gel", { isNew: true })];
+    const sent = (date: string) => nudgeFor(ctx({ date, slot: productSlot(date, "u1"), shelf: withNew }))!;
+    const day = daysFrom("2027-06-10", 3).find(newProductsDay)!;
+    assert.deepEqual([sent(day).link.value, /:new:/.test(sent(day).key)], ["n", true]);
+    assert.doesNotMatch(sent(nextDate(day)).key, /:new:/);
+  });
+  it("in a month nobody reads the same line twice", () => {
+    for (const uid of people.slice(0, 50))
+      for (const slot of SLOTS) {
+        const lines = daysFrom("2027-06-10", 31).map((date) => nudgeFor(ctx({ date, slot, uid }))!.key.replace(/:(en|te)$/, ""));
+        assert.equal(new Set(lines).size, 31, `${uid} ${slot}`);
+      }
+  });
+  it("different customers get different messages at the same moment", () => {
+    for (const slot of SLOTS) {
+      const count = new Map<string, number>();
+      for (const uid of people) {
+        const key = nudgeFor(ctx({ slot, uid, shelf }))!.key;
+        count.set(key, (count.get(key) ?? 0) + 1);
+      }
+      assert.ok(count.size >= 40, `${slot}: ${count.size} messages`);
+      assert.ok(Math.max(...count.values()) <= 20, `${slot}: ${Math.max(...count.values())} got the same`);
+    }
+  });
+  it("deals every place once, whatever the size", () => {
+    for (let size = 1; size <= 40; size += 1) assert.equal(new Set(Array.from({ length: size }, (_, i) => dealt(`s${size}`, 20_000 + i, size))).size, size);
   });
   it("is off unless the setting says exactly true, and each kind can be switched off", () => {
     assert.equal(settingsFrom(undefined).enabled, false);
@@ -106,9 +166,11 @@ describe("which message", () => {
     const rows = preview(now, 2, on);
     assert.deepEqual(rows.map((r) => `${r.date} ${r.slot} ${r.kind}`), ["2027-10-28 noon daily", "2027-10-28 evening festival", "2027-10-29 morning festival", "2027-10-29 noon daily", "2027-10-29 evening daily"]);
     for (const r of rows) {
-      const real = nudgeFor(ctx({ date: r.date, slot: r.slot }))!;
+      const real = nudgeFor(ctx({ uid: "example", date: r.date, slot: r.slot }))!;
       assert.equal(real.title, r[real.lang].title);
     }
+    const month = preview(now, 31, on, shelf);
+    assert.ok(month.length >= 91 && month.some((r) => r.kind === "products" && r.imageUrl));
   });
 });
 

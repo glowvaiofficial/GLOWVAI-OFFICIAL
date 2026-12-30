@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
 
   const store = db();
   try {
-    if (body.action === "OVERVIEW") return json({ ok: true, ...(await overview(store, Math.min(14, Math.max(1, Math.floor(Number(body.days)) || 3)))) });
+    if (body.action === "OVERVIEW") return json({ ok: true, ...(await overview(store, Math.min(31, Math.max(1, Math.floor(Number(body.days)) || 3)))) });
 
     if (body.action === "BROADCAST") {
       const id = String(body.id ?? "");

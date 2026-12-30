@@ -33,6 +33,8 @@ export interface JobDeps {
 
 export const SEND_MAX = 500;
 const READ_TOGETHER = 25;
+// Customers get different messages, so there are many small groups.
+const SEND_TOGETHER = 10;
 
 export type Chooser = (person: Person) => Promise<Nudge | null> | Nudge | null;
 
@@ -64,7 +66,7 @@ export async function runJob(deps: JobDeps, jobId: string, pick: Chooser, untilM
 
     let sent = 0;
     let failed = 0;
-    for (const { nudge, phones } of groups.values()) {
+    const sendTo = async ({ nudge, phones }: { nudge: Nudge; phones: { uid: string; id: string; token: string }[] }) => {
       for (let i = 0; i < phones.length; i += SEND_MAX) {
         const part = phones.slice(i, i + SEND_MAX);
         // One part that fails must not stop the others.
@@ -75,7 +77,9 @@ export async function runJob(deps: JobDeps, jobId: string, pick: Chooser, untilM
         for (const j of report.gone) if (part[j]) gone.set(part[j].uid, [...(gone.get(part[j].uid) ?? []), part[j].id]);
         await Promise.all([...gone].map(([uid, ids]) => deps.drop(uid, ids).catch(() => undefined)));
       }
-    }
+    };
+    const waiting = [...groups.values()];
+    for (let i = 0; i < waiting.length; i += SEND_TOGETHER) await Promise.all(waiting.slice(i, i + SEND_TOGETHER).map(sendTo));
     state = { status: last === null ? "done" : "running", cursor: last ?? state.cursor, people: state.people + reached, sent: state.sent + sent, failed: state.failed + failed };
     await deps.save(jobId, state);
     if (last === null) return state;

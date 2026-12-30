@@ -9,12 +9,16 @@ import { messaging } from "../server";
 import { dropTokens, tokensFor } from "../notifyStore";
 import { staffToTell } from "../opsStaff";
 import { isLiveStatus } from "@/lib/catalog/liveStatus";
+import { storeCanServe } from "@/lib/catalog/availability";
+import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
+import { inventoryCol } from "@/lib/vendor/store";
+import { PRODUCT_ID_PATTERN } from "../variants";
 import { sanitiseLink, BROADCAST_ID_PREFIX } from "../notifications/inbox";
 import { isQuietHour } from "../notifications/policy";
 import { CALENDAR_ENDS } from "./calendar";
-import type { WeatherKind } from "./copy";
+import { shelfOf, type WeatherKind } from "./copy";
 import { SEND_MAX, runJob, type JobDeps, type JobState } from "./job";
-import { ARRIVALS_LOOK_BACK_MS, ARRIVALS_NEEDED, arrivalsDay, istDate, nudgeFor, preview, settingsFrom, slotAt, type NewProduct, type Nudge, type NudgeSettings } from "./rules";
+import { NEW_FOR_MS, istDate, nudgeFor, preview, productSlot, settingsFrom, slotAt, type Nudge, type NudgeSettings, type ShelfItem } from "./rules";
 import { TOWNS, kindFrom, townOf } from "./weather";
 
 const RUNS = "nudgeRuns";
@@ -101,19 +105,57 @@ async function weatherIn(store: Firestore, town: string): Promise<WeatherKind | 
   return kind;
 }
 
-// ---- New products --------------------------------------------------------------------------------------------------
+// ---- What the stores near a customer have ---------------------------------------------------------------------------
 
-async function newArrival(store: Firestore, date: string): Promise<NewProduct | null> {
-  if (!arrivalsDay(date)) return null;
-  const since = new Date(Date.now() - ARRIVALS_LOOK_BACK_MS).toISOString();
-  const snap = await store.collection("products").where("createdAt", ">=", since).orderBy("createdAt", "desc").select("status", "productName", "pictures").limit(60).get();
-  const live = snap.docs.flatMap((d) => {
-    const pictures: unknown = d.get("pictures");
-    const imageUrl = Array.isArray(pictures) ? pictures.find((p): p is string => typeof p === "string" && p.startsWith("https://")) : undefined;
+const SHELF_PER_STORE = 120;
+// Below this a product would be gone before most readers open the message.
+const STOCK_NEEDED = 2;
+
+const pictureOf = (v: unknown) => (Array.isArray(v) ? v.find((p): p is string => typeof p === "string" && p.startsWith("https://") && !/\.(avif|svg|gif)(\?|$)/i.test(p)) : undefined);
+
+/** Products in stock per pincode, by the same rule as an order (storeCanServe). Each store and product is read once per round. */
+export function shelves(store: Firestore): (pincode: string) => Promise<ShelfItem[]> {
+  const products = new Map<string, Promise<ShelfItem | null>>();
+  const stores = new Map<string, Promise<ShelfItem[]>>();
+  const pincodes = new Map<string, Promise<ShelfItem[]>>();
+  const once = <T>(kept: Map<string, Promise<T>>, key: string, read: () => Promise<T>): Promise<T> => {
+    if (!kept.has(key)) kept.set(key, read());
+    return kept.get(key)!;
+  };
+
+  const product = async (id: string): Promise<ShelfItem | null> => {
+    const d = await store.collection("products").doc(id).get();
     const name = String(d.get("productName") ?? "").trim();
-    return isLiveStatus(d.get("status")) && imageUrl && name ? [{ id: d.id, name, imageUrl }] : [];
-  });
-  return live.length >= ARRIVALS_NEEDED ? live[0] : null;
+    const imageUrl = pictureOf(d.get("pictures"));
+    if (!isLiveStatus(d.get("status")) || !name || !imageUrl) return null;
+    const category = `${d.get("category") ?? ""} ${d.get("subcategory") ?? ""}`;
+    return { id, name, imageUrl, shelf: shelfOf(category, name), isNew: Date.parse(String(d.get("createdAt"))) > Date.now() - NEW_FOR_MS };
+  };
+  const stockOf = async (uid: string): Promise<ShelfItem[]> => {
+    const lines = await inventoryCol(uid).where("isAvailable", "==", true).limit(SHELF_PER_STORE).get();
+    const ids = new Set(lines.docs.filter((l) => Number(l.get("stock")) >= STOCK_NEEDED).map((l) => String(l.get("productId") ?? "")).filter((id) => PRODUCT_ID_PATTERN.test(id)));
+    return (await Promise.all([...ids].map((id) => once(products, id, () => product(id))))).filter((p) => p !== null);
+  };
+  const near = async (pincode: string): Promise<ShelfItem[]> => {
+    const serving = (await firestoreAvailabilityReader.storesServing(pincode)).filter((v) => storeCanServe(v, pincode, Date.now()));
+    const all = (await Promise.all(serving.map((v) => once(stores, v.uid, () => stockOf(v.uid))))).flat();
+    // In one fixed order, so that the choice does not hang on which store answered first.
+    return [...new Map(all.map((p) => [p.id, p])).values()].sort((x, y) => (x.id < y.id ? -1 : 1));
+  };
+  // Without an answer the customer simply gets a message without a product.
+  return (pincode) => (/^\d{6}$/.test(pincode) ? once(pincodes, pincode, () => near(pincode).catch(() => [])) : Promise.resolve([]));
+}
+
+/** For the panel's list of coming messages: what the first store with stock has. */
+async function exampleShelf(store: Firestore): Promise<ShelfItem[]> {
+  const near = shelves(store);
+  const some = await store.collection("vendorApplications").select("servicePincodes").limit(10).get();
+  for (const d of some.docs) {
+    const pincodes: unknown = d.get("servicePincodes");
+    const found = Array.isArray(pincodes) && pincodes.length > 0 ? await near(String(pincodes[0])) : [];
+    if (found.length > 0) return found;
+  }
+  return [];
 }
 
 // ---- The automatic round -------------------------------------------------------------------------------------------
@@ -129,7 +171,7 @@ export async function runNudges(store: Firestore, untilMs: number): Promise<{ sl
   // Every later run of the same window ends here, after two reads.
   if ((await store.collection(RUNS).doc(jobId).get()).get("status") === "done") return { slot, result: null };
 
-  const arrival = slot === "evening" && on.kinds.products ? await newArrival(store, date).catch(() => null) : null;
+  const shelfNear = shelves(store);
   const towns = new Map<string, Promise<WeatherKind | null>>();
   const weatherFor = (pincode: string) => {
     const town = on.kinds.weather && slot !== "evening" ? townOf(pincode) : null;
@@ -138,7 +180,10 @@ export async function runNudges(store: Firestore, untilMs: number): Promise<{ sl
     if (!towns.has(town)) towns.set(town, weatherIn(store, town).catch(() => null));
     return towns.get(town)!;
   };
-  const result = await runJob(deps(store), jobId, async ({ pincode }) => nudgeFor({ date, slot, pincode, weather: await weatherFor(pincode), arrival, kinds: on.kinds }), untilMs);
+  const result = await runJob(deps(store), jobId, async ({ uid, pincode }) => {
+    const shelf = on.kinds.products && productSlot(date, uid) === slot ? await shelfNear(pincode) : [];
+    return nudgeFor({ date, slot, uid, pincode, weather: await weatherFor(pincode), shelf, kinds: on.kinds });
+  }, untilMs);
   return { slot, result };
 }
 
@@ -189,15 +234,16 @@ export async function pushWaiting(store: Firestore, untilMs: number): Promise<nu
 
 export async function overview(store: Firestore, days: number) {
   const on = await settings(store);
-  const [runs, agreed] = await Promise.all([
+  const [runs, agreed, shelf] = await Promise.all([
     store.collection(RUNS).orderBy("startedAt", "desc").limit(12).get(),
     agreedCustomers(store).count().get(),
+    exampleShelf(store).catch(() => []),
   ]);
   return {
     settings: on,
     agreed: agreed.data().count,
     calendarEnds: CALENDAR_ENDS,
-    preview: preview(Date.now(), days, on),
+    preview: preview(Date.now(), days, on, shelf),
     runs: runs.docs.map((r) => ({ id: r.id, status: String(r.get("status")), people: Number(r.get("people")) || 0, phones: Number(r.get("sent")) || 0, failed: Number(r.get("failed")) || 0, startedAt: Number(r.get("startedAt")) || 0 })),
   };
 }
