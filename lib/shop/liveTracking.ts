@@ -6,6 +6,7 @@ import { runAfter } from "./timing";
 import "server-only";
 import { db } from "./server";
 import { notifyCustomer } from "./notify";
+import { chatUnread } from "./orderChat";
 import { notifyOrderEvent } from "./orderEvents";
 import { customerStatus, type Doc } from "./orderState";
 import { liveTrackingView, routedEtaMinutes, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, vendorLocation, type LiveTracking } from "./tracking";
@@ -41,7 +42,7 @@ async function ownOrder(uid: string, orderId: string) {
 }
 
 /** The customer's view of one order: stage, copy, banner, estimate, map points. Their own orders only. */
-export async function customerLiveTracking(uid: string, orderId: string, now = Date.now()): Promise<LiveTracking> {
+export async function customerLiveTracking(uid: string, orderId: string, now = Date.now()): Promise<LiveTracking & { chatUnread: number }> {
   const { order, overlay } = await ownOrder(uid, orderId);
   const store = db();
   const partnerId = str(order.deliveryPartnerId);
@@ -78,7 +79,7 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
     store: storeInfo && storeInfo.address ? storeInfo : null,
     storePhone: siteConfig.storePhone || null,
   });
-  return withRoutedEta(view, now);
+  return { ...withRoutedEta(view, now), chatUnread: chatUnread(order) };
 }
 
 // The arrival estimate from the road route when one is already known for this trip (the map's route lookup fills the

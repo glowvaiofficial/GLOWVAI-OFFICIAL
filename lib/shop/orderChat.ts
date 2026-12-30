@@ -26,6 +26,12 @@ export function chatWindow(order: { status?: unknown; deliveryPartnerId?: unknow
   return { open: false, reason: BEFORE_PARTNER.includes(status) ? "NO_PARTNER" : "ORDER_ENDED" };
 }
 
+/** Partner messages the customer has not opened yet, for the number on the chat button. */
+export function chatUnread(order: { chatUnread?: unknown } | null | undefined): number {
+  const n = Number(order?.chatUnread);
+  return Number.isInteger(n) && n > 0 ? Math.min(n, CHAT_MAX_MESSAGES) : 0;
+}
+
 export const CHAT_CLOSED_TEXT = { NO_PARTNER: "Chat opens when a delivery partner is assigned.", ORDER_ENDED: "This chat is closed. The order is no longer on its way." } as const;
 
 const DIGITS_RE = /\d/g;

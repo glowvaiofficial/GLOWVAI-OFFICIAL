@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { db, jsonPublic, limitByIp } from "@/lib/shop/server";
 import { discountRules } from "@/lib/shop/pricingStore";
+import { loadMaintenance } from "@/lib/shop/maintenance";
 
 export const dynamic = "force-dynamic";
 
@@ -14,5 +15,7 @@ export async function GET(req: NextRequest) {
   if (limited) return limited;
   const now = Date.now();
   const rules = (await discountRules(db(), now)).filter((r) => r.enabled && r.startsAt <= now + SOON_MS && (r.endsAt === null || r.endsAt > now));
-  return jsonPublic({ ok: true, now, rules: rules.map((r) => ({ id: r.id, scope: r.scope, target: r.target, percent: r.percent, startsAt: r.startsAt, endsAt: r.endsAt, enabled: true })) }, 10, 20);
+  // Open apps ask this route once a minute, so maintenance mode reaches them here too. Unknown (null) changes nothing.
+  const maintenance = await loadMaintenance(db(), now).catch(() => null);
+  return jsonPublic({ ok: true, now, maintenance, rules: rules.map((r) => ({ id: r.id, scope: r.scope, target: r.target, percent: r.percent, startsAt: r.startsAt, endsAt: r.endsAt, enabled: true })) }, 10, 20);
 }
