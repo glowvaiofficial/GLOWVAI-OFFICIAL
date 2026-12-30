@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { customerFrom, db, json, limitByIp, limitByUser, requirePhoneAccount } from "@/lib/shop/server";
-import { CHAT_CLOSED_TEXT, chatWindow, cleanChatText } from "@/lib/shop/orderChat";
-import { addChat, claimChatPush, listChat } from "@/lib/shop/orderChatStore";
+import { CHAT_CLOSED_TEXT, chatUnread, chatWindow, cleanChatText } from "@/lib/shop/orderChat";
+import { addChat, claimChatPush, clearUnread, listChat } from "@/lib/shop/orderChatStore";
 import { runAfter } from "@/lib/shop/timing";
 import { notifyRiderChat } from "@/lib/rider/dispatch/notify";
 
@@ -37,7 +37,10 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const window = chatWindow(got.order);
   const rawName = (got.order.rider as { name?: unknown } | null | undefined)?.name ?? got.order.deliveryPartnerName ?? got.order.riderName;
   const partnerName = typeof rawName === "string" ? rawName.trim().split(/\s+/)[0] : "";
-  return json({ ok: true, open: window.open, closedText: closedText(window), partnerName: partnerName || null, messages: await listChat(id, since) });
+  const messages = await listChat(id, since);
+  // Written only when something was unread, so the chat screen's regular checks cost no writes.
+  if (chatUnread(got.order) > 0) await clearUnread(id);
+  return json({ ok: true, open: window.open, closedText: closedText(window), partnerName: partnerName || null, messages });
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

@@ -23,6 +23,7 @@ const CATEGORIES = [
   "SKIN_ANALYSIS_FAILURE",
   "RECOMMENDATION_CONCERN",
   "PRODUCT_SAFETY",
+  "PARTNER_REQUEST",
 ] as const;
 const ESCALATE = new Set(["SUSPECTED_COUNTERFEIT", "PRODUCT_SAFETY"]);
 const SLA_HOURS: Record<string, number> = { URGENT: 2, HIGH: 8, NORMAL: 24, LOW: 72 };
@@ -53,10 +54,12 @@ export async function POST(req: NextRequest) {
 
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return json({ ok: false, error: "Invalid request." }, 400);
-  const category = text(body.category, 40);
-  if (!(CATEGORIES as readonly string[]).includes(category)) return json({ ok: false, error: "Choose what the problem is about." }, 400);
+  const asked = text(body.category, 40);
+  if (!(CATEGORIES as readonly string[]).includes(asked)) return json({ ok: false, error: "Choose what the problem is about." }, 400);
   const subject = text(body.subject, 120);
   const description = text(body.description, 2000);
+  // Apps up to build 307 send "Partner with GlowVai" as an account question: staff see it under its own name.
+  const category = asked === "ACCOUNT_ISSUE" && subject.startsWith("Partner request:") ? "PARTNER_REQUEST" : asked;
   if (subject.length < 3) return json({ ok: false, error: "Add a short subject." }, 400);
   if (description.length < 10) return json({ ok: false, error: "Describe the problem in a sentence or two." }, 400);
 

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chatWindow, cleanChatText, readMessages } from "../../lib/shop/orderChat";
+import { chatUnread, chatWindow, cleanChatText, readMessages } from "../../lib/shop/orderChat";
 
 test("window: open only with a partner and an on-the-way status", () => {
   assert.deepEqual(chatWindow({ status: "OUT_FOR_DELIVERY", deliveryPartnerId: "p1" }), { open: true });
@@ -22,4 +22,10 @@ test("text: trimmed, limited, no phone numbers", () => {
 test("stored messages: malformed dropped, oldest first", () => {
   const m = readMessages([{ id: "b", data: { from: "rider", text: "hi", at: 2 } }, { id: "a", data: { from: "customer", text: "yo", at: 1 } }, { id: "c", data: { from: "x", text: "no", at: 3 } }, { id: "d", data: { from: "rider", text: "", at: 4 } }, { id: "e", data: { from: "rider", text: "taken down", at: 5, hidden: true } }]);
   assert.deepEqual(m.map((x) => x.id), ["a", "b"]);
+});
+test("unread: a whole number from 1 to the chat's limit, anything else is 0", () => {
+  assert.equal(chatUnread({ chatUnread: 1 }), 1);
+  assert.equal(chatUnread({ chatUnread: 5000 }), 100);
+  for (const bad of [undefined, null, 0, -2, 1.5, "x"]) assert.equal(chatUnread({ chatUnread: bad }), 0);
+  assert.equal(chatUnread(null), 0);
 });

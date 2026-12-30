@@ -1,4 +1,5 @@
 import "server-only";
+import { FieldValue } from "firebase-admin/firestore";
 import { db } from "./server";
 import { CHAT_MAX_MESSAGES, readMessages, type ChatMessage, type ChatSide } from "./orderChat";
 
@@ -17,6 +18,16 @@ export async function addChat(orderId: string, from: ChatSide, text: string, now
   const ref = col(orderId).doc();
   await ref.set({ from, text, at: now });
   return { id: ref.id, from, text, at: now };
+}
+
+/** One more partner message the customer has not read. Kept on the order, which the tracking page reads anyway. Never throws. */
+export async function countUnread(orderId: string): Promise<void> {
+  await db().collection("orders").doc(orderId).update({ chatUnread: FieldValue.increment(1) }).catch(() => undefined);
+}
+
+/** The customer has the chat open: nothing is unread any more. Never throws. */
+export async function clearUnread(orderId: string): Promise<void> {
+  await db().collection("orders").doc(orderId).update({ chatUnread: 0 }).catch(() => undefined);
 }
 
 /** True when a push for this side may go out now (at most one per minute per side), and records it. Quiet failures never block the message. */
