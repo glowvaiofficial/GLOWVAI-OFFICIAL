@@ -18,7 +18,7 @@ import { isQuietHour } from "../notifications/policy";
 import { CALENDAR_ENDS } from "./calendar";
 import { shelfOf, type WeatherKind } from "./copy";
 import { SEND_MAX, runJob, type JobDeps, type JobState } from "./job";
-import { NEW_FOR_MS, istDate, nudgeFor, preview, productSlot, settingsFrom, slotAt, type Nudge, type NudgeSettings, type ShelfItem } from "./rules";
+import { EXTRA, NEW_FOR_MS, extraFor, extraIsProduct, istDate, nudgeFor, opensMessages, preview, productSlot, settingsFrom, timeAt, type Nudge, type NudgeSettings, type Opened, type ShelfItem } from "./rules";
 import { TOWNS, kindFrom, townOf } from "./weather";
 
 const RUNS = "nudgeRuns";
@@ -49,6 +49,11 @@ export function messageOf(nudge: Pick<Nudge, "key" | "kind" | "title" | "body" |
   };
 }
 
+const openedOf = (raw: unknown): Opened | null => {
+  const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  return typeof o.at === "number" ? { at: o.at, productId: typeof o.productId === "string" ? o.productId : null } : null;
+};
+
 function deps(store: Firestore, broadcastId?: string): JobDeps {
   const run = (jobId: string) => store.collection(RUNS).doc(jobId);
   return {
@@ -68,10 +73,10 @@ function deps(store: Firestore, broadcastId?: string): JobDeps {
       await run(jobId).set({ ...state, cursor: done ? null : state.cursor, leaseUntil: done ? 0 : now + LEASE_MS, updatedAt: now }, { merge: true });
     },
     async page(cursor) {
-      let q = agreedCustomers(store).orderBy(FieldPath.documentId()).select("address.pincode").limit(PAGE);
+      let q = agreedCustomers(store).orderBy(FieldPath.documentId()).select("address.pincode", "nudgeOpened").limit(PAGE);
       if (cursor) q = q.startAfter(cursor);
       const snap = await q.get();
-      const people = snap.docs.map((d) => ({ uid: d.id, pincode: String(d.get("address.pincode") ?? "").trim() }));
+      const people = snap.docs.map((d) => ({ uid: d.id, pincode: String(d.get("address.pincode") ?? "").trim(), opened: openedOf(d.get("nudgeOpened")) }));
       return { people, last: snap.size === PAGE ? snap.docs[PAGE - 1].id : null };
     },
     tokens: async (uid) => (await tokensFor(uid)).filter((t) => t.tokenType === "FCM_APP"),
@@ -162,7 +167,7 @@ async function exampleShelf(store: Firestore): Promise<ShelfItem[]> {
 
 export async function runNudges(store: Firestore, untilMs: number): Promise<{ slot: string | null; result: JobState | null }> {
   const now = Date.now();
-  const slot = slotAt(now);
+  const slot = timeAt(now);
   if (!slot) return { slot: null, result: null };
   const on = await settings(store);
   if (!on.enabled || !on.slots[slot]) return { slot, result: null };
@@ -174,13 +179,17 @@ export async function runNudges(store: Firestore, untilMs: number): Promise<{ sl
   const shelfNear = shelves(store);
   const towns = new Map<string, Promise<WeatherKind | null>>();
   const weatherFor = (pincode: string) => {
-    const town = on.kinds.weather && slot !== "evening" ? townOf(pincode) : null;
+    const town = on.kinds.weather && (slot === "morning" || slot === "noon") ? townOf(pincode) : null;
     if (!town) return Promise.resolve(null);
     // Without a forecast the customer simply gets the day's own message.
     if (!towns.has(town)) towns.set(town, weatherIn(store, town).catch(() => null));
     return towns.get(town)!;
   };
-  const result = await runJob(deps(store), jobId, async ({ uid, pincode }) => {
+  const result = await runJob(deps(store), jobId, async ({ uid, pincode, opened }) => {
+    if (slot === EXTRA) {
+      if (!opened || !opensMessages(opened, now)) return null;
+      return extraFor({ date, uid, pincode, shelf: on.kinds.products && extraIsProduct(date, uid) ? await shelfNear(pincode) : [], kinds: on.kinds }, opened);
+    }
     const shelf = on.kinds.products && productSlot(date, uid) === slot ? await shelfNear(pincode) : [];
     return nudgeFor({ date, slot, uid, pincode, weather: await weatherFor(pincode), shelf, kinds: on.kinds });
   }, untilMs);

@@ -1,6 +1,6 @@
 // Which automatic message a customer gets, and when. Pure: the same customer, day, slot, weather and shelf always give the same
 // message, so nothing about what a person was sent has to be stored. Every customer has their own order of the lines.
-import { DAILY, NEW_PRODUCT, PRODUCT_LINES, SLOTS, WEATHER, withName, type Lang, type Line, type ProductWords, type Shelf, type Slot, type WeatherKind } from "./copy";
+import { AFTER_OPENING, DAILY, NEW_PRODUCT, PRODUCT_LINES, SLOTS, WEATHER, withName, type Lang, type Line, type ProductWords, type Shelf, type Slot, type WeatherKind } from "./copy";
 import { OCCASIONS, type Occasion } from "./calendar";
 
 const DAY_MS = 86_400_000;
@@ -24,13 +24,33 @@ export function slotAt(nowMs: number): Slot | null {
   return SLOTS.find((s) => m >= WINDOWS[s][0] && m < WINDOWS[s][1]) ?? null;
 }
 
+// The fourth message, only for customers who open them. Between the afternoon and the evening one, with an hour to both.
+export const EXTRA = "extra";
+export type Time = Slot | typeof EXTRA;
+const EXTRA_WINDOW = [16 * 60 + 30, 17 * 60 + 30] as const;
+export const OPENED_COUNTS_MS = 7 * DAY_MS;
+
+export function timeAt(nowMs: number): Time | null {
+  const m = istMinutes(nowMs);
+  return slotAt(nowMs) ?? (m >= EXTRA_WINDOW[0] && m < EXTRA_WINDOW[1] ? EXTRA : null);
+}
+
+/** What the shop knows about a customer's taps: the last time and the last product. */
+export interface Opened {
+  at: number;
+  productId: string | null;
+}
+
+/** One tap in the last week brings the fourth message. A week without a tap ends it. */
+export const opensMessages = (opened: Opened | null, nowMs: number): boolean => opened !== null && opened.at <= nowMs && nowMs - opened.at < OPENED_COUNTS_MS;
+
 export const NUDGE_KINDS = ["festival", "weather", "products", "daily"] as const;
 export type NudgeKind = (typeof NUDGE_KINDS)[number];
 
 export interface NudgeSettings {
   // The whole system. Off until the owner switches it on in the admin panel.
   enabled: boolean;
-  slots: Record<Slot, boolean>;
+  slots: Record<Time, boolean>;
   kinds: Record<NudgeKind, boolean>;
 }
 
@@ -41,7 +61,7 @@ export function settingsFrom(raw: unknown): NudgeSettings {
     const m = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
     return Object.fromEntries(keys.map((k) => [k, m[k] !== false])) as Record<K, boolean>;
   };
-  return { enabled: r.enabled === true, slots: map(SLOTS, r.slots), kinds: map(NUDGE_KINDS, r.kinds) };
+  return { enabled: r.enabled === true, slots: map([...SLOTS, EXTRA], r.slots), kinds: map(NUDGE_KINDS, r.kinds) };
 }
 
 /** A product that a store near the customer has right now. */
@@ -121,7 +141,17 @@ export const newProductsDay = (date: string): boolean => dayNumber(date) % 3 ===
 // Strong ones belong in the evening routine, so they are not shown before a day in the sun.
 const EVENING_ONLY = /retin(ol|al|oid)|\b(aha|bha|glycolic|lactic|peel(ing)?)\b|exfoliat/i;
 
-function productFor(c: NudgeContext): { item: ShelfItem; words: ProductWords; id: string } | null {
+type Choice = { item: ShelfItem; words: ProductWords; id: string };
+
+/** The line for a product: `turn` moves through the customer's own order. */
+function wordsFor(uid: string, item: ShelfItem, turn: number): Choice {
+  // The general lines come first in every list, so a line keeps its place whichever shelf the product is from.
+  const pool = [...PRODUCT_LINES.any, ...(item.shelf ? PRODUCT_LINES[item.shelf] : [])];
+  const i = dealt(`words:${uid}`, turn, pool.length);
+  return { item, words: pool[i], id: `${i < PRODUCT_LINES.any.length ? "any" : item.shelf}-${i}` };
+}
+
+function productFor(c: NudgeContext): Choice | null {
   const fits = c.shelf.filter((p) => c.slot === "evening" || !EVENING_ONLY.test(p.name));
   if (fits.length === 0) return null;
   const day = dayNumber(c.date);
@@ -129,10 +159,13 @@ function productFor(c: NudgeContext): { item: ShelfItem; words: ProductWords; id
   const from = fresh.length > 0 ? fresh : fits;
   const item = from[dealt(`product:${c.uid}`, day, from.length)];
   if (fresh.length > 0) return { item, words: NEW_PRODUCT, id: "new" };
-  // The general lines come first in every list, so a line keeps its place whichever shelf the product is from.
-  const pool = [...PRODUCT_LINES.any, ...(item.shelf ? PRODUCT_LINES[item.shelf] : [])];
-  const i = dealt(`words:${c.uid}`, day, pool.length);
-  return { item, words: pool[i], id: `${i < PRODUCT_LINES.any.length ? "any" : item.shelf}-${i}` };
+  return wordsFor(c.uid, item, day);
+}
+
+function productNudge({ item, words, id }: Choice, lang: Lang): Nudge {
+  const [title, body] = withName(words[lang], item.name);
+  // The tap opens this very product.
+  return { key: `products:${item.id}:${id}:${lang}`, kind: "products", lang, title, body, link: { kind: "product", value: item.id }, imageUrl: item.imageUrl };
 }
 
 export function occasionFor(date: string, slot: Slot, pincode: string): { occasion: Occasion; line: Line } | null {
@@ -167,24 +200,37 @@ export function nudgeFor(c: NudgeContext, lang: Lang = langFor(c.date, c.slot, c
   }
 
   const product = c.kinds.products && c.slot === productSlot(c.date, c.uid) ? productFor(c) : null;
-  if (product) {
-    const [title, body] = withName(product.words[lang], product.item.name);
-    return {
-      key: `products:${product.item.id}:${product.id}:${lang}`,
-      kind: "products",
-      lang,
-      title,
-      body,
-      // The tap opens this very product.
-      link: { kind: "product", value: product.item.id },
-      imageUrl: product.item.imageUrl,
-    };
-  }
+  if (product) return productNudge(product, lang);
 
   if (!c.kinds.daily) return null;
   const pool = DAILY[c.slot];
   const i = dealt(`${c.slot}:${c.uid}`, day, pool.length);
   return make("daily", `${c.slot}-${i}`, pool[i]);
+}
+
+/** Every other day the fourth message is about a product, and on the days between a friendly answer to the tap. */
+export const extraIsProduct = (date: string, uid: string): boolean => (dayNumber(date) + numberFrom(`extra:${uid}`)) % 2 === 0;
+
+/**
+ * The fourth message of the day. After a tap on a product it shows another one from the same shelf when a store near the
+ * customer has it, and never the product that this day's own message was about.
+ */
+export function extraFor(c: Omit<NudgeContext, "slot" | "weather">, opened: Opened): Nudge | null {
+  const day = dayNumber(c.date);
+  const lang: Lang = readsTelugu(c.pincode) && (Math.floor(day / 2) + numberFrom(`lang:${c.uid}`)) % 2 === 1 ? "te" : "en";
+  if (c.kinds.products && extraIsProduct(c.date, c.uid)) {
+    const today = productFor({ ...c, slot: productSlot(c.date, c.uid), weather: null })?.item.id;
+    const others = c.shelf.filter((p) => p.id !== today && p.id !== opened.productId && !EVENING_ONLY.test(p.name));
+    const liked = c.shelf.find((p) => p.id === opened.productId)?.shelf;
+    const alike = liked ? others.filter((p) => p.shelf === liked) : [];
+    const from = alike.length > 0 ? alike : others;
+    // Ten turns ahead of the day's own message, so that both never use the same line on one day.
+    if (from.length > 0) return productNudge(wordsFor(c.uid, from[dealt(`extra:${c.uid}`, Math.floor(day / 2), from.length)], day + 10), lang);
+  }
+  if (!c.kinds.daily) return null;
+  const i = dealt(`after:${c.uid}`, Math.floor(day / 2), AFTER_OPENING.length);
+  const line = AFTER_OPENING[i];
+  return { key: `daily:after-${i}:${lang}`, kind: "daily", lang, title: line[lang][0], body: line[lang][1], link: { kind: "path", value: line.link }, imageUrl: null };
 }
 
 export interface PreviewRow {

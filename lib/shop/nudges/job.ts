@@ -3,11 +3,12 @@
 //
 // At most once: the place in the list is saved BEFORE a page of customers is sent to. If the server stops in the middle, the
 // next run goes on after that page, so nobody ever gets the same message twice (a few may miss one).
-import type { Nudge } from "./rules";
+import type { Nudge, Opened } from "./rules";
 
 export interface Person {
   uid: string;
   pincode: string;
+  opened: Opened | null;
 }
 
 export interface JobState {
