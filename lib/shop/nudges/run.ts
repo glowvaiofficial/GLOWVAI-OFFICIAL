@@ -34,7 +34,8 @@ export async function settings(store: Firestore): Promise<NudgeSettings> {
 // Exactly the customers whose app shows "Offers and beauty tips" as on: the consent and the switch together, as in pushDecision.
 const agreedCustomers = (store: Firestore) => store.collection("users").where("consents.marketing", "==", true).where("notificationPrefs.offers", "==", true);
 
-/** The message as the phone gets it. Older app versions do not know the "beauty-tips" channel and use their default one. */
+/** The message as the phone gets it. Older app versions do not know the channel and use their default
+ *  one, which shows the message in the tray without sliding it in at the top of the screen. */
 export function messageOf(nudge: Pick<Nudge, "key" | "kind" | "title" | "body" | "link" | "imageUrl">, broadcastId?: string) {
   const imageUrl = pushPhoto(nudge.imageUrl);
   return {
@@ -45,7 +46,7 @@ export function messageOf(nudge: Pick<Nudge, "key" | "kind" | "title" | "body" |
       priority: "normal" as const,
       ttl: 3 * 3_600_000,
       collapseKey: "beauty-tips",
-      notification: { channelId: "beauty-tips", tag: broadcastId ? `bc-${broadcastId}` : "beauty-tips" },
+      notification: { channelId: "beauty-tips-2", tag: broadcastId ? `bc-${broadcastId}` : "beauty-tips" },
     },
   };
 }
