@@ -43,6 +43,11 @@ test("text Helvetica cannot draw is replaced, brackets cannot break the file", (
   const text = Buffer.from(renderInvoicePdf(model({ buyer: { name: "A (B) \\ C", address: "x" } }))).toString("latin1");
   assert.ok(text.includes("A \\(B\\) \\\\ C"));
 });
+test("the PDF says tax invoice only with a GST number", () => {
+  assert.equal(invoiceRows(model())[0].text, "INVOICE");
+  assert.equal(invoiceRows(model({ seller: { name: "GlowVai", gstin: "37ABCDE1234F1Z5" } }))[0].text, "TAX INVOICE");
+});
+
 test("rows show discount, coins and fees only when they exist", () => {
   const rows = invoiceRows(model({ totals: { ...model().totals, discount: 20, coinsRedeemed: 5, packagingFee: 3 } })).map((r) => r.text);
   assert.ok(rows.includes("Discount") && rows.includes("Coins redeemed") && rows.includes("Packaging fee"));

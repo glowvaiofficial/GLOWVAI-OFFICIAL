@@ -16,11 +16,12 @@ export const RETURN_LOCK_COLLECTION = "return_item_locks";
 export const RETURN_TYPES = ["RETURN", "REPLACEMENT"] as const;
 export type ReturnType = (typeof RETURN_TYPES)[number];
 
-export const RETURN_REASONS = ["DAMAGED", "WRONG_ITEM", "EXPIRED_OR_DEFECTIVE", "NOT_AS_DESCRIBED", "NO_LONGER_NEEDED"] as const;
+export const RETURN_REASONS = ["DAMAGED", "WRONG_ITEM", "EXPIRED_OR_DEFECTIVE", "NOT_AS_DESCRIBED", "SKIN_REACTION", "NO_LONGER_NEEDED"] as const;
 export type ReturnReason = (typeof RETURN_REASONS)[number];
 
-// A replacement is for a faulty or wrong item, so "no longer needed" is offered for returns only.
-export const REPLACEMENT_REASONS: readonly ReturnReason[] = RETURN_REASONS.filter((r) => r !== "NO_LONGER_NEEDED");
+// A replacement is for a faulty or wrong item, so "no longer needed" is offered for returns only. So is a skin reaction:
+// the same product must not be sent again to someone it hurt.
+export const REPLACEMENT_REASONS: readonly ReturnReason[] = RETURN_REASONS.filter((r) => r !== "NO_LONGER_NEEDED" && r !== "SKIN_REACTION");
 
 export const RETURN_STATUSES = [
   "REQUESTED",

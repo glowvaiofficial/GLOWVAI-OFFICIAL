@@ -15,6 +15,7 @@ export const RETURN_REASON_LABELS: Record<string, string> = {
   WRONG_ITEM: "Wrong item",
   EXPIRED_OR_DEFECTIVE: "Expired or defective",
   NOT_AS_DESCRIBED: "Not as described",
+  SKIN_REACTION: "Skin reaction",
   NO_LONGER_NEEDED: "No longer needed",
 };
 
