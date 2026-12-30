@@ -134,6 +134,17 @@ export function productSlot(date: string, uid: string): Slot {
   return free[(numberFrom(`when:${uid}`) + Math.floor(day / 2)) % free.length];
 }
 
+/**
+ * A photo's address as Firebase accepts it, or null. Firebase refuses the whole message, not only the photo, when the path has an
+ * empty part ("media//catalog", as some brand photos have) or an unusual sign. Without a photo the message still goes out.
+ */
+export function pushPhoto(raw: string | null): string | null {
+  if (!raw || !URL.canParse(raw)) return null;
+  const url = new URL(raw);
+  url.pathname = url.pathname.replace(/\/{2,}/g, "/");
+  return url.protocol === "https:" && /^(\/[\w\-.~!$'()*+,;=:@%]+)*\/?$/.test(url.pathname) ? url.href : null;
+}
+
 export const NEW_FOR_MS = 3 * DAY_MS;
 // New products go first every third day, not every day.
 export const newProductsDay = (date: string): boolean => dayNumber(date) % 3 === 0;

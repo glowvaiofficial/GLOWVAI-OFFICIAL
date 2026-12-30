@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { AFTER_OPENING, BODY_MAX, DAILY, NEW_PRODUCT, PRODUCT_LINES, SLOTS, STOCKED, TITLE_MAX, WEATHER, shelfOf, withName, type Line, type ProductWords } from "@/lib/shop/nudges/copy";
 import { OCCASIONS } from "@/lib/shop/nudges/calendar";
-import { dayNumber, dealt, istDate, langFor, newProductsDay, extraFor, extraIsProduct, opensMessages, timeAt, nextDate, nudgeFor, preview, productSlot, settingsFrom, slotAt, type NudgeContext, type ShelfItem } from "@/lib/shop/nudges/rules";
+import { dayNumber, dealt, istDate, langFor, newProductsDay, extraFor, extraIsProduct, opensMessages, pushPhoto, timeAt, nextDate, nudgeFor, preview, productSlot, settingsFrom, slotAt, type NudgeContext, type ShelfItem } from "@/lib/shop/nudges/rules";
 import { kindFrom, townOf } from "@/lib/shop/nudges/weather";
 import { runJob, type JobDeps, type JobState } from "@/lib/shop/nudges/job";
 import { isQuietHour } from "@/lib/shop/notifications/policy";
@@ -173,6 +173,13 @@ describe("which message", () => {
     const month = preview(now, 31, on, shelf);
     assert.ok(month.length >= 91 && month.some((r) => r.kind === "products" && r.imageUrl));
   });
+});
+
+it("a photo address is made fit for Firebase, or left out", () => {
+  assert.equal(pushPhoto("https://x.test/media//a/b_1_.jpg?tr=q-80"), "https://x.test/media/a/b_1_.jpg?tr=q-80");
+  assert.equal(pushPhoto("https://x.test/tr:h-750,w-750,c-at_max/a.jpg"), "https://x.test/tr:h-750,w-750,c-at_max/a.jpg");
+  assert.equal(pushPhoto("https://x.test/my photo.jpg"), "https://x.test/my%20photo.jpg");
+  for (const bad of [null, "", "x", "http://x.test/a.jpg", "https://x.test/a|b.jpg"]) assert.equal(pushPhoto(bad), null, String(bad));
 });
 
 describe("one more for customers who open messages", () => {
