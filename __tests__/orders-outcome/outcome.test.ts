@@ -74,3 +74,12 @@ describe("outcome view", () => {
     assert.equal(r.refund?.amount, 200);
   });
 });
+
+describe("a refund that failed twice", () => {
+  test("shows the money once, not once per try", () => {
+    const tries = [T, T + 1000].map((at, i) => ({ requestId: `r-${i}`, razorpayRefundId: null, amount: 30, amountPaise: 3000, status: "FAILED", at, updatedAt: at }));
+    const v = buildOutcomeView("GV-9", { ...base, pricing: { grandTotal: 30, coinsRedeemed: 0 }, payment: { method: "ONLINE", status: "PAID" }, refunds: tries }, null, []);
+    assert.equal(v.refund?.stage, "failed");
+    assert.equal(v.refund?.amount, 30);
+  });
+});
