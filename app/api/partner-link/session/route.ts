@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { adminAuth, checkShared, clientIp, json } from "@/lib/shop/server";
 import { E164_IN, decideSession, partnerRole } from "@/lib/partnerLink/rules";
-import { findAccountHint, linkedPartnerUid } from "@/lib/partnerLink/store";
+import { findAccountHint, linkedPartnerUid, registeredPartnerUid, saveLink } from "@/lib/partnerLink/store";
 
 export const dynamic = "force-dynamic";
 
@@ -39,7 +39,16 @@ export async function POST(req: NextRequest) {
     return res;
   }
 
-  const decision = decideSession(await linkedPartnerUid(role, phone), decoded.uid);
+  let partnerUid = await linkedPartnerUid(role, phone);
+  if (!partnerUid) {
+    // The number given at sign-up opens that approved account, and is linked so the next sign-in is direct.
+    const registered = await registeredPartnerUid(role, phone, decoded.uid);
+    if (registered) {
+      await saveLink(role, phone, registered, decoded.uid);
+      partnerUid = registered;
+    }
+  }
+  const decision = decideSession(partnerUid, decoded.uid);
   if (decision.kind === "switch") {
     const customToken = await auth.createCustomToken(decision.partnerUid, { linkedVia: "phone" });
     return json({ ok: true, linked: true, customToken });

@@ -41,3 +41,10 @@ export function decideSession(existingPartnerUid: string | undefined, phoneUid: 
   if (!existingPartnerUid || existingPartnerUid === phoneUid) return { kind: "stay" };
   return { kind: "switch", partnerUid: existingPartnerUid };
 }
+
+export type RegisteredAccount = { uid: string; approved: boolean };
+
+/** The one account a proven number may open: approved by the team, and the only account with this number. Two accounts: neither. */
+export function pickRegisteredAccount(accounts: RegisteredAccount[]): string | null {
+  return accounts.length === 1 && accounts[0].approved ? accounts[0].uid : null;
+}

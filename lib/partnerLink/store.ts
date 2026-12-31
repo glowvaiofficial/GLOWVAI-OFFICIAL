@@ -1,6 +1,8 @@
 import "server-only";
 import { adminAuth, db } from "@/lib/shop/server";
-import { LINK_COLLECTION, linkDocId, maskEmail, type PartnerRole } from "./rules";
+import { loadRider } from "@/lib/rider/store";
+import { loadVendor } from "@/lib/vendor/store";
+import { LINK_COLLECTION, linkDocId, maskEmail, pickRegisteredAccount, type PartnerRole, type RegisteredAccount } from "./rules";
 
 const APPLICATIONS: Record<PartnerRole, string> = { vendor: "vendorApplications", rider: "riderApplications" };
 
@@ -51,4 +53,23 @@ export async function findAccountHint(role: PartnerRole, e164: string, phoneUid:
     }
   }
   return null;
+}
+
+/**
+ * The approved email account this phone number belongs to, when the number was given at sign-up but never linked. The caller
+ * has already proved the number by SMS code. Null unless exactly one approved account has it (rules.ts pickRegisteredAccount).
+ */
+export async function registeredPartnerUid(role: PartnerRole, e164: string, phoneUid: string): Promise<string | null> {
+  if (await hasApplication(role, phoneUid)) return null;
+  const snap = await db().collection(APPLICATIONS[role]).where("contactNumber", "==", e164).limit(5).get();
+  const uids = [...new Set(snap.docs.map((d) => d.data().applicantUid).filter((u): u is string => typeof u === "string" && !!u && u !== phoneUid))];
+  const found: RegisteredAccount[] = [];
+  for (const uid of uids) {
+    const user = await adminAuth().getUser(uid).catch(() => null);
+    if (!user || user.disabled || !user.email) continue;
+    const { app, overlay } = role === "vendor" ? await loadVendor(uid, { fresh: true }) : await loadRider(uid);
+    // A suspended or paused account opens too: a new account must not be a way around the team's decision.
+    found.push({ uid, approved: !!app && String(overlay?.applicationStatus ?? "").toUpperCase() === "APPROVED" });
+  }
+  return pickRegisteredAccount(found);
 }
