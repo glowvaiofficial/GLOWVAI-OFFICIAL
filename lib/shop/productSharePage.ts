@@ -3,6 +3,7 @@
 // null, and the page falls back to the static catalogue.
 import "server-only";
 import { unstable_cache } from "next/cache";
+import { isLiveStatus } from "@/lib/catalog/liveStatus";
 import { db } from "./server";
 
 export interface SharedProduct {
@@ -19,7 +20,7 @@ async function readPublishedProduct(id: string): Promise<SharedProduct | null> {
   try {
     const snap = await db().collection("products").doc(id).get();
     const data = snap.data();
-    if (!snap.exists || !data || data.status !== "PUBLISHED") return null;
+    if (!snap.exists || !data || !isLiveStatus(data.status)) return null;
     const pictures = Array.isArray(data.pictures) ? data.pictures : [];
     return {
       id,
@@ -36,4 +37,4 @@ async function readPublishedProduct(id: string): Promise<SharedProduct | null> {
 }
 
 export const loadSharedProduct = (id: string): Promise<SharedProduct | null> =>
-  unstable_cache(() => readPublishedProduct(id), ["shared-product", id], { revalidate: 300 })();
+  unstable_cache(() => readPublishedProduct(id), ["shared-product-v2", id], { revalidate: 300 })();
