@@ -124,6 +124,7 @@ export const ACTIVITY_TYPES = [
   "email_updated",
   "consent_updated",
   "language_changed",
+  "birthday_added",
   "address_added",
   "address_updated",
   "address_removed",
@@ -147,6 +148,7 @@ export const ACTIVITY_MESSAGES: Record<ActivityType, string> = {
   email_updated: "Email updated",
   consent_updated: "Privacy choices updated",
   language_changed: "Language changed",
+  birthday_added: "Birthday added",
   address_added: "Address added",
   address_updated: "Address updated",
   address_removed: "Address removed",
@@ -209,4 +211,28 @@ export function subscriptionActionsFor(status: string): SettingsSubscriptionActi
   if (status === "ACTIVE") return ["pause", "quantity", "cancel"];
   if (status === "PAUSED") return ["resume", "quantity", "cancel"];
   return [];
+}
+
+// ---------- Birthday ----------
+// Day and month only: that is all a greeting or a birthday offer needs, so the year is never asked for or stored.
+export interface Birthday {
+  day: number;
+  month: number;
+}
+
+const MONTH_DAYS = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+/** The birthday in `value`, or null when it is not a real day of the year (29 February is one). */
+export function birthdayFrom(value: unknown): Birthday | null {
+  const { day, month } = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  if (!Number.isInteger(day) || !Number.isInteger(month)) return null;
+  const last = MONTH_DAYS[(month as number) - 1];
+  return last && (day as number) >= 1 && (day as number) <= last ? { day: day as number, month: month as number } : null;
+}
+
+/** Set once: the first birthday saved stays. The same day sent again (a retry) is fine. */
+export function birthdayDecision(stored: unknown, wanted: Birthday): "save" | "same" | "locked" {
+  const saved = birthdayFrom(stored);
+  if (!saved) return "save";
+  return saved.day === wanted.day && saved.month === wanted.month ? "same" : "locked";
 }
