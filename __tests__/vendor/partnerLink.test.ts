@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkVendorToken } from "../../lib/vendor/identityRules";
-import { decideLink, decideSession, pickRegisteredAccount, linkDocId, maskEmail, partnerRole } from "../../lib/partnerLink/rules";
+import { decideLink, decideSession, numberTaken, pickRegisteredAccount, linkDocId, maskEmail, partnerRole } from "../../lib/partnerLink/rules";
 
 const claims = (c: Record<string, unknown>) => ({ uid: "u1", ...c }) as Parameters<typeof checkVendorToken>[0];
 
@@ -58,4 +58,13 @@ test("a proven number opens the one approved account it was registered with", ()
   assert.equal(pickRegisteredAccount([{ uid: "a", approved: false }]), null);
   assert.equal(pickRegisteredAccount([{ uid: "a", approved: true }, { uid: "b", approved: true }]), null);
   assert.equal(pickRegisteredAccount([]), null);
+});
+
+test("one number, one partner account", () => {
+  const o = { uid: "a", approved: false, rejected: false, draft: false };
+  assert.equal(numberTaken([], false), false);
+  assert.equal(numberTaken([{ ...o, approved: true }], true), true);
+  assert.equal(numberTaken([o], false), true);
+  assert.equal(numberTaken([o], true), false);
+  assert.equal(numberTaken([{ ...o, rejected: true }], false), false);
 });

@@ -1,3 +1,5 @@
+import { NUMBER_TAKEN_COPY } from "@/lib/partnerLink/rules";
+import { numberHeldByAnother } from "@/lib/partnerLink/store";
 import { db } from "@/lib/shop/server";
 import { vendorClientOf } from "@/lib/vendor/clientSource";
 import { VendorError, invalid } from "@/lib/vendor/errors";
@@ -25,6 +27,7 @@ export const POST = vendorRoute({ route: "application", ip: perMinute(10), user:
     const existing = appSnap.exists ? (appSnap.data() as Doc) : null;
     const overlay = ovSnap.exists ? (ovSnap.data() as Doc) : null;
     if (!EDITABLE_STATES.includes(vendorStateOf(existing, overlay).state)) throw new VendorError("APPLICATION_LOCKED", 409);
+    if (await numberHeldByAnother(tx, "vendor", fields.contactNumber, me.uid, me.phone ?? "")) throw invalid(NUMBER_TAKEN_COPY.vendor, { field: "contactNumber" });
     const now = Date.now();
     const doc: Doc = {
       ...fields,
