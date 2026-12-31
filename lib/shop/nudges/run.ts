@@ -1,17 +1,18 @@
 // The live side of the automatic messages and of the pushes for admin broadcasts. Server only.
 //   admin_config/nudges      the switches (written by the admin panel)
 //   nudgeRuns/{job}          one document per message round: counts and the place in the list. No customer is named in it
-//                            except the last uid of a page, which is removed when the round is done.
+//                            except the last uid of a page, which is removed when the round is done. The rounds for stores
+//                            and riders keep the ids that were told that day, so that nobody is told twice.
 //   nudgeWeather/{town}      a town's weather, kept for three hours
 import "server-only";
-import { FieldPath, type Firestore } from "firebase-admin/firestore";
+import { FieldPath, FieldValue, type Firestore } from "firebase-admin/firestore";
 import { messaging } from "../server";
 import { dropTokens, tokensFor } from "../notifyStore";
-import { staffToTell } from "../opsStaff";
 import { isLiveStatus } from "@/lib/catalog/liveStatus";
 import { storeCanServe } from "@/lib/catalog/availability";
 import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
-import { inventoryCol } from "@/lib/vendor/store";
+import { inventoryCol, loadVendor, operatorOf } from "@/lib/vendor/store";
+import { OPEN_STATUSES } from "@/lib/rider/rules";
 import { PRODUCT_ID_PATTERN } from "../variants";
 import { sanitiseLink, BROADCAST_ID_PREFIX } from "../notifications/inbox";
 import { isQuietHour } from "../notifications/policy";
@@ -19,6 +20,7 @@ import { CALENDAR_ENDS } from "./calendar";
 import { shelfOf, type WeatherKind } from "./copy";
 import { SEND_MAX, runJob, type JobDeps, type JobState } from "./job";
 import { EXTRA, NEW_FOR_MS, pushPhoto, extraFor, extraIsProduct, istDate, nudgeFor, opensMessages, preview, productSlot, settingsFrom, timeAt, type Nudge, type NudgeSettings, type Opened, type ShelfItem } from "./rules";
+import { PARTNERS, PARTNER_LINES, partnerLine, partnerTime, untold, type Partner } from "./partners";
 import { TOWNS, kindFrom, townOf } from "./weather";
 
 const RUNS = "nudgeRuns";
@@ -31,8 +33,9 @@ export async function settings(store: Firestore): Promise<NudgeSettings> {
   return settingsFrom((await store.collection("admin_config").doc("nudges").get()).data());
 }
 
-// Exactly the customers whose app shows "Offers and beauty tips" as on: the consent and the switch together, as in pushDecision.
-const agreedCustomers = (store: Firestore) => store.collection("users").where("consents.marketing", "==", true).where("notificationPrefs.offers", "==", true);
+// The phone's own "Allow notifications" is the one permission: without it there is no token to send to. The only other rule is the
+// switch in the app's Settings: whoever turned it off (an explicit false, as in pushDecision) gets no messages.
+const users = (store: Firestore) => store.collection("users");
 
 /** The message as the phone gets it. Older app versions do not know the channel and use their default
  *  one, which shows the message in the tray without sliding it in at the top of the screen. */
@@ -75,10 +78,10 @@ function deps(store: Firestore, broadcastId?: string): JobDeps {
       await run(jobId).set({ ...state, cursor: done ? null : state.cursor, leaseUntil: done ? 0 : now + LEASE_MS, updatedAt: now }, { merge: true });
     },
     async page(cursor) {
-      let q = agreedCustomers(store).orderBy(FieldPath.documentId()).select("address.pincode", "nudgeOpened").limit(PAGE);
+      let q = users(store).orderBy(FieldPath.documentId()).select("address.pincode", "nudgeOpened", "notificationPrefs.offers").limit(PAGE);
       if (cursor) q = q.startAfter(cursor);
       const snap = await q.get();
-      const people = snap.docs.map((d) => ({ uid: d.id, pincode: String(d.get("address.pincode") ?? "").trim(), opened: openedOf(d.get("nudgeOpened")) }));
+      const people = snap.docs.filter((d) => d.get("notificationPrefs.offers") !== false).map((d) => ({ uid: d.id, pincode: String(d.get("address.pincode") ?? "").trim(), opened: openedOf(d.get("nudgeOpened")) }));
       return { people, last: snap.size === PAGE ? snap.docs[PAGE - 1].id : null };
     },
     tokens: async (uid) => (await tokensFor(uid)).filter((t) => t.tokenType === "FCM_APP"),
@@ -198,11 +201,83 @@ export async function runNudges(store: Firestore, untilMs: number): Promise<{ sl
   return { slot, result };
 }
 
+// ---- Stores and riders ---------------------------------------------------------------------------------------------
+
+const PARTNER_PHONES: Readonly<Record<Partner, { parent: string; channelId: string }>> = {
+  stores: { parent: "vendors", channelId: "order-updates" },
+  // Not the delivery-offers channel: that one shakes the phone like an offer. The app does not know this one and uses its ordinary channel.
+  riders: { parent: "deliveryPartners", channelId: "rider-tips" },
+};
+// ponytail: one read of up to 500 partners, enough for one city; page through them like the customers when there are more.
+const PARTNERS_READ = 500;
+
+async function partnersNow(store: Firestore, who: Partner): Promise<string[]> {
+  if (who === "riders") return (await store.collection("deliveryPartners").where("online", "==", true).where("active", "==", true).limit(PARTNERS_READ).get()).docs.map((d) => d.id);
+  const apps = await store.collection("vendorApplications").select().limit(PARTNERS_READ).get();
+  return apps.docs.filter((d) => d.id.startsWith("VAPP-")).map((d) => d.id.slice(5));
+}
+
+/** Only an approved store that is not paused (its status can be on the staff copy, so operatorOf decides) gets tips, and a rider with a delivery in hand is not disturbed: the next run asks again. */
+async function mayTell(store: Firestore, who: Partner, id: string): Promise<boolean> {
+  if (who === "stores") return operatorOf(await loadVendor(id)).canOperate;
+  return (await store.collection("orders").where("deliveryPartnerId", "==", id).where("status", "in", [...OPEN_STATUSES]).limit(1).get()).empty;
+}
+
+async function tellPartner(store: Firestore, who: Partner, id: string, date: string): Promise<{ sent: number; failed: number }> {
+  const { parent, channelId } = PARTNER_PHONES[who];
+  const phones = (await store.collection(parent).doc(id).collection("pushTokens").limit(5).get()).docs.filter((d) => d.get("tokenType") !== "EXPO" && d.get("token"));
+  if (phones.length === 0) return { sent: 0, failed: 0 };
+  const { title, body } = partnerLine(who, id, date);
+  const res = await messaging().sendEachForMulticast({
+    tokens: phones.map((d) => String(d.get("token"))),
+    notification: { title, body },
+    data: { type: "tip", title, body },
+    // As for customers: it never wakes a sleeping phone, a new one takes the place of the old one, and a late one is dropped.
+    android: { priority: "normal", ttl: 3 * 3_600_000, collapseKey: "tip", notification: { channelId, tag: "tip" } },
+  });
+  await Promise.all(res.responses.flatMap((r, i) => (r.error && GONE.has(r.error.code) ? [phones[i].ref.delete().catch(() => undefined)] : [])));
+  return { sent: res.successCount, failed: res.failureCount };
+}
+
+/**
+ * The one message of the day for stores (in the morning) and for riders (once they are online). At most once: a name goes on
+ * the day's list BEFORE the message is sent, so a stop in the middle or two runs together never send it twice.
+ */
+export async function runPartners(store: Firestore, untilMs: number): Promise<number> {
+  const now = Date.now();
+  const due = PARTNERS.filter((who) => partnerTime(who, now));
+  if (due.length === 0) return 0;
+  const on = await settings(store);
+  if (!on.enabled) return 0;
+  const date = istDate(now);
+  let total = 0;
+  for (const who of due.filter((w) => on.partners[w])) {
+    const run = store.collection(RUNS).doc(`${date}-${who}`);
+    const waiting = untold(await partnersNow(store, who), (await run.get()).get("told"));
+    for (const id of waiting) {
+      if (Date.now() >= untilMs) return total;
+      if (!(await mayTell(store, who, id))) continue;
+      const mine = await store.runTransaction(async (tx) => {
+        const d = await tx.get(run);
+        if (untold([id], d.get("told")).length === 0) return false;
+        tx.set(run, { status: "done", startedAt: d.get("startedAt") ?? now, updatedAt: now, told: FieldValue.arrayUnion(id) }, { merge: true });
+        return true;
+      });
+      if (!mine) continue;
+      // One partner whose message fails must not stop the others.
+      const { sent, failed } = await tellPartner(store, who, id, date).catch(() => ({ sent: 0, failed: 1 }));
+      await run.set({ people: FieldValue.increment(sent > 0 ? 1 : 0), sent: FieldValue.increment(sent), failed: FieldValue.increment(failed) }, { merge: true });
+      total += sent > 0 ? 1 : 0;
+    }
+  }
+  return total;
+}
+
 // ---- Broadcasts written by the team --------------------------------------------------------------------------------
 
 const BROADCAST_FRESH_MS = 24 * 3_600_000;
 
-/** Pushes one broadcast to every customer who agreed. At night it waits for the morning run. Repeating it is harmless. */
+/** Pushes one broadcast to every customer who allows notifications. At night it waits for the morning run. Repeating it is harmless. */
 export async function pushBroadcast(store: Firestore, id: string, untilMs: number): Promise<{ state: "sent" | "waiting" | "gone" | "busy"; result: JobState | null }> {
   const ref = store.collection("broadcasts").doc(id);
   const d = (await ref.get()).data();
@@ -245,27 +320,19 @@ export async function pushWaiting(store: Firestore, untilMs: number): Promise<nu
 
 export async function overview(store: Firestore, days: number) {
   const on = await settings(store);
-  const [runs, agreed, shelf] = await Promise.all([
+  const [runs, all, off, shelf] = await Promise.all([
     store.collection(RUNS).orderBy("startedAt", "desc").limit(12).get(),
-    agreedCustomers(store).count().get(),
+    users(store).count().get(),
+    users(store).where("notificationPrefs.offers", "==", false).count().get(),
     exampleShelf(store).catch(() => []),
   ]);
   return {
     settings: on,
-    agreed: agreed.data().count,
+    // The name is from the time of a separate consent; the panel reads it as "customers who did not switch messages off".
+    agreed: all.data().count - off.data().count,
     calendarEnds: CALENDAR_ENDS,
+    partnerLines: PARTNER_LINES,
     preview: preview(Date.now(), days, on, shelf),
     runs: runs.docs.map((r) => ({ id: r.id, status: String(r.get("status")), people: Number(r.get("people")) || 0, phones: Number(r.get("sent")) || 0, failed: Number(r.get("failed")) || 0, startedAt: Number(r.get("startedAt")) || 0 })),
   };
 }
-
-/** One message to the phones of the staff accounts in admin_config/opsAlerts only, whatever the hour. */
-export async function sendTest(store: Firestore, text: { title: string; body: string; imageUrl: string | null; link: Nudge["link"] }): Promise<number> {
-  const staff = await staffToTell(store);
-  const phones = (await Promise.all(staff.map((uid) => tokensFor(uid)))).flat().filter((t) => t.tokenType === "FCM_APP");
-  if (phones.length === 0) return 0;
-  const res = await messaging().sendEachForMulticast({ tokens: phones.slice(0, SEND_MAX).map((p) => p.token), ...messageOf({ key: "test", kind: "daily", ...text }) });
-  if (res.failureCount > 0) console.error("[nudges] test push refused", res.responses.find((r) => r.error)?.error?.code ?? "UNKNOWN");
-  return res.successCount;
-}
-

@@ -5,6 +5,7 @@ import { AFTER_OPENING, BODY_MAX, DAILY, NEW_PRODUCT, PRODUCT_LINES, SLOTS, STOC
 import { OCCASIONS } from "@/lib/shop/nudges/calendar";
 import { dayNumber, dealt, istDate, langFor, newProductsDay, extraFor, extraIsProduct, opensMessages, pushPhoto, timeAt, nextDate, nudgeFor, preview, productSlot, settingsFrom, slotAt, type NudgeContext, type ShelfItem } from "@/lib/shop/nudges/rules";
 import { kindFrom, townOf } from "@/lib/shop/nudges/weather";
+import { PARTNERS, PARTNER_LINES, partnerLine, partnerTime, untold } from "@/lib/shop/nudges/partners";
 import { runJob, type JobDeps, type JobState } from "@/lib/shop/nudges/job";
 import { isQuietHour } from "@/lib/shop/notifications/policy";
 import { sanitiseLink } from "@/lib/shop/notifications/inbox";
@@ -59,6 +60,37 @@ describe("the words", () => {
   it("puts a product on the right shelf", () => {
     const cases: [string, string, string | null][] = [["Moisturizers", "Ceramide Cream", "moisturiser"], ["Serums", "10% Niacinamide Face Serum", "serum"], ["Cleansers", "Oat Cleanser", "cleanser"], ["Hair Care", "Hair Serum", "hair"], ["Makeup", "Matte Lipstick", "lipstick"], ["Lips", "Lip Balm", null], ["Sun care", "SPF 50 Gel", "sunscreen"], ["Eyes", "Kajal", "eyes"], ["Body", "Cocoa Body Lotion", "body"], ["Other", "Rose Water", null]];
     for (const [category, name, want] of cases) assert.equal(shelfOf(category, name), want, name);
+  });
+});
+
+describe("stores and riders", () => {
+  for (const who of PARTNERS)
+    it(`${who}: thirty short lines in both languages, no title twice, no month with a repeat`, () => {
+      const lines = PARTNER_LINES[who];
+      assert.equal(lines.length, 30);
+      for (const line of lines) {
+        for (const [title, body] of [line.en, line.te]) {
+          assert.ok(title.length <= TITLE_MAX && body.length <= BODY_MAX, `${title.length} ${body.length} ${title}`);
+          assert.doesNotMatch(title + body, /\p{Extended_Pictographic}|₹|\b(bonus|guarantee|insurance claim)\b/iu);
+        }
+        assert.match(line.te[0] + line.te[1], /[\u0c00-\u0c7f]/);
+      }
+      for (const lang of ["en", "te"] as const) assert.equal(new Set(lines.map((l) => l[lang][0])).size, 30);
+      const month = daysFrom("2027-01-01", 30).map((d) => partnerLine(who, "someone", d).key);
+      assert.equal(new Set(month.map((k) => k.split(":")[0])).size, 30);
+      assert.equal(new Set(month.map((k) => k.split(":")[1])).size, 2);
+    });
+  it("stores in the morning, riders through the day, nobody at night", () => {
+    assert.deepEqual(PARTNERS.map((w) => partnerTime(w, at("2027-01-01", "10:15"))), [true, true]);
+    assert.deepEqual(PARTNERS.map((w) => partnerTime(w, at("2027-01-01", "17:00"))), [false, true]);
+    assert.deepEqual(PARTNERS.map((w) => partnerTime(w, at("2027-01-01", "21:00"))), [false, false]);
+  });
+  it("nobody is told twice on one day", () => {
+    assert.deepEqual(untold(["a", "b", "b"], ["a"]), ["b"]);
+    assert.deepEqual(untold(["a"], undefined), ["a"]);
+  });
+  it("each has its own switch, on unless it is switched off", () => {
+    assert.deepEqual(settingsFrom({ enabled: true, partners: { riders: false } }).partners, { stores: true, riders: false });
   });
 });
 

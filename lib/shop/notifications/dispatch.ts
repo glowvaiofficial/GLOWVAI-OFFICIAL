@@ -30,7 +30,7 @@ export interface SendReport {
 export interface NotifyDeps {
   now(): number;
   writeInApp(uid: string, rendered: RenderedNotification, relatedId: string | null, now: number): Promise<string>;
-  prefsFor(uid: string): Promise<{ prefs: NotificationPrefs; marketingConsent: boolean }>;
+  prefsFor(uid: string): Promise<NotificationPrefs>;
   pushConfigured(): boolean;
   tokensFor(uid: string): Promise<{ id: string; token: string; tokenType?: PushTokenType }[]>;
   // tokenTypes lines up with tokens by index. A missing entry means FCM.
@@ -81,8 +81,8 @@ export async function notifyCustomerWith(deps: NotifyDeps, uid: string, event: N
       log("in-app write failed", { type, code: errorCode(err) });
     }
 
-    const { prefs, marketingConsent } = await deps.prefsFor(uid);
-    const decision = pushDecision({ category: rendered.category, type: rendered.type, prefs, marketingConsent, nowMs: now });
+    const prefs = await deps.prefsFor(uid);
+    const decision = pushDecision({ category: rendered.category, type: rendered.type, prefs, nowMs: now });
     if (!decision.send) return { inApp, push: "skipped", reason: decision.reason };
     if (!deps.pushConfigured()) return { inApp, push: "not-configured" };
 

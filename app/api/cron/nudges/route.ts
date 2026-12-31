@@ -1,13 +1,13 @@
 import { NextRequest } from "next/server";
 import { db, json, limitByIp } from "@/lib/shop/server";
 import { bearerToken, sameSecret } from "@/lib/shop/growth/secrets";
-import { RUN_MS, pushWaiting, runNudges } from "@/lib/shop/nudges/run";
+import { RUN_MS, pushWaiting, runNudges, runPartners } from "@/lib/shop/nudges/run";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 // Every 15 minutes of the day (vercel.json schedules): the morning, afternoon and evening message (lib/shop/nudges/rules.ts),
-// and the broadcasts that waited for the morning. Only the Vercel scheduler, with the CRON_SECRET bearer token, may run it.
+// the one message a day for stores and online riders (partners.ts), and the broadcasts that waited for the morning. Only the Vercel scheduler, with the CRON_SECRET bearer token, may run it.
 // Repeating it sends nothing twice. The response carries counts only.
 export async function GET(req: NextRequest) {
   const ipLimited = limitByIp(req, "cron-nudges", 30);
@@ -17,11 +17,12 @@ export async function GET(req: NextRequest) {
   if (!sameSecret(bearerToken(req.headers.get("authorization")), secret)) return json({ ok: false, error: "Not authorised." }, 401);
   const until = Date.now() + RUN_MS;
   const store = db();
-  // Each has its own try, so neither can stop the other.
+  // Each has its own try, so none can stop the others.
   const broadcasts = await pushWaiting(store, until).catch((err: unknown) => failed("broadcasts", err));
   const automatic = await runNudges(store, until).catch((err: unknown) => failed("automatic", err));
-  const ok = broadcasts !== null && automatic !== null;
-  return json({ ok, broadcasts, slot: automatic?.slot ?? null, people: automatic?.result?.people ?? 0, phones: automatic?.result?.sent ?? 0 }, ok ? 200 : 500);
+  const partners = await runPartners(store, until).catch((err: unknown) => failed("partners", err));
+  const ok = broadcasts !== null && automatic !== null && partners !== null;
+  return json({ ok, broadcasts, partners, slot: automatic?.slot ?? null, people: automatic?.result?.people ?? 0, phones: automatic?.result?.sent ?? 0 }, ok ? 200 : 500);
 }
 
 function failed(what: string, err: unknown): null {

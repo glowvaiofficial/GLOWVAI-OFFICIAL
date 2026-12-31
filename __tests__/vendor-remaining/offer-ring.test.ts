@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { mayRingAgain, offerTag, orderStillRinging, parseRingChannel, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_CHECK_GAP_MS, RING_FAST_REPEATS, RING_GAP_MS } from "../../lib/vendor/offerRing";
+import { alertFree, mayRingAgain, offerTag, orderStillRinging, parseRingChannel, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_CHECK_GAP_MS, RING_FAST_REPEATS, RING_GAP_MS, RING_TOGETHER_MS } from "../../lib/vendor/offerRing";
 import { notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps } from "../../lib/vendor/push";
 import type { OperatingVendor } from "../../lib/vendor/state";
 
@@ -82,6 +82,16 @@ describe("which devices ring", () => {
     const r = await sendOfferBySender([OLD_TOKEN, RING_TOKEN, EXPO_TOKEN], ["FCM", "FCM", "EXPO"], MSG, { FCM: sender("FCM"), EXPO: sender("EXPO"), RING: sender("RING", [0]) }, [false, true, false]);
     assert.deepEqual(calls, { RING: [RING_TOKEN], FCM: [OLD_TOKEN], EXPO: [EXPO_TOKEN] });
     assert.deepEqual(r, { successCount: 2, failureCount: 1, invalidIndexes: [1] });
+  });
+});
+
+describe("two orders that open together", () => {
+  test("one alert for the store; the same order and a later one ring", () => {
+    const last = { orderId: "A", at: 1_000_000 };
+    assert.equal(alertFree(undefined, "A", 1_000_000), true);
+    assert.equal(alertFree(last, "B", 1_000_500), false);
+    assert.equal(alertFree(last, "A", 1_000_500), true);
+    assert.equal(alertFree(last, "B", 1_000_000 + RING_TOGETHER_MS), true);
   });
 });
 

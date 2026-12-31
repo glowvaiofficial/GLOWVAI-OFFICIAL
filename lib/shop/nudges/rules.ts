@@ -52,6 +52,8 @@ export interface NudgeSettings {
   enabled: boolean;
   slots: Record<Time, boolean>;
   kinds: Record<NudgeKind, boolean>;
+  // The one message a day for stores and for riders who are online (partners.ts).
+  partners: Record<"stores" | "riders", boolean>;
 }
 
 /** admin_config/nudges. Off unless it says exactly true; each time and kind is on unless it says exactly false. */
@@ -61,7 +63,7 @@ export function settingsFrom(raw: unknown): NudgeSettings {
     const m = (v && typeof v === "object" ? v : {}) as Record<string, unknown>;
     return Object.fromEntries(keys.map((k) => [k, m[k] !== false])) as Record<K, boolean>;
   };
-  return { enabled: r.enabled === true, slots: map([...SLOTS, EXTRA], r.slots), kinds: map(NUDGE_KINDS, r.kinds) };
+  return { enabled: r.enabled === true, slots: map([...SLOTS, EXTRA], r.slots), kinds: map(NUDGE_KINDS, r.kinds), partners: map(["stores", "riders"] as const, r.partners) };
 }
 
 /** A product that a store near the customer has right now. */

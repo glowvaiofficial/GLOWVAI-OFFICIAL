@@ -14,7 +14,7 @@ import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
 import { declinedBy, offerBlock, orderPincode } from "./orders";
 import { heldUntil, offerStartOf } from "./offerWindow";
-import { mayRingAgain, orderStillRinging, poolDue, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_FAST_REPEATS, RING_GAP_MS, type RingEntry } from "./offerRing";
+import { alertFree, mayRingAgain, orderStillRinging, poolDue, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_CHANNEL, RING_FAST_REPEATS, RING_GAP_MS, type RingEntry } from "./offerRing";
 import { ordersWithStock } from "./offerStock";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { askToKeepOffering } from "@/lib/shop/keepOffering";
@@ -133,8 +133,34 @@ export async function notifyVendorOfferRetry(vendorUid: string, orderId: string)
   return sendOffer(vendorUid, orderId, waiting);
 }
 
+/**
+ * Takes the store's alert for this order. False when its phones were alerted for another order in the last seconds (alertFree).
+ * Only for stores with a phone that rings: the ordinary alert is never repeated, so an older app must get every one.
+ * When this cannot be decided the store is alerted: twice is better than never.
+ */
+async function claimAlert(vendorUid: string, orderId: string): Promise<boolean> {
+  try {
+    const store = db();
+    const slot = store.collection("vendorRingSlots").doc(vendorUid);
+    const free = await store.runTransaction(async (tx) => {
+      const now = Date.now();
+      if (!alertFree((await tx.get(slot)).data(), orderId, now)) return false;
+      tx.set(slot, { orderId, at: now });
+      return true;
+    });
+    return free || !(await liveDeps.loadTokens(vendorUid)).some((t) => t.tokenType !== "EXPO" && t.ringChannel === RING_CHANNEL);
+  } catch {
+    return true;
+  }
+}
+
 async function sendOffer(vendorUid: string, orderId: string, ring: boolean): Promise<OfferPushResult> {
   try {
+    if (ring && !(await claimAlert(vendorUid, orderId))) {
+      // The store was alerted a moment ago for another order. This one counts as rung, so its repeats go on as usual.
+      await recordRing(vendorUid, orderId);
+      return { sent: 1, failed: 0, removed: 0, rung: 1 };
+    }
     const r = await notifyVendorOfferWith(liveDeps, vendorUid, orderId, undefined, { noRing: !ring });
     if (r.rung) await recordRing(vendorUid, orderId);
     return r;
@@ -210,7 +236,7 @@ async function ringStoreAgain(store: Firestore, orderId: string, order: RoutingD
       return true;
     });
     if (!claimed) return false;
-    await notifyVendorOfferWith(liveDeps, uid, orderId, undefined, { ringOnly: true });
+    if (await claimAlert(uid, orderId)) await notifyVendorOfferWith(liveDeps, uid, orderId, undefined, { ringOnly: true });
     // Every earlier ring went unanswered: the first one and the repeats before this one.
     const missed = known ? known.repeats + 1 : 0;
     if (missed >= MISSED_RINGS) await tellNoAnswer(store, orderId, order, vendor, missed);

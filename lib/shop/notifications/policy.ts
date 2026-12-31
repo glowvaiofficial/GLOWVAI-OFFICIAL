@@ -149,22 +149,18 @@ export interface NotificationPrefs {
 export const NOTIFICATION_PREF_KEYS = ["orders", "offers", "reviews", "returns", "referrals", "subscriptions"] as const;
 export type NotificationPrefKey = (typeof NOTIFICATION_PREF_KEYS)[number];
 
-// Orders, reviews and the sub-topics are on by default. Offers are off: marketing needs an explicit choice.
+// Everything is on by default. The phone's own "Allow notifications" is the one permission; each switch in Settings turns its kind off.
 export const DEFAULT_PREFS: Readonly<NotificationPrefs> = {
   orders: true,
-  offers: false,
+  offers: true,
   reviews: true,
   returns: true,
   referrals: true,
   subscriptions: true,
 };
 
-// In-app offers and announcements (admin Broadcasts) show by default and stop only when the customer has switched offers off in
-// Settings (an explicit false). Pushes and SMS keep using DEFAULT_PREFS (off until the customer opts in).
-export function inAppOffersOn(rawPrefs: unknown): boolean {
-  const source = rawPrefs && typeof rawPrefs === "object" ? (rawPrefs as Record<string, unknown>) : {};
-  return typeof source.offers === "boolean" ? source.offers : true;
-}
+// In-app offers and announcements (admin Broadcasts) stop only when the customer has switched offers off in Settings, like the pushes.
+export const inAppOffersOn = (rawPrefs: unknown): boolean => prefsFrom(rawPrefs).offers;
 
 // Which sub-topic a notification type belongs to. Types not listed here are checked on their category only.
 export const TOPIC_FOR_TYPE: Readonly<Record<string, NotificationPrefKey>> = {
@@ -202,15 +198,13 @@ export function isQuietHour(nowMs: number): boolean {
 // Sent also in quiet hours: the last call for a daily video that the customer signed up for, and safety steps after a reaction.
 const ANY_HOUR = new Set(["refund_program_last_call", "refund_program_daily", "refund_program_reaction"]);
 
-export type PushSkip = "preference-off" | "no-marketing-consent" | "quiet-hours";
+export type PushSkip = "preference-off" | "quiet-hours";
 
 export interface PushInput {
   category: NotificationCategory;
   // The notification type (for example "refund_processed"), used to check its sub-topic toggle.
   type?: string;
   prefs: NotificationPrefs;
-  // consents.marketing on users/{uid}. Only an explicit true counts.
-  marketingConsent: boolean;
   nowMs: number;
 }
 
@@ -219,7 +213,6 @@ export function pushDecision(input: PushInput): { send: true } | { send: false; 
   if (!input.prefs[input.category]) return { send: false, reason: "preference-off" };
   const topic = input.type ? TOPIC_FOR_TYPE[input.type] : undefined;
   if (topic && !input.prefs[topic]) return { send: false, reason: "preference-off" };
-  if (input.category === "offers" && input.marketingConsent !== true) return { send: false, reason: "no-marketing-consent" };
   if (!ANY_HOUR.has(input.type ?? "") && isQuietHour(input.nowMs)) return { send: false, reason: "quiet-hours" };
   return { send: true };
 }
