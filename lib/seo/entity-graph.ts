@@ -105,7 +105,7 @@ export function buildHomeGraph(): Record<string, any> {
         "@type": "WebPage",
         "@id": `${SITE_URL}/#webpage`,
         "url": `${SITE_URL}/`,
-        "name": "Glowvai | Skin scan, 30-minute delivery and refund promise",
+        "name": "Glowvai | Skin scan and 30-minute skincare delivery",
         "description": entityConfig.brand.description,
         "publisher": { "@id": ORG_ID },
         "inLanguage": "en-IN",
