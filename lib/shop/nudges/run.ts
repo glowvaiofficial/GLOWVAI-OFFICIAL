@@ -20,7 +20,7 @@ import { CALENDAR_ENDS } from "./calendar";
 import { shelfOf, type WeatherKind } from "./copy";
 import { SEND_MAX, runJob, type JobDeps, type JobState } from "./job";
 import { EXTRA, NEW_FOR_MS, pushPhoto, extraFor, extraIsProduct, istDate, nudgeFor, opensMessages, preview, productSlot, settingsFrom, timeAt, type Nudge, type NudgeSettings, type Opened, type ShelfItem } from "./rules";
-import { PARTNERS, partnerLine, partnerTime, untold, type Partner } from "./partners";
+import { PARTNERS, PARTNER_LINES, partnerLine, partnerTime, untold, type Partner } from "./partners";
 import { TOWNS, kindFrom, townOf } from "./weather";
 
 const RUNS = "nudgeRuns";
@@ -331,6 +331,7 @@ export async function overview(store: Firestore, days: number) {
     // The name is from the time of a separate consent; the panel reads it as "customers who did not switch messages off".
     agreed: all.data().count - off.data().count,
     calendarEnds: CALENDAR_ENDS,
+    partnerLines: PARTNER_LINES,
     preview: preview(Date.now(), days, on, shelf),
     runs: runs.docs.map((r) => ({ id: r.id, status: String(r.get("status")), people: Number(r.get("people")) || 0, phones: Number(r.get("sent")) || 0, failed: Number(r.get("failed")) || 0, startedAt: Number(r.get("startedAt")) || 0 })),
   };

@@ -11,7 +11,7 @@
 // - It always writes the customer's in-app notification (kept to the newest 100).
 // - It sends a push only when all of these hold: VAPID key and Admin messaging are set up, the customer has a
 //   registered device, the category is on in users/{uid}.notificationPrefs, the quiet-hours window (22:00-08:00 IST)
-//   is not in effect, and for "offers" the customer has marketing consent.
+//   is not in effect.
 // - It never throws and never rejects. Await it, but do not let it decide the outcome of the action around it.
 //   Failures are logged with the event type and an error code only (no uid, token, name or address).
 //
