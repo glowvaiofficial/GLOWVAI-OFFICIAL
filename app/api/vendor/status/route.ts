@@ -3,6 +3,8 @@ import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { scrubContact } from "@/lib/vendor/orders";
 import { applicationRef, loadVendor, operatorOf, patchCachedApplication } from "@/lib/vendor/store";
 
+import { noteVendorActivity } from "@/lib/vendor/activityStore";
+
 export const dynamic = "force-dynamic";
 
 // A heartbeat younger than this with the same online flag is not written again (saves Firestore writes).
@@ -43,6 +45,7 @@ export const POST = vendorRoute({ route: "status", ip: perMinute(30), user: perM
     ? { isOnline, lastSeenAt: now, updatedAt: now, pauseReason: null, pausedAt: null }
     : { isOnline, lastSeenAt: now, updatedAt: now, ...(rawReason ? { pauseReason: scrubContact(rawReason), pausedAt: now } : {}) };
   await applicationRef(me.uid).update(patch);
+  if (vendor.isOnline !== isOnline) await noteVendorActivity(me.uid, [{ kind: isOnline ? "ONLINE" : "OFFLINE", from: "", to: rawReason ? scrubContact(rawReason) : "" }], now);
   patchCachedApplication(me.uid, patch);
   return { isOnline, lastSeenAt: now };
 });

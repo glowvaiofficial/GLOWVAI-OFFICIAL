@@ -226,6 +226,8 @@ export interface LedgerEntry {
   netPaid: number | null;
   /** Payout dated by the settlement's creation because the admin's payout record has no date. */
   dateApproximate: boolean;
+  /** An amount the GlowVai team entered by hand: what it was for. Null on every other entry. */
+  label?: string | null;
   /** Balance after this entry (all history, not only the window). */
   balance: number;
 }
@@ -250,7 +252,21 @@ export function orderRefunds(o: Doc): { at: number; amount: number; key: string 
   return out;
 }
 
-function allEntries(input: { orders: Doc[]; settlements: SettlementRow[] }, uid: string): Omit<LedgerEntry, "balance">[] {
+/**
+ * Amounts the GlowVai team typed in on Finance (vendorMoneyEntries): money paid to the store, or GlowVai's own share taken off.
+ * A cancelled entry is ignored. They read as payouts, so an installed app that knows only three entry types shows them too.
+ */
+export function handEntries(rows: Doc[]): Omit<LedgerEntry, "balance">[] {
+  return rows.flatMap((r) => {
+    const amount = money(num(r.amount) ?? 0);
+    const kind = str(r.kind);
+    if (amount <= 0 || r.cancelledAt || (kind !== "PAID_TO_STORE" && kind !== "GLOWVAI_SHARE")) return [];
+    const paid = kind === "PAID_TO_STORE";
+    return [{ id: `hand:${str(r.id)}`, type: "PAYOUT" as const, at: ms(r.at) ?? 0, amount: -amount, orderId: null, settlementId: null, utr: str(r.reference) || null, commission: paid ? 0 : amount, netPaid: paid ? amount : 0, dateApproximate: false, label: paid ? "Paid to your store" : "GlowVai share" }];
+  });
+}
+
+function allEntries(input: { orders: Doc[]; settlements: SettlementRow[]; hand?: Doc[] }, uid: string): Omit<LedgerEntry, "balance">[] {
   const out: Omit<LedgerEntry, "balance">[] = [];
   const seen = new Set<string>();
   for (const o of input.orders) {
@@ -281,6 +297,7 @@ function allEntries(input: { orders: Doc[]; settlements: SettlementRow[] }, uid:
       dateApproximate: s.paidAt === null,
     });
   }
+  out.push(...handEntries(input.hand ?? []));
   const rank = { SALE: 0, RETURN: 1, PAYOUT: 2 } as const;
   return out.sort((a, b) => a.at - b.at || rank[a.type] - rank[b.type] || a.id.localeCompare(b.id));
 }
@@ -290,6 +307,8 @@ export interface MoneyInput {
   orders: Doc[];
   settlements: Doc[];
   payouts: Doc[];
+  /** Amounts entered by hand on the admin Finance page. */
+  hand?: Doc[];
 }
 
 export interface LedgerTotals {
@@ -317,7 +336,7 @@ export function computeVendorLedger(
   input: MoneyInput & { vendorId: string; from: number; to: number; cursor: number; limit: number },
 ): LedgerResult {
   const settlements = settlementRows({ settlements: input.settlements, payouts: input.payouts, vendorId: input.vendorId });
-  const raw = allEntries({ orders: input.orders, settlements }, input.uid);
+  const raw = allEntries({ orders: input.orders, settlements, hand: input.hand }, input.uid);
   let balance = 0;
   let opening = 0;
   const inWindow: LedgerEntry[] = [];
@@ -371,7 +390,7 @@ export interface StatementResult {
 
 export function computeStatement(input: MoneyInput & { vendorId: string; month: string; from: number; to: number }): StatementResult {
   const settlements = settlementRows({ settlements: input.settlements, payouts: input.payouts, vendorId: input.vendorId });
-  const entries = allEntries({ orders: input.orders, settlements }, input.uid).filter((e) => e.at >= input.from && e.at <= input.to);
+  const entries = allEntries({ orders: input.orders, settlements, hand: input.hand }, input.uid).filter((e) => e.at >= input.from && e.at <= input.to);
   let ordersDelivered = 0;
   let gross = 0;
   let returns = 0;
