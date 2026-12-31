@@ -2,7 +2,7 @@ import "server-only";
 import { adminAuth, db } from "@/lib/shop/server";
 import { loadRider } from "@/lib/rider/store";
 import { loadVendor } from "@/lib/vendor/store";
-import { LINK_COLLECTION, linkDocId, maskEmail, pickRegisteredAccount, type PartnerRole, type RegisteredAccount } from "./rules";
+import { LINK_COLLECTION, linkDocId, maskEmail, numberTaken, pickRegisteredAccount, type PartnerRole, type RegisteredAccount } from "./rules";
 
 const APPLICATIONS: Record<PartnerRole, string> = { vendor: "vendorApplications", rider: "riderApplications" };
 
@@ -72,4 +72,21 @@ export async function registeredPartnerUid(role: PartnerRole, e164: string, phon
     found.push({ uid, approved: !!app && String(overlay?.applicationStatus ?? "").toUpperCase() === "APPROVED" });
   }
   return pickRegisteredAccount(found);
+}
+
+const OVERLAYS: Record<PartnerRole, string> = { vendor: "admin_vendors", rider: "admin_riders" };
+
+/** Whether another account of this role already holds this contact number. Read inside the caller's transaction, before writes. */
+export async function numberHeldByAnother(tx: FirebaseFirestore.Transaction, role: PartnerRole, e164: string, uid: string, provenPhone: string): Promise<boolean> {
+  const snap = await tx.get(db().collection(APPLICATIONS[role]).where("contactNumber", "==", e164).limit(10));
+  const others = snap.docs.filter((d) => d.data().applicantUid !== uid);
+  if (!others.length) return false;
+  const overlays = await tx.getAll(...others.map((d) => db().collection(OVERLAYS[role]).doc(d.id)));
+  return numberTaken(
+    others.map((d, i) => {
+      const status = String(overlays[i].data()?.applicationStatus ?? "").toUpperCase();
+      return { uid: String(d.data().applicantUid ?? ""), approved: status === "APPROVED", rejected: status === "REJECTED", draft: d.data().draft === true };
+    }),
+    provenPhone === e164,
+  );
 }

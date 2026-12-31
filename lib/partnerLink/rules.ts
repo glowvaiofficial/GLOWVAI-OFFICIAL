@@ -48,3 +48,18 @@ export type RegisteredAccount = { uid: string; approved: boolean };
 export function pickRegisteredAccount(accounts: RegisteredAccount[]): string | null {
   return accounts.length === 1 && accounts[0].approved ? accounts[0].uid : null;
 }
+
+export type NumberHolder = { uid: string; approved: boolean; rejected: boolean; draft: boolean };
+
+/**
+ * One number, one store or rider account. True when another account already holds the number, so this application is refused.
+ * An unapproved application only typed the number: it cannot keep out the person who proved it by SMS code.
+ */
+export function numberTaken(others: NumberHolder[], provenBySms: boolean): boolean {
+  return others.some((o) => o.approved || (!provenBySms && !o.rejected && !o.draft));
+}
+
+export const NUMBER_TAKEN_COPY: Record<PartnerRole, string> = {
+  vendor: "This number already belongs to another GlowVai store. Please check it is your own number. If it is yours, sign out and sign in with this number to open that store.",
+  rider: "This number already belongs to another GlowVai rider. Please check it is your own number. If it is yours, sign out and sign in with this number to open that account.",
+};

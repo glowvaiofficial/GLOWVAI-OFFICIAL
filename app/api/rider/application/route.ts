@@ -1,3 +1,5 @@
+import { NUMBER_TAKEN_COPY } from "@/lib/partnerLink/rules";
+import { numberHeldByAnother } from "@/lib/partnerLink/store";
 import { db } from "@/lib/shop/server";
 import { MAX_APPLICATION_BODY_BYTES, missingDocuments, parseRiderApplication, summaryOf } from "@/lib/rider/application";
 import { RiderError } from "@/lib/rider/errors";
@@ -20,6 +22,7 @@ export const POST = riderRoute(
       if (!EDITABLE_STATES.includes(riderStateOf(existing, overlay).state)) {
         throw new RiderError("APPLICATION_LOCKED", 409, "Your application is being reviewed or is already approved, so it cannot be changed now.");
       }
+      if (await numberHeldByAnother(tx, "rider", fields.contactNumber, me!.uid, me!.phone ?? "")) throw new RiderError("INVALID_INPUT", 400, NUMBER_TAKEN_COPY.rider);
       const now = Date.now();
       const missing = missingDocuments(fields.licenceRequired, summaryOf(existing));
       if (missing.length > 0) throw new RiderError("DOCUMENTS_MISSING", 400, `Upload these documents first: ${missing.join(", ")}.`);
