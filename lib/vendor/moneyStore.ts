@@ -12,16 +12,18 @@ export async function loadMoney(uid: string): Promise<MoneyInput & { vendorId: s
   const hit = cache.get(uid);
   if (hit && Date.now() - hit.at < MONEY_CACHE_MS) return { ...hit.value, vendorId };
   const store = db();
-  const [orders, settlements, payouts] = await Promise.all([
+  const [orders, settlements, payouts, hand] = await Promise.all([
     store.collection("orders").where("vendorUid", "==", uid).where("status", "==", "DELIVERED").limit(MONEY_ORDER_LIMIT).get(),
     store.collection("admin_settlements").where("vendorId", "==", vendorId).limit(MONEY_SETTLEMENT_LIMIT).get(),
     store.collection("admin_ledger").where("partyId", "==", vendorId).limit(MONEY_PAYOUT_LIMIT).get(),
+    store.collection("vendorMoneyEntries").where("vendorId", "==", vendorId).limit(MONEY_PAYOUT_LIMIT).get(),
   ]);
   const value: MoneyInput = {
     uid,
     orders: orders.docs.map((d) => ({ ...(d.data() as Doc), orderId: d.id })),
     settlements: settlements.docs.map((d) => ({ ...(d.data() as Doc), id: (d.data() as Doc).id ?? d.id })),
     payouts: payouts.docs.map((d) => d.data() as Doc),
+    hand: hand.docs.map((d) => ({ ...(d.data() as Doc), id: d.id })),
   };
   cache.delete(uid);
   cache.set(uid, { at: Date.now(), value });

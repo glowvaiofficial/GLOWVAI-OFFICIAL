@@ -4,6 +4,9 @@ import { parseProfilePatch } from "@/lib/vendor/profile-edit";
 import { mayManageStore, teamSetOf } from "@/lib/vendor/state";
 import { applicationRef, loadVendor, operatorOf, patchCachedApplication } from "@/lib/vendor/store";
 
+import { profileActivity } from "@/lib/vendor/activityRules";
+import { noteVendorActivity } from "@/lib/vendor/activityStore";
+
 export const dynamic = "force-dynamic";
 
 const MAX_BODY = 4 * 1024;
@@ -22,7 +25,9 @@ export const PATCH = vendorRoute({ route: "profile-patch", ip: perMinute(20), us
   if (parsed.value.servicePincodes && lock.pincodes) throw invalid("The GlowVai team set your delivery pincodes. Send a change request instead.", { field: "servicePincodes" });
   if (parsed.value.operatingHours && lock.hours) throw invalid("The GlowVai team set your opening hours. Send a change request instead.", { field: "operatingHours" });
   const patch: Record<string, unknown> = { ...parsed.value, updatedAt: Date.now() };
+  const changes = profileActivity(record.app, parsed.value as Record<string, unknown>);
   await applicationRef(me.uid).update(patch);
+  await noteVendorActivity(me.uid, changes, Date.now());
   patchCachedApplication(me.uid, patch);
   return { saved: Object.keys(parsed.value) };
 });
