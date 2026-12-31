@@ -2,6 +2,9 @@
 type Doc = Record<string, unknown>;
 export interface ActivityEntry { kind: "LOCATION" | "PINCODES" | "HOURS" | "ONLINE" | "OFFLINE"; from: string; to: string }
 
+/** Newest first when read in id order, so the admin reads the latest entries of one store without a database index. */
+export const activityId = (vendorId: string, at: number, kind: string): string => `${vendorId}_${String(9_999_999_999_999 - at).padStart(13, "0")}_${kind}`;
+
 const pin = (v: unknown): string => {
   const c = (v ?? {}) as Doc;
   return typeof c.latitude === "number" && typeof c.longitude === "number" ? `${c.latitude.toFixed(5)}, ${c.longitude.toFixed(5)}` : "";

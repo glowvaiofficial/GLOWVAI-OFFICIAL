@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { computeVendorLedger } from "../../lib/vendor/money";
-import { profileActivity } from "../../lib/vendor/activityRules";
+import { activityId, profileActivity } from "../../lib/vendor/activityRules";
 
 test("an amount entered by the team comes off the store balance, a cancelled one does not", () => {
   const orders = [{ orderId: "A", vendorUid: "u", status: "DELIVERED", deliveredAt: 1000, items: [{ productId: "p", title: "x", quantity: 1, price: 15000, unitPrice: 15000 }] }];
@@ -20,4 +20,5 @@ test("a moved store pin is recorded with the old and the new place; the same pin
   const before = { coordinates: { latitude: 17.7, longitude: 83.3 } };
   assert.deepEqual(profileActivity(before, { coordinates: { latitude: 17.8, longitude: 83.3 } }), [{ kind: "LOCATION", from: "17.70000, 83.30000", to: "17.80000, 83.30000" }]);
   assert.deepEqual(profileActivity(before, { coordinates: { latitude: 17.7, longitude: 83.3 } }), []);
+  assert.ok(activityId("VAPP-u", 2000, "HOURS") < activityId("VAPP-u", 1000, "HOURS"));
 });
