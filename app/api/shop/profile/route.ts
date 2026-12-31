@@ -3,7 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { requirePhoneAccount, customerFrom, db, indianMobile, json, limitByIp, limitByUser, text, tooMany } from "@/lib/shop/server";
 import { recordActivity } from "@/lib/shop/activity";
 import { clientSourceOf } from "@/lib/shop/clientSource";
-import { DEFAULT_LANGUAGE, nextConsents, validateProfileInput, type ActivityType } from "@/lib/shop/settings/rules";
+import { DEFAULT_LANGUAGE, birthdayFrom, nextConsents, validateProfileInput, type ActivityType } from "@/lib/shop/settings/rules";
 import { noteDeviceSighting } from "@/lib/shop/privacy/sightings";
 import { PROFILE_OVERLAY_COLLECTION, effectiveProfile } from "@/lib/shop/profileOverlay";
 import { consentDate, nationalPhone, phoneChangeAllowed, storedPhone as phoneForStorage } from "@/lib/shop/account/rules";
@@ -40,6 +40,8 @@ export async function GET(req: NextRequest) {
           marketingAt: consentDate(consents.marketingAt, consents.marketingUpdatedAt),
           analyticsAt: consentDate(consents.analyticsAt, consents.analyticsUpdatedAt),
           language: typeof d.language === "string" ? d.language : DEFAULT_LANGUAGE,
+          // Set once through /api/shop/profile/birthday.
+          birthday: birthdayFrom(d.birthday),
         }
       : null,
   });

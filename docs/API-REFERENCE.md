@@ -100,6 +100,7 @@ v1 is therefore the current API under another name. Anything listed above as bre
 | `/api/shop/reviews` | GET, POST, PATCH | customer (guest ok) | GET IP 60/min, user 60/min (mem). POST and PATCH IP 30/min (S), 5 reviews/hour (S) |
 | `/api/shop/profile` | GET, POST | customer | GET IP 60/min, user 60/min (mem). POST IP 20/min, user 20/hour (mem) |
 | `/api/shop/profile/language` | POST | customer | IP 20/min, user 30/min and 30/hour (mem) |
+| `/api/shop/profile/birthday` | POST | customer (phone account) | IP 20/min, user 10/min and 10/hour (mem). Set once |
 | `/api/shop/addresses` | GET, POST, PATCH, DELETE | customer | GET IP 60/min, user 60/min. Writes IP 30/min, user 60/min and 60/hour (mem) |
 | `/api/shop/places/reverse` | GET | customer (a guest session is enough) | IP 40/min, user 120/hour (shared with search) |
 | `/api/shop/places/search` | GET | customer (a guest session is enough) | IP 40/min, user 120/hour (shared with reverse) |

@@ -2,6 +2,7 @@
 // the device list. Pure functions only (no server imports), so the tests run them directly. The Firestore reads and
 // writes that use them live in store.ts.
 import { createHash } from "node:crypto";
+import { birthdayFrom } from "../settings/rules";
 
 type Doc = Record<string, unknown>;
 
@@ -300,6 +301,7 @@ export function buildExport(input: ExportInput): Doc {
       phone: str(p.phone, 20),
       email: str(p.email, 120),
       address: p.address && typeof p.address === "object" ? { fullAddress: str((p.address as Doc).fullAddress, 300), city: str((p.address as Doc).city, 60), pincode: str((p.address as Doc).pincode, 10), landmark: str((p.address as Doc).landmark, 120) } : null,
+      birthday: birthdayFrom(p.birthday),
       createdAt: isoOf(p.createdAt),
     },
     consents: {

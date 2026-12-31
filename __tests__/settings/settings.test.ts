@@ -7,6 +7,8 @@ import {
   ACTIVITY_MESSAGES,
   ACTIVITY_TYPES,
   DEFAULT_LANGUAGE,
+  birthdayDecision,
+  birthdayFrom,
   RETURN_WINDOW_DAYS,
   LANGUAGE_CODES,
   decodeActivityCursor,
@@ -311,5 +313,20 @@ describe("FAQ, terms and privacy pages", () => {
     assert.ok(text.includes("the newest 200 entries are kept"));
     assert.ok(text.includes("up to 5 devices"));
     assert.ok(text.includes("Privacy and security"));
+  });
+});
+
+describe("birthday", () => {
+  test("only a real day and month, and nothing but those two is kept", () => {
+    assert.deepEqual(birthdayFrom({ day: 8, month: 11, year: 2000 }), { day: 8, month: 11 });
+    assert.deepEqual(birthdayFrom({ day: 29, month: 2 }), { day: 29, month: 2 });
+    for (const bad of [null, "8 Nov", {}, { day: 0, month: 1 }, { day: 31, month: 4 }, { day: 30, month: 2 }, { day: 1, month: 13 }, { day: 1, month: 0 }, { day: 1.5, month: 1 }, { day: "8", month: "11" }]) {
+      assert.equal(birthdayFrom(bad), null, JSON.stringify(bad));
+    }
+  });
+  test("is set once: the same day again is fine, another day is refused", () => {
+    assert.equal(birthdayDecision(undefined, { day: 8, month: 11 }), "save");
+    assert.equal(birthdayDecision({ day: 8, month: 11 }, { day: 8, month: 11 }), "same");
+    assert.equal(birthdayDecision({ day: 8, month: 11 }, { day: 9, month: 11 }), "locked");
   });
 });
