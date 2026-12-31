@@ -212,7 +212,9 @@ export function refundFor(order: Doc, overlay: Doc | null | undefined, returns: 
       if (e.status === "PROCESSED") timeline.push({ at: e.updatedAt, label: "Refund completed" });
       if (e.status === "FAILED") timeline.push({ at: e.updatedAt, label: "Refund could not be sent" });
     }
-    return { mode: "online", stage, amount: rupees(pool.reduce((s, e) => s + e.amount, 0)), methodLabel: ONLINE_LABEL, reference: maskReference(latest.ref), updatedAt: latest.updatedAt ?? latest.at, source: "order", timeline };
+    // Failed tries are the same money tried again, so they are never added together.
+    const amount = live.length ? live.reduce((s, e) => s + e.amount, 0) : latest.amount;
+    return { mode: "online", stage, amount: rupees(amount), methodLabel: ONLINE_LABEL, reference: maskReference(latest.ref), updatedAt: latest.updatedAt ?? latest.at, source: "order", timeline };
   }
   if (payStatus === "REFUNDED" || payStatus === "PARTIALLY_REFUNDED") {
     const timeline: RefundView["timeline"] = endAt ? [{ at: endAt, label: endLabel }] : [];
