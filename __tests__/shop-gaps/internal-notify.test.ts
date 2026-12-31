@@ -98,7 +98,7 @@ function fakeNotifyDeps(opts: { failInApp?: boolean } = {}) {
       return `n${writes.length}`;
     },
     async prefsFor() {
-      return { prefs: DEFAULT_PREFS, marketingConsent: false };
+      return DEFAULT_PREFS;
     },
     pushConfigured: () => false,
     async tokensFor() {

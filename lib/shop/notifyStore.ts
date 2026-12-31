@@ -111,12 +111,9 @@ export async function markInAppRead(uid: string, request: ReadRequest, now: numb
   return ids.length;
 }
 
-// Preferences and the marketing consent the profile stores. Missing values take the defaults.
-export async function prefsFor(uid: string): Promise<{ prefs: NotificationPrefs; marketingConsent: boolean }> {
-  const snap = await userDoc(uid).get();
-  const d = (snap.data() ?? {}) as Record<string, unknown>;
-  const consents = (d.consents ?? {}) as Record<string, unknown>;
-  return { prefs: prefsFrom(d.notificationPrefs), marketingConsent: consents.marketing === true };
+// Missing values take the defaults.
+export async function prefsFor(uid: string): Promise<NotificationPrefs> {
+  return prefsFrom((await userDoc(uid).get()).get("notificationPrefs"));
 }
 
 export async function savePrefs(uid: string, patch: Partial<NotificationPrefs>, now: number): Promise<NotificationPrefs> {

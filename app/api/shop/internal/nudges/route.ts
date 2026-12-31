@@ -1,20 +1,17 @@
 import { NextRequest, after } from "next/server";
 import { db, json, limitByIp } from "@/lib/shop/server";
 import { internalSecret, SIGNATURE_HEADER, TIMESTAMP_HEADER, verifyInternalRequest } from "@/lib/shop/refunds";
-import { sanitiseLink } from "@/lib/shop/notifications/inbox";
 import { isQuietHour } from "@/lib/shop/notifications/policy";
-import { RUN_MS, overview, pushBroadcast, sendTest } from "@/lib/shop/nudges/run";
+import { RUN_MS, overview, pushBroadcast } from "@/lib/shop/nudges/run";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 const MAX_BODY = 4096;
-const text = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
 
 // Server-to-server only: the admin panel, signed with INTERNAL_API_SECRET (lib/shop/refunds.ts).
 //   { action: "OVERVIEW", days }                        the switches, the next days' messages and the last rounds (counts only)
 //   { action: "BROADCAST", id }                         pushes a broadcast that the admin has just saved
-//   { action: "TEST", title, body, imageUrl?, link? }   one push to the staff phones in admin_config/opsAlerts, nobody else
 export async function POST(req: NextRequest) {
   const ipLimited = limitByIp(req, "internal-nudges", 60);
   if (ipLimited) return ipLimited;
@@ -47,15 +44,6 @@ export async function POST(req: NextRequest) {
       return json({ ok: true, state: "sending" });
     }
 
-    if (body.action === "TEST") {
-      const title = text(body.title, 60);
-      const words = text(body.body, 140);
-      if (!title || !words) return json({ ok: false, code: "BAD_REQUEST", error: "A test needs a title and a text." }, 400);
-      const imageUrl = typeof body.imageUrl === "string" && body.imageUrl.startsWith("https://") ? body.imageUrl : null;
-      const link = sanitiseLink(body.link);
-      const phones = await sendTest(store, { title, body: words, imageUrl, link: (link ?? { kind: "path", value: "/notifications" }) as never });
-      return json({ ok: true, phones });
-    }
     return json({ ok: false, code: "BAD_REQUEST", error: "Unknown action." }, 400);
   } catch (err) {
     console.error("[nudges] request failed", (err as { code?: unknown } | null)?.code ?? "UNKNOWN");

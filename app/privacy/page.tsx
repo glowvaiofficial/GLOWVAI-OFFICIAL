@@ -39,7 +39,7 @@ export default function PrivacyPage() {
       id="privacy-title"
       eyebrow="Privacy policy"
       title="Privacy policy."
-      updated="30 December 2026"
+      updated="31 December 2026"
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
@@ -56,11 +56,11 @@ export default function PrivacyPage() {
           items={[
             <>{b("Mobile number")}: to sign you in with a one-time code, send order updates and let your delivery partner reach you about your delivery.</>,
             <>{b("Name and email (optional)")}, {b("age range and gender (optional)")}: to set up your profile, send receipts and personalise suggestions.</>,
-            <>{b("Delivery addresses and location")}: the addresses you save, and your phone&apos;s location only when you tap &ldquo;use my location&rdquo; or place a pin on the map, to find your address and check we can deliver. While your order is out for delivery, you see the rider&apos;s location; we do not track your location in the background. If you agree to offers and beauty tips, we use the first digits of your saved pincode to choose a message that suits the weather in your town.</>,
+            <>{b("Delivery addresses and location")}: the addresses you save, and your phone&apos;s location only when you tap &ldquo;use my location&rdquo; or place a pin on the map, to find your address and check we can deliver. While your order is out for delivery, you see the rider&apos;s location; we do not track your location in the background. For beauty tips we use the first digits of your saved pincode to choose a message that suits the weather in your town.</>,
             <>{b("Orders and payments")}: items, amounts, coupons, coins, delivery status, returns, claims and invoices. Coins are earned from your orders and can only be used to pay for products; you cannot buy or deposit coins. Card, UPI and bank details are entered with our payment provider (Razorpay) and are not stored by us; we keep the payment reference and status. Cash on delivery orders store only the order.</>,
             <>{b("Messages")}: the short chat between you and your delivery partner for one order, and the notes you send to support. Product reviews and ratings you write are shown publicly with your first name only. If you report a review or a chat message we store the report (which item, why, when and your account) so our team can look at it; the person you reported is not told who reported them.</>,
             <>{b("Skin scan data")}: skin survey answers, scan scores and, only if you choose, a scan photo (see section 3). Scores and survey answers stay on your account until you delete them or delete your account.</>,
-            <>{b("Device and app data")}: a notification (push) token, whether you open our tips and offers (to decide how many to send), device model and app version, and a device identifier used to show your signed-in devices and to keep your account secure. Server logs record requests, IP address and errors for security and fault finding. Usage analytics in the app run only if you switch them on in the Privacy centre.</>,
+            <>{b("Device and app data")}: a notification (push) token. If you allow notifications on your phone, we send order updates and also beauty tips and offers; you can turn tips and offers off at any time in the app under Settings, Notifications. We also keep whether you open our tips and offers (to decide how many to send), device model and app version, and a device identifier used to show your signed-in devices and to keep your account secure. Server logs record requests, IP address and errors for security and fault finding. Usage analytics in the app run only if you switch them on in the Privacy centre.</>,
             <>{b("Choices you make")}: your consent records (what you agreed to, when, and which version of this text), marketing and analytics switches, and any deletion or data requests.</>,
             <>{b("Website visitors")}: browser type, IP address, referrer and the pages you view, and your contact details if you fill in a form.</>,
           ]}

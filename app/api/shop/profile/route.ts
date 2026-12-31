@@ -122,6 +122,8 @@ export async function POST(req: NextRequest) {
           analyticsUpdatedAt: consents.analyticsAt,
         },
         consentTimestamp: now,
+        // Switching "Offers and news" off here (app builds up to 308) also switches the messages off.
+        ...(prevConsents.marketing === true && !consents.marketing ? { notificationPrefs: { offers: false } } : {}),
         onboardingCompleted: true,
         // The source is set once, by whichever client created the account. A later save keeps it.
         ...(typeof before.source === "string" && before.source ? {} : { source: clientSourceOf(req.headers) }),

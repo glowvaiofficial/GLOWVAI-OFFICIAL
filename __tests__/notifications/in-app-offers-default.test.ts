@@ -11,6 +11,6 @@ test("in-app offers show unless the customer switched offers off", () => {
   assert.equal(inAppOffersOn({ offers: false }), false);
 });
 
-test("pushes and SMS still default to offers off", () => {
-  assert.equal(prefsFrom(undefined).offers, false);
+test("pushes default to offers on too: the permission is the one of the phone", () => {
+  assert.equal(prefsFrom(undefined).offers, true);
 });

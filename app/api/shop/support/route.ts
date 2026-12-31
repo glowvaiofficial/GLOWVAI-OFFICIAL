@@ -61,7 +61,8 @@ export async function POST(req: NextRequest) {
   // Apps up to build 307 send "Partner with GlowVai" as an account question: staff see it under its own name.
   const category = asked === "ACCOUNT_ISSUE" && subject.startsWith("Partner request:") ? "PARTNER_REQUEST" : asked;
   if (subject.length < 3) return json({ ok: false, error: "Add a short subject." }, 400);
-  if (description.length < 10) return json({ ok: false, error: "Describe the problem in a sentence or two." }, 400);
+  // "Hi" is a fine first message: a person answers and asks what it is about.
+  if (!description) return json({ ok: false, error: "Write a message first." }, 400);
 
   const store = db();
   const orderId = text(body.orderId, 40) || null;

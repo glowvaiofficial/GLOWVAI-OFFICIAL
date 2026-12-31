@@ -138,30 +138,21 @@ describe("in-app notification cap", () => {
 });
 
 describe("preferences and quiet hours", () => {
-  test("orders and reviews are on by default and offers are off", () => {
-    assert.deepEqual(DEFAULT_PREFS, { orders: true, offers: false, reviews: true, returns: true, referrals: true, subscriptions: true });
+  test("every kind is on by default", () => {
+    assert.deepEqual(DEFAULT_PREFS, { orders: true, offers: true, reviews: true, returns: true, referrals: true, subscriptions: true });
     assert.deepEqual(prefsFrom(undefined), DEFAULT_PREFS);
     assert.deepEqual(prefsFrom({ offers: "yes", orders: 0 }), DEFAULT_PREFS);
   });
 
-  test("marketing is off by default: an offers push needs the preference and consent", () => {
-    const base = { prefs: prefsFrom(undefined), nowMs: DAY };
-    assert.deepEqual(pushDecision({ ...base, category: "offers", marketingConsent: false }), { send: false, reason: "preference-off" });
-    assert.deepEqual(pushDecision({ ...base, category: "offers", marketingConsent: true }), { send: false, reason: "preference-off" });
-    const optedIn = { ...base, prefs: { ...DEFAULT_PREFS, offers: true } };
-    assert.deepEqual(pushDecision({ ...optedIn, category: "offers", marketingConsent: false }), { send: false, reason: "no-marketing-consent" });
-    assert.deepEqual(pushDecision({ ...optedIn, category: "offers", marketingConsent: true }), { send: true });
-  });
-
-  test("consent must be an explicit true", () => {
-    const prefs = { ...DEFAULT_PREFS, offers: true };
-    assert.deepEqual(pushDecision({ category: "offers", prefs, marketingConsent: "true" as unknown as boolean, nowMs: DAY }), { send: false, reason: "no-marketing-consent" });
+  test("offers are pushed unless the customer switched them off in Settings", () => {
+    assert.deepEqual(pushDecision({ category: "offers", prefs: prefsFrom(undefined), nowMs: DAY }), { send: true });
+    assert.deepEqual(pushDecision({ category: "offers", prefs: prefsFrom({ offers: false }), nowMs: DAY }), { send: false, reason: "preference-off" });
   });
 
   test("order pushes follow the orders preference and quiet hours", () => {
-    assert.deepEqual(pushDecision({ category: "orders", prefs: DEFAULT_PREFS, marketingConsent: false, nowMs: DAY }), { send: true });
-    assert.deepEqual(pushDecision({ category: "orders", prefs: { ...DEFAULT_PREFS, orders: false }, marketingConsent: false, nowMs: DAY }), { send: false, reason: "preference-off" });
-    assert.deepEqual(pushDecision({ category: "orders", prefs: DEFAULT_PREFS, marketingConsent: false, nowMs: NIGHT }), { send: false, reason: "quiet-hours" });
+    assert.deepEqual(pushDecision({ category: "orders", prefs: DEFAULT_PREFS, nowMs: DAY }), { send: true });
+    assert.deepEqual(pushDecision({ category: "orders", prefs: { ...DEFAULT_PREFS, orders: false }, nowMs: DAY }), { send: false, reason: "preference-off" });
+    assert.deepEqual(pushDecision({ category: "orders", prefs: DEFAULT_PREFS, nowMs: NIGHT }), { send: false, reason: "quiet-hours" });
   });
 });
 
@@ -220,7 +211,7 @@ function fakes(overrides: Partial<NotifyDeps> = {}) {
       calls.inApp.push({ type: rendered.type, relatedId });
       return "doc1";
     },
-    prefsFor: async () => ({ prefs: DEFAULT_PREFS, marketingConsent: false }),
+    prefsFor: async () => DEFAULT_PREFS,
     pushConfigured: () => true,
     tokensFor: async () => [{ id: tokenHash(VALID_TOKEN), token: VALID_TOKEN }],
     send: async (tokens, data): Promise<SendReport> => {
@@ -265,10 +256,10 @@ describe("notifyCustomer flow", () => {
     assert.equal(calls.sends.length, 0);
   });
 
-  test("offers never push without consent, even with the preference on", async () => {
-    const { deps, calls } = fakes({ prefsFor: async () => ({ prefs: { ...DEFAULT_PREFS, offers: true }, marketingConsent: false }) });
+  test("offers never push once they are switched off", async () => {
+    const { deps, calls } = fakes({ prefsFor: async () => ({ ...DEFAULT_PREFS, offers: false }) });
     const result = await notifyCustomerWith(deps, uid, { type: "referral_reward" });
-    assert.deepEqual(result, { inApp: true, push: "skipped", reason: "no-marketing-consent" });
+    assert.deepEqual(result, { inApp: true, push: "skipped", reason: "preference-off" });
     assert.equal(calls.sends.length, 0);
   });
 

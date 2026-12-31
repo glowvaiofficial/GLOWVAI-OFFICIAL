@@ -7,7 +7,7 @@ import { logActivity } from "@/lib/shop/privacy/store";
 export const dynamic = "force-dynamic";
 
 // Marketing and analytics choices, with the date each was last changed. Turning marketing off also turns off the
-// offers notifications, and offers pushes already need marketing consent to send, so nothing marketing goes out after it.
+// offers notifications, so nothing marketing goes out after it.
 export async function GET(req: NextRequest) {
   const g = await gate(req, "privacy-consent-get", 60);
   if (g.response) return g.response;

@@ -24,6 +24,13 @@ export const ringNotification = (orderId: string) => ({ channelId: RING_CHANNEL,
 
 /** At least this long between two rings of one order at one store. */
 export const RING_GAP_MS = 45_000;
+/** Two orders that open together (the night orders at 9 am) are one alert: the store sees them both when it opens the app. */
+export const RING_TOGETHER_MS = 30_000;
+
+/** Whether the store's phones may ring for this order now. `last` is the store's latest alert (vendorRingSlots/{uid}). */
+export const alertFree = (last: Doc | undefined, orderId: string, now: number): boolean =>
+  !last || last.orderId === orderId || now - (Number(last.at) || 0) >= RING_TOGETHER_MS;
+
 /** This many repeats come that close together. After them the store is still rung, but only every RING_LATER_GAP_MS. */
 export const RING_FAST_REPEATS = 5;
 export const RING_LATER_GAP_MS = 2 * 60_000;

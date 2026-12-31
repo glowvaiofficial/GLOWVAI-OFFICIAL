@@ -1,4 +1,4 @@
-// Sends one message round to every customer who agreed to offers and tips. All side effects are passed in, so the tests run it
+// Sends one message round to every customer who allowed notifications on the phone and did not switch tips off. All side effects are passed in, so the tests run it
 // with fakes; run.ts supplies Firestore, Firebase messaging and the forecast.
 //
 // At most once: the place in the list is saved BEFORE a page of customers is sent to. If the server stops in the middle, the
@@ -24,7 +24,7 @@ export interface JobDeps {
   // Takes the job for this server for a few minutes. Null when it is done or another server has it.
   claim(jobId: string): Promise<JobState | null>;
   save(jobId: string, state: JobState): Promise<void>;
-  // The next customers who agreed, in a fixed order. `last` is where the next page starts, null after the final page.
+  // The next customers, without those who switched tips off, in a fixed order. `last` is where the next page starts, null after the final page.
   page(cursor: string | null): Promise<{ people: Person[]; last: string | null }>;
   tokens(uid: string): Promise<{ id: string; token: string }[]>;
   // At most SEND_MAX tokens. Gives back the indexes of phones that no longer exist.

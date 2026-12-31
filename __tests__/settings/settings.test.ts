@@ -160,20 +160,13 @@ describe("language allow-list", () => {
 });
 
 describe("notification gating", () => {
-  const optedIn = { ...DEFAULT_PREFS, offers: true };
   // 12:30 in India: outside the quiet hours, so only the rules under test decide.
   const NOON_IST = DAY + 7 * 3_600_000;
-  const base = { prefs: DEFAULT_PREFS, marketingConsent: false, nowMs: NOON_IST };
+  const base = { prefs: DEFAULT_PREFS, nowMs: NOON_IST };
 
-  test("offers need marketing consent, even when the offers switch is on", () => {
-    assert.deepEqual(pushDecision({ ...base, category: "offers", prefs: optedIn, marketingConsent: false }), { send: false, reason: "no-marketing-consent" });
-    assert.deepEqual(pushDecision({ ...base, category: "offers", prefs: optedIn, marketingConsent: true }), { send: true });
-  });
-
-  test("offers stay off by default, and an explicit true is required for consent", () => {
-    assert.equal(DEFAULT_PREFS.offers, false);
-    assert.deepEqual(pushDecision({ ...base, category: "offers", prefs: DEFAULT_PREFS, marketingConsent: true }), { send: false, reason: "preference-off" });
-    assert.deepEqual(pushDecision({ ...base, category: "offers", prefs: optedIn, marketingConsent: "true" as unknown as boolean }), { send: false, reason: "no-marketing-consent" });
+  test("offers are on by default, and the switch in Settings turns them off", () => {
+    assert.deepEqual(pushDecision({ ...base, category: "offers" }), { send: true });
+    assert.deepEqual(pushDecision({ ...base, category: "offers", prefs: { ...DEFAULT_PREFS, offers: false } }), { send: false, reason: "preference-off" });
   });
 
   test("each sub-topic switch is honoured for its notification type", () => {
@@ -182,7 +175,7 @@ describe("notification gating", () => {
     assert.deepEqual(pushDecision({ ...base, category: "orders", type: "return_update", prefs: off("returns") }), { send: false, reason: "preference-off" });
     assert.deepEqual(pushDecision({ ...base, category: "orders", type: "subscription_processed", prefs: off("subscriptions") }), { send: false, reason: "preference-off" });
     assert.deepEqual(pushDecision({ ...base, category: "orders", type: "subscription_processed", prefs: DEFAULT_PREFS }), { send: true });
-    assert.deepEqual(pushDecision({ ...base, category: "offers", type: "coins_credited", prefs: { ...optedIn, referrals: false }, marketingConsent: true }), { send: false, reason: "preference-off" });
+    assert.deepEqual(pushDecision({ ...base, category: "offers", type: "coins_credited", prefs: off("referrals") }), { send: false, reason: "preference-off" });
   });
 
   test("stored prefs with missing or wrong values fall back to the defaults", () => {

@@ -6,8 +6,8 @@ import { recordActivity } from "@/lib/shop/activity";
 
 export const dynamic = "force-dynamic";
 
-// The customer's notification choices: orders, offers and reviews (users/{uid}.notificationPrefs). Offers only send
-// pushes when marketing consent is also on (consents.marketing, set on the profile). Quiet hours always apply to pushes.
+// The customer's notification choices: orders, offers and reviews (users/{uid}.notificationPrefs). Everything is
+// on until the customer turns it off. Quiet hours always apply to pushes.
 export async function GET(req: NextRequest) {
   const ipLimited = limitByIp(req, "notify-prefs-get", 600);
   if (ipLimited) return ipLimited;
@@ -15,8 +15,10 @@ export async function GET(req: NextRequest) {
   if (!customer) return json({ ok: false, error: "Sign in again to continue." }, 401);
   const userLimited = limitByUser(customer.uid, "notify-prefs", 60);
   if (userLimited) return userLimited;
-  const current = await prefsFor(customer.uid);
-  return json({ ok: true, prefs: current.prefs, marketingConsent: current.marketingConsent });
+  const prefs = await prefsFor(customer.uid);
+  // App builds up to 308 ask a second time ("Beauty tips on your phone?") while marketingConsent is false. The phone's own
+  // permission is the only one now, so they get the same answer as the switch.
+  return json({ ok: true, prefs, marketingConsent: prefs.offers });
 }
 
 export async function POST(req: NextRequest) {
