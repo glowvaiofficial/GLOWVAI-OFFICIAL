@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkVendorToken } from "../../lib/vendor/identityRules";
-import { decideLink, decideSession, linkDocId, maskEmail, partnerRole } from "../../lib/partnerLink/rules";
+import { decideLink, decideSession, pickRegisteredAccount, linkDocId, maskEmail, partnerRole } from "../../lib/partnerLink/rules";
 
 const claims = (c: Record<string, unknown>) => ({ uid: "u1", ...c }) as Parameters<typeof checkVendorToken>[0];
 
@@ -51,4 +51,11 @@ test("after a phone sign-in the app switches to the linked email account, never 
 test("the masked email keeps one letter and the domain", () => {
   assert.equal(maskEmail("zerina@gmail.com"), "z•••@gmail.com");
   assert.equal(maskEmail("broken"), "");
+});
+
+test("a proven number opens the one approved account it was registered with", () => {
+  assert.equal(pickRegisteredAccount([{ uid: "a", approved: true }]), "a");
+  assert.equal(pickRegisteredAccount([{ uid: "a", approved: false }]), null);
+  assert.equal(pickRegisteredAccount([{ uid: "a", approved: true }, { uid: "b", approved: true }]), null);
+  assert.equal(pickRegisteredAccount([]), null);
 });
