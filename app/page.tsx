@@ -33,7 +33,7 @@ export default function HomePage() {
       <section aria-labelledby="home-title" className="a-hero">
         <div className="gv-page a-hero-in">
           <div className="a-hero-words">
-            <h1 id="home-title" className="a-h1">Scan your face. Find what suits you. <span className="a-blue">Or your money back.</span></h1>
+            <h1 id="home-title" className="a-h1">Scan your face. Find what suits you. <span className="a-blue">At your door in 30 minutes.</span></h1>
             <p className="a-lead mt-7">Skincare in Vijayawada, chosen by a scan of your own skin. If a product causes a reaction, we refund you.</p>
             <div className="a-actions"><MainCta from="hero" /><Link href="/how-it-works" className="a-link">How it works</Link></div>
           </div>

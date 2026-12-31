@@ -35,10 +35,10 @@ const yandexVerification = process.env.NEXT_PUBLIC_YANDEX_VERIFICATION;
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "Glowvai | Skin scan, 30-minute delivery and refund promise",
+    default: "Glowvai | Skin scan and 30-minute skincare delivery",
     template: "%s | Glowvai",
   },
-  description: "A free skin scan in the Glowvai app, skincare that suits you in 30 minutes in Vijayawada, and your money back if a product causes a reaction.",
+  description: "A free skin scan in the Glowvai app, skincare that suits you in 30 minutes in Vijayawada, and a refund if a product causes a reaction.",
   authors: [{ name: siteConfig.name, url: SITE_URL }],
   creator: siteConfig.name,
   icons: {
@@ -55,8 +55,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "en_IN",
     url: SITE_URL,
-    title: "Glowvai | Skin scan, 30-minute delivery and refund promise",
-    description: "A free skin scan in the Glowvai app, skincare that suits you in 30 minutes in Vijayawada, and your money back if a product causes a reaction.",
+    title: "Glowvai | Skin scan and 30-minute skincare delivery",
+    description: "A free skin scan in the Glowvai app, skincare that suits you in 30 minutes in Vijayawada, and a refund if a product causes a reaction.",
     siteName: siteConfig.name,
     images: [
       {
