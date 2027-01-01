@@ -4,6 +4,7 @@ import { addItemsCore } from "@/lib/shop/addItemsCore";
 import { ADD_MAX_LINES, ADD_MAX_QTY } from "@/lib/shop/addItems";
 import { parseCartLines } from "@/lib/shop/variants";
 import { invalidateOrdersCache } from "@/lib/shop/ordersCache";
+import { RESTRICTED_COLLECTION, RESTRICTED_MESSAGE, isCustomerRestricted } from "@/lib/shop/restriction";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
 
 export const dynamic = "force-dynamic";
@@ -40,6 +41,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   if (typeof body.requestId !== "string" || !REQUEST_ID.test(body.requestId)) return json({ ok: false, error: "Missing request id." }, 400);
   const parsed = parseCartLines(body.lines, ADD_MAX_QTY);
   if (!parsed.ok) return json({ ok: false, error: parsed.error }, 400);
+
+  // A customer the team has restricted cannot order, so they cannot add to an order either.
+  const [user, overlay] = await Promise.all([db().collection("users").doc(customer.uid).get(), db().collection(RESTRICTED_COLLECTION).doc(customer.uid).get()]);
+  if (isCustomerRestricted(user.data(), overlay.data())) return json({ ok: false, code: "ACCOUNT_RESTRICTED", error: RESTRICTED_MESSAGE }, 403);
 
   const result = await addItemsCore(db(), { uid: customer.uid, orderId: id, lines: parsed.lines, requestId: body.requestId });
   if (!result.ok) return json({ ok: false, code: result.code, error: result.error, ...(result.unavailableProductIds ? { unavailableProductIds: result.unavailableProductIds } : {}) }, result.status);

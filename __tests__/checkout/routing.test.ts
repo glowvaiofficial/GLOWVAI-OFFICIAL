@@ -24,7 +24,7 @@ test("routes body", () => {
   assert.equal(parseRoutesBody({ routes: [{ duration: "x", distanceMeters: 1, polyline: { encodedPolyline: "abcdefgh" } }] }), null);
 });
 
-import { routedEtaMinutes } from "../../lib/shop/tracking";
+import { carriedEtaMinutes, routedEtaMinutes } from "../../lib/shop/tracking";
 test("routed arrival estimate: road minutes plus handover, inside the usual limits", () => {
   assert.equal(routedEtaMinutes(12), 14);
   assert.equal(routedEtaMinutes(0.2), 3);
@@ -44,4 +44,12 @@ test("alternatives cache key differs from the single-route key", () => {
   const a = { lat: 16.5062, lng: 80.648 };
   const b = { lat: 16.5193, lng: 80.6305 };
   assert.notEqual(altsCacheKey(a, b), cacheKey(a, b));
+});
+test("between road lookups the last road time shrinks with the distance, and does not jump to the formula", () => {
+  const last = { km: 3, drivingMin: 14 };
+  assert.equal(carriedEtaMinutes(last, 3), 16);
+  assert.equal(carriedEtaMinutes(last, 1.5), 9);
+  assert.equal(carriedEtaMinutes(last, 0), 2);
+  assert.equal(carriedEtaMinutes(null, 3), null);
+  assert.equal(carriedEtaMinutes({ km: 0, drivingMin: 5 }, 1), null);
 });
