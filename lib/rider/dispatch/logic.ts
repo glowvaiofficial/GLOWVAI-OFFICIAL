@@ -134,6 +134,8 @@ export interface RiderRec {
   locAt: number | null;
   /** When the rider last became free: the last assignment, else when they went online. Oldest is offered first. */
   idleSince: number;
+  /** When the rider last went online. */
+  onlineSince?: number;
   openCount: number;
   /** Undeposited COD cash; null when it could not be computed (the cash rule is then skipped). */
   cashBalance: number | null;
