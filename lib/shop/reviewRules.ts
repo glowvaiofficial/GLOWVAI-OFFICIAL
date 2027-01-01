@@ -7,6 +7,8 @@ export const REVIEW_STATUSES = ["PENDING", "APPROVED", "REJECTED"] as const;
 export type ReviewStatus = (typeof REVIEW_STATUSES)[number];
 
 export const TITLE_MAX = 80;
+// Stars alone are a rating from 3 up. A low rating (1 or 2) must say what went wrong, and any text given must say something.
+export const LOW_RATING = 2;
 export const BODY_MIN = 10;
 export const BODY_MAX = 1000;
 export const EDIT_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -35,7 +37,7 @@ export function validateReviewInput(input: { rating: unknown; title: unknown; bo
   const title = typeof input.title === "string" ? input.title.trim().replace(/\s+/g, " ") : "";
   if (title.length > TITLE_MAX) return { ok: false, error: `Keep the title to ${TITLE_MAX} characters or fewer.` };
   const body = typeof input.body === "string" ? input.body.trim() : "";
-  if (body.length < BODY_MIN) return { ok: false, error: `Write at least ${BODY_MIN} characters about the product.` };
+  if (body.length < BODY_MIN && (body.length > 0 || rating <= LOW_RATING)) return { ok: false, error: rating <= LOW_RATING ? `Tell us what went wrong, in at least ${BODY_MIN} characters.` : `Write at least ${BODY_MIN} characters, or leave the text empty.` };
   if (body.length > BODY_MAX) return { ok: false, error: `Keep the review to ${BODY_MAX} characters or fewer.` };
   for (const field of [title, body]) {
     const problem = contentProblem(field);
