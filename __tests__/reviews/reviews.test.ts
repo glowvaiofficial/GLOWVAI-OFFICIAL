@@ -147,7 +147,9 @@ describe("rating input", () => {
   });
 
   test("non-string title and body are treated as empty", () => {
-    assert.equal(validateReviewInput({ rating: 3, title: 42, body: { x: 1 } }).ok, false);
+    const r = validateReviewInput({ rating: 3, title: 42, body: { x: 1 } });
+    assert.deepEqual(r, { ok: true, value: { rating: 3, title: "", body: "" } });
+    assert.equal(validateReviewInput({ rating: 1, title: 42, body: { x: 1 } }).ok, false);
   });
 });
 

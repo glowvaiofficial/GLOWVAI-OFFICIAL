@@ -35,6 +35,7 @@ describe("review text rules (existing server rules)", () => {
 
   test("the body is 10 to 1000 characters after trimming", () => {
     assert.equal(ok({ body: prose(3).slice(0, BODY_MIN - 1) }).ok, false);
+    assert.equal(ok({ body: "  " }).ok, true, "stars alone are a rating");
     assert.equal(ok({ body: "  " + prose(3).slice(0, BODY_MIN) + "  " }).ok, true);
     assert.equal(ok({ body: prose(200).slice(0, BODY_MAX) }).ok, true);
     assert.equal(ok({ body: prose(200).slice(0, BODY_MAX) + " calm" }).ok, false);
@@ -48,8 +49,8 @@ describe("review text rules (existing server rules)", () => {
     assert.equal(ok({ rating: 2, body: "It broke me out in small bumps after two days." }).ok, true);
   });
 
-  test("the server currently requires a body for every rating, so ratings 3 to 5 are refused without one too", () => {
-    for (const rating of [3, 4, 5]) assert.equal(validateReviewInput({ rating, title: "", body: "" }).ok, false);
+  test("ratings 3 to 5 may be stars alone", () => {
+    for (const rating of [3, 4, 5]) assert.equal(validateReviewInput({ rating, title: "", body: "" }).ok, true);
   });
 
   test("the title is trimmed and runs of spaces collapse", () => {
