@@ -2,6 +2,7 @@
 // with the GlowVai team's decisions on top (admin_vendors/VAPP-{uid}, written by the admin panel). Pure functions only.
 
 import { summaryOf } from "./documents";
+import { offlineOf } from "./offline";
 import { isAreaOpen, type AreaRow } from "../shop/serviceAreas";
 
 type Doc = Record<string, unknown>;
@@ -54,6 +55,8 @@ export interface VendorMe {
   canOperate: boolean;
   isOnline: boolean;
   lastSeenAt: number | null;
+  /** Why the store is off: a break with its end, or closed for today (./offline.ts). Null while it is on. */
+  offline: { kind: "BREAK" | "CLOSED_TODAY"; backAt: number | null } | null;
   reason?: string;
   requestedDocuments?: string[];
   /** "Get orders first" runs until then. Absent when it was never on. */
@@ -266,12 +269,14 @@ export function maskIfsc(ifsc: string): string {
 
 export function toVendorMe(uid: string, app: Doc | null, overlay: Doc | null): VendorMe {
   const s = vendorStateOf(app, overlay);
+  const off = offlineOf(app);
   const me: VendorMe = {
     applicationId: applicationIdFor(uid),
     state: s.state,
     canOperate: s.canOperate,
     isOnline: app?.isOnline === true,
     lastSeenAt: num(app?.lastSeenAt),
+    offline: off ? { kind: off.kind, backAt: off.backAt } : null,
     application: app ? applicationView(app, overlay) : null,
   };
   if (s.reason) me.reason = s.reason;

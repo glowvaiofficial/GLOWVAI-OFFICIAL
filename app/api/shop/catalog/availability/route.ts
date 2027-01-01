@@ -3,6 +3,7 @@ import { db, json, limitByIp } from "@/lib/shop/server";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { sweepWaitingOrders } from "@/lib/shop/waitingOrders";
 import { MAX_AVAILABILITY_BODY_BYTES, availabilityFor, parseAvailabilityRequest } from "@/lib/catalog/availability";
+import { clientShowsPromise } from "@/lib/promise/rules";
 import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
 
 export const dynamic = "force-dynamic";
@@ -25,7 +26,7 @@ export async function POST(req: NextRequest) {
   }
   const parsed = parseAvailabilityRequest(body);
   if (!parsed.ok) return json({ ok: false, error: parsed.error }, 400);
-  const result = await availabilityFor(firestoreAvailabilityReader, parsed.value);
+  const result = await availabilityFor(firestoreAvailabilityReader, parsed.value, Date.now(), clientShowsPromise(req.headers));
   deferAfterResponse(async () => sweepWaitingOrders(db()));
   return json(result);
 }

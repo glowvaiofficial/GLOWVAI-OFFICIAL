@@ -69,7 +69,7 @@ interface RouteOptions {
 
 export function vendorRoute<P extends Record<string, string> = Record<string, never>>(
   opts: RouteOptions,
-  work: (ctx: VendorContext<P>) => Promise<Record<string, unknown>>,
+  work: (ctx: VendorContext<P>) => Promise<Record<string, unknown> | NextResponse>,
 ) {
   return async (req: NextRequest, context: { params: Promise<P> }): Promise<NextResponse> => {
     const origin = originOf(req);
@@ -91,6 +91,7 @@ export function vendorRoute<P extends Record<string, string> = Record<string, ne
       const params = ((await context?.params) ?? {}) as P;
       const body = await timed(`vendor ${opts.route}`, () => work({ req, me, params }));
       log(200);
+      if (body instanceof NextResponse) return body; // a file, not JSON
       return respond({ ...body, ok: true }, 200, origin);
     } catch (err) {
       if (err instanceof VendorError) return respond(errorBody(err), err.status, origin, retryAfter);

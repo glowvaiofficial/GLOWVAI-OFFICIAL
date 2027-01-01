@@ -28,6 +28,7 @@ import { rankStores, RANKED_PUSH_COUNT, type RankCandidate } from "./ranking";
 import { readVendorRouting } from "./offerWindowStore";
 import { vendorLocation } from "@/lib/shop/tracking";
 import { metersBetween } from "@/lib/shop/routingRules";
+import { promiseTimeOf } from "@/lib/promise/rules";
 import { loadVendor, operatorOf, storeUidsFor } from "./store";
 import type { OperatingVendor } from "./state";
 
@@ -217,6 +218,9 @@ async function askStores(store: Firestore, orderId: string, order: RoutingDoc, u
   );
 }
 
+/** The customer was told that the store is back later today: an order that waits for that is no alarm for the owner. */
+const waitsForBreak = (order: RoutingDoc): boolean => promiseTimeOf(order.promise)?.mode === "LATER_TODAY" && Number(promiseTimeOf(order.promise)?.etaAt) > Date.now();
+
 const tellNoStore = (store: Firestore, orderId: string, pincode: string, why: Record<string, number>): Promise<void> =>
   raise(store, { kind: "NO_STORE_FREE", side: "ORDER", orderId, partyId: pincode, partyName: "", detail: noStoreText(why) });
 
@@ -390,7 +394,7 @@ async function askNewStores(store: Firestore, orderId: string, order: RoutingDoc
     if (!claimed) return 0;
     const { uids, why } = await storesFor(store, order, pincode);
     if (uids.length === 0) {
-      if (!(await cancelIfNobodyHasIt(store, orderId))) await tellNoStore(store, orderId, pincode, why);
+      if (!(await cancelIfNobodyHasIt(store, orderId)) && !waitsForBreak(order)) await tellNoStore(store, orderId, pincode, why);
       return 0;
     }
     const already = Object.keys((rings?.stores ?? {}) as RoutingDoc);
@@ -446,7 +450,7 @@ export async function notifyOfferPool(store: Firestore, orderId: string, pincode
     const first = await priorityFirst(store, orderId, order, uids, now);
     const ordered = first ?? ranked;
     // At night nobody needs to be open: the owner is not told.
-    if (ordered.length === 0 && !night) await tellNoStore(store, orderId, pincode, why);
+    if (ordered.length === 0 && !night && !waitsForBreak(order)) await tellNoStore(store, orderId, pincode, why);
     await askStores(store, orderId, order, ordered, {});
     if (ordered.length > 0) await logOrderEvent(orderId, "vendor_notified", "System");
   } catch (err) {

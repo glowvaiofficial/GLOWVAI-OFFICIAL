@@ -10,6 +10,7 @@ import { ridersStillNeeded } from "@/lib/rider/dispatch/service";
 import { releaseNightOrders } from "./nightOrders";
 import { closeExpiredUnpaid } from "./pendingOrders";
 import { askInRounds } from "./keepOffering";
+import { sweepBreaks } from "@/lib/vendor/closing";
 
 type Doc = Record<string, unknown>;
 type PlacedRow = { id: string; order: Doc };
@@ -39,6 +40,7 @@ async function askStores(store: Firestore, now: number): Promise<number> {
 export async function sweepWaitingOrders(store: Firestore, now = Date.now()): Promise<number> {
   if (now - lastSweep < SWEEP_GAP_MS) return 0;
   lastSweep = now;
+  await sweepBreaks(store, now).catch(() => 0);
   // Beside it, every few minutes: units held by payments nobody finished go back on sale.
   if (now - lastUnpaid >= UNPAID_GAP_MS) {
     lastUnpaid = now;

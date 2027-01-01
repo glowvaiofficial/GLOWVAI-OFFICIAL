@@ -6,6 +6,7 @@ import { timed } from "@/lib/shop/timing";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { clientSourceOf } from "@/lib/shop/clientSource";
 import { clientShowsFees } from "@/lib/shop/orderRules";
+import { clientShowsPromise, promiseTimeOf } from "@/lib/promise/rules";
 import { freeAboveShownBy } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
 import { heldUntil } from "@/lib/vendor/offerWindow";
@@ -156,6 +157,8 @@ function orderView(orderId: string, o: DocumentData, overlay: Record<string, unk
     deliverySlot: o.deliverySlot ?? null,
     // Placed at night and still waiting for the stores to open: when they do. Null for every other order.
     opensAt: String(o.status ?? "") === "PLACED" ? heldUntil(o, Date.now()) : null,
+    // The delivery time promised for this order, as it stands now. Null on orders placed without one.
+    promise: promiseTimeOf(o.promise),
     payment: { method: o.payment?.method ?? "COD", status: customerPaymentStatus(o.payment?.status, overlay) },
     shippingAddress: o.shippingAddress ?? null,
     createdAt: o.createdAt ?? null,
@@ -257,12 +260,13 @@ export async function POST(req: NextRequest) {
     idempotencyDocId: idemDocId,
     source: clientSourceOf(req.headers),
     showsFees: clientShowsFees(req.headers),
+    showsPromise: clientShowsPromise(req.headers),
     freeDeliveryAbove: freeAboveShownBy(req.headers),
     defer: deferAfterResponse,
     startPayment: online ? (amount, orderId) => createRazorpayOrder(amount, orderId) : undefined,
   }));
   // The app reads `code` (orderCore's OrderFailure) to decide what to show; `error` is the customer message.
-  if (!result.ok) return json({ ok: false, code: result.code, error: result.error, ...(result.unavailableProductIds ? { unavailableProductIds: result.unavailableProductIds } : {}) }, result.status);
+  if (!result.ok) return json({ ok: false, code: result.code, error: result.error, ...(result.unavailableProductIds ? { unavailableProductIds: result.unavailableProductIds } : {}), ...(result.promise ? { promise: result.promise } : {}) }, result.status);
   invalidateOrdersCache(customer.uid);
   return json(result.body);
 }

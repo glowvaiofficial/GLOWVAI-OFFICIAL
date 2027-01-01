@@ -360,7 +360,7 @@ describe("user-facing copy", () => {
 describe("heartbeat never changes the store switch", () => {
   const read = (f: string) => readFileSync(f, "utf8").replace(/\r\n/g, "\n");
   const route = read("app/api/vendor/status/route.ts");
-  const beat = route.slice(route.indexOf("if (heartbeat) {"), route.indexOf("// Going offline is always"));
+  const beat = route.slice(route.indexOf("if (heartbeat) {"), route.indexOf("// Going offline needs no approval"));
 
   test("the server's heartbeat branch writes only lastSeenAt and returns the saved switch", () => {
     assert.match(beat, /\.update\(\{ lastSeenAt: seenAt \}\)/);
@@ -371,7 +371,7 @@ describe("heartbeat never changes the store switch", () => {
 
   test("a body without the flag still needs isOnline and still writes the switch", () => {
     assert.match(route, /!heartbeat && typeof body\.isOnline !== "boolean"/);
-    assert.match(route, /\? \{ isOnline, lastSeenAt: now, updatedAt: now, pauseReason: null, pausedAt: null, \.\.\.\(vendor\.isOnline \? \{\} : \{ onlineAt: now, autoClosedAt: null \}\) \}/);
+    assert.match(route, /\? \{ isOnline, lastSeenAt: now, updatedAt: now, pauseReason: null, pausedAt: null, offline: null, \.\.\.\(vendor\.isOnline \? \{\} : \{ onlineAt: now, autoClosedAt: null \}\) \}/);
   });
 
   test("the portal timer sends heartbeat: true and adopts the answer; the real switch sends the plain body", () => {

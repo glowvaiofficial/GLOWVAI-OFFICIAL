@@ -58,16 +58,17 @@ export function parseAvailabilityRequest(body: unknown): { ok: true; value: Avai
   return { ok: true, value: { pincode, productIds, variantIds } };
 }
 
-/** At night stores switch off, but an order placed then goes to them in the morning: their switch counts as on until they open. */
-const asOpen = (vendor: OperatingVendor, now: number): OperatingVendor => (isShopOpen(now) || vendor.isOnline ? vendor : { ...vendor, isOnline: true });
+/** At night stores switch off, but an order placed then goes to them in the morning: their switch counts as on until they open.
+ *  `waits`: the client shows the live delivery promise, so an order waits for a store that is off by day too. */
+const asOpen = (vendor: OperatingVendor, now: number, waits = false): OperatingVendor => ((isShopOpen(now) && !waits) || vendor.isOnline ? vendor : { ...vendor, isOnline: true });
 
 /**
  * Can this store take a fresh order to `pincode` right now? The real offer rule on a synthetic order: approved, switched
  * on, and serving the pincode. The switch alone says open or closed, not opening hours and not when its app was last seen.
  */
-export function storeCanServe(vendor: OperatingVendor, pincode: string, now: number): boolean {
+export function storeCanServe(vendor: OperatingVendor, pincode: string, now: number, waits = false): boolean {
   const order = { status: "PLACED", createdAt: now, shippingAddress: { pincode } };
-  return offerBlock(order, asOpen(vendor, now), now) === null;
+  return offerBlock(order, asOpen(vendor, now, waits), now) === null;
 }
 
 export interface StockEntry {
@@ -88,8 +89,8 @@ export interface AvailabilityReader {
 const inStock = (e: StockEntry | undefined) => !!e && e.exists && e.isAvailable && Math.floor(e.stock) > 0;
 
 /** Pure-ish core (reads only through `reader`). Throws on read errors; callers use availabilityFor for fail-open. */
-export async function computeAvailability(reader: AvailabilityReader, input: AvailabilityInput, now: number): Promise<AvailabilityResult> {
-  const stores = (await reader.storesServing(input.pincode)).slice(0, MAX_STORES_PER_PINCODE).filter((s) => storeCanServe(s, input.pincode, now));
+export async function computeAvailability(reader: AvailabilityReader, input: AvailabilityInput, now: number, waits = false): Promise<AvailabilityResult> {
+  const stores = (await reader.storesServing(input.pincode)).slice(0, MAX_STORES_PER_PINCODE).filter((s) => storeCanServe(s, input.pincode, now, waits));
   const items: Record<string, ItemAvailability> = {};
   if (stores.length === 0) {
     for (const id of input.productIds) items[id] = { available: false, reason: "NO_STORE_NEARBY" };
@@ -122,14 +123,14 @@ export const UNAVAILABLE_NEARBY_MESSAGE = "Some items are unavailable near you r
  * else the products the closest store lacks: without them that store could take the order. Never cached. Never throws:
  * [] (let the order through) when something cannot be read, or when the pincode has more stores than are read here.
  */
-export async function nearbyShortfall(reader: AvailabilityReader, order: Record<string, unknown>, pincode: string, now: number): Promise<string[]> {
+export async function nearbyShortfall(reader: AvailabilityReader, order: Record<string, unknown>, pincode: string, now: number, waits = false): Promise<string[]> {
   try {
     const needed = neededStock(order);
     if (needed.size === 0) return [];
     const serving = await reader.storesServing(pincode, { fresh: true });
     // The offer rule on a fresh order. A store that already declined this order (items being added to it) does not count.
     const offered = { status: "PLACED", createdAt: now, shippingAddress: { pincode }, dispatch: order.dispatch };
-    const stores = serving.filter((s) => offerBlock(offered, asOpen(s, now), now) === null);
+    const stores = serving.filter((s) => offerBlock(offered, asOpen(s, now, waits), now) === null);
     let closest = [...new Set([...needed.values()].map((n) => n.productId))];
     const shelves = await Promise.all(stores.map((s) => reader.stockLines(s.uid, [...needed.keys()])));
     for (const shelf of shelves) {
@@ -144,6 +145,12 @@ export async function nearbyShortfall(reader: AvailabilityReader, order: Record<
   }
 }
 
+/** Does this store have everything in the order on its shelf? */
+export async function canFill(reader: AvailabilityReader, uid: string, order: Record<string, unknown>): Promise<boolean> {
+  const shelf = await reader.stockLines(uid, [...neededStock(order).keys()]);
+  return missingStock(order, [...shelf].map(([key, e]) => ({ productId: key, ...e }))).length === 0;
+}
+
 /** Everything available, flagged degraded. Used when anything goes wrong: shopping is never blocked by this check. */
 export function failOpen(input: AvailabilityInput): AvailabilityResult {
   const items: Record<string, ItemAvailability> = {};
@@ -156,12 +163,12 @@ export const resetAvailabilityCache = () => cache.clear();
 const cacheKey = (i: AvailabilityInput) => `${i.pincode}|${[...i.productIds].sort().map((p) => (i.variantIds[p] ? `${p}::${i.variantIds[p]}` : p)).join(",")}`;
 
 /** Cached 30 s per pincode and product set. Never throws. */
-export async function availabilityFor(reader: AvailabilityReader, input: AvailabilityInput, now = Date.now()): Promise<AvailabilityResult> {
-  const key = cacheKey(input);
+export async function availabilityFor(reader: AvailabilityReader, input: AvailabilityInput, now = Date.now(), waits = false): Promise<AvailabilityResult> {
+  const key = `${waits ? "w|" : ""}${cacheKey(input)}`;
   const hit = cache.get(key);
   if (hit && now - hit.at < AVAILABILITY_CACHE_MS) return hit.result;
   try {
-    const result = await computeAvailability(reader, input, now);
+    const result = await computeAvailability(reader, input, now, waits);
     if (cache.size >= CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
     cache.set(key, { at: now, result });
     return result;

@@ -119,7 +119,8 @@ describe("offer eligibility", () => {
 
 describe("VendorOrder projection privacy", () => {
   test("an offer carries only reference, items, value and times", () => {
-    const p = toVendorOrder(shopOrder(), { uid: "v1", isOffer: true });
+    // By day: at night an offer has no countdown, so the time of the test run must not decide.
+    const p = toVendorOrder(shopOrder(), { uid: "v1", isOffer: true, now: Date.UTC(2027, 0, 2, 6) });
     assertPrivate(p);
     assert.deepEqual(Object.keys(p).sort(), ["cancelled", "customer", "dispatch", "distanceKm", "earnings", "isOffer", "itemCount", "items", "itemsValue", "offerExpiresAt", "orderId", "paymentMethod", "placedAt", "reference", "rider", "sla", "stageTimes", "status", "substitutionPreference", "timeline", "updatedAt", "vendorStatus"].sort());
     assert.equal(p.reference, "GV-261106-ABC123");
