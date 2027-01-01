@@ -371,7 +371,7 @@ describe("heartbeat never changes the store switch", () => {
 
   test("a body without the flag still needs isOnline and still writes the switch", () => {
     assert.match(route, /!heartbeat && typeof body\.isOnline !== "boolean"/);
-    assert.match(route, /\? \{ isOnline, lastSeenAt: now, updatedAt: now, pauseReason: null, pausedAt: null \}/);
+    assert.match(route, /\? \{ isOnline, lastSeenAt: now, updatedAt: now, pauseReason: null, pausedAt: null, \.\.\.\(vendor\.isOnline \? \{\} : \{ onlineAt: now, autoClosedAt: null \}\) \}/);
   });
 
   test("the portal timer sends heartbeat: true and adopts the answer; the real switch sends the plain body", () => {
