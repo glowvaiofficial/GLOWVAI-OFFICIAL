@@ -138,7 +138,7 @@ describe("toVendorMe", () => {
   });
 
   test("no application", () => {
-    assert.deepEqual(toVendorMe("u1", null, null), { applicationId: "VAPP-u1", state: "NO_APPLICATION", canOperate: false, isOnline: false, lastSeenAt: null, application: null });
+    assert.deepEqual(toVendorMe("u1", null, null), { applicationId: "VAPP-u1", state: "NO_APPLICATION", canOperate: false, isOnline: false, lastSeenAt: null, offline: null, application: null });
   });
 
   test("maskIfsc is idempotent", () => {

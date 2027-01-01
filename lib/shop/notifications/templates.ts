@@ -44,6 +44,10 @@ export const NOTIFICATION_TYPES = [
   "refund_program_finish",
   "refund_program_claim",
   "refund_program_media_deleted",
+  "promise_30",
+  "promise_60",
+  "promise_later",
+  "promise_morning",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -87,6 +91,10 @@ export const TEMPLATES: Readonly<Record<NotificationType, NotificationTemplate>>
   refund_completed: { category: "orders", relatedType: "order", title: "Refund completed", body: "Your refund is complete. Your bank can take a few days to show it." },
   delivery_failed: { category: "orders", relatedType: "order", title: "Delivery attempt failed", body: "We could not deliver your order this time. Open your order to see the reason and what happens next." },
   chat_message: { category: "orders", relatedType: "order", title: "New message", body: "Your delivery partner sent you a message. Open your order to read it." },
+  promise_30: { category: "orders", relatedType: "order", title: "New delivery time", body: "Sorry for the wait. Your order should now arrive in about 30 minutes." },
+  promise_60: { category: "orders", relatedType: "order", title: "New delivery time", body: "Sorry for the wait. Your order should now arrive in about 1 hour." },
+  promise_later: { category: "orders", relatedType: "order", title: "New delivery time", body: "Sorry, your order needs a little longer. Open it to see the new time." },
+  promise_morning: { category: "orders", relatedType: "order", title: "Delivery in the morning", body: "Sorry, we could not reach you today. Your order will arrive in the morning after 9 AM." },
   no_store_available: { category: "orders", relatedType: "order", title: "No store available", body: "No nearby store could take your order, so it was cancelled. You are not charged: if you already paid, the full amount goes back to the way you paid." },
   // relatedId: the help request, then "_" and the number of its message, so each reply is told once.
   support_reply: { category: "orders", relatedType: "support", title: "GlowVai replied", body: "Our team answered your message. Open Help to read it." },

@@ -7,6 +7,7 @@ import { parseCoinsRequested } from "./growth/coins";
 import { parseCartLines, type CartLine } from "./variants";
 import { parseJoin, type JoinRequest } from "@/lib/refundProgram/rules";
 import { isLatLng, type LatLng } from "./tracking";
+import { promiseTimeOf, type PromiseTime } from "@/lib/promise/rules";
 
 export const MAX_LINES = 20;
 export const MAX_QTY = 10;
@@ -46,6 +47,8 @@ export interface ParsedOrderRequest {
   deliveryInstructions?: string;
   // One product of this order added to the Refund Program, with the rules accepted (lib/refundProgram/rules.ts).
   refundProgram?: JoinRequest | null;
+  // The delivery time the customer last agreed to (lib/promise/rules.ts); only the app that shows one sends it.
+  promise?: PromiseTime | null;
 }
 
 export type ParseResult<T> = { ok: true; value: T } | { ok: false; status: number; error: string };
@@ -92,6 +95,7 @@ export function parseOrderRequest(body: Record<string, unknown>, options: { onli
       tipRaw: body.tip,
       coinsRequested: coins.value,
       ...(join.value ? { refundProgram: join.value } : {}),
+      ...(promiseTimeOf(body.promise) ? { promise: promiseTimeOf(body.promise) } : {}),
       ...(money.value > 0 ? { moneyToUse: money.value } : {}),
       ...(typeof body.expectedItemTotal === "number" && Number.isFinite(body.expectedItemTotal) && body.expectedItemTotal > 0 ? { expectedItemTotal: Math.round(body.expectedItemTotal) } : {}),
       deliveryInstructions: cleanDeliveryInstructions(body.deliveryInstructions),

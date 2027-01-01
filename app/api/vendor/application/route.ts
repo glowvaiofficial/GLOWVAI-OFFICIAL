@@ -51,6 +51,7 @@ export const POST = vendorRoute({ route: "application", ip: perMinute(10), user:
       // A form without a map (the website) sends no pin: the store keeps the one it has.
       if (fields.coordinates === undefined && existing.coordinates) doc.coordinates = existing.coordinates;
       if (typeof existing.pauseReason === "string") doc.pauseReason = existing.pauseReason;
+      if (existing.offline) doc.offline = existing.offline;
       if (typeof existing.pausedAt === "number") doc.pausedAt = existing.pausedAt;
     }
     // A full set (not merge): optional fields the vendor removed are removed from the record too.

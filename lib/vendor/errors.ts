@@ -30,6 +30,7 @@ export type VendorErrorCode =
   | "NOT_STOCKED"
   | "ALREADY_OPEN"
   | "STOCK_CHANGED"
+  | "ORDER_WAITING_PICKUP"
   | "INTERNAL";
 
 const DEFAULT_COPY: Record<VendorErrorCode, string> = {
@@ -61,6 +62,7 @@ const DEFAULT_COPY: Record<VendorErrorCode, string> = {
   NOT_STOCKED: "You can only ask for a correction on a product that is in your inventory.",
   ALREADY_OPEN: "You already have an open request for this. We will review it soon.",
   STOCK_CHANGED: "This stock changed while you were editing, because of an order. Check the new number and save again.",
+  ORDER_WAITING_PICKUP: "An order you accepted is still waiting for its rider. You can go offline once the rider has picked it up.",
   INTERNAL: "Something went wrong on our side. Please try again.",
 };
 

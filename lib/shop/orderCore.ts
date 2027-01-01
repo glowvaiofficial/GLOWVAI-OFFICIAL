@@ -36,6 +36,8 @@ import { existingOrderReply, idempotencyRecord, idempotentReplay, settlePendingB
 import { serviceVerdict } from "./serviceAreas";
 import { UNAVAILABLE_NEARBY_MESSAGE, nearbyShortfall, type AvailabilityReader } from "@/lib/catalog/availability";
 import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
+import { isLater, promisedOfferTimes, type DeliveryPromise } from "@/lib/promise/rules";
+import { livePromise } from "@/lib/promise/store";
 import { planJoinTx } from "@/lib/refundProgram/store";
 import { RESTRICTED_COLLECTION, RESTRICTED_MESSAGE, isCustomerRestricted } from "./restriction";
 
@@ -84,6 +86,7 @@ export type OrderFailure =
   | "PAYMENT_START_FAILED"
   | "MONEY_CHANGED"
   | "REFUND_PROGRAM"
+  | "PROMISE_CHANGED"
   | "DUPLICATE";
 
 export interface PlaceOrderInput extends ParsedOrderRequest {
@@ -104,18 +107,23 @@ export interface PlaceOrderInput extends ParsedOrderRequest {
   source?: "web_shop" | "customer_app";
   // True when the client shows packaging and handling fee lines (header x-glowvai-fees: 1). Only then are those fees charged.
   showsFees?: boolean;
+  // True when the client shows the live delivery time (header x-glowvai-promise: 1). Only then is the order refused when that
+  // time got later, and only then may it wait for a store that is off.
+  showsPromise?: boolean;
   // The free delivery limit the client shows (freeAboveShownBy). Left out: the old limit, which is never more than was shown.
   freeDeliveryAbove?: number;
   // Runs the order's pushes after the answer is sent (the route passes after()); left out, they are awaited (cron).
   defer?: DeferFn;
   // Reads the nearby stores and their shelves; left out, the live Firestore reader (tests pass a stub).
   availability?: AvailabilityReader;
+  // Reads the live delivery time; left out, the real one (tests pass a stub).
+  readPromise?: typeof livePromise;
   now?: number;
 }
 
 export type PlaceOrderResult =
   | { ok: true; body: Record<string, unknown> }
-  | { ok: false; status: number; code: OrderFailure; error: string; unavailableProductIds?: string[] };
+  | { ok: false; status: number; code: OrderFailure; error: string; unavailableProductIds?: string[]; promise?: DeliveryPromise };
 
 const UNAVAILABLE = UNAVAILABLE_PRODUCT_MESSAGE;
 
@@ -194,7 +202,9 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
 
   // Can one open store near this pincode fill the whole order? Read beside the pricing below, checked before any payment
   // or write. It never throws, and a failed read lets the order through.
-  const nearbyRead = nearbyShortfall(input.availability ?? firestoreAvailabilityReader, { items }, address.pincode, now);
+  const nearbyRead = nearbyShortfall(input.availability ?? firestoreAvailabilityReader, { items }, address.pincode, now, input.showsPromise === true);
+  // The delivery time, read fresh. When it cannot be read the order goes through without one, as it did before.
+  const promiseRead = input.showsPromise ? (input.readPromise ?? livePromise)(address.pincode, now, { items }, input.availability).catch(() => null) : Promise.resolve(null);
 
   // Flash sales: units inside a live sale (and the sale limit) get the sale price; the rest keep their price.
   const flashed = await applyFlashSales(store, items.map((it) => ({ productId: String(it.productId), quantity: Number(it.quantity), unitPrice: Number(it.unitPrice), totalPrice: Number(it.totalPrice), ...(it.listPrice ? { listPrice: Number(it.listPrice) } : {}) })), input.uid, now);
@@ -253,6 +263,14 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     const earlier = idempotencyDocId ? await idempotentReplay(store, input.uid, idempotencyDocId, now) : null;
     if (earlier) return { ok: true, body: earlier };
     return { ok: false, status: 409, code: "UNAVAILABLE_NEARBY", error: UNAVAILABLE_NEARBY_MESSAGE, unavailableProductIds };
+  }
+
+  // The delivery time got later since the customer agreed to it (or none was shown and it is not at once): they decide again.
+  const promise = await promiseRead;
+  if (promise && (input.promise ? isLater(input.promise, promise) : promise.notice !== null)) {
+    const earlier = idempotencyDocId ? await idempotentReplay(store, input.uid, idempotencyDocId, now) : null;
+    if (earlier) return { ok: true, body: earlier };
+    return { ok: false, status: 409, code: "PROMISE_CHANGED", error: promise.notice?.body ?? promise.headline, promise };
   }
 
   // The customer's other unpaid online orders (checkout only, not the subscription run): an expired one is closed, one
@@ -323,7 +341,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     // How long stores have to accept this order (the admin setting at the moment it was placed).
     offerWindowMs: (await readVendorRouting(store, now)).responseSeconds * 1000,
     // Placed while the stores are closed: they are offered it at opening time. An online order gets its times when it is paid.
-    ...(online || isShopOpen(now) ? {} : offerTimesAt(now)),
+    ...(online ? {} : promise ? promisedOfferTimes(promise, now) : isShopOpen(now) ? {} : offerTimesAt(now)),
+    ...(promise ? { promise: { mode: promise.mode, etaAt: promise.etaAt, firstMode: promise.mode, firstEtaAt: promise.etaAt, at: now, moves: 0 } } : {}),
     zoneId: null,
     items,
     flashSaleIds,
@@ -448,11 +467,12 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
         trackingId,
         pricing: order.pricing,
         status: order.status,
+        ...(promise ? { promise: { mode: promise.mode, etaAt: promise.etaAt } } : {}),
         payment: { provider: "razorpay", keyId: razorpayKeyId(), razorpayOrderId: razorpay.id, amount: razorpay.amount, currency: razorpay.currency },
       },
     };
   }
-  return { ok: true, body: { ok: true, orderId, trackingId, transactionId, pricing: order.pricing, status: order.status } };
+  return { ok: true, body: { ok: true, orderId, trackingId, transactionId, pricing: order.pricing, status: order.status, ...(promise ? { promise: { mode: promise.mode, etaAt: promise.etaAt } } : {}) } };
 }
 
 // The reply for an order an Idempotency-Key already created.

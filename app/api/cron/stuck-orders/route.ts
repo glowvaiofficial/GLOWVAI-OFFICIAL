@@ -5,7 +5,9 @@ import { alertStuck } from "@/lib/shop/opsAlerts";
 import { askWhileWaiting } from "@/lib/shop/waitingOrders";
 import { sweepProgram } from "@/lib/refundProgram/store";
 import { deleteFolder } from "@/lib/refundProgram/media";
-import { sweepClosing } from "@/lib/vendor/closing";
+import { sweepBreaks, sweepClosing } from "@/lib/vendor/closing";
+import { sweepRiders } from "@/lib/rider/closing";
+import { sweepPromises } from "@/lib/promise/sweep";
 import { sweepIncidents } from "@/lib/shop/watch";
 
 export const dynamic = "force-dynamic";
@@ -29,5 +31,9 @@ export async function GET(req: NextRequest) {
   const refundProgram = await sweepProgram(db(), { deleteFolder }).catch(() => ({ error: true }));
   // Stores past their closing time switch off, and are reminded once when it is time to open.
   const stores = await sweepClosing(db()).catch(() => ({ error: true }));
-  return json({ ok: true, ...(await alertStuck(db())), refundProgram, stores });
+  const breaks = await sweepBreaks(db()).catch(() => ({ error: true }));
+  const riders = await sweepRiders(db()).catch(() => ({ error: true }));
+  // Last: it goes by who is still on. Orders whose promised time cannot be kept get a new one (never throws).
+  const promises = await sweepPromises(db());
+  return json({ ok: true, ...(await alertStuck(db())), refundProgram, stores, breaks, riders, promises });
 }

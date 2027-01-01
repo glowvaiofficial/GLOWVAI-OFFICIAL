@@ -49,7 +49,7 @@ export interface DispatchSettings {
   /** Riders in the first and the second wave; the third wave is every eligible rider left. */
   waveSizes: [number, number];
   waveSeconds: number;
-  /** Open deliveries (ready, packed or out) a rider may carry and still be offered more. */
+  /** Open deliveries (ready, packed or out) a rider may carry at once. One order per ride (owner decision, 2 Jan 2027). */
   maxOpenDeliveries: number;
   /** A rider holding this much undeposited COD cash or more is offered prepaid orders only. */
   cashLimit: number;
@@ -57,7 +57,7 @@ export interface DispatchSettings {
   rankingEnabled: boolean;
 }
 
-export const DEFAULT_DISPATCH_SETTINGS: DispatchSettings = { waveSizes: [20, 50], waveSeconds: 45, maxOpenDeliveries: 2, cashLimit: 5000, rankingEnabled: false };
+export const DEFAULT_DISPATCH_SETTINGS: DispatchSettings = { waveSizes: [20, 50], waveSeconds: 45, maxOpenDeliveries: 1, cashLimit: 5000, rankingEnabled: false };
 
 const within = (v: unknown, min: number, max: number, fallback: number) => {
   const n = typeof v === "number" ? v : Number(v);

@@ -27,8 +27,9 @@ describe("eligibility", () => {
     assert.equal(block(rider("a", { lastSeenAt: null })), "STALE");
     assert.equal(block(rider("a", { servicePincodes: ["999999"] })), "PINCODE");
     assert.equal(block(rider("a"), ctx, ["a"]), "DECLINED");
-    assert.equal(block(rider("a", { openCount: 2 })), "BUSY");
-    assert.equal(block(rider("a", { openCount: 1 })), null);
+    // One order per ride (owner decision, 2 Jan 2027).
+    assert.equal(block(rider("a", { openCount: 1 })), "BUSY");
+    assert.equal(block(rider("a", { openCount: 0 })), null);
   });
   test("the store pincode also counts; portal riders must name areas, older riders without a list are not limited", () => {
     assert.equal(block(rider("a", { servicePincodes: ["520002"] })), null);

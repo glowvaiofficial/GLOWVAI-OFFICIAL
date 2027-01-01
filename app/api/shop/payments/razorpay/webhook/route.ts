@@ -8,7 +8,7 @@ import { notifyCustomer } from "@/lib/shop/notify";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
-import { offerTimesAt } from "@/lib/shop/slots";
+import { offerTimesFor } from "@/lib/promise/rules";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { topupWebhookLive } from "@/lib/shop/wallet/live";
 import { qrEventFacts } from "@/lib/rider/codQr";
@@ -112,7 +112,7 @@ export async function POST(req: NextRequest) {
       tx.update(doc.ref, {
         status: "PLACED",
         // Stores are offered the order from now (at night: from opening time), not from when checkout began (lib/shop/slots.ts).
-        ...offerTimesAt(now),
+        ...offerTimesFor(o, now),
         "payment.status": "PAID",
         "payment.paymentId": entity.id ?? null,
         transactionId: entity.id ?? null,

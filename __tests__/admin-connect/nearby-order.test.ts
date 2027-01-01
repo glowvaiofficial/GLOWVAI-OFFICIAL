@@ -78,6 +78,38 @@ describe("placing an order no nearby store can fill", () => {
   });
 });
 
+describe("the delivery time the customer agreed to", () => {
+  const MIN = 60_000;
+  const instant = { mode: "INSTANT", etaMinutes: 30, etaAt: NOW + 30 * MIN, headline: "Delivery in 30 minutes", notice: null };
+  const later = { mode: "LATER_TODAY", etaMinutes: 60, etaAt: NOW + 60 * MIN, headline: "Delivery in about 1 hour", notice: { title: "Delivery in about 1 hour", body: "The store is briefly unavailable." } };
+  const go = (live: unknown, over: Doc = {}) => place({}, { availability: shelf(3), showsPromise: true, readPromise: async () => live, ...over });
+
+  test("an order is refused, unwritten and unpaid, when the time got later or was never shown", async () => {
+    let started = 0;
+    const startPayment = async () => { started++; return { id: "x", amount: 1, currency: "INR" }; };
+    for (const promise of [{ mode: "INSTANT", etaAt: NOW + 30 * MIN }, null]) {
+      const r = await go(later, { promise, paymentMethod: "ONLINE", startPayment });
+      assert.ok(!r.ok && r.code === "PROMISE_CHANGED" && r.status === 409);
+      assert.deepEqual(r.promise, later);
+    }
+    assert.equal(started, 0);
+  });
+  test("it goes on when the customer agreed, when it got sooner, and when the time cannot be read", async () => {
+    await assert.rejects(go(later, { promise: { mode: "LATER_TODAY", etaAt: NOW + 60 * MIN } }), /WROTE/);
+    await assert.rejects(go(instant, { promise: { mode: "LATER_TODAY", etaAt: NOW + 60 * MIN } }), /WROTE/);
+    await assert.rejects(go(instant), /WROTE/);
+    await assert.rejects(go(null), /WROTE/);
+    await assert.rejects(go(null, { readPromise: async () => { throw new Error("down"); } }), /WROTE/);
+  });
+  test("an app that shows no delivery time is never stopped by it, and never waits for a store that is off", async () => {
+    await assert.rejects(place({}, { availability: shelf(3), readPromise: async () => later }), /WROTE/);
+    const off: AvailabilityReader = { ...shelf(3), storesServing: async () => (await shelf(3).storesServing("500001")).map((s) => ({ ...s, isOnline: false })) };
+    const old = await place({}, { availability: off });
+    assert.ok(!old.ok && old.code === "UNAVAILABLE_NEARBY");
+    await assert.rejects(go(later, { availability: off, promise: { mode: "LATER_TODAY", etaAt: NOW + 60 * MIN } }), /WROTE/);
+  });
+});
+
 describe("adding items to an order", () => {
   const order = { userId: "u1", status: "PLACED", vendorId: null, vendorStatus: "PENDING", payment: { method: "COD" }, items: [{ productId: "p0", variantId: null, quantity: 1 }], shippingAddress: { pincode: "500001" }, addItemRequests: ["request-old"] };
   const add = (requestId: string, stock: number) => addItemsCore(fakeStore({ "orders/GV-1": order }) as never, { uid: "u1", orderId: "GV-1", lines: [{ productId: "p1", variantId: null, quantity: 2 }], requestId, now: NOW, availability: shelf(stock) });
