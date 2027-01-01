@@ -44,6 +44,8 @@ export async function runJob(deps: JobDeps, jobId: string, pick: Chooser, untilM
   const claimed = await deps.claim(jobId);
   if (!claimed) return null;
   let state = claimed;
+  // A phone two accounts signed in on may still be saved under both: it gets the message once.
+  const told = new Set<string>();
   while (deps.now() < untilMs) {
     const { people, last } = await deps.page(state.cursor);
     if (last !== null) await deps.save(jobId, { ...state, cursor: last });
@@ -56,10 +58,12 @@ export async function runJob(deps: JobDeps, jobId: string, pick: Chooser, untilM
           const nudge = await pick(person);
           if (!nudge) return;
           const phones = await deps.tokens(person.uid);
-          if (phones.length === 0) return;
+          const fresh = phones.filter((p) => !told.has(p.token));
+          if (fresh.length === 0) return;
+          for (const p of fresh) told.add(p.token);
           reached += 1;
           const group = groups.get(nudge.key) ?? { nudge, phones: [] };
-          group.phones.push(...phones.map((p) => ({ uid: person.uid, ...p })));
+          group.phones.push(...fresh.map((p) => ({ uid: person.uid, ...p })));
           groups.set(nudge.key, group);
         }),
       );

@@ -490,7 +490,7 @@ These routes exist and are listed so the table is complete. Their limits and val
 | `/api/vendor/orders/[orderId]/cancel` | POST | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/vendor/orders/[orderId]/pickup` | GET, POST | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/vendor/payout-account` | PUT | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
-| `/api/vendor/profile` | PATCH | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
+| `/api/vendor/profile` | PATCH | vendor | IP 20/min, user 10/min | parseProfilePatch: pincodes, hours, map pin, own name (2 to 60 characters), photo (only a picture uploaded to GlowVai) | The registered store name cannot be changed here. |
 | `/api/vendor/reviews` | GET | vendor | see the route file | see the route file | Row added in the 12 Dec 2026 docs sweep; details are in the route file. |
 | `/api/vendor/settlements` | GET | vendor (approved) | IP 300/min, user 30/min (mem) | limit 1-50, cursor digits | This store's own payouts only (admin_settlements where vendorId is this store). UTR and paid date come from the admin PAYOUT ledger entry. At most 100 settlements read, cached 2 min. |
 | `/api/vendor/settlements/[id]` | GET | vendor (approved), must own the settlement | IP 300/min, user 30/min (mem) | id pattern | Another store's settlement answers NOT_FOUND. Orders inside are read by id (100 at most) and kept only when vendorUid is this store. |

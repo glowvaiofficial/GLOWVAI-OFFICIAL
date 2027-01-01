@@ -1,7 +1,7 @@
 // The customer's tracking view of one order: a projection built from an allow-list, so internal fields (vendor ids,
 // stock reservations, payment ids, the admin's notes, staff names in events, the tracking number of the admin) never leave
 // the server. Pure functions (no server imports).
-import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, firstRoundOf, heldUntil, offerStartOf } from "../vendor/offerWindow";
+import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, firstRoundOf, heldUntil, offerStartOf, rideHeldUntil } from "../vendor/offerWindow";
 import { DAY_MS, customerStatus, deliveredAtOf, isCancelled, toMillis, type Doc } from "./orderState";
 import { preferenceChangeBlock, parseSubstitutionPreference, SUBSTITUTION_LABELS, type SubstitutionPreference } from "./preferences";
 import { DELAY_BANNER_TTL_MS, isDelayReason, type DelayReason } from "./delayRules";
@@ -394,6 +394,9 @@ export function trackingPhase(stage: TrackingStage | null, cancelled: boolean, s
 /** An order placed at night, until the stores open. */
 export const NIGHT_COPY = { title: "Order placed for the morning", body: "Stores are closed now and open at 9 am. Your order goes to a store then, for delivery in the morning." };
 
+/** The same order once an open store took it, until riders are asked. */
+export const NIGHT_TAKEN_COPY = { title: "A store has your order", body: "It will come to you in the morning." };
+
 export const PHASE_COPY: Readonly<Record<TrackingPhase, { title: string; body: string }>> = {
   confirming: { title: "Confirming your order", body: "We are checking your order with the store." },
   store_accepted: { title: "Store accepted your order", body: "The store is getting your items ready." },
@@ -514,6 +517,7 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   const dispatch = (order.dispatch ?? {}) as Doc;
   const staffOffer = Boolean(dispatch.targetVendorUid) && Number(dispatch.targetUntil) > now;
   const held = !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && heldUntil({ ...order, createdAt: toMillis(order.createdAt) }, now) !== null;
+  const forMorning = !cancelled && stage !== null && stage > 1 && stage < 5 && !order.deliveryPartnerId && rideHeldUntil(order, now) !== null;
   const stillSearching =
     !staffOffer && !held && !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && !(typeof order.vendorId === "string" && order.vendorId) && offeredAt > 0 && now - offeredAt >= firstRoundOf(order);
 
@@ -528,6 +532,9 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   } else if (held) {
     title = NIGHT_COPY.title;
     subtitle = NIGHT_COPY.body;
+  } else if (forMorning) {
+    title = NIGHT_TAKEN_COPY.title;
+    subtitle = NIGHT_TAKEN_COPY.body;
   } else if (stage === null) {
     title = "Order in progress";
     subtitle = statusText(status);
@@ -553,7 +560,7 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
 
   const assigned = typeof order.deliveryPartnerId === "string" && order.deliveryPartnerId !== "";
   const phase: TrackingPhase = stillSearching ? "no_store" : trackingPhase(stage, cancelled, status, assigned, Boolean(order.riderAtStoreAt));
-  const pc = held ? NIGHT_COPY : phaseCopy(phase, riderFirstName);
+  const pc = held ? NIGHT_COPY : forMorning ? NIGHT_TAKEN_COPY : phaseCopy(phase, riderFirstName);
   const riderPoint = input.rider ? roundPoint(input.rider) : null;
   const riderStale = input.rider ? isRiderStale(input.rider.updatedAt, now) : false;
   const open = !cancelled && stage !== 9 && stage !== null;

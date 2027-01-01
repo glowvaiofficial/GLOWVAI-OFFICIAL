@@ -19,7 +19,7 @@ import { claimPushToken } from "@/lib/shop/pushTokenOwner";
 import { cashSummary, coordsOf, dropCoords, haversineKm, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
 import {
   advance, cleanDispatchSettings, DISPATCHABLE_STATUSES, EMPTY_STATE, needsEvaluation, offerStatus, alreadyAcceptedBy, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
-  RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec, restDeclines, canDecline, FAST_REOFFERS,
+  RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec, restDeclines, canDecline, FAST_REOFFERS, mayAskRiders,
 } from "./logic";
 import { notifyRiderOffer } from "./notify";
 import { candidateOf, rankPartners, waveOrder, type RankedPartner } from "./score";
@@ -29,6 +29,7 @@ import { readReason, RIDER_PASS_REASONS } from "@/lib/shop/askedReasons";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { askInRounds } from "@/lib/shop/keepOffering";
 import { ringCheckDue } from "@/lib/vendor/offerRing";
+import { rideHeldUntil } from "@/lib/vendor/offerWindow";
 import { closeIncidents, noteDecline, raise } from "@/lib/shop/watch";
 import { MISSED_ROUNDS, noRiderText } from "@/lib/shop/watchRules";
 
@@ -170,6 +171,7 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
     if (opts.target || opts.reset) throw new RiderError("INVALID_STATE", 409, "Only an order that is ready for pickup and has no rider can be offered.");
     return NOOP;
   }
+  if (!opts.target && !opts.reset && !mayAskRiders(first, firstOverlay, now)) return NOOP;
   const s0 = opts.reset ? EMPTY_STATE : restDeclines(riderStateOf(first), now);
   if (!opts.reset && !opts.target && !needsEvaluation(s0, now)) return NOOP;
 
@@ -284,7 +286,7 @@ export async function lazyAdvance(now = Date.now(), force = false): Promise<void
   lastLazy = now;
   try {
     const snap = await orders().where("status", "in", [...DISPATCHABLE_STATUSES]).limit(50).get();
-    const due = snap.docs.filter((d) => !str(d.get("deliveryPartnerId")) && needsEvaluation(riderStateOf(d.data() as Doc), now)).slice(0, 10);
+    const due = snap.docs.filter((d) => !str(d.get("deliveryPartnerId")) && rideHeldUntil(d.data() as Doc, now) === null && needsEvaluation(riderStateOf(d.data() as Doc), now)).slice(0, 10);
     if (due.length === 0) return;
     const riders = await loadOnlineRiders();
     for (const d of due) await runDispatch(d.id, { riders }, now).catch(() => NOOP);
@@ -297,7 +299,7 @@ export async function lazyAdvance(now = Date.now(), force = false): Promise<void
 export async function ridersStillNeeded(now = Date.now()): Promise<boolean> {
   try {
     const snap = await orders().where("status", "in", [...DISPATCHABLE_STATUSES]).limit(50).get();
-    if (snap.docs.every((d) => str(d.get("deliveryPartnerId")))) return false;
+    if (snap.docs.every((d) => str(d.get("deliveryPartnerId")) || rideHeldUntil(d.data() as Doc, now) !== null)) return false;
     await lazyAdvance(now, true);
     return true;
   } catch (err) {
@@ -317,7 +319,7 @@ export async function askRidersAgain(orderId: string, now = Date.now()): Promise
 const keepAskingRiders = (orderId: string): Promise<number> =>
   askInRounds(async () => {
     const [snap, ov] = await db().getAll(orders().doc(orderId), overlays().doc(orderId));
-    if (!snap.exists || !isReadyUnassigned(snap.data() as Doc, ov.exists ? (ov.data() as Doc) : null)) return false;
+    if (!snap.exists || !mayAskRiders(snap.data() as Doc, ov.exists ? (ov.data() as Doc) : null, Date.now())) return false;
     await runDispatch(orderId);
     return true;
   });

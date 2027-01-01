@@ -6,6 +6,7 @@
 //   { wave, waveStartedAt, waveEndsAt, offeredTo[], declinedBy[], exhausted, exhaustedAt?, targetPartnerId?, targetUntil? }
 import { resolveEarning, NO_PAYOUT, type PayoutRule } from "../payout";
 import { istClock } from "../../shop/slots";
+import { rideHeldUntil } from "../../vendor/offerWindow";
 import { coordsOf, dropCoords, etaMinutes, haversineKm, isCancelled, itemsCount, paymentView, type Doc, type Rates } from "../rules";
 
 export const str = (v: unknown) => (typeof v === "string" ? v : "");
@@ -265,6 +266,9 @@ export function stateDoc(s: RiderState): Doc {
  *  already on the way when the store marks it ready. The pickup itself still needs the ready code. */
 export const DISPATCHABLE_STATUSES = ["PACKED", "READY_FOR_PICKUP"] as const;
 const dispatchable = (status: unknown) => (DISPATCHABLE_STATUSES as readonly string[]).includes(str(status));
+
+/** As isReadyUnassigned, for the automatic offers: a night order waits for the morning (staff may still send a rider). */
+export const mayAskRiders = (order: Doc, overlay: Doc | null | undefined, now: number): boolean => isReadyUnassigned(order, overlay) && rideHeldUntil(order, now) === null;
 
 export function isReadyUnassigned(order: Doc, overlay: Doc | null | undefined): boolean {
   return dispatchable(order.status) && !str(order.deliveryPartnerId) && !isCancelled(order, overlay);

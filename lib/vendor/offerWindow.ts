@@ -5,7 +5,7 @@
 // An order never runs out (owner decision, 25 Dec 2026): when the window ends with no store, the next round starts and the
 // same stores are asked again, until one accepts or the customer cancels. While the shop is closed it rests until opening time.
 // Pure: no server imports, so the vendor rules, the customer tracking view and the tests all share it.
-import { isShopOpen, nextOpenAt } from "../shop/slots";
+import { isShopOpen, istInstant, nextOpenAt } from "../shop/slots";
 
 export const OFFER_WINDOW_DEFAULT_MS = 5 * 60_000;
 export const OFFER_WINDOW_MIN_MS = 3 * 60_000;
@@ -52,6 +52,18 @@ export function heldUntil(order: (OfferTimes & { createdAt?: unknown }) | null |
   if (start <= 0 || isShopOpen(now)) return null;
   const waited = now - start;
   return waited >= 0 && waited < offerWindowOf(order) ? null : nextOpenAt(now);
+}
+
+/** From this hour riders may be asked for an order that was placed for the morning. */
+export const MORNING_RIDE_HOUR = 7;
+
+/** A store that is open at night may take and pack a night order at once, but nobody rides to a sleeping customer: when riders
+ *  may be asked, or null when they may be asked now. */
+export function rideHeldUntil(order: OfferTimes | null | undefined, now: number): number | null {
+  const opens = Number(order?.openingAt);
+  if (!Number.isFinite(opens) || opens <= 0) return null;
+  const from = istInstant(opens, 0, MORNING_RIDE_HOUR);
+  return now < from ? from : null;
 }
 
 /** The window this order was promised (its own stored value, else the default). */

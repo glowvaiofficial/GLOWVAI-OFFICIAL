@@ -17,7 +17,11 @@ export type VendorStateName =
   | "SUSPENDED";
 
 export interface VendorApplicationView {
+  /** The registered name GlowVai checked. */
   storeName: string;
+  /** What the store calls itself in its own app (owners of several shops tell them apart by it). */
+  displayName?: string;
+  photoUrl?: string;
   ownerName: string;
   contactNumber: string;
   email: string;
@@ -52,6 +56,8 @@ export interface VendorMe {
   lastSeenAt: number | null;
   reason?: string;
   requestedDocuments?: string[];
+  /** "Get orders first" runs until then. Absent when it was never on. */
+  priorityUntil?: number;
   application: VendorApplicationView | null;
 }
 
@@ -73,6 +79,8 @@ export interface OperatingVendor {
    * null: the store is not assigned to a configured area, so only servicePincodes decide (as before).
    */
   areaPincodes?: string[] | null;
+  /** The paid plan "Get orders first" runs until then (admin_vendors.priorityUntil, set by staff). */
+  priorityUntil?: number | null;
 }
 
 export const applicationIdFor = (uid: string) => `VAPP-${uid}`;
@@ -231,6 +239,8 @@ function applicationView(app: Doc, overlay: Doc | null = null): VendorApplicatio
   const pin = ((overlay?.coordinates as Doc | undefined) ?? app.coordinates) as Doc | undefined;
   if (pin && typeof pin.latitude === "number" && typeof pin.longitude === "number") view.coordinates = { latitude: pin.latitude, longitude: pin.longitude };
   if (app.isOnline !== true && str(app.pauseReason)) view.pauseReason = str(app.pauseReason);
+  if (str(app.displayName)) view.displayName = str(app.displayName);
+  if (str(app.photoUrl)) view.photoUrl = str(app.photoUrl);
   if (str(app.gstNumber)) view.gstNumber = str(app.gstNumber);
   if (str(app.businessRegistrationNumber)) view.businessRegistrationNumber = str(app.businessRegistrationNumber);
   if (str(app.panLast4)) view.panLast4 = str(app.panLast4);
@@ -265,6 +275,8 @@ export function toVendorMe(uid: string, app: Doc | null, overlay: Doc | null): V
     application: app ? applicationView(app, overlay) : null,
   };
   if (s.reason) me.reason = s.reason;
+  const priority = num(overlay?.priorityUntil);
+  if (priority) me.priorityUntil = priority;
   if (s.requestedDocuments) me.requestedDocuments = s.requestedDocuments;
   return me;
 }
@@ -282,6 +294,7 @@ export function operatingVendor(uid: string, app: Doc | null, overlay: Doc | nul
     lastSeenAt: num(app?.lastSeenAt),
     servicePincodes: overlayPincodes(overlay) ?? arr(app?.servicePincodes).map(str).filter(Boolean),
     areaPincodes: areaPincodesOf(overlay, areas, now),
+    priorityUntil: num(overlay?.priorityUntil),
   };
 }
 

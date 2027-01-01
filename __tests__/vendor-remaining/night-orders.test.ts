@@ -2,12 +2,14 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { offerTimesAt } from "../../lib/shop/slots";
-import { offerBlock } from "../../lib/vendor/orders";
+import { offerBlock, toVendorOrder } from "../../lib/vendor/orders";
 import { orderStillRinging } from "../../lib/vendor/offerRing";
-import { NIGHT_OFFER_WINDOW_MS, heldUntil, offerWindowOf } from "../../lib/vendor/offerWindow";
+import { NIGHT_OFFER_WINDOW_MS, heldUntil, offerWindowOf, rideHeldUntil } from "../../lib/vendor/offerWindow";
 import { isDueNightOrder, releaseNightOrders } from "../../lib/shop/nightOrders";
 import { nearbyShortfall, type AvailabilityReader } from "../../lib/catalog/availability";
-import { NIGHT_COPY, liveTrackingView } from "../../lib/shop/tracking";
+import { stuckOrder } from "../../lib/shop/opsAlertRules";
+import { mayAskRiders } from "../../lib/rider/dispatch/logic";
+import { NIGHT_COPY, NIGHT_TAKEN_COPY, liveTrackingView } from "../../lib/shop/tracking";
 import type { OperatingVendor } from "../../lib/vendor/state";
 
 const ist = (hour: number, minute = 0, day = 6) => Date.UTC(2026, 10, day, hour, minute) - 5.5 * 3600_000;
@@ -19,10 +21,11 @@ const night = (extra: Doc = {}): Doc => ({ orderId: "GV-N", status: "PLACED", ve
 const vendor = (extra: Doc = {}) => ({ uid: "a", canOperate: true, isOnline: true, servicePincodes: ["500001"], areaPincodes: null, ...extra }) as unknown as OperatingVendor;
 
 describe("a night order", () => {
-  test("no store sees it, nothing rings before opening", () => {
+  test("a store that is switched on may take it at once, a closed one does not see it, and nothing keeps ringing before opening", () => {
     for (const at of [PLACED, PLACED + 10 * MIN, ist(3, 0, 7), OPEN - 1]) {
       assert.equal(heldUntil(night(), at), OPEN);
-      assert.equal(offerBlock(night(), vendor(), at), "HELD");
+      assert.equal(offerBlock(night(), vendor(), at), null);
+      assert.equal(offerBlock(night(), vendor({ isOnline: false }), at), "OFFLINE");
       assert.equal(orderStillRinging(night(), at), false);
       assert.equal(isDueNightOrder(night(), at), false);
     }
@@ -37,12 +40,35 @@ describe("a night order", () => {
   test("staff can send it to one store before opening", () => {
     const sent = night({ dispatch: { targetVendorUid: "a", targetUntil: PLACED + 10 * MIN } });
     assert.equal(offerBlock(sent, vendor(), PLACED + MIN), null);
-    assert.equal(offerBlock(sent, vendor({ uid: "b" }), PLACED + MIN), "HELD");
+    assert.equal(offerBlock(sent, vendor({ uid: "b" }), PLACED + MIN), "TARGETED");
   });
   test("offered again after a store gave it back: the ordinary window", () => {
     const again = night({ offerStartedAt: OPEN + 20 * MIN });
     assert.equal(offerWindowOf(again), 5 * MIN);
     assert.equal(heldUntil(again, OPEN + 20 * MIN), null);
+  });
+  test("a store that took it in the night sees no countdown and when the customer expects it", () => {
+    const view = toVendorOrder(night(), { uid: "a", isOffer: true, orderId: "GV-N", now: ist(2, 0, 7) });
+    assert.equal(view.offerExpiresAt, undefined);
+    assert.equal(view.deliverFrom, OPEN);
+    const day = toVendorOrder(night(), { uid: "a", isOffer: true, orderId: "GV-N", now: OPEN + MIN });
+    assert.equal(day.offerExpiresAt, OPEN + 60 * MIN);
+    assert.equal(day.deliverFrom, undefined);
+  });
+  test("riders are asked from 7 in the morning, and the customer reads that it comes then", () => {
+    const packed = night({ status: "PACKED", vendorId: "VAPP-a", vendorUid: "a", vendorAcceptedAt: ist(23) });
+    assert.equal(rideHeldUntil(packed, ist(2, 0, 7)), ist(7, 0, 7));
+    assert.equal(mayAskRiders(packed, null, ist(2, 0, 7)), false);
+    assert.equal(mayAskRiders(packed, null, ist(7, 0, 7)), true);
+    assert.equal(rideHeldUntil(night({ openingAt: undefined }), ist(12)), null);
+    const view = (order: Doc, now: number) => liveTrackingView({ order, overlay: null, now, orderId: "GV-N", rider: null, riderFirstName: "", store: null, storePhone: null } as never);
+    assert.equal(view(packed, ist(2, 0, 7)).title, NIGHT_TAKEN_COPY.title);
+    assert.notEqual(view(packed, ist(8, 0, 7)).title, NIGHT_TAKEN_COPY.title);
+  });
+  test("the owner is not told at night that a taken order is slow", () => {
+    const taken = night({ status: "VENDOR_ACCEPTED", vendorId: "VAPP-a", vendorAcceptedAt: ist(23), updatedAt: ist(23) });
+    assert.equal(stuckOrder("GV-N", taken, null, ist(6, 0, 7)), null);
+    assert.equal(stuckOrder("GV-N", taken, null, OPEN + 120 * MIN)?.reason, "store has not packed it");
   });
   test("a day order is untouched", () => {
     const day = night({ createdAt: ist(12), offerStartedAt: undefined, openingAt: undefined });

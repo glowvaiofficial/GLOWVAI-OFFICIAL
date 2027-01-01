@@ -12,9 +12,9 @@ import type { Firestore } from "firebase-admin/firestore";
 import { db, messaging } from "@/lib/shop/server";
 import { sendExpoBatch } from "@/lib/shop/notifications/expoSend";
 import { PUSH_TOKEN_MAX, notifyVendorOfferWith, sendOfferBySender, type OfferMessage, type OfferPushDeps, type OfferPushResult, type OfferSendReport } from "./push";
-import { declinedBy, offerBlock, orderPincode } from "./orders";
+import { declinedBy, offerBlock, orderPincode, PRIORITY_MS } from "./orders";
 import { heldUntil, offerStartOf } from "./offerWindow";
-import { alertFree, mayRingAgain, orderStillRinging, poolDue, ringCheckDue, ringDue, ringEntryOf, ringNotification, RING_CHANNEL, RING_FAST_REPEATS, RING_GAP_MS, type RingEntry } from "./offerRing";
+import { alertFree, mayRingAgain, orderStillRinging, poolDue, ringCheckDue, ringDue, ringEntryOf, ringNotification, POOL_GAP_MS, RING_CHANNEL, RING_FAST_REPEATS, RING_GAP_MS, type RingEntry } from "./offerRing";
 import { ordersWithStock } from "./offerStock";
 import { logOrderEvent } from "@/lib/shop/orderEventLogStore";
 import { askToKeepOffering } from "@/lib/shop/keepOffering";
@@ -404,29 +404,54 @@ async function askNewStores(store: Firestore, orderId: string, order: RoutingDoc
 }
 
 /**
+ * The stores with the paid priority plan among `uids`, when the order is theirs alone for PRIORITY_MS; null when there are none
+ * (or nobody else to hold it back from). The look-up of the other stores is made due right after that minute, so the next pass
+ * (keepRinging, the customer's tracking screen or any open app) rings them. Never throws: without it everyone is asked at once.
+ */
+async function priorityFirst(store: Firestore, orderId: string, order: RoutingDoc, uids: string[], now: number): Promise<string[] | null> {
+  try {
+    // One head start per order.
+    if (((order.dispatch ?? {}) as RoutingDoc).firstUntil) return null;
+    const rows = await Promise.all(uids.map(async (uid) => ((operatorOf(await loadVendor(uid)).priorityUntil ?? 0) > now ? uid : null)));
+    const first = rows.filter((uid): uid is string => uid !== null).slice(0, OFFER_POOL_PUSH_LIMIT);
+    if (first.length === 0 || first.length === uids.length) return null;
+    await store.collection("orders").doc(orderId).update({ "dispatch.firstFor": first, "dispatch.firstUntil": now + PRIORITY_MS, updatedAt: now });
+    await ringRef(store, orderId).set({ orderId, poolAt: now - POOL_GAP_MS + PRIORITY_MS }, { merge: true });
+    return first;
+  } catch (err) {
+    console.error("[vendor-notify] priority failed", (err as { code?: string })?.code ?? "UNKNOWN");
+    return null;
+  }
+}
+
+/**
  * Pushes an offer to the stores that can take this order right now (storesFor), at most OFFER_POOL_PUSH_LIMIT. Then keeps
- * asking in the background until one accepts or the order is cancelled. Never throws.
+ * asking in the background until one accepts or the order is cancelled. At night only the stores that are open are asked, once;
+ * releaseNightOrders (lib/shop/nightOrders.ts) rings the others when they open. Never throws.
  */
 export async function notifyOfferPool(store: Firestore, orderId: string, pincode: string): Promise<void> {
   if (!pincode || !orderId) return;
+  let night = false;
   try {
     const order = (await store.collection("orders").doc(orderId).get()).data() as RoutingDoc | undefined;
     if (!order) return;
-    // Placed at night: releaseNightOrders (lib/shop/nightOrders.ts) rings the stores when they open.
-    if (heldUntil(order, Date.now()) !== null) return;
     const now = Date.now();
+    night = heldUntil(order, now) !== null;
     // A lost note only means the stores are looked up again sooner.
     const noted = ringRef(store, orderId).set({ orderId, poolAt: now }, { merge: true }).catch(() => undefined);
     const [{ uids, why }] = await Promise.all([storesFor(store, order, pincode), noted]);
     // Ranking (Phase 3): always worked out and written for review. While it is off it only decides who is left out when more
     // than OFFER_POOL_PUSH_LIMIT stores can take the order.
-    const ordered = await rankAndRecord(store, orderId, order, uids, now);
-    if (ordered.length === 0) await tellNoStore(store, orderId, pincode, why);
+    const ranked = await rankAndRecord(store, orderId, order, uids, now);
+    const first = await priorityFirst(store, orderId, order, uids, now);
+    const ordered = first ?? ranked;
+    // At night nobody needs to be open: the owner is not told.
+    if (ordered.length === 0 && !night) await tellNoStore(store, orderId, pincode, why);
     await askStores(store, orderId, order, ordered, {});
     if (ordered.length > 0) await logOrderEvent(orderId, "vendor_notified", "System");
   } catch (err) {
     console.error("[vendor-notify] offer pool failed", (err as { code?: string })?.code ?? "UNKNOWN");
   }
   // Also when no store was rung or a read failed: one may come online in a minute.
-  keepRinging(store, orderId);
+  if (!night) keepRinging(store, orderId);
 }

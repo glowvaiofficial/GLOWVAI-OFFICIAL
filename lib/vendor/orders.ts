@@ -48,6 +48,8 @@ export interface VendorOrder extends OrderFlowView {
   timeline: TimelineEntry[];
   /** Offers: when the round running now ends (roundEndsAt). The order stays open to accept after that, until a store takes it. */
   offerExpiresAt?: number;
+  /** Placed while the stores were closed: the customer expects it in the morning, from this time. */
+  deliverFrom?: number;
   /** Pickup code state for my order (the code itself comes only from GET /orders/{id}/pickup). */
   pickup?: { issued: boolean; verifiedAt: number | null };
 }
@@ -95,19 +97,27 @@ export const isStaffCancelled = (overlay: Doc | null | undefined) => str(overlay
 
 export const isUnassigned = (order: Doc) => (order.vendorId === null || order.vendorId === undefined || order.vendorId === "") && !order.vendorUid;
 
-export type OfferBlock = "HELD" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
+export type OfferBlock = "PRIORITY" | "NOT_PLACED" | "ASSIGNED" | "NOT_OPERATING" | "OFFLINE" | "PINCODE" | "AREA" | "TARGETED" | "DECLINED";
+
+/** Stores with the paid priority plan that were asked first have this long before the others see the order. */
+export const PRIORITY_MS = 60_000;
+
+/** True while the order is still only with the stores that pay to be asked first. */
+export function priorityHolds(order: Doc, uid: string, now: number): boolean {
+  const d = (order.dispatch ?? {}) as Doc;
+  return num(d.firstUntil) > now && Array.isArray(d.firstFor) && d.firstFor.length > 0 && !d.firstFor.includes(uid);
+}
 
 /**
  * Why `order` is not in `vendor`'s offer pool, or null when it is. The store's own switch (isOnline) says whether it is
  * open. When its app was last seen does not matter: a store that is switched on is open even with the app closed, and a
- * new order rings its phone.
+ * new order rings its phone. That holds at night too: an open store may take a night order at once; the closed ones are rung at
+ * opening time.
  */
 export function offerBlock(order: Doc, vendor: OperatingVendor, now: number): OfferBlock | null {
   if (!isUnassigned(order)) return "ASSIGNED";
   if (str(order.status) !== "PLACED") return "NOT_PLACED";
   const staffTarget = str(((order.dispatch ?? {}) as Doc).targetVendorUid) === vendor.uid && num(((order.dispatch ?? {}) as Doc).targetUntil) > now;
-  // Placed at night, or still waiting at closing time: it goes to the stores at opening time, unless staff send it to one before.
-  if (heldUntil(order, now) !== null && !staffTarget) return "HELD";
   if (!vendor.canOperate) return "NOT_OPERATING";
   if (!vendor.isOnline) return "OFFLINE";
   const pin = orderPincode(order);
@@ -118,6 +128,7 @@ export function offerBlock(order: Doc, vendor: OperatingVendor, now: number): Of
   const d = (order.dispatch ?? {}) as Doc;
   if (str(d.targetVendorUid) && str(d.targetVendorUid) !== vendor.uid && num(d.targetUntil) > now) return "TARGETED";
   if (declineHolds(order, vendor.uid, now)) return "DECLINED";
+  if (!staffTarget && priorityHolds(order, vendor.uid, now)) return "PRIORITY";
   return null;
 }
 
@@ -241,7 +252,10 @@ export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean;
       if (first) out.customerFirstName = first;
     }
   }
-  if (out.isOffer) out.offerExpiresAt = roundEndsAt(order, opts.now ?? Date.now());
+  const at = opts.now ?? Date.now();
+  // At night there is no countdown: the order waits for the morning.
+  if (out.isOffer && heldUntil(order, at) === null) out.offerExpiresAt = roundEndsAt(order, at);
+  if (num(order.openingAt) > at) out.deliverFrom = num(order.openingAt);
   if (mine) {
     const p = (order.pickup ?? {}) as Doc;
     out.pickup = { issued: codeIssuedForThisStore(order), verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };

@@ -319,6 +319,12 @@ describe("sending", () => {
     assert.equal(await runJob(f.deps, "j", nudge, 1000), null);
     assert.equal(f.got.length, 5);
   });
+  it("a phone saved under two accounts gets it once", async () => {
+    const f = fake(["a", "b", "c", "d", "e"], 2);
+    const sent: string[] = [];
+    await runJob({ ...f.deps, tokens: async (uid) => [{ id: uid, token: uid === "d" ? "a" : uid }], send: async (tokens) => (sent.push(...tokens), { sent: tokens.length, failed: 0, gone: [] }) }, "j", nudge, 1000);
+    assert.deepEqual(sent, ["a", "b", "c", "e"]);
+  });
   it("after a stop in the middle nobody gets it twice", async () => {
     const f = fake(["a", "b", "c", "d", "e"], 2);
     f.crash("d");

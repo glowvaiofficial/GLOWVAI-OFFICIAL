@@ -46,7 +46,8 @@ export const POST = vendorRoute<{ orderId: string }>({ route: "packed", ip: perM
 
     const now = Date.now();
     // Packed after the promised time: the app asks why. A missing or odd answer (older apps) never stops the packing.
-    const acceptedAt = Number(order.vendorAcceptedAt) || 0;
+    // A night order taken before opening time is late only after the stores open.
+    const acceptedAt = Number(order.vendorAcceptedAt) ? Math.max(Number(order.vendorAcceptedAt), Number(order.openingAt) || 0) : 0;
     const late = acceptedAt > 0 && now > acceptedAt + PACK_MINUTES * 60_000;
     const why = late ? readReason(STORE_LATE_REASONS, body?.lateReason, body?.lateNote) : null;
     const patch: Doc = {
