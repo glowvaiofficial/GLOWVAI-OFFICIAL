@@ -10,7 +10,7 @@ import { chatUnread } from "./orderChat";
 import { slowDocs } from "./slowDocs";
 import { notifyOrderEvent } from "./orderEvents";
 import { customerStatus, type Doc } from "./orderState";
-import { liveTrackingView, routedEtaMinutes, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, vendorLocation, type LiveTracking } from "./tracking";
+import { carriedEtaMinutes, haversineKm, liveTrackingView, routedEtaMinutes, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, vendorLocation, type LiveTracking } from "./tracking";
 import { customerLocation, OUT, type Doc as RiderDoc } from "../rider/rules";
 import { customerCode } from "../rider/deliveries";
 import { ORDER_ID_RE } from "../rider/assignments";
@@ -85,20 +85,35 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
     store: storeInfo && storeInfo.address ? storeInfo : null,
     storePhone: siteConfig.storePhone || null,
   });
-  return { ...withRoutedEta(view, now), chatUnread: chatUnread(order) };
+  return { ...(await withRoutedEta(view, orderId, now)), chatUnread: chatUnread(order) };
 }
 
-// The arrival estimate from the road route when one is already known for this trip (the map's route lookup fills the
-// cache); otherwise the distance formula stands. A lookup is started after the answer so the next poll can use it.
-// Never slows or breaks the tracking answer.
-function withRoutedEta(view: LiveTracking, now: number): LiveTracking {
+// The arrival estimate follows the road, and does not jump. A road time already known for this trip is used; when there is
+// none, one lookup gets a short wait; when that is late or refused, the trip's last road time is scaled to what is left.
+// Only a trip that never had a road time uses the distance formula. Never breaks the tracking answer.
+const ETA_WAIT_MS = 1_200;
+const lastRoad = new Map<string, { km: number; drivingMin: number }>();
+
+async function withRoutedEta(view: LiveTracking, orderId: string, now: number): Promise<LiveTracking> {
   const rider = view.map.rider;
   const home = view.map.customer;
   if (view.etaMinutes === null || !rider || !home) return view;
-  const known = cachedRoute(rider, home, now);
-  if (known) return { ...view, etaMinutes: routedEtaMinutes(known.durationMin) };
-  void runAfter("eta route", () => routeBetween(rider, home));
-  return view;
+  const km = haversineKm(rider, home);
+  let known = cachedRoute(rider, home, now);
+  if (!known) {
+    const lookup = routeBetween(rider, home);
+    void runAfter("eta route", () => lookup);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    known = await Promise.race([lookup, new Promise<null>((done) => { timer = setTimeout(() => done(null), ETA_WAIT_MS); })]).catch(() => null);
+    clearTimeout(timer);
+  }
+  if (known) {
+    if (!lastRoad.has(orderId) && lastRoad.size >= 500) lastRoad.delete(lastRoad.keys().next().value as string);
+    lastRoad.set(orderId, { km, drivingMin: known.durationMin });
+    return { ...view, etaMinutes: routedEtaMinutes(known.durationMin) };
+  }
+  const carried = carriedEtaMinutes(lastRoad.get(orderId) ?? null, km);
+  return carried === null ? view : { ...view, etaMinutes: carried };
 }
 
 /**

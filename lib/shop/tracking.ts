@@ -365,6 +365,13 @@ export function routedEtaMinutes(drivingMinutes: number): number {
   return Math.min(ETA_MAX, Math.max(ETA_MIN, Math.ceil(drivingMinutes + ETA_HANDOVER_MIN)));
 }
 
+/** The estimate between two road lookups: the trip's last road time, scaled by how much of the distance is left. Keeps the
+ *  minutes from jumping between the road figure and the straight-line formula. Null when the last lookup cannot be used. */
+export function carriedEtaMinutes(last: { km: number; drivingMin: number } | null, kmNow: number): number | null {
+  if (!last || !(last.km > 0.05) || !(last.drivingMin > 0) || !(kmNow >= 0)) return null;
+  return routedEtaMinutes(last.drivingMin * (kmNow / last.km));
+}
+
 export type TrackingPhase =
   | "confirming" | "store_accepted" | "packing" | "finding_rider" | "rider_assigned" | "rider_at_store"
   | "out_for_delivery" | "arriving" | "arrived" | "delivered" | "cancelled" | "no_store" | "unknown";
