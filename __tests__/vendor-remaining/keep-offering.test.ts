@@ -74,7 +74,7 @@ describe("closing time", () => {
     for (const at of [CLOSE, CLOSE + 4 * HOUR, morning - 1]) {
       assert.equal(heldUntil(o, at), morning);
       assert.equal(orderStillRinging(o, at), false);
-      assert.equal(offerBlock(o, vendor(), at), "HELD");
+      assert.equal(offerBlock(o, vendor(), at), null, "a store that is open at night may still take it");
     }
     assert.equal(orderStillRinging(o, morning), true);
     assert.equal(offerBlock(o, vendor(), morning), null);

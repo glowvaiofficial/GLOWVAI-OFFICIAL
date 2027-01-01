@@ -1,6 +1,6 @@
 // What a store changed about itself, in plain words for the admin's timeline (vendorActivity). Pure: no reads or writes.
 type Doc = Record<string, unknown>;
-export interface ActivityEntry { kind: "LOCATION" | "PINCODES" | "HOURS" | "ONLINE" | "OFFLINE"; from: string; to: string }
+export interface ActivityEntry { kind: "LOCATION" | "PINCODES" | "HOURS" | "ONLINE" | "OFFLINE" | "NAME" | "PHOTO"; from: string; to: string }
 
 /** Newest first when read in id order, so the admin reads the latest entries of one store without a database index. */
 export const activityId = (vendorId: string, at: number, kind: string): string => `${vendorId}_${String(9_999_999_999_999 - at).padStart(13, "0")}_${kind}`;
@@ -27,5 +27,7 @@ export function profileActivity(before: Doc, patch: Doc): ActivityEntry[] {
   add("LOCATION", "coordinates", pin);
   add("PINCODES", "servicePincodes", pins);
   add("HOURS", "operatingHours", hours);
+  add("NAME", "displayName", (v) => (typeof v === "string" ? v : ""));
+  add("PHOTO", "photoUrl", (v) => (typeof v === "string" ? v : ""));
   return out;
 }

@@ -79,10 +79,11 @@ export function stuckOrder(id: string, order: Doc, overlay: Doc | null | undefin
     case "VENDOR_REJECTED":
       return item("rejected", "store turned it down", updated);
     case "VENDOR_ACCEPTED":
-      return item("packing", "store has not packed it", at(order.vendorAcceptedAt, updated), STUCK_AFTER.packing);
+      return item("packing", "store has not packed it", Math.max(at(order.vendorAcceptedAt, updated), at(order.openingAt)), STUCK_AFTER.packing);
     case "PACKED":
     case "READY_FOR_PICKUP": {
-      const ready = at(order.vendorReadyAt, order.vendorPackedAt, updated);
+      // A night order packed before opening time is only due in the morning.
+      const ready = Math.max(at(order.vendorReadyAt, order.vendorPackedAt, updated), at(order.openingAt));
       return str(order.deliveryPartnerId)
         ? item("pickup", "rider has not picked it up", at(order.assignedAt, ready), STUCK_AFTER.pickup)
         : item("no-rider", "packed, no rider", ready, STUCK_AFTER.noRider);

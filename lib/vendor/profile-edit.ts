@@ -1,13 +1,17 @@
 ﻿import { INDIA_BOUNDS } from "@/lib/vendor/validation";
+import { isOwnImageUrl } from "@/lib/catalog/imageUpload";
 import { checkHours, checkServicePincodes, type Checked } from "@/lib/vendor-web/validation";
 
 export interface ProfilePatch {
   servicePincodes?: string[];
   operatingHours?: { openTime: string; closeTime: string; isOpenToday: boolean };
   coordinates?: { latitude: number; longitude: number };
+  /** null clears it. */
+  displayName?: string | null;
+  photoUrl?: string | null;
 }
 
-const ALLOWED = ["servicePincodes", "operatingHours", "coordinates"];
+const ALLOWED = ["servicePincodes", "operatingHours", "coordinates", "displayName", "photoUrl"];
 
 /**
  * Validates the body of PATCH /api/vendor/profile. Unknown fields, non-arrays, duplicates and bad values are refused
@@ -18,7 +22,7 @@ export function parseProfilePatch(body: unknown, storePincode: string): Checked<
   const b = body as Record<string, unknown>;
   const unknown = Object.keys(b).find((k) => !ALLOWED.includes(k));
   if (unknown) return { ok: false, field: unknown, error: "That detail cannot be changed here." };
-  if (b.servicePincodes === undefined && b.operatingHours === undefined && b.coordinates === undefined) return { ok: false, field: "body", error: "Send the pincodes, the opening hours or the store location to change." };
+  if (ALLOWED.every((k) => b[k] === undefined)) return { ok: false, field: "body", error: "Send the pincodes, the opening hours or the store location to change." };
   const out: ProfilePatch = {};
   if (b.servicePincodes !== undefined) {
     if (!Array.isArray(b.servicePincodes)) return { ok: false, field: "servicePincodes", error: "Send the pincodes as a list." };
@@ -49,6 +53,16 @@ export function parseProfilePatch(body: unknown, storePincode: string): Checked<
     if (typeof latitude !== "number" || typeof longitude !== "number" || !Number.isFinite(latitude) || !Number.isFinite(longitude)) return { ok: false, field: "coordinates", error: "The store location must be numbers." };
     if (latitude < INDIA_BOUNDS.minLat || latitude > INDIA_BOUNDS.maxLat || longitude < INDIA_BOUNDS.minLng || longitude > INDIA_BOUNDS.maxLng) return { ok: false, field: "coordinates", error: "The store location must be in India." };
     out.coordinates = { latitude: Math.round(latitude * 1e6) / 1e6, longitude: Math.round(longitude * 1e6) / 1e6 };
+  }
+  if (b.displayName !== undefined) {
+    const name = typeof b.displayName === "string" ? b.displayName.normalize("NFC").replace(/\s+/g, " ").trim() : b.displayName === null ? null : undefined;
+    if (name === undefined || (name !== null && (name.length < 2 || name.length > 60))) return { ok: false, field: "displayName", error: "The store name must be 2 to 60 characters." };
+    if (name !== null && /[<>\p{Cc}]/u.test(name)) return { ok: false, field: "displayName", error: "The store name has a character that is not allowed." };
+    out.displayName = name;
+  }
+  if (b.photoUrl !== undefined) {
+    if (b.photoUrl !== null && !(typeof b.photoUrl === "string" && isOwnImageUrl(b.photoUrl))) return { ok: false, field: "photoUrl", error: "Add the photo from the app." };
+    out.photoUrl = b.photoUrl as string | null;
   }
   return { ok: true, value: out };
 }

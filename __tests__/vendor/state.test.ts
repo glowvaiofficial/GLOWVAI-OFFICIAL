@@ -159,6 +159,7 @@ describe("toVendorMe", () => {
       lastSeenAt: 10,
       servicePincodes: ["560038", "560008"],
       areaPincodes: null,
+      priorityUntil: null,
     });
   });
 });
