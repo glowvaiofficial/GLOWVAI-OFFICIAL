@@ -28,6 +28,8 @@ export interface StockChange {
 
 export interface Shortage {
   productId: string;
+  /** Set for one option of a product. */
+  variantId?: string;
   name: string;
   requested: number;
   available: number;
@@ -119,6 +121,17 @@ export function planRelease(reservation: unknown, products: Map<string, ProductS
     out.push({ productId: line.productId, quantity: line.quantity, before, after: Math.min(MAX_STOCK, before + line.quantity) });
   }
   return out;
+}
+
+// The reservation lines after a retake that found too little: each short line keeps only what was really taken, so a later
+// release gives back that much and no more.
+export function linesTaken<T extends { productId: string; variantId?: string; quantity: number }>(lines: T[], short: { productId: string; variantId?: string; available: number }[]): T[] {
+  return lines
+    .map((l) => {
+      const s = short.find((x) => x.productId === l.productId && x.variantId === l.variantId);
+      return s ? { ...l, quantity: Math.min(l.quantity, s.available) } : l;
+    })
+    .filter((l) => l.quantity > 0);
 }
 
 // A payment that is confirmed after its reservation was released (a failed attempt, then a successful retry) takes the

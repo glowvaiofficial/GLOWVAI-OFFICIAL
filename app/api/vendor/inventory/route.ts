@@ -4,7 +4,7 @@ import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { inventoryCol, loadVendor, operatorOf } from "@/lib/vendor/store";
 import { mayManageStore } from "@/lib/vendor/state";
-import { inventoryKey, parseInventory, variantLineProblem } from "@/lib/vendor/validation";
+import { inventoryKey, parseInventory, stockToSave, variantLineProblem } from "@/lib/vendor/validation";
 import { isLiveStatus } from "@/lib/catalog/liveStatus";
 
 export const dynamic = "force-dynamic";
@@ -98,12 +98,9 @@ export const PUT = vendorRoute({ route: "inventory-put", ip: perMinute(30), user
 
   const store = db();
   const items = parsed.value;
-  // One getAll for the products and my current lines (to keep lastRestockedAt when stock did not go up).
   const productRefs = items.map((it) => store.collection("products").doc(it.productId));
   const lineRefs = items.map((it) => inventoryCol(me.uid).doc(inventoryKey(it.productId, it.variantId)));
-  const snaps = await store.getAll(...productRefs, ...lineRefs);
-  const products = snaps.slice(0, items.length);
-  const lines = snaps.slice(items.length);
+  const products = await store.getAll(...productRefs);
 
   const notPublished = items.filter((_, i) => !products[i].exists || !isLiveStatus(products[i].get("status"))).map((it) => it.productId);
   if (notPublished.length) throw new VendorError("PRODUCT_NOT_PUBLISHED", 409, undefined, { productIds: notPublished });
@@ -117,28 +114,34 @@ export const PUT = vendorRoute({ route: "inventory-put", ip: perMinute(30), user
   });
 
   const now = Date.now();
-  const batch = store.batch();
-  const saved: InventoryItem[] = items.map((it, i) => {
-    const prev = lines[i].exists ? (lines[i].data() as Doc) : null;
-    const prevStock = Number(prev?.stock) || 0;
-    const prevRestock = Number(prev?.lastRestockedAt) || 0;
-    const doc: InventoryItem & Doc = {
-      productId: it.productId,
-      variantId: it.variantId ?? null,
-      stock: it.stock,
-      isAvailable: it.isAvailable,
-      updatedAt: now,
-      lastRestockedAt: !prev || it.stock > prevStock || !prevRestock ? now : prevRestock,
-    };
-    // Batch and expiry: keep what is stored unless this save sends them (an empty value clears).
-    const batchNo = it.batchNo !== undefined ? it.batchNo : typeof prev?.batchNo === "string" ? prev.batchNo : "";
-    const expiryDate = it.expiryDate !== undefined ? it.expiryDate : typeof prev?.expiryDate === "string" ? prev.expiryDate : "";
-    if (batchNo) doc.batchNo = batchNo;
-    if (expiryDate) doc.expiryDate = expiryDate;
-    batch.set(lineRefs[i], doc);
-    return doc;
+  // My current lines are read in the transaction that writes them, so an order taking or returning units at the same moment
+  // is never overwritten.
+  const saved = await store.runTransaction(async (tx) => {
+    const lines = await tx.getAll(...lineRefs);
+    const moved = items.filter((it, i) => stockToSave(it, Number(lines[i].get("stock")) || 0) === null).map((it) => it.productId);
+    if (moved.length) throw new VendorError("STOCK_CHANGED", 409, undefined, { productIds: moved });
+    return items.map((it, i): InventoryItem => {
+      const prev = lines[i].exists ? (lines[i].data() as Doc) : null;
+      const prevStock = Number(prev?.stock) || 0;
+      const stock = stockToSave(it, prevStock) ?? it.stock;
+      const prevRestock = Number(prev?.lastRestockedAt) || 0;
+      const doc: InventoryItem & Doc = {
+        productId: it.productId,
+        variantId: it.variantId ?? null,
+        stock,
+        isAvailable: it.isAvailable,
+        updatedAt: now,
+        lastRestockedAt: !prev || stock > prevStock || !prevRestock ? now : prevRestock,
+      };
+      // Batch and expiry: keep what is stored unless this save sends them (an empty value clears).
+      const batchNo = it.batchNo !== undefined ? it.batchNo : typeof prev?.batchNo === "string" ? prev.batchNo : "";
+      const expiryDate = it.expiryDate !== undefined ? it.expiryDate : typeof prev?.expiryDate === "string" ? prev.expiryDate : "";
+      if (batchNo) doc.batchNo = batchNo;
+      if (expiryDate) doc.expiryDate = expiryDate;
+      tx.set(lineRefs[i], doc);
+      return doc;
+    });
   });
-  await batch.commit();
   return { items: saved };
 });
 

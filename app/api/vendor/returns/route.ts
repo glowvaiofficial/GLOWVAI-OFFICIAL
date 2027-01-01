@@ -7,7 +7,8 @@ import { RETURN_COLLECTION } from "@/lib/shop/returns";
 
 export const dynamic = "force-dynamic";
 
-const MY_ORDERS_LIMIT = 50;
+// The newest orders (their number begins with the day). A return can only be asked for within days of the delivery.
+const MY_ORDERS_LIMIT = 200;
 const RETURNS_LIMIT = 50;
 
 // Return requests on this store's orders. Read only: staff decide returns, and no refund is handled here.
@@ -17,7 +18,7 @@ export const GET = vendorRoute({ route: "returns", ip: perMinute(600), user: per
 
   const store = db();
   // Scope: only orders whose vendorUid is this vendor. Returns are then matched by order id.
-  const mine = await store.collection("orders").where("vendorUid", "==", me.uid).limit(MY_ORDERS_LIMIT).get();
+  const mine = await store.collection("orders").where("vendorUid", "==", me.uid).orderBy("__name__", "desc").limit(MY_ORDERS_LIMIT).get();
   const orderIds = mine.docs.map((d) => d.id);
   const returns: VendorReturnView[] = [];
   for (const ids of chunkIds(orderIds)) {

@@ -7,7 +7,7 @@ import { closeUpiQr, createUpiQr, getUpiQr, listUpiQrPayments, razorpayConfigure
 import { RiderError, NOT_FOUND_MESSAGE } from "./errors";
 import type { RiderPartner } from "./auth";
 import { ORDER_ID_RE } from "./assignments";
-import { planQrAccess, planQrCreate, planQrPayment, qrNeedsExpiry, qrOf, qrView, QR_TTL_MS, type QrState } from "./codQr";
+import { planQrAccess, planQrCreate, planQrPayment, qrNeedsExpiry, qrOf, qrPaid, qrView, QR_TTL_MS, type QrState } from "./codQr";
 import type { Doc } from "./rules";
 
 const orders = () => db().collection("orders");
@@ -23,6 +23,9 @@ function checkOrderId(orderId: unknown): string {
 
 const UNAVAILABLE = () => new RiderError("QR_UNAVAILABLE", 503, "The UPI QR is not available right now. Collect cash, or press the problem button.");
 const UNSURE = () => new RiderError("QR_UNAVAILABLE", 503, "Could not reach the payment service to check the QR. Try again in a moment. Do not take cash until this clears.");
+
+const PAID_BY_QR = () => new RiderError("ALREADY_PAID_BY_QR", 409, "This order is already paid.");
+const REVIEW = () => new RiderError("QR_PAYMENT_REVIEW", 409, "A payment arrived on this QR that does not match the order. Do not take cash. Press the problem button.");
 
 async function readOrder(tx: Transaction, orderId: string) {
   const ref = orders().doc(orderId);
@@ -64,8 +67,17 @@ export async function createQr(partner: RiderPartner, orderIdRaw: string, now = 
   const expiresAt = now + QR_TTL_MS;
   let made;
   // The older QR stays payable at Razorpay for a while after ours expires: close it first, so a payment can only land
-  // on the QR the rider is showing. If it was already paid or closed, Razorpay answers and we carry on.
-  if (step1.prevQrId) await closeUpiQr(step1.prevQrId).catch(() => undefined);
+  // on the QR the rider is showing. A payment that did land on it settles the order instead of a second QR being shown.
+  if (step1.prevQrId) {
+    try {
+      const prev = await closeAndSettle(orderId, now);
+      if (prev.review) throw REVIEW();
+      if (prev.state === "PAID") throw PAID_BY_QR();
+    } catch (e) {
+      await orders().doc(orderId).update({ codQrCreating: 0 }).catch(() => undefined);
+      throw e;
+    }
+  }
   try {
     made = await createUpiQr({
       amountPaise: step1.amountPaise,
@@ -82,12 +94,22 @@ export async function createQr(partner: RiderPartner, orderIdRaw: string, now = 
     throw UNAVAILABLE();
   }
   const codQr = { id: made.id, amountPaise: step1.amountPaise, state: "WAITING", createdAt: now, expiresAt, imageUrl: made.imageUrl };
-  await db().runTransaction(async (tx) => {
+  const paidMeanwhile = await db().runTransaction(async (tx) => {
     const { ref, order } = await readOrder(tx, orderId);
-    if (!order) return;
+    if (!order) return false;
+    // The webhook of the older QR may arrive while the new one is being made: a paid QR is never replaced.
+    if (qrPaid(order)) {
+      tx.update(ref, { codQrCreating: 0 });
+      return true;
+    }
     tx.update(ref, { codQr, codQrCreating: 0, updatedAt: now, events: [...eventsOf(order), { at: now, actor: "Delivery partner", event: "UPI QR shown at the door" }] });
     tx.set(audit().doc(), { at: now, actor: "rider", orderId, partnerId: partner.id, action: "QR_CREATED", from: "OUT_FOR_DELIVERY", to: "OUT_FOR_DELIVERY", qrId: made.id, amountPaise: step1.amountPaise });
+    return false;
   });
+  if (paidMeanwhile) {
+    await closeUpiQr(made.id).catch(() => undefined);
+    throw PAID_BY_QR();
+  }
   return { qr: { id: made.id, imageUrl: made.imageUrl, amountRupees: step1.amountPaise / 100, expiresAt } };
 }
 
@@ -167,7 +189,7 @@ export async function cancelQr(partner: RiderPartner, orderIdRaw: string, now = 
   if (!access.ok) reject(access);
   if (!qrOf(order)) return { state: "NONE" as const };
   const out = await closeAndSettle(orderId, now);
-  if (out.review) throw new RiderError("QR_PAYMENT_REVIEW", 409, "A payment arrived on this QR that does not match the order. Do not take cash. Press the problem button.");
+  if (out.review) throw REVIEW();
   return { state: out.state };
 }
 

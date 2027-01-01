@@ -28,7 +28,7 @@ import { rankStores, RANKED_PUSH_COUNT, type RankCandidate } from "./ranking";
 import { readVendorRouting } from "./offerWindowStore";
 import { vendorLocation } from "@/lib/shop/tracking";
 import { metersBetween } from "@/lib/shop/routingRules";
-import { loadVendor, operatorOf } from "./store";
+import { loadVendor, operatorOf, storeUidsFor } from "./store";
 import type { OperatingVendor } from "./state";
 
 /** Most stores one order is offered to by push at once (the offer pool is capped the same way on the app side). */
@@ -353,11 +353,7 @@ async function rankAndRecord(store: Firestore, orderId: string, order: RoutingDo
 /** The stores that can take this order right now: approved, active, switched on, serving the pincode and holding the items.
  *  `why` counts what keeps the others from it. */
 async function storesFor(store: Firestore, order: RoutingDoc, pincode: string): Promise<{ uids: string[]; why: Record<string, number> }> {
-  const apps = await store
-    .collection("vendorApplications")
-    .where("servicePincodes", "array-contains", pincode)
-    .limit(OFFER_POOL_READ_LIMIT)
-    .get();
+  const nearby = await storeUidsFor(store, pincode, OFFER_POOL_READ_LIMIT);
   const now = Date.now();
   const why: Record<string, number> = {};
   const not = (reason: string): null => {
@@ -365,8 +361,7 @@ async function storesFor(store: Firestore, order: RoutingDoc, pincode: string): 
     return null;
   };
   const checked = await Promise.all(
-    apps.docs.filter((d) => d.id.startsWith("VAPP-")).map(async (d) => {
-      const uid = d.id.slice(5);
+    nearby.map(async (uid) => {
       try {
         // Read fresh: the switch may have changed a moment ago on another server instance.
         const block = offerBlock(order, operatorOf(await loadVendor(uid, { fresh: true })), now);

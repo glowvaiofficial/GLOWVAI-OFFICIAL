@@ -44,6 +44,7 @@ import {
   cleanRates,
   weekKey,
   coordsOf,
+  dropCoords,
   haversineKm,
   type Doc,
   type Rejection,
@@ -280,7 +281,7 @@ export async function readEarning(tx: Transaction, order: Doc): Promise<Earned> 
   const vendorUid = str(order.vendorUid);
   const vendorSnap = vendorUid ? await tx.get(db().collection("vendorApplications").doc(`VAPP-${vendorUid}`)) : null;
   const pickupAt = coordsOf(vendorSnap?.exists ? (vendorSnap.data() as Doc) : null);
-  const dropAt = coordsOf((order.shippingAddress ?? null) as Doc | null);
+  const dropAt = dropCoords(order);
   const km = pickupAt && dropAt ? Math.round(haversineKm(pickupAt, dropAt) * 10) / 10 : null;
   const stored = storedEarning(order);
   return { km, earn: stored !== null ? { amount: stored, configured: storedConfigured(order) || stored > 0 } : resolveEarning(payout, rates, km) };

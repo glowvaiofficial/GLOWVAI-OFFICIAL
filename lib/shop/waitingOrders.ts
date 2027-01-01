@@ -8,6 +8,7 @@ import { orderStillRinging } from "@/lib/vendor/offerRing";
 import { notifyOfferPool, repeatOfferRings } from "@/lib/vendor/notify";
 import { ridersStillNeeded } from "@/lib/rider/dispatch/service";
 import { releaseNightOrders } from "./nightOrders";
+import { closeExpiredUnpaid } from "./pendingOrders";
 import { askInRounds } from "./keepOffering";
 
 type Doc = Record<string, unknown>;
@@ -15,6 +16,8 @@ type PlacedRow = { id: string; order: Doc };
 
 let lastSweep = 0;
 const SWEEP_GAP_MS = 30_000;
+let lastUnpaid = 0;
+const UNPAID_GAP_MS = 5 * 60_000;
 /** As many as one night may bring. Only waiting orders are read, so this is normally a handful. */
 const SWEEP_LIMIT = 300;
 
@@ -36,6 +39,11 @@ async function askStores(store: Firestore, now: number): Promise<number> {
 export async function sweepWaitingOrders(store: Firestore, now = Date.now()): Promise<number> {
   if (now - lastSweep < SWEEP_GAP_MS) return 0;
   lastSweep = now;
+  // Beside it, every few minutes: units held by payments nobody finished go back on sale.
+  if (now - lastUnpaid >= UNPAID_GAP_MS) {
+    lastUnpaid = now;
+    await closeExpiredUnpaid(store, now).catch(() => 0);
+  }
   try {
     return await askStores(store, now);
   } catch (err) {

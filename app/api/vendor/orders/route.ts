@@ -22,6 +22,8 @@ const CHANGES_LIMIT = 60;
 // On a full load, staff cancellations (admin_orders overlay) are checked for this many of my open orders.
 const OVERLAY_CHECK_LIMIT = 10;
 const OPEN_STATUSES = new Set(["VENDOR_ACCEPTED", "PACKED", "READY_FOR_PICKUP"]);
+// Always sent on a full load, however many orders came after them.
+const LIVE_STATUSES = [...OPEN_STATUSES, "OUT_FOR_DELIVERY", "DELIVERY_FAILED"];
 
 const byNewest = (a: VendorOrder, b: VendorOrder) => b.updatedAt - a.updatedAt;
 
@@ -103,21 +105,24 @@ export const GET = vendorRoute({ route: "orders", ip: perMinute(600), user: perM
     }
   }
 
-  const [mineSnap, poolSnap] = await Promise.all([
-    orders.where("vendorUid", "==", me.uid).limit(MY_ORDERS_LIMIT).get(),
+  // Order numbers begin with their day, so reading them backwards gives the newest first.
+  const [newest, live, poolSnap] = await Promise.all([
+    orders.where("vendorUid", "==", me.uid).orderBy("__name__", "desc").limit(MY_ORDERS_LIMIT).get(),
+    orders.where("vendorUid", "==", me.uid).where("status", "in", LIVE_STATUSES).limit(MY_ORDERS_LIMIT).get(),
     offersOn ? waitingOrders() : Promise.resolve(null),
   ]);
+  const mineDocs = [...new Map([...live.docs, ...newest.docs].map((d) => [d.id, d])).values()];
 
   // Staff cancellations are stored in the admin overlay; check it for my open orders only (a few reads at most).
-  const open = mineSnap.docs.filter((d) => OPEN_STATUSES.has(String(d.get("status")))).slice(0, OVERLAY_CHECK_LIMIT);
+  const open = mineDocs.filter((d) => OPEN_STATUSES.has(String(d.get("status")))).slice(0, OVERLAY_CHECK_LIMIT);
   const overlays = new Map<string, Doc>();
   if (open.length) {
     const snaps = await store.getAll(...open.map((d) => store.collection("admin_orders").doc(d.id)));
     for (const s of snaps) if (s.exists) overlays.set(s.id, s.data() as Doc);
   }
 
-  const ctx = await flowContextFor(record, mineSnap.docs.map((d) => d.data() as Doc));
-  const mine = mineSnap.docs.map((d) => toVendorOrder(d.data() as Doc, { uid: me.uid, isOffer: false, overlay: overlays.get(d.id), orderId: d.id, context: ctx(d.data() as Doc) }));
+  const ctx = await flowContextFor(record, mineDocs.map((d) => d.data() as Doc));
+  const mine = mineDocs.map((d) => toVendorOrder(d.data() as Doc, { uid: me.uid, isOffer: false, overlay: overlays.get(d.id), orderId: d.id, context: ctx(d.data() as Doc) }));
   const open2 = (poolSnap?.docs ?? []).filter((d) => isOfferFor(d.data() as Doc, vendor, serverTime));
   const split = await splitByStock(me.uid, open2.map((x) => ({ order: x.data() as Doc, item: x })));
   const offers = split.fillable

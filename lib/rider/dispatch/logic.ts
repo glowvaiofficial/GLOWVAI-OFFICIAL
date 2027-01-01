@@ -6,7 +6,7 @@
 //   { wave, waveStartedAt, waveEndsAt, offeredTo[], declinedBy[], exhausted, exhaustedAt?, targetPartnerId?, targetUntil? }
 import { resolveEarning, NO_PAYOUT, type PayoutRule } from "../payout";
 import { istClock } from "../../shop/slots";
-import { coordsOf, etaMinutes, haversineKm, isCancelled, itemsCount, paymentView, type Doc, type Rates } from "../rules";
+import { coordsOf, dropCoords, etaMinutes, haversineKm, isCancelled, itemsCount, paymentView, type Doc, type Rates } from "../rules";
 
 export const str = (v: unknown) => (typeof v === "string" ? v : "");
 const num = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
@@ -329,7 +329,7 @@ export function offerView(order: Doc, store: Doc | null, rates: Rates, rider: Ri
   const a = (order.shippingAddress ?? {}) as Doc;
   const pay = paymentView(order);
   const sp = coordsOf(store);
-  const dp = coordsOf(a);
+  const dp = dropCoords(order);
   const tripKm = sp && dp ? Math.round(haversineKm(sp, dp) * 10) / 10 : null;
   const left = secondsLeft(order, now);
   const earn = resolveEarning(payout, rates, tripKm);

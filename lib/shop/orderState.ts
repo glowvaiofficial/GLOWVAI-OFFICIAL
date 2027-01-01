@@ -62,6 +62,9 @@ export interface OrderLineFacts {
   title: string;
   quantity: number;
   unitPrice: number;
+  /** What the line really cost: less than unitPrice x quantity when units were in a flash sale. */
+  lineTotal: number;
+  brand: string;
 }
 
 // The order's lines as the shop knows them (never the raw document).
@@ -74,6 +77,8 @@ export function orderLines(order: Doc): OrderLineFacts[] {
       title: String(it.productName ?? it.title ?? ""),
       quantity: Math.max(0, Math.floor(Number(it.quantity) || 0)),
       unitPrice: Math.round(Number(it.unitPrice) || 0),
+      lineTotal: Math.round(Number(it.totalPrice ?? NaN) >= 0 ? Number(it.totalPrice) : (Number(it.unitPrice) || 0) * (Number(it.quantity) || 0)),
+      brand: String(it.brand ?? ""),
     };
   });
 }

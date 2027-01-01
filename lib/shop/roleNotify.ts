@@ -21,6 +21,7 @@ export const STORE_TEXT = {
 } as const;
 
 export const RIDER_TEXT = {
+  assigned: { title: "New delivery for you", body: "GlowVai gave you a delivery. Open the app to see the pickup." },
   ready: { title: "Order is ready", body: "The store marked your pickup as ready. Head to the store." },
   returned: { title: "Return the order to the store", body: "GlowVai ended this delivery. Take the parcel back to the store. Open the app to see it." },
   address_changed: { title: "Delivery address corrected", body: "GlowVai corrected the delivery details of an order you have. Open the app and check it before you go." },
@@ -28,7 +29,7 @@ export const RIDER_TEXT = {
 } as const;
 
 // The apps already know these push types; a new kind of ending travels under the closest one.
-const PUSH_TYPE: Record<string, string> = { staff_cancelled: "cancelled", returned: "cancelled", taken_back: "cancelled" };
+const PUSH_TYPE: Record<string, string> = { assigned: "ready", staff_cancelled: "cancelled", returned: "cancelled", taken_back: "cancelled" };
 const pushType = (kind: string) => PUSH_TYPE[kind] ?? kind;
 
 export type StoreKind = keyof typeof STORE_TEXT;

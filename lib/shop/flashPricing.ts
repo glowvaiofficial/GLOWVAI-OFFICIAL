@@ -29,7 +29,8 @@ export async function loadFlashSales(store: Firestore): Promise<FlashSale[]> {
   return out;
 }
 
-// Units already sold in a sale, and units this customer already bought, from orders that were not cancelled.
+// Units already sold in a sale, and units this customer already bought, from orders that were not cancelled
+// (the customer's own unpaid order does not count against them).
 export async function flashUnitsUsed(store: Firestore, saleId: string, uid: string | null): Promise<{ sold: number; forCustomer: number }> {
   const snap = await store.collection("orders").where("flashSaleIds", "array-contains", saleId).limit(2000).get();
   let sold = 0;
@@ -37,6 +38,8 @@ export async function flashUnitsUsed(store: Firestore, saleId: string, uid: stri
   for (const doc of snap.docs) {
     const d = doc.data() as { status?: unknown; userId?: unknown; items?: unknown };
     if (CANCELLED.has(String(d.status ?? ""))) continue;
+    // This customer's own order still waiting for payment is paid again or replaced by the one being priced now.
+    if (uid && d.userId === uid && d.status === "PAYMENT_PENDING") continue;
     const items = Array.isArray(d.items) ? (d.items as { flashSaleId?: unknown; flashUnits?: unknown }[]) : [];
     let units = 0;
     for (const it of items) if (it.flashSaleId === saleId) units += Number(it.flashUnits) || 0;

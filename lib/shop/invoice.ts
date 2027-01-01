@@ -91,16 +91,14 @@ export function buildInvoice(order: Doc, overlay: Doc | null | undefined, seller
   const payment = (order.payment ?? {}) as Doc;
   const address = (order.shippingAddress ?? {}) as Doc;
 
-  const lines: InvoiceLine[] = orderLines(order).map((l) => {
-    const raw = (Array.isArray(order.items) ? order.items : []).find((it) => String((it as Doc)?.productId ?? "") === l.productId) as Doc | undefined;
-    return {
-      title: l.title,
-      brand: String(raw?.brand ?? ""),
-      quantity: l.quantity,
-      unitPrice: l.unitPrice,
-      lineTotal: num(l.unitPrice * l.quantity),
-    };
-  });
+  // The unit price shown is the one paid, so price x quantity matches the line (flash sale units included).
+  const lines: InvoiceLine[] = orderLines(order).map((l) => ({
+    title: l.title,
+    brand: l.brand,
+    quantity: l.quantity,
+    unitPrice: l.quantity > 0 ? num(l.lineTotal / l.quantity) : l.unitPrice,
+    lineTotal: num(l.lineTotal),
+  }));
   const itemSum = lines.reduce((s, l) => s + l.lineTotal, 0);
   const subtotal = pricing.subtotal !== undefined ? num(pricing.subtotal) : pricing.itemTotal !== undefined ? num(pricing.itemTotal) : num(itemSum);
   const discount = num(pricing.discountAmount);

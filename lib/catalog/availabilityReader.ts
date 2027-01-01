@@ -1,15 +1,14 @@
 // Firestore reader for the availability check. Bounded: one query for the stores of a pincode, one getAll for the option
 // ids of the asked products, one getAll per store for the asked stock lines only.
 import { db } from "@/lib/shop/server";
-import { loadVendor, inventoryCol, operatorOf } from "@/lib/vendor/store";
+import { loadVendor, inventoryCol, operatorOf, storeUidsFor } from "@/lib/vendor/store";
 import { MAX_STORES_PER_PINCODE, type AvailabilityReader, type StockEntry } from "./availability";
 
 type Doc = Record<string, unknown>;
 
 export const firestoreAvailabilityReader: AvailabilityReader = {
   async storesServing(pincode, opts) {
-    const snap = await db().collection("vendorApplications").where("servicePincodes", "array-contains", pincode).limit(MAX_STORES_PER_PINCODE).get();
-    const uids = snap.docs.filter((d) => d.id.startsWith("VAPP-")).map((d) => d.id.slice(5));
+    const uids = await storeUidsFor(db(), pincode, MAX_STORES_PER_PINCODE);
     return Promise.all(uids.map(async (uid) => operatorOf(await loadVendor(uid, opts))));
   },
   async optionIds(productIds) {

@@ -469,7 +469,7 @@ function adjustVariantStock(
     } else {
       quantity = Math.min(before, line.quantity);
       if (quantity < line.quantity) {
-        short.push({ productId: line.productId, name: `${String(product.productName ?? "")} (${target.label})`.trim(), requested: line.quantity, available: before });
+        short.push({ productId: line.productId, variantId: target.id, name: `${String(product.productName ?? "")} (${target.label})`.trim(), requested: line.quantity, available: before });
       }
       after = before - quantity;
     }

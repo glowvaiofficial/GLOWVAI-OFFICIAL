@@ -27,8 +27,21 @@ export class FakeStore {
   }
 
   collection(name: string) {
+    // Equality filters only, as the stock code uses them.
+    const query = (filters: [string, unknown][], max = Infinity) => ({
+      where: (field: string, _op: "==", value: unknown) => query([...filters, [field, value]], max),
+      limit: (n: number) => query(filters, n),
+      get: async () => {
+        const docs = [...this.docs]
+          .filter(([path, d]) => path.startsWith(`${name}/`) && filters.every(([f, v]) => d[f] === v))
+          .slice(0, max)
+          .map(([path, d]) => ({ id: path.slice(name.length + 1), data: () => clone(d) }));
+        return { docs, size: docs.length, empty: docs.length === 0 };
+      },
+    });
     return {
       doc: (id: string): Ref => ({ path: `${name}/${id}`, id }),
+      where: (field: string, op: "==", value: unknown) => query([]).where(field, op, value),
     };
   }
 

@@ -32,7 +32,7 @@ import { ORDER_PROFIT_COLLECTION, orderProfitRecord } from "@/lib/pricing/orderP
 import { applyFlashSales } from "./flashPricing";
 import { effectiveProfile } from "./profileOverlay";
 import { IDEMPOTENCY_COLLECTION, bagFingerprint, idempotentOrderId } from "./pendingPayment";
-import { existingOrderReply, idempotencyRecord, idempotentReplay, settlePendingBeforeOrder } from "./pendingOrders";
+import { existingOrderReply, idempotencyRecord, idempotentReplay, settlePendingBeforeOrder, withOwnHolds } from "./pendingOrders";
 import { serviceVerdict } from "./serviceAreas";
 import { UNAVAILABLE_NEARBY_MESSAGE, nearbyShortfall, type AvailabilityReader } from "@/lib/catalog/availability";
 import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
@@ -187,7 +187,9 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
 
   // Quick check on the snapshot read above. The transaction below checks again on fresh reads before anything is written.
   const snapshotStock = new Map<string, ProductStock | undefined>(productSnaps.map((s) => [s.id, s.exists ? (s.data() as ProductStock) : undefined]));
-  const pre = planOrderStock(lines, snapshotStock);
+  let pre = planOrderStock(lines, snapshotStock);
+  // The units may be held by this customer's own unpaid order, which is paid again or closed below.
+  if (!pre.ok && !input.subscriptionId) pre = planOrderStock(lines, await withOwnHolds(store, input.uid, snapshotStock));
   if (!pre.ok) return fail(409, "OUT_OF_STOCK", pre.message);
 
   // Can one open store near this pincode fill the whole order? Read beside the pricing below, checked before any payment
@@ -469,13 +471,16 @@ export async function previewCoins(
 ): Promise<{ ok: true; itemTotal: number; balance: number; maxRedeemable: number } | { ok: false; status: number; error: string }> {
   const now = Date.now();
   const [rules, snaps] = await Promise.all([discountRules(store, now), store.getAll(...[...new Set(lines.map((l) => l.productId))].map((id) => store.collection("products").doc(id)))]);
-  let itemTotal = 0;
+  const priced: { productId: string; quantity: number; unitPrice: number; totalPrice: number; listPrice?: number }[] = [];
   for (const line of lines) {
     const snap = snaps.find((s) => s.id === line.productId);
     const built = orderItemFor(snap?.data() as ProductDoc | undefined, line, { rules, now });
     if (!built.ok) return { ok: false, status: built.status, error: built.error };
-    itemTotal += Number(built.item.totalPrice);
+    const it = built.item;
+    priced.push({ productId: String(it.productId), quantity: Number(it.quantity), unitPrice: Number(it.unitPrice), totalPrice: Number(it.totalPrice), ...(it.listPrice ? { listPrice: Number(it.listPrice) } : {}) });
   }
+  // Flash sale prices count, as they do when the order is placed: coins are capped on what the items really cost.
+  const itemTotal = (await applyFlashSales(store, priced, uid, now)).reduce((sum, l) => sum + l.totalPrice, 0);
   const repo = firestoreRepo(store);
   const wallet = await repo.get(repo.ref(`wallets/${uid}`));
   const raw = Number(wallet.data()?.balance ?? 0);

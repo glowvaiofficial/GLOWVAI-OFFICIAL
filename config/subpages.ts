@@ -63,8 +63,8 @@ export const helpTopics: SubPageData[] = [
     title: "Orders and cancellations",
     intro: "How to place, change or cancel an order.",
     sections: [
-      { title: "Placing an order", items: ["Add items to your bag and send the order, or message us on WhatsApp at +91 8977855998.", "We confirm the order with you before dispatch."] },
-      { title: "Changing or cancelling", items: ["Write to us as soon as you can, with your order number.", "If your order has not left the store yet, we will do our best to cancel it."] },
+      { title: "Placing an order", items: ["Add items to your bag in the Glowvai app, choose your address and place the order.", "The order page in the app shows each step until delivery."] },
+      { title: "Changing or cancelling", items: ["Open the order in the app and choose cancel. This works until the store has packed it.", "After that, contact support with your order number."] },
       { title: "Something wrong with your order", items: ["Missing or damaged items: write to support with a photo.", "Late order: see how delivery works on the delivery page."] },
     ],
     apply: { label: "Email order support", emailKey: "support", subject: "Order help" },
@@ -75,7 +75,7 @@ export const helpTopics: SubPageData[] = [
     title: "Payments",
     intro: "How you pay for an order.",
     sections: [
-      { title: "Ways to pay", items: ["We confirm how you can pay when we confirm your order on WhatsApp."] },
+      { title: "Ways to pay", items: ["Checkout in the app shows the ways you can pay for that order: online, or cash on delivery."] },
       { title: "Prices", items: ["Prices are at MRP or lower. You always see the MRP next to our price."] },
       { title: "Payment problems", items: ["Money taken but no confirmation: write to support with the time and amount."] },
     ],

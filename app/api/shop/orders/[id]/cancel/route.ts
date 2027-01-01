@@ -141,6 +141,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     if (code === "TOO_LATE") return json({ ok: false, error: "This order is already packed or on its way. Contact support to cancel it." }, 409);
     throw err;
   }
+  invalidateOrdersCache(customer.uid);
   // Customer notification. notifyCustomer never throws, so the cancellation stands even if it fails.
   await notifyOrderEvent(customer.uid, "cancelled", id);
   // Never sent twice, retried by the daily cron, and flagged for staff when Razorpay refuses (lib/shop/latePayment.ts).

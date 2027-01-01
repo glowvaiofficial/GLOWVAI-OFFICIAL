@@ -1,6 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { PUSH_TOKEN_MAX, deviceCapAllows, deviceCapError, notifyVendorOfferWith, parsePushToken, tokenIdOf, type OfferPushDeps } from "../../lib/vendor/push";
+import { planTokenSave } from "../../lib/shop/notifications/policy";
+import { PUSH_TOKEN_MAX, notifyVendorOfferWith, parsePushToken, tokenIdOf, type OfferPushDeps } from "../../lib/vendor/push";
 
 const TOKEN = "fcm-device-token-abcdefghijklmnop1234567890";
 
@@ -37,22 +38,14 @@ describe("push token ids and validation", () => {
 });
 
 describe("device cap", () => {
-  test("at most three devices per vendor", () => {
+  const rows = [{ id: "old", updatedAt: 1 }, { id: "mid", updatedAt: 2 }, { id: "new", updatedAt: 3 }];
+  test("a fourth phone takes the place of the one registered longest ago", () => {
     assert.equal(PUSH_TOKEN_MAX, 3);
-    assert.equal(deviceCapAllows(0, false), true);
-    assert.equal(deviceCapAllows(2, false), true);
-    assert.equal(deviceCapAllows(3, false), false);
+    assert.deepEqual(planTokenSave(rows, "fourth", PUSH_TOKEN_MAX).evict, ["old"]);
+    assert.deepEqual(planTokenSave(rows.slice(1), "third", PUSH_TOKEN_MAX).evict, []);
   });
-
-  test("a device that is already registered can always be refreshed, even at the cap", () => {
-    assert.equal(deviceCapAllows(3, true), true);
-  });
-
-  test("the refusal is an input error on the token field", () => {
-    const err = deviceCapError();
-    assert.equal(err.code, "INVALID_INPUT");
-    assert.equal(err.status, 400);
-    assert.equal(err.extra.field, "token");
+  test("a phone that is already registered only refreshes", () => {
+    assert.deepEqual(planTokenSave(rows, "old", PUSH_TOKEN_MAX), { alreadyRegistered: true, evict: [] });
   });
 });
 
