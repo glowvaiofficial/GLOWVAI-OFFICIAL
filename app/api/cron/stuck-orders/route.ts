@@ -5,6 +5,7 @@ import { alertStuck } from "@/lib/shop/opsAlerts";
 import { askWhileWaiting } from "@/lib/shop/waitingOrders";
 import { sweepProgram } from "@/lib/refundProgram/store";
 import { deleteFolder } from "@/lib/refundProgram/media";
+import { sweepClosing } from "@/lib/vendor/closing";
 import { sweepIncidents } from "@/lib/shop/watch";
 
 export const dynamic = "force-dynamic";
@@ -26,5 +27,7 @@ export async function GET(req: NextRequest) {
   // The Refund Program: reminders, missed days, and deleting videos and photos when their time is over. It has its own
   // try, so neither job can stop the other.
   const refundProgram = await sweepProgram(db(), { deleteFolder }).catch(() => ({ error: true }));
-  return json({ ok: true, ...(await alertStuck(db())), refundProgram });
+  // Stores past their closing time switch off, and are reminded once when it is time to open.
+  const stores = await sweepClosing(db()).catch(() => ({ error: true }));
+  return json({ ok: true, ...(await alertStuck(db())), refundProgram, stores });
 }

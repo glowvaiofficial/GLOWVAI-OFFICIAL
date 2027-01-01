@@ -41,8 +41,9 @@ export const POST = vendorRoute({ route: "status", ip: perMinute(30), user: perM
   if (vendor.isOnline === isOnline && !rawReason && vendor.lastSeenAt !== null && now - vendor.lastSeenAt < HEARTBEAT_SKIP_MS) {
     return { isOnline, lastSeenAt: vendor.lastSeenAt };
   }
+  // onlineAt: when the store really switched itself on, so closing time does not undo a later choice (lib/vendor/closingRules.ts).
   const patch: Record<string, unknown> = isOnline
-    ? { isOnline, lastSeenAt: now, updatedAt: now, pauseReason: null, pausedAt: null }
+    ? { isOnline, lastSeenAt: now, updatedAt: now, pauseReason: null, pausedAt: null, ...(vendor.isOnline ? {} : { onlineAt: now, autoClosedAt: null }) }
     : { isOnline, lastSeenAt: now, updatedAt: now, ...(rawReason ? { pauseReason: scrubContact(rawReason), pausedAt: now } : {}) };
   await applicationRef(me.uid).update(patch);
   if (vendor.isOnline !== isOnline) await noteVendorActivity(me.uid, [{ kind: isOnline ? "ONLINE" : "OFFLINE", from: "", to: rawReason ? scrubContact(rawReason) : "" }], now);

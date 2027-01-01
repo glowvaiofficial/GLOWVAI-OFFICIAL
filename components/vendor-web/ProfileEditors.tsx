@@ -153,7 +153,7 @@ export function HoursEditor({ app, onSaved }: { app: VendorApplicationView; onSa
         <dd className="min-w-0 flex-1">
           {!editing ? (
             <div className="flex items-start justify-between gap-3">
-              <span className="text-[15px] font-medium text-[#10182C]">{h.isOpenToday ? `${h.openTime} to ${h.closeTime}` : "Closed today"}</span>
+              <span className="text-[15px] font-medium text-[#10182C]">{h.isOpenToday ? `${h.openTime} to ${h.closeTime}` : "Closed today"}<span className="block text-[13px] font-normal text-[#44506B]">At closing time your store switches off. Switch it on yourself when you open.</span></span>
               {!locked ? (
                 <button type="button" className={LINK} onClick={() => { setOpen(h.openTime); setClose(h.closeTime); setToday(h.isOpenToday); setError(null); setEditing(true); }}>
                   Edit

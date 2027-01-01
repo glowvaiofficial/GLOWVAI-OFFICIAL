@@ -67,7 +67,7 @@ export function HomeScreen() {
       const res = await setOnline(!online, online ? (pauseReason === "Other" ? "Closed by the store" : pauseReason) : undefined);
       setPauseOpen(false);
       setVendorMe({ ...me, isOnline: res.isOnline, lastSeenAt: res.lastSeenAt });
-      showToast(res.isOnline ? "Your store is open. It stays open until you switch it off." : "Your store is closed for new orders.");
+      showToast(res.isOnline ? "Your store is open. It stays open until your closing time, or until you switch it off." : "Your store is closed for new orders.");
     } catch (err) {
       setSwitchError(messageFor(err));
       showToast(messageFor(err), "error");
@@ -120,7 +120,7 @@ export function HomeScreen() {
             onClick={() => (online && !pauseOpen ? setPauseOpen(true) : void toggleOnline())}
           />
         </div>
-        <p className="gp-cap">{me.reason && !online ? me.reason : online && me.state === "APPROVED_ACTIVE" ? "Open until you switch it off. New orders ring the GlowVai Store phone app, even when closed, if notifications are on and the phone is not on silent. This page rings only while it is open. Switch off if you cannot take orders." : banner.caption}</p>
+        <p className="gp-cap">{me.reason && !online ? me.reason : online && me.state === "APPROVED_ACTIVE" ? "Open until your closing time, or until you switch it off. New orders ring the GlowVai Store phone app, even when closed, if notifications are on and the phone is not on silent. This page rings only while it is open. Switch off if you cannot take orders." : banner.caption}</p>
         {online && pauseOpen ? (
           <div className="mt-2 flex flex-col gap-2 border-t border-[#BFE6D1] pt-3">
             <p className="gp-cap">While your store is off, you get no new orders. Your products still show to customers, marked unavailable near you if no other store can send them.</p>
