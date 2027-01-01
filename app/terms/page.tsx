@@ -36,7 +36,7 @@ export default function TermsPage() {
       id="terms-title"
       eyebrow="Legal agreement"
       title="Terms and conditions."
-      updated="30 December 2026"
+      updated="1 January 2027"
       draft={!siteConfig.LEGAL_APPROVED}
       sections={sections}
     >
@@ -66,7 +66,7 @@ export default function TermsPage() {
 
       <DocSection id="pricing" title={sections[4].title}>
         <p>
-          All prices are listed in Indian Rupees (INR) and are inclusive of GST. Orders may be cancelled within 10 minutes of placement or before dispatch. We reserve the right to cancel orders due to stock unavailability or pricing errors.
+          All prices are listed in Indian Rupees (INR) and are inclusive of GST. You can cancel until the store packs your order. We reserve the right to cancel orders due to stock unavailability or pricing errors.
         </p>
       </DocSection>
 
