@@ -18,9 +18,9 @@ const sections = [
 
 export default function RefundPolicyPage() {
   return (
-    <DocPage id="refund-policy-title" eyebrow="Refund policy" title="Refund and cancellation policy" updated="30 December 2026" sections={sections}>
+    <DocPage id="refund-policy-title" eyebrow="Refund policy" title="Refund and cancellation policy" updated="1 January 2027" sections={sections}>
       <DocSection id="cancel" title={sections[0].title}>
-        <p>You can cancel an order within 10 minutes of placing it, or at any time before it is sent out. If you already paid, we refund the full amount. We may also cancel an order, for example when no store has the product, and then we refund you in full.</p>
+        <p>You can cancel until the store packs your order. If you already paid, we refund the full amount. We may also cancel an order, for example when no store has the product, and then we refund you in full.</p>
       </DocSection>
       <DocSection id="covered" title={sections[1].title}>
         <DocList items={[

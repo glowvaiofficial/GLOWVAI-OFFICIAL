@@ -31,7 +31,7 @@ const faqList = [
   },
   {
     question: "Is the skin scan free and private?",
-    answer: "Yes. The skin scan is free and is in the GlowVai app, not on this website. It is analysed on your phone, and nothing leaves it unless you choose to save a scan. Delete your data anytime at glowvai.official@gmail.com.",
+    answer: "Yes. The skin scan is free and is in the GlowVai app, not on this website. It is analysed on your phone, and nothing leaves it unless you choose to save a scan. Delete your data anytime at support@glowvai.in.",
   },
   {
     question: "What products are available on GLOW VAI?",
@@ -83,9 +83,9 @@ export default function FAQPage() {
               <Phone className="h-4 w-4" aria-hidden="true" />
               +91 89778 55998
             </a>
-            <a href="mailto:glowvai.official@gmail.com" className={`${pillGhost} gap-2`}>
+            <a href="mailto:support@glowvai.in" className={`${pillGhost} gap-2`}>
               <Mail className="h-4 w-4" aria-hidden="true" />
-              glowvai.official@gmail.com
+              support@glowvai.in
             </a>
           </>
         }
