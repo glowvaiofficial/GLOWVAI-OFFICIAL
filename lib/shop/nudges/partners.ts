@@ -26,7 +26,7 @@ export const PARTNER_LINES: Readonly<Record<Partner, readonly PartnerLine[]>> = 
     { en: ["How was your week?", "Earnings shows your delivered orders by day and by week."], te: ["ఈ వారం ఎలా గడిచింది?", "రోజు వారీగా, వారం వారీగా డెలివరీ అయినవి Earnings లో చూడండి."] },
     { en: ["Is your bank account in the app?", "Look in Earnings, Bank account. That is where your payouts go."], te: ["బ్యాంక్ ఖాతా ఇచ్చారా?", "Earnings లో Bank account చూడండి. మీ డబ్బు అక్కడికే వస్తుంది."] },
     { en: ["Going out for lunch?", "Switch the store Offline and back on when you return."], te: ["లంచ్‌కి బయటికి వెళ్తున్నారా?", "స్టోర్‌ని Offline చేసి, తిరిగి రాగానే ఆన్ చేయండి."] },
-    { en: ["Closing the app is not closing the shop", "Your store stays on until you switch it Offline on Home."], te: ["యాప్ మూస్తే షాపు మూసినట్టు కాదు", "Home లో Offline చేసే వరకు స్టోర్ ఆన్‌లోనే ఉంటుంది."] },
+    { en: ["Closing the app is not closing the shop", "Your store stays on until closing time, or until you switch it Offline on Home."], te: ["యాప్ మూస్తే షాపు మూసినట్టు కాదు", "మూసే సమయం వరకు, లేదా Home లో Offline చేసే వరకు స్టోర్ ఆన్‌లోనే ఉంటుంది."] },
     { en: ["Customers talk about you", "Read what they say in Profile, Ratings and reviews."], te: ["కస్టమర్లు మీ గురించి ఏమంటున్నారు?", "Profile లో Ratings and reviews చదవండి."] },
     { en: ["Do you serve the next street too?", "Check your list in Profile, Delivery pincodes."], te: ["పక్క ఏరియాకి కూడా ఇస్తారా?", "Profile లో Delivery pincodes లిస్ట్ ఒకసారి చూడండి."] },
     { en: ["Is the pin on your shop door?", "A right pin helps the rider find you. Check it in Profile."], te: ["పిన్ మీ షాపు తలుపు మీదే ఉందా?", "పిన్ సరిగ్గా ఉంటే రైడర్ త్వరగా వస్తారు. Profile లో చూడండి."] },
