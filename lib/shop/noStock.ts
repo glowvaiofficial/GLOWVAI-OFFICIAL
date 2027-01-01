@@ -6,7 +6,7 @@ import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
 import { orderPincode, isUnassigned, saidNoStock } from "@/lib/vendor/orders";
 import { ordersWithStock } from "@/lib/vendor/offerStock";
-import { loadVendor, operatorOf } from "@/lib/vendor/store";
+import { loadVendor, operatorOf, storeUidsFor } from "@/lib/vendor/store";
 import { firestoreRepo, wrapTx } from "./growth/firestoreRepo";
 import { autoRefundPatch, refundablePaymentId } from "./latePayment";
 import { notifyCustomer } from "./notify";
@@ -34,10 +34,10 @@ function mayEnd(order: Doc | undefined, now: number): order is Doc {
 async function anotherStoreHasIt(store: Firestore, order: Doc): Promise<boolean> {
   const pincode = orderPincode(order);
   if (!pincode) return true;
-  const apps = await store.collection("vendorApplications").where("servicePincodes", "array-contains", pincode).limit(STORES_MAX).get();
-  if (apps.size >= STORES_MAX) return true;
+  const uids = await storeUidsFor(store, pincode, STORES_MAX);
+  if (uids.length >= STORES_MAX) return true;
   const no = saidNoStock(order);
-  const others = apps.docs.filter((d) => d.id.startsWith("VAPP-")).map((d) => d.id.slice(5)).filter((uid) => !no.includes(uid));
+  const others = uids.filter((uid) => !no.includes(uid));
   const has = await Promise.all(
     others.map(async (uid) => {
       const vendor = operatorOf(await loadVendor(uid, { fresh: true }));

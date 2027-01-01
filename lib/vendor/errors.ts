@@ -29,6 +29,7 @@ export type VendorErrorCode =
   | "BRAND_REJECTED"
   | "NOT_STOCKED"
   | "ALREADY_OPEN"
+  | "STOCK_CHANGED"
   | "INTERNAL";
 
 const DEFAULT_COPY: Record<VendorErrorCode, string> = {
@@ -59,6 +60,7 @@ const DEFAULT_COPY: Record<VendorErrorCode, string> = {
   POSSIBLE_MATCH: "A similar product is already in the catalogue. Check it, or confirm that yours is a new product.",
   NOT_STOCKED: "You can only ask for a correction on a product that is in your inventory.",
   ALREADY_OPEN: "You already have an open request for this. We will review it soon.",
+  STOCK_CHANGED: "This stock changed while you were editing, because of an order. Check the new number and save again.",
   INTERNAL: "Something went wrong on our side. Please try again.",
 };
 

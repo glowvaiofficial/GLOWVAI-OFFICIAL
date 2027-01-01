@@ -8,6 +8,7 @@ import "server-only";
 import type { Auth } from "firebase-admin/auth";
 import { FieldValue, type DocumentReference, type Firestore, type Query, type QueryDocumentSnapshot } from "firebase-admin/firestore";
 import {
+  anonymiseClaim,
   anonymiseOrder,
   anonymiseQuestion,
   anonymiseReturn,
@@ -91,6 +92,7 @@ export async function eraseCustomer(store: Firestore, auth: Auth, input: { uid: 
   }
   counts.ordersAnonymised = orders.length;
   counts.returnsAnonymised = await forEachDoc(store.collection("returns").where("uid", "==", uid), (ref) => ref.update(anonymiseReturn(uid)));
+  counts.claimsAnonymised = await forEachDoc(store.collection("beautyProtectionClaims").where("userId", "==", uid), (ref) => ref.update(anonymiseClaim(uid)));
   counts.ticketsAnonymised = await forEachDoc(store.collection("admin_tickets").where("customerId", "==", uid), (ref, data) => ref.update(toUpdate(anonymiseTicket(data, uid))));
 
   // 3. Public authorship: reviews and questions stay, the author goes. A review's id holds the uid, so it is copied to an
@@ -118,6 +120,8 @@ export async function eraseCustomer(store: Firestore, auth: Auth, input: { uid: 
   counts.userSubdocuments = 0;
   for (const c of await userRef.listCollections()) counts.userSubdocuments += (await c.count().get()).data().count;
   counts.profileDeleted = (await userRef.get()).exists ? 1 : 0;
+  // The note of which account a phone belongs to (lib/shop/pushTokenOwner.ts) names the uid.
+  await forEachDoc(userRef.collection("pushTokens"), (ref) => store.collection("pushTokenOwners").doc(ref.id).delete(), true);
   await store.recursiveDelete(userRef);
   const walletRef = store.collection("wallets").doc(uid);
   counts.walletEntriesDeleted = 0;

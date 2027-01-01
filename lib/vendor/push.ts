@@ -3,7 +3,6 @@
 //
 // Tokens are FCM device tokens, stored at vendors/{uid}/pushTokens/{sha256(token)} and never shown back to anyone.
 import { createHash } from "node:crypto";
-import { invalid } from "./errors";
 import type { Result } from "./validation";
 import type { PushTokenType } from "../shop/notifications/policy";
 import { RING_CHANNEL } from "./offerRing";
@@ -23,15 +22,6 @@ export function parsePushToken(body: unknown): Result<{ token: string; platform:
   if (!(PUSH_PLATFORMS as readonly string[]).includes(platform)) return { ok: false, error: "Say which platform the device is.", field: "platform" };
   return { ok: true, value: { token, platform: platform as PushPlatform } };
 }
-
-/**
- * Whether a token may be saved. A token already registered can always be refreshed; a new one needs a free slot.
- * `registered` is how many tokens the vendor has now.
- */
-export const deviceCapAllows = (registered: number, alreadyRegistered: boolean): boolean => alreadyRegistered || registered < PUSH_TOKEN_MAX;
-
-export const deviceCapError = () =>
-  invalid(`You can use notifications on up to ${PUSH_TOKEN_MAX} devices. Remove one and try again.`, { field: "token" });
 
 // ---- Offer notification core
 

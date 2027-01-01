@@ -245,6 +245,8 @@ export interface InventoryInput {
   /** Set for a per-option line (size, shade or pack). Absent for the product's own line. */
   variantId?: string;
   stock: number;
+  /** The stock the screen showed before the change, when the app sends it: orders may have moved it since. */
+  expectedStock?: number;
   isAvailable: boolean;
   /** Optional batch label and expiry (YYYY-MM-DD) for the stock on the shelf. Empty string clears it. */
   batchNo?: string;
@@ -284,6 +286,7 @@ export function parseInventory(body: unknown): Result<InventoryInput[]> {
     if (typeof it.isAvailable !== "boolean") return fail("items.isAvailable", "Say whether each product is available.");
     const item: InventoryInput = { productId, stock: it.stock, isAvailable: it.isAvailable };
     if (variantId) item.variantId = variantId;
+    if (typeof it.expectedStock === "number" && Number.isInteger(it.expectedStock) && it.expectedStock >= 0) item.expectedStock = it.expectedStock;
     if (it.batchNo !== undefined && it.batchNo !== null) {
       const batchNo = text(it.batchNo, 31);
       if (batchNo.length > 30 || /[<>]/.test(batchNo)) return fail("items.batchNo", "The batch number can be up to 30 characters.");
@@ -297,6 +300,17 @@ export function parseInventory(body: unknown): Result<InventoryInput[]> {
     out.push(item);
   }
   return { ok: true, value: out };
+}
+
+/**
+ * The stock to save when the line may have moved since the screen was loaded (an order took units, a cancelled one gave them
+ * back). null: it moved and the store typed a number for the old one, so the store must look again. Saving only the switch
+ * keeps what is there, and repeating a save that already went through changes nothing.
+ */
+export function stockToSave(input: { stock: number; expectedStock?: number }, current: number): number | null {
+  if (input.expectedStock === undefined || input.expectedStock === current) return input.stock;
+  if (input.stock === input.expectedStock) return current;
+  return input.stock === current ? current : null;
 }
 
 /**

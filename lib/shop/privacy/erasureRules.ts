@@ -18,7 +18,7 @@ export function erasureTag(uid: string): string {
 export const erasedOwner = (uid: string): string => `erased:${erasureTag(uid).slice(0, 16)}`;
 
 // An order that is not finished: it still needs the customer's name and address. Staff decisions on the admin overlay count.
-const FINISHED = new Set(["DELIVERED", "CANCELLED", "VENDOR_REJECTED", "REFUNDED", "FAILED", "EXPIRED"]);
+const FINISHED = new Set(["DELIVERED", "CANCELLED", "VENDOR_REJECTED", "REFUNDED", "FAILED", "EXPIRED", "RETURNED_TO_STORE"]);
 export function isOrderInProgress(order: Doc, overlay: Doc | null | undefined): boolean {
   return !FINISHED.has(customerStatus(order, overlay).toUpperCase());
 }
@@ -32,7 +32,7 @@ export interface FieldPatch {
 // The order after erasure: personal fields out, amounts, items, status and dates untouched.
 export function anonymiseOrder(order: Doc, uid: string, now: number): FieldPatch {
   const set: Doc = { userId: erasedOwner(uid), customerName: ERASED_NAME, personalDataErasedAt: now };
-  const remove: string[] = ["customerPhone", "customerEmail", "accountName", "customerLocation", "deliveryCode", "email", "phone"];
+  const remove: string[] = ["customerPhone", "customerEmail", "accountName", "customerLocation", "deliveryInstructions", "deliveryCode", "email", "phone"];
   const ship = order.shippingAddress && typeof order.shippingAddress === "object" ? (order.shippingAddress as Doc) : null;
   if (ship) {
     set["shippingAddress.recipientName"] = ERASED_NAME;
@@ -61,6 +61,11 @@ export function anonymiseTicket(ticket: Doc, uid: string): FieldPatch {
 
 export function anonymiseReturn(uid: string): Doc {
   return { uid: erasedOwner(uid), note: "" };
+}
+
+// A Beauty Protection claim keeps its order, product, reason and decision; the words and photos of the customer go.
+export function anonymiseClaim(uid: string): Doc {
+  return { userId: erasedOwner(uid), description: "", photos: [] };
 }
 
 export interface ErasureCounts {

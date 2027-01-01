@@ -14,8 +14,8 @@ import { failureEventText } from "./failedRules";
 import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import { recordPartnerEvent } from "./dispatch/statsStore";
 import {
-  OPEN_STATUSES, OUT, DELIVERED, DELIVERY_FAILED, DECLINE_REASONS, FAILURE_REASONS, ISSUE_TYPES, cleanNote, cleanRates, coordsOf, etaMinutes,
-  haversineKm, istDay, mapLinks, maskPhone, maskPhoneLast4, paymentView, planAccept, planDecline, planException, validProof, weekKey, itemsCount,
+  OPEN_STATUSES, OUT, DELIVERED, DELIVERY_FAILED, DECLINE_REASONS, FAILURE_REASONS, ISSUE_TYPES, cleanNote, cleanRates, coordsOf, dropCoords, etaMinutes,
+  haversineKm, istDay, mapLinks, maskPhone, maskPhoneLast4, paymentView, planAccept, planDecline, planDeliveryAction, validProof, weekKey, itemsCount,
   isCancelled, cashSummary, itemsList, customerPoint, roundedPoint, type Doc, type Rejection,
 } from "./rules";
 
@@ -40,7 +40,7 @@ function audit(tx: Transaction, e: { orderId?: string; partnerId: string; action
 /** Store-to-customer km, one decimal (null when either end has no coordinates). */
 function tripKm(order: Doc, store: Doc | null): number | null {
   const sp = coordsOf(store);
-  const dp = coordsOf((order.shippingAddress ?? null) as Doc | null);
+  const dp = dropCoords(order);
   return sp && dp ? Math.round(haversineKm(sp, dp) * 10) / 10 : null;
 }
 
@@ -213,7 +213,8 @@ export async function failDelivery(partner: RiderPartner, orderIdIn: unknown, re
     const [snap, ov] = await tx.getAll(orders().doc(orderId), overlays().doc(orderId));
     if (!snap.exists) return notFound();
     const order = snap.data() as Doc;
-    const v = planException(order, ov.exists ? (ov.data() as Doc) : null, partner.id);
+    // Also after an open code or payment problem: the parcel must be able to go back. The timeline keeps the earlier problem.
+    const v = planDeliveryAction(order, ov.exists ? (ov.data() as Doc) : null, partner.id);
     if (!v.ok) return reject(v);
     tx.update(snap.ref, {
       status: DELIVERY_FAILED,
@@ -247,11 +248,14 @@ export async function saveProof(partner: RiderPartner, orderIdIn: unknown, dataU
   return { saved: true };
 }
 
+// The totals need every row. Only rows that exist are read.
+const MONEY_ROWS = 5000;
+
 /** Earnings: today, this week, last 7 days, and the ledger of unsettled and settled amounts. */
 export async function earningsOf(partnerId: string, now = Date.now()) {
   const [snap, cashSnap] = await Promise.all([
-    db().collection("riderEarnings").where("partnerId", "==", partnerId).limit(500).get(),
-    db().collection("riderCollections").where("partnerId", "==", partnerId).limit(500).get(),
+    db().collection("riderEarnings").where("partnerId", "==", partnerId).limit(MONEY_ROWS).get(),
+    db().collection("riderCollections").where("partnerId", "==", partnerId).limit(MONEY_ROWS).get(),
   ]);
   const rows = snap.docs.map((d) => d.data() as Doc).sort((a, b) => num(b.deliveredAt) - num(a.deliveredAt));
   const today = istDay(now);
@@ -285,7 +289,7 @@ async function earningRuleSet(): Promise<boolean> {
 }
 
 export async function historyOf(partnerId: string) {
-  const snap = await orders().where("deliveryPartnerId", "==", partnerId).where("status", "==", DELIVERED).limit(60).get();
+  const snap = await orders().where("deliveryPartnerId", "==", partnerId).where("status", "==", DELIVERED).orderBy("__name__", "desc").limit(60).get();
   const paid = snap.docs.length ? await db().getAll(...snap.docs.map((d) => db().collection("riderEarnings").doc(d.id))) : [];
   const paidBy = new Map(paid.filter((p) => p.exists && p.get("partnerId") === partnerId).map((p) => [p.id, p.data() as Doc]));
   return snap.docs

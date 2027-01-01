@@ -15,7 +15,8 @@ import { ORDER_ID_RE } from "../assignments";
 import { readRates } from "../portal";
 import { resolveEarning } from "../payout";
 import { readPayoutRule } from "../payoutStore";
-import { cashSummary, coordsOf, haversineKm, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
+import { claimPushToken } from "@/lib/shop/pushTokenOwner";
+import { cashSummary, coordsOf, dropCoords, haversineKm, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
 import {
   advance, cleanDispatchSettings, DISPATCHABLE_STATUSES, EMPTY_STATE, needsEvaluation, offerStatus, alreadyAcceptedBy, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
   RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec, restDeclines, canDecline, FAST_REOFFERS,
@@ -58,7 +59,7 @@ async function cashBalanceOf(id: string, now: number): Promise<number | null> {
   const hit = cashCache.get(id);
   if (hit && now - hit.at < 30_000) return hit.balance;
   try {
-    const snap = await db().collection("riderCollections").where("partnerId", "==", id).limit(500).get();
+    const snap = await db().collection("riderCollections").where("partnerId", "==", id).limit(5000).get();
     const balance = cashSummary(snap.docs.map((d) => d.data() as Doc)).balance;
     cashCache.set(id, { at: now, balance });
     return balance;
@@ -126,7 +127,7 @@ async function loadStore(vendorUid: string): Promise<Doc | null> {
 /** Store-to-customer distance in km (one decimal), the same value the offer showed. */
 export function tripKmOf(order: Doc, store: Doc | null): number | null {
   const sp = coordsOf(store);
-  const dp = coordsOf((order.shippingAddress ?? null) as Doc | null);
+  const dp = dropCoords(order);
   return sp && dp ? Math.round(haversineKm(sp, dp) * 10) / 10 : null;
 }
 
@@ -475,6 +476,7 @@ export async function registerPushToken(partner: RiderPartner, body: unknown, no
     tx.set(col.doc(id), { token, platform, tokenType, updatedAt: now, createdAt: mine ? num(mine.get("createdAt")) || now : now }, { merge: true });
     devices = all.size - plan.evict.length + (plan.alreadyRegistered ? 0 : 1);
   });
+  await claimPushToken(db(), id, col.doc(id));
   return { registered: true, devices };
 }
 

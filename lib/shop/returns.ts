@@ -157,7 +157,7 @@ export function evaluateReturn(input: {
     if (alreadyRequested.has(wanted.productId)) {
       return fail(409, "ALREADY_REQUESTED", `${line.title || "An item"} already has a return or replacement request.`);
     }
-    lines.push({ productId: line.productId, title: line.title, quantity: wanted.quantity, unitPrice: line.unitPrice });
+    lines.push({ productId: line.productId, title: line.title, quantity: wanted.quantity, unitPrice: Math.round(line.lineTotal / line.quantity) });
   }
   return { ok: true, deliveredAt, windowEndsAt, lines };
 }

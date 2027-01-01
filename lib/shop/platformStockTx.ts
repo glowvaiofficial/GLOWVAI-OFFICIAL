@@ -4,8 +4,8 @@
 // written by these helpers; the rest of the product document belongs to the catalogue.
 import "server-only";
 import type { DocumentReference, Firestore, Transaction } from "firebase-admin/firestore";
-import { planRelease, planRetake, type ProductStock, type StockChange } from "./platformStock";
-import { planVariantRelease, planVariantRetake, reservedProductIds } from "./variants";
+import { linesTaken, planRelease, planRetake, platformLinesOf, type ProductStock, type StockChange } from "./platformStock";
+import { planVariantRelease, planVariantRetake, reservedProductIds, reservedVariantLinesOf } from "./variants";
 import { writeVariantStockChanges } from "./variantStockTx";
 
 export const productRef = (store: Firestore, productId: string): DocumentReference => store.collection("products").doc(productId);
@@ -63,5 +63,9 @@ export async function retakeStockTx(
   const shortNote = allShort.length
     ? `Stock was short when the payment was retaken: ${allShort.map((s) => `${s.name || s.productId} (${s.available} of ${s.requested} left)`).join(", ")}. Review before dispatch.`
     : null;
-  return { patch: { "stockReservation.releasedAt": null }, shortNote };
+  const taken = {
+    ...(short.length ? { "stockReservation.platform": linesTaken(platformLinesOf(reservation), short) } : {}),
+    ...(variantRetake.short.length ? { "stockReservation.variants": linesTaken(reservedVariantLinesOf(reservation), variantRetake.short) } : {}),
+  };
+  return { patch: { "stockReservation.releasedAt": null, ...taken }, shortNote };
 }

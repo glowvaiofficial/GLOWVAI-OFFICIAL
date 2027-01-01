@@ -205,7 +205,7 @@ export function roundedPoint(c: { lat: number; lng: number } | null): { lat: num
  */
 export function customerPoint(order: Doc): { lat: number; lng: number } | null {
   if (str(order.status) !== OUT) return null;
-  return roundedPoint(coordsOf((order.customerLocation ?? null) as Doc | null) ?? coordsOf((order.shippingAddress ?? null) as Doc | null));
+  return roundedPoint(dropCoords(order));
 }
 
 /** What the partner sees after "Start delivery": the address and the customer's first name, and the phone when there is one. */
@@ -356,6 +356,10 @@ export function coordsOf(doc: Doc | null | undefined): { lat: number; lng: numbe
   const lng = Number(c.longitude ?? c.lng);
   return validCoords(lat, lng) ? { lat, lng } : null;
 }
+
+/** Where the order goes: the pin saved at checkout (`customerLocation`), else one on the address itself. For distances only. */
+export const dropCoords = (order: Doc): { lat: number; lng: number } | null =>
+  coordsOf((order.customerLocation ?? null) as Doc | null) ?? coordsOf((order.shippingAddress ?? null) as Doc | null);
 
 /** Google Maps directions to the point (or to the typed address when there is no point). Google Maps is the only map link. */
 export function mapLinks(query: string, c: { lat: number; lng: number } | null) {

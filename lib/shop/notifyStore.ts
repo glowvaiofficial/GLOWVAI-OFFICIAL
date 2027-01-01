@@ -4,6 +4,7 @@
 import "server-only";
 import { FieldPath } from "firebase-admin/firestore";
 import { db } from "./server";
+import { claimPushToken } from "./pushTokenOwner";
 import {
   MAX_NOTIFICATIONS,
   MAX_READ_IDS,
@@ -141,6 +142,7 @@ export async function saveToken(uid: string, token: string, now: number, tokenTy
     for (const evict of plan.evict) tx.delete(col.doc(evict));
     tx.set(col.doc(id), { token, tokenType, updatedAt: now, ...(plan.alreadyRegistered ? {} : { createdAt: now }) }, { merge: true });
   });
+  await claimPushToken(db(), id, col.doc(id));
 }
 
 export async function removeToken(uid: string, token: string): Promise<void> {

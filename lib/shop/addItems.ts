@@ -23,6 +23,9 @@ type Item = Record<string, unknown>;
 
 const keyOf = (it: Item) => lineKeyOf(String(it.productId), typeof it.variantId === "string" && it.variantId ? it.variantId : null);
 
+// A line in a flash sale costs less than its unit price times the quantity, so its own total is what counts.
+const totalOf = (it: Item): number => (Number.isFinite(Number(it.totalPrice ?? NaN)) ? Number(it.totalPrice) : Number(it.unitPrice) * Number(it.quantity));
+
 /** The order's items plus the new ones. The same product (and variant) adds to the existing line. */
 export function mergeItems(existing: Item[], added: Item[]): { ok: true; items: Item[] } | { ok: false; error: string } {
   const out = existing.map((it) => ({ ...it }));
@@ -32,7 +35,7 @@ export function mergeItems(existing: Item[], added: Item[]): { ok: true; items: 
       const quantity = Number(out[at].quantity) + Number(add.quantity);
       if (Number(out[at].unitPrice) !== Number(add.unitPrice)) return { ok: false, error: "The price of this item has changed since your order. Place a new order for it." };
       if (quantity > ADD_MAX_QTY) return { ok: false, error: `You can order up to ${ADD_MAX_QTY} of one item.` };
-      out[at] = { ...out[at], quantity, totalPrice: Number(out[at].unitPrice) * quantity };
+      out[at] = { ...out[at], quantity, totalPrice: totalOf(out[at]) + totalOf(add) };
     } else {
       out.push({ ...add });
     }

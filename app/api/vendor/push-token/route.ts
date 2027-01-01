@@ -4,14 +4,17 @@ import { invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
 import { parseRingChannel } from "@/lib/vendor/offerRing";
 import { parseVendorPushToken } from "@/lib/vendor/pushToken";
-import { PUSH_TOKEN_MAX, deviceCapAllows, deviceCapError, tokenIdOf } from "@/lib/vendor/push";
+import { PUSH_TOKEN_MAX, tokenIdOf } from "@/lib/vendor/push";
+import { planTokenSave } from "@/lib/shop/notifications/policy";
+import { claimPushToken } from "@/lib/shop/pushTokenOwner";
 
 export const dynamic = "force-dynamic";
 
 // Registers this device for vendor notifications. Body: { token, platform: ios|android|web, tokenType: EXPO|FCM, ringChannel? }.
 // ringChannel says this build created the loud new-order channel; a registration without it clears it.
 // Stored at vendors/{uid}/pushTokens/{sha256(token)} with the token and its type; at most PUSH_TOKEN_MAX devices per
-// vendor. Re-sending a token that is already stored only refreshes it. A new device over the cap is refused (not evicted).
+// vendor. Re-sending a token that is already stored only refreshes it. A new device over the cap takes the place of the one that
+// registered longest ago (an old phone or a removed install), so the store's current phone always rings.
 // Returns { registered, devices }. The token is never sent back.
 export const POST = vendorRoute({ route: "push-token", ip: perMinute(10), user: perMinute(5) }, async ({ req, me }) => {
   const body = await readJson(req);
@@ -27,16 +30,17 @@ export const POST = vendorRoute({ route: "push-token", ip: perMinute(10), user: 
   let devices = 0;
 
   await store.runTransaction(async (tx) => {
-    const [mine, all] = await Promise.all([tx.get(col.doc(id)), tx.get(col.limit(PUSH_TOKEN_MAX + 1))]);
-    const count = all.size;
-    if (!deviceCapAllows(count, mine.exists)) throw deviceCapError();
+    const [mine, all] = await Promise.all([tx.get(col.doc(id)), tx.get(col.limit(PUSH_TOKEN_MAX + 5))]);
+    const plan = planTokenSave(all.docs.map((d) => ({ id: d.id, updatedAt: Number(d.get("updatedAt")) || 0 })), id, PUSH_TOKEN_MAX);
+    for (const old of plan.evict) tx.delete(col.doc(old));
     tx.set(
       col.doc(id),
       { token, platform, tokenType, ringChannel: ringChannel ?? FieldValue.delete(), updatedAt: now, createdAt: mine.exists ? (mine.get("createdAt") ?? now) : now },
       { merge: true },
     );
-    devices = mine.exists ? count : count + 1;
+    devices = all.size - plan.evict.length + (mine.exists ? 0 : 1);
   });
+  await claimPushToken(store, id, col.doc(id));
 
   return { registered: true, devices };
 });

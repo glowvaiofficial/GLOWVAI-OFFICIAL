@@ -5,7 +5,9 @@
 import "server-only";
 import type { DocumentData, Firestore, Transaction } from "firebase-admin/firestore";
 import { firestoreRepo, wrapTx } from "./growth/firestoreRepo";
+import { planRelease, type ProductStock } from "./platformStock";
 import { releaseStockTx, retakeStockTx } from "./platformStockTx";
+import { planVariantRelease } from "./variants";
 import { razorpayKeyId } from "./razorpay";
 import { createRazorpayRefund, findRazorpayRefund } from "./refunds";
 import type { RefundProvider, RefundStore } from "./refundFlow";
@@ -17,6 +19,7 @@ import {
   idempotentOrderId,
   isPendingExpired,
   isUnpaidPending,
+  paymentWindowStart,
   coinsShortNote,
   releaseCoinsTx,
   retakeCoinsTx,
@@ -94,6 +97,20 @@ async function pendingOrdersOf(store: Firestore, uid: string, max = 20) {
   return snap.docs;
 }
 
+// The stock as it would be without the units this customer's own unpaid orders hold. For a first check only: the order
+// transaction reads the real stock after those orders are closed. A failed read changes nothing.
+export async function withOwnHolds(store: Firestore, uid: string, stock: Map<string, ProductStock | undefined>): Promise<Map<string, ProductStock | undefined>> {
+  const out = new Map(stock);
+  const docs = await pendingOrdersOf(store, uid).catch(() => []);
+  for (const d of docs) {
+    const o = d.data();
+    if (!isUnpaidPending(o)) continue;
+    for (const c of planRelease(o.stockReservation, out)) out.set(c.productId, { ...out.get(c.productId), stock: c.after });
+    for (const v of planVariantRelease(o.stockReservation, out)) out.set(v.productId, { ...out.get(v.productId), variants: v.variants } as ProductStock);
+  }
+  return out;
+}
+
 // Lazy expiry: closes this customer's unpaid orders whose window has passed. Called when their orders are read. Never
 // throws: a failure leaves the orders for the next read or the daily sweep.
 export async function expirePendingForCustomer(store: Firestore, uid: string, now = Date.now()): Promise<number> {
@@ -118,15 +135,21 @@ export async function expireIfStale(store: Firestore, orderId: string, order: Do
   });
 }
 
-// Daily backstop (run by the existing cleanup cron): closes expired unpaid orders and deletes Idempotency-Key records
-// older than their window. Bounded per run; the next run continues. Returns counts only.
-export async function sweepUnpaidOrders(store: Firestore, now = Date.now(), max = 300): Promise<{ expired: number; keysDeleted: number; lateRefundsRetried: number }> {
+// Closes the unpaid orders whose payment window has passed, so the units they hold can be bought. Returns how many.
+export async function closeExpiredUnpaid(store: Firestore, now = Date.now(), max = 50): Promise<number> {
   let expired = 0;
   const pending = await store.collection("orders").where("status", "==", "PAYMENT_PENDING").limit(max).get();
   for (const d of pending.docs) {
     if (!isPendingExpired(d.data(), now)) continue;
     if (await closeUnpaidOrder(store, d.id, "EXPIRED", now).catch(() => false)) expired++;
   }
+  return expired;
+}
+
+// Daily backstop (run by the existing cleanup cron): closes expired unpaid orders and deletes Idempotency-Key records
+// older than their window. Bounded per run; the next run continues. Returns counts only.
+export async function sweepUnpaidOrders(store: Firestore, now = Date.now(), max = 300): Promise<{ expired: number; keysDeleted: number; lateRefundsRetried: number }> {
+  const expired = await closeExpiredUnpaid(store, now, max);
   const keys = await store.collection(IDEMPOTENCY_COLLECTION).where("expiresAt", "<", now).limit(max).get();
   if (!keys.empty) {
     const batch = store.batch();
@@ -171,6 +194,8 @@ export function existingOrderReply(orderId: string, o: DocumentData, extra: Reco
   return body;
 }
 
+const RETRY_AFTER_MS = 60_000;
+
 // The order an Idempotency-Key already created for this customer, when it is still inside the 24 hour window. An
 // unpaid order past its payment window is closed first, so the reply shows its real state.
 export async function idempotentReplay(store: Firestore, uid: string, docId: string, now = Date.now()): Promise<Record<string, unknown> | null> {
@@ -181,7 +206,15 @@ export async function idempotentReplay(store: Firestore, uid: string, docId: str
   let snap = await ref.get();
   if (!snap.exists || snap.data()?.userId !== uid) return null;
   if (await expireIfStale(store, orderId, snap.data() as DocumentData, now)) snap = await ref.get();
-  return existingOrderReply(orderId, snap.data() as DocumentData, { replayed: true });
+  const o = snap.data() as DocumentData;
+  // "Try again" on an order still waiting for its payment: its time starts again, and stock or coins given back by a failed
+  // attempt are taken again. An automatic re-send moments after the first one changes nothing.
+  const givenBack = Boolean(o.stockReservation?.releasedAt) || Boolean(o.coinsReleasedAt);
+  if (isUnpaidPending(o) && (givenBack || now - (paymentWindowStart(o) ?? now) > RETRY_AFTER_MS)) {
+    const again = await reusePendingOrder(store, orderId, { uid, bagKey: String(o.bagKey ?? ""), grandTotal: Number(o.pricing?.grandTotal), now, idempotencyDocId: null });
+    if (again.kind === "reused") return { ...again.body, replayed: true };
+  }
+  return existingOrderReply(orderId, o, { replayed: true });
 }
 
 // The Idempotency-Key record written with the order (same transaction).
