@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { aboutText, clientShowsPromise, isLater, mustMove, nextMorningAt, offerTimesFor, promiseNow, promiseTimeOf } from "../../lib/promise/rules";
 import { expectedBackAt, offlineOf, parseOffline, waitsForPickup } from "../../lib/vendor/offline";
 import { pointForStore, trackStage, trackTimes } from "../../lib/vendor/track";
-import { riderGoesOff, riderReminder } from "../../lib/rider/closing";
+import { riderGoesOff, riderReminder } from "../../lib/rider/closingRules";
 
 const ist = (day: number, h: number, m = 0) => Date.UTC(2027, 0, day, h, m) - 5.5 * 3_600_000;
 const MIN = 60_000;

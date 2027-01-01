@@ -4,23 +4,17 @@ import "server-only";
 import type { Firestore } from "firebase-admin/firestore";
 import { closingAt } from "@/lib/promise/rules";
 import { sendPartnerNotice } from "@/lib/shop/partnerNoticeSend";
-import { istClock, istInstant } from "@/lib/shop/slots";
+import { istClock } from "@/lib/shop/slots";
+import { riderGoesOff, riderReminder } from "./closingRules";
 
 type Doc = Record<string, unknown>;
 const PAGE = 300;
-const MIN = 60_000;
 export const RIDER_CLOSING_REASON = "Closing time (switched off automatically)";
 
 const CLOSED_TEXT = { title: "You are off duty now", body: "It is past 9:30 PM, so we switched you off. Still riding? Go online again on Home." };
 const OPEN_TEXT = { title: "Good morning, time to go online", body: "Morning orders are waiting for a rider. Go online in the app to get them." };
 
 const num = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? v : 0);
-
-/** Only between 9:30 pm and midnight: later the rider may already be up for the morning orders. */
-export const riderGoesOff = (x: { online: boolean; onlineChangedAt: number; open: number }, now: number): boolean => x.online && x.open === 0 && now >= closingAt(now) && x.onlineChangedAt < closingAt(now);
-
-/** From 6:45 am (riders are asked from 7) until noon. */
-export const riderReminder = (now: number): boolean => now >= istInstant(now, 0, 7) - 15 * MIN && now < istInstant(now, 0, 12);
 
 export async function sweepRiders(store: Firestore, now = Date.now()): Promise<{ off: number; reminded: number }> {
   const col = store.collection("deliveryPartners");
