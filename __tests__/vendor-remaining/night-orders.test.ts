@@ -9,7 +9,7 @@ import { isDueNightOrder, releaseNightOrders } from "../../lib/shop/nightOrders"
 import { nearbyShortfall, type AvailabilityReader } from "../../lib/catalog/availability";
 import { stuckOrder } from "../../lib/shop/opsAlertRules";
 import { mayAskRiders } from "../../lib/rider/dispatch/logic";
-import { NIGHT_COPY, NIGHT_TAKEN_COPY, liveTrackingView } from "../../lib/shop/tracking";
+import { NIGHT_COPY, NIGHT_PACKED_COPY, liveTrackingView } from "../../lib/shop/tracking";
 import type { OperatingVendor } from "../../lib/vendor/state";
 
 const ist = (hour: number, minute = 0, day = 6) => Date.UTC(2026, 10, day, hour, minute) - 5.5 * 3600_000;
@@ -62,8 +62,8 @@ describe("a night order", () => {
     assert.equal(mayAskRiders(packed, null, ist(7, 0, 7)), true);
     assert.equal(rideHeldUntil(night({ openingAt: undefined }), ist(12)), null);
     const view = (order: Doc, now: number) => liveTrackingView({ order, overlay: null, now, orderId: "GV-N", rider: null, riderFirstName: "", store: null, storePhone: null } as never);
-    assert.equal(view(packed, ist(2, 0, 7)).title, NIGHT_TAKEN_COPY.title);
-    assert.notEqual(view(packed, ist(8, 0, 7)).title, NIGHT_TAKEN_COPY.title);
+    assert.equal(view(packed, ist(2, 0, 7)).title, NIGHT_PACKED_COPY.title);
+    assert.notEqual(view(packed, ist(8, 0, 7)).title, NIGHT_PACKED_COPY.title);
   });
   test("the owner is not told at night that a taken order is slow", () => {
     const taken = night({ status: "VENDOR_ACCEPTED", vendorId: "VAPP-a", vendorAcceptedAt: ist(23), updatedAt: ist(23) });

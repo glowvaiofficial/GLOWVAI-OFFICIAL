@@ -408,6 +408,9 @@ export const WAITING_COPY = { title: "Order placed", body: "The store will start
 /** The same order once an open store took it, until riders are asked. */
 export const NIGHT_TAKEN_COPY = { title: "A store has your order", body: "It will come to you in the morning." };
 
+/** And once that store packed it. */
+export const NIGHT_PACKED_COPY = { title: "Your order is packed", body: "It will come to you in the morning." };
+
 export const PHASE_COPY: Readonly<Record<TrackingPhase, { title: string; body: string }>> = {
   confirming: { title: "Confirming your order", body: "We are checking your order with the store." },
   store_accepted: { title: "Store accepted your order", body: "The store is getting your items ready." },
@@ -533,6 +536,7 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
   // A store on a break: the order waits for it, as the customer was told before paying.
   const waitsForStore = !staffOffer && !held && !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && promiseTimeOf(order.promise)?.mode === "LATER_TODAY";
   const forMorning = !cancelled && stage !== null && stage > 1 && stage < 5 && !order.deliveryPartnerId && rideHeldUntil(order, now) !== null;
+  const nightTaken = /^(PACKED|READY_FOR_PICKUP)$/i.test(status) ? NIGHT_PACKED_COPY : NIGHT_TAKEN_COPY;
   const stillSearching =
     !staffOffer && !held && !waitsForStore && !cancelled && stage === 1 && status.toUpperCase() === "PLACED" && !(typeof order.vendorId === "string" && order.vendorId) && offeredAt > 0 && now - offeredAt >= firstRoundOf(order);
 
@@ -551,8 +555,8 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
     title = NIGHT_COPY.title;
     subtitle = NIGHT_COPY.body;
   } else if (forMorning) {
-    title = NIGHT_TAKEN_COPY.title;
-    subtitle = NIGHT_TAKEN_COPY.body;
+    title = nightTaken.title;
+    subtitle = nightTaken.body;
   } else if (stage === null) {
     title = "Order in progress";
     subtitle = statusText(status);
@@ -578,7 +582,7 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
 
   const assigned = typeof order.deliveryPartnerId === "string" && order.deliveryPartnerId !== "";
   const phase: TrackingPhase = stillSearching ? "no_store" : trackingPhase(stage, cancelled, status, assigned, Boolean(order.riderAtStoreAt));
-  const pc = waitsForStore ? WAITING_COPY : held ? NIGHT_COPY : forMorning ? NIGHT_TAKEN_COPY : phaseCopy(phase, riderFirstName);
+  const pc = waitsForStore ? WAITING_COPY : held ? NIGHT_COPY : forMorning ? nightTaken : phaseCopy(phase, riderFirstName);
   const riderPoint = input.rider ? roundPoint(input.rider) : null;
   const riderStale = input.rider ? isRiderStale(input.rider.updatedAt, now) : false;
   const open = !cancelled && stage !== 9 && stage !== null;
