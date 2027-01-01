@@ -9,7 +9,7 @@ import { db } from "@/lib/shop/server";
 import { expectedBackAt } from "@/lib/vendor/offline";
 import { overlayHours } from "@/lib/vendor/state";
 import { loadVendor, operatorOf, storeUidsFor, type VendorRecord } from "@/lib/vendor/store";
-import { promiseNow, type DeliveryPromise, type RiderNow, type StoreNow } from "./rules";
+import { choseToStay, promiseNow, type DeliveryPromise, type RiderNow, type StoreNow } from "./rules";
 
 type Doc = Record<string, unknown>;
 export const PROMISE_CACHE_MS = 15_000;
@@ -18,7 +18,7 @@ const CACHE_MAX = 200;
 function storeNow(r: VendorRecord, now: number): StoreNow {
   const own = (r.app?.operatingHours ?? {}) as Doc;
   const openTime = overlayHours(r.overlay)?.openTime ?? String(own.openTime ?? "");
-  return { online: r.app?.isOnline === true, backAt: expectedBackAt(r.app, { openTime, isOpenToday: own.isOpenToday !== false }, now) };
+  return { online: r.app?.isOnline === true && choseToStay(Number(r.app.onlineAt) || 0, now), backAt: expectedBackAt(r.app, { openTime, isOpenToday: own.isOpenToday !== false }, now) };
 }
 
 /** The riders who may carry an order for this pincode: free ones, and busy ones with what they still have to deliver. */
@@ -26,6 +26,7 @@ export async function ridersFor(pincode: string, storePincodes: string[], now: n
   const [riders, settings] = await Promise.all([loadOnlineRiders(), readDispatchSettings(now)]);
   const pins = storePincodes.length ? storePincodes : [""];
   return riders
+    .filter((r) => choseToStay(r.onlineSince ?? 0, now))
     .filter((r) => pins.some((storePincode) => {
       const why = riderBlock(r, { dropPincode: pincode, storePincode, cod: false }, settings, [], now);
       return why === null || why === "BUSY";

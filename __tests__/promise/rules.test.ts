@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { aboutText, clientShowsPromise, isLater, mustMove, nextMorningAt, offerTimesFor, promiseNow, promiseTimeOf } from "../../lib/promise/rules";
+import { choseToStay, aboutText, clientShowsPromise, isLater, mustMove, nextMorningAt, offerTimesFor, promiseNow, promiseTimeOf } from "../../lib/promise/rules";
 import { expectedBackAt, offlineOf, parseOffline, waitsForPickup } from "../../lib/vendor/offline";
 import { pointForStore, trackStage, trackTimes } from "../../lib/vendor/track";
 import { riderGoesOff, riderReminder } from "../../lib/rider/closingRules";
@@ -52,6 +52,14 @@ test("closed for the day, and the night: the coming morning, in the right words"
   assert.equal(promiseNow([on], [free], ist(2, 22))!.mode, "INSTANT", "both chose to stay on");
   assert.equal(promiseNow([on], [busy], ist(2, 22))!.mode, "NEXT_MORNING");
   assert.equal(nextMorningAt(ist(2, 9)), ist(3, 9));
+});
+
+test("at night only a switch turned on since closing counts", () => {
+  assert.equal(choseToStay(ist(1, 9), ist(2, 12)), true, "by day the switch decides");
+  assert.equal(choseToStay(ist(2, 9), ist(2, 21, 40)), false);
+  assert.equal(choseToStay(ist(2, 21, 35), ist(2, 21, 40)), true);
+  assert.equal(choseToStay(ist(2, 23, 50), ist(3, 1)), true);
+  assert.equal(choseToStay(ist(1, 23, 50), ist(3, 1)), false);
 });
 
 test("the time is rounded up, never down", () => {

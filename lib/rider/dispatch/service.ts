@@ -93,6 +93,7 @@ function recOf(id: string, x: Doc, approved: boolean, openCount: number): RiderR
     lng: typeof x.lastLng === "number" ? x.lastLng : null,
     locAt: num(x.lastLocAt) || null,
     idleSince: num(x.lastAssignedAt) || num(x.onlineChangedAt),
+    onlineSince: num(x.onlineChangedAt),
     openCount,
     cashBalance: null,
   };

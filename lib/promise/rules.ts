@@ -41,6 +41,15 @@ const minuteOf = (now: number): number => {
 };
 /** Today's closing time, 9:30 pm. */
 export const closingAt = (now: number): number => istInstant(now, 0, 0) + SHOP_HOURS.closeMinute * MIN;
+/**
+ * After closing a switch counts only when it was turned on since 9:30 pm: that person chose to stay. One left on from the day
+ * (or from last week) is somebody asleep, and 30 minutes would be a lie. By day the switch alone decides.
+ */
+export function choseToStay(onSince: number, now: number): boolean {
+  if (isShopOpen(now)) return true;
+  const closed = minuteOf(now) < SHOP_HOURS.openMinute ? closingAt(now) - 86_400_000 : closingAt(now);
+  return onSince >= closed;
+}
 /** The coming 9 am, never now: an order that waits for the morning. */
 export const nextMorningAt = (now: number): number => istInstant(now, minuteOf(now) < SHOP_HOURS.openMinute ? 0 : 1, 0) + SHOP_HOURS.openMinute * MIN;
 
