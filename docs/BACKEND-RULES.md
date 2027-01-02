@@ -106,6 +106,7 @@ The scan routes live on the separate Render server and are at the end of this se
 |---|---|---|---|---|---|
 | `/api/auth/otp/request` | POST | none (sends an SMS) |  IP 10/hour and 30/day (S). Phone: 30 s cooldown, 5/hour, 10/day (S). Global OTP_DAILY_CAP, default 300/day (S) | normalisePhone (Indian mobile, E.164) | Cost route: SMS credit plus several Firestore operations per request. 503 when httpSMS is not set up. |
 | `/api/auth/otp/verify` | POST | none (returns a Firebase custom token) |  IP 30/hour (S). 5 wrong codes per challenge, then locked | normalisePhone, 6-digit code, HMAC compare | None. |
+| `/api/auth/phone-session` | POST | a phone sign-in ID token made in the last 5 minutes (verifyIdToken, revoked refused); returns a custom token for the same uid |  IP 60/hour (S). uid 10/hour (S) | token length, phone provider, auth_time, Indian E.164 | For Android numbers Google confirms without an SMS. |
 | `/api/shop/account/create` | POST | Firebase ID token from a phone provider (verifyIdToken) |  IP 10/hour (S). uid 5/hour (S) | phone claims; body phone must match the token | The only customer route that requires a verified phone account. |
 
 ### E. Customer shop (Firebase ID token; anonymous guest accepted unless noted)

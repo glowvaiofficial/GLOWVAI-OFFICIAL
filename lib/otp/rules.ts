@@ -15,12 +15,25 @@ export const OTP_LIMITS = {
   ipPerHour: { max: 10, windowMs: HOUR },
   ipPerDay: { max: 30, windowMs: DAY },
   verifyIpPerHour: { max: 30, windowMs: HOUR },
+  phoneSessionIpPerHour: { max: 60, windowMs: HOUR },
+  phoneSessionUserPerHour: { max: 10, windowMs: HOUR },
   defaultDailyCap: 300,
 } as const;
 
 // "+919876543210" from any common Indian spelling, or null when it is not a valid mobile number (starts 6-9, 10 digits).
 export function normalisePhone(input: unknown): string | null {
   return indianE164(input);
+}
+
+/** A phone sign-in older than this cannot be turned into a new session. */
+export const PHONE_PROOF_MS = 5 * 60 * 1000;
+/** The number a verified ID token proves, only when it is a phone sign-in made just now. */
+export function freshPhoneProof(claims: { phone_number?: unknown; auth_time?: unknown; firebase?: { sign_in_provider?: unknown } }, now: number): string | null {
+  if (claims.firebase?.sign_in_provider !== "phone") return null;
+  const age = now - Number(claims.auth_time) * 1000;
+  if (!(age <= PHONE_PROOF_MS && age >= -60_000)) return null;
+  const phone = normalisePhone(claims.phone_number);
+  return phone && phone === claims.phone_number ? phone : null;
 }
 
 export function maskPhone(e164: string): string {

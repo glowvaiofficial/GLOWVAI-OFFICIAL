@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   COOLDOWN_SECONDS, MAX_VERIFY_ATTEMPTS, OTP_LIMITS, codeHash, cooldownLeft, dailyCap, generateCode, hashesMatch,
-  judgeAttempt, maskPhone, newChallenge, normalisePhone, phoneHash,
+  freshPhoneProof, judgeAttempt, maskPhone, newChallenge, normalisePhone, phoneHash,
 } from "../../lib/otp/rules";
 import { httpSmsConfig, mapStatus, sendSms } from "../../lib/otp/httpsms";
 
@@ -148,5 +148,25 @@ describe("account gate accepts both sign-in paths, never a bare custom token", (
   });
   test("verify route mints the token with the claims", () => {
     assert.match(read("app/api/auth/otp/verify/route.ts"), /createCustomToken\(uid, \{ otpPhone: phone, otpVia: "httpsms" \}\)/);
+  });
+});
+
+describe("a number confirmed without an SMS", () => {
+  const now = 1_800_000_000_000;
+  const claims = (over: Record<string, unknown> = {}) => ({ phone_number: "+919876543210", auth_time: now / 1000 - 5, firebase: { sign_in_provider: "phone" }, ...over });
+  test("only a phone sign-in made just now proves the number", () => {
+    assert.equal(freshPhoneProof(claims(), now), "+919876543210");
+    assert.equal(freshPhoneProof(claims({ auth_time: now / 1000 - 301 }), now), null);
+    assert.equal(freshPhoneProof(claims({ auth_time: undefined }), now), null);
+    assert.equal(freshPhoneProof(claims({ auth_time: now / 1000 + 600 }), now), null);
+    assert.equal(freshPhoneProof(claims({ phone_number: undefined }), now), null);
+    for (const p of ["custom", "anonymous", "password", "google.com"]) assert.equal(freshPhoneProof(claims({ firebase: { sign_in_provider: p } }), now), null, p);
+  });
+  test("the route limits first, checks revocation and keeps the same account", () => {
+    const src = read("app/api/auth/phone-session/route.ts");
+    assert.ok(src.indexOf("phone-session-ip-h") < src.indexOf("req.json()"));
+    assert.match(src, /verifyIdToken\(idToken, true\)/);
+    assert.match(src, /createCustomToken\(decoded\.uid,/);
+    assert.doesNotMatch(src, /createUser|console\.\w+\([^)]*(phone\}|idToken)/);
   });
 });
