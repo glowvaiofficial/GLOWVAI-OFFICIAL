@@ -117,7 +117,11 @@ export function promiseNow(stores: StoreNow[], riders: RiderNow[], now: number):
 }
 
 const five = (m: number) => Math.max(5, Math.ceil(m / 5) * 5);
-const rangeOf = (minutes: number) => ({ fromMinutes: Math.max(5, five(minutes) - 5), toMinutes: five(minutes) + 5 });
+/** Ten minutes wide, and never under ten: packing alone takes five, so "5 to 15 min" would say too much. */
+const rangeOf = (minutes: number) => {
+  const from = Math.max(10, five(minutes) - 5);
+  return { fromMinutes: from, toMinutes: from + 10 };
+};
 
 /**
  * The same promise with the real time to this customer. The quick promise stays only when the real time fits in it; a longer

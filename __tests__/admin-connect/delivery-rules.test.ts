@@ -25,6 +25,7 @@ test("the quick promise stays only when the real time fits; far and busy say why
   const near = withTrip(free, trip(18), OFF, NOON);
   assert.equal(near.mode, "INSTANT");
   assert.deepEqual(near.range, { fromMinutes: 15, toMinutes: 25 });
+  assert.deepEqual(withTrip(free, trip(8), OFF, NOON).range, { fromMinutes: 10, toMinutes: 20 });
   const slow = withTrip(free, trip(44, 20), OFF, NOON);
   assert.equal(slow.headline, "Delivery in about 45 minutes");
   assert.equal(slow.reason, undefined, "a wait is not blamed on the distance");
