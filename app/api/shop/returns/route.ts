@@ -10,6 +10,7 @@ import {
   isRequestId,
   itemLockId,
   parseReturnRequest,
+  resolveReturnItems,
   returnIdFor,
   type EligibilityFailure,
 } from "@/lib/shop/returns";
@@ -69,18 +70,22 @@ export async function POST(req: NextRequest) {
   const overlayRef = store.collection("admin_orders").doc(orderId);
   const returnId = returnIdFor(customer.uid, requestId);
   const returnRef = store.collection(RETURN_COLLECTION).doc(returnId);
-  const lockRefs = request.items.map((it) => store.collection(RETURN_LOCK_COLLECTION).doc(itemLockId(orderId, it.productId)));
 
   try {
     const result = await store.runTransaction(async (tx) => {
-      const [orderSnap, overlaySnap, existingSnap, ...lockSnaps] = await tx.getAll(orderRef, overlayRef, returnRef, ...lockRefs);
+      const [orderSnap, overlaySnap, existingSnap] = await tx.getAll(orderRef, overlayRef, returnRef);
       // A retry of a request that already went through returns that request, unchanged.
       if (existingSnap.exists) return { doc: existingSnap.data() as Doc, created: false };
 
       const order = orderSnap.data() as Doc | undefined;
       if (!orderSnap.exists || !order || order.userId !== customer.uid) throw new RequestBlocked(404, "Order not found.");
       const overlay = overlaySnap.exists ? (overlaySnap.data() as Doc) : null;
-      const alreadyRequested = new Set(request.items.filter((_, i) => lockSnaps[i]?.exists).map((it) => it.productId));
+      // One lock per product and size, as the order has them.
+      const resolved = resolveReturnItems(order, request.items);
+      const keys = resolved.ok ? resolved.items.map((i) => i.key) : [];
+      const lockRefs = keys.map((key) => store.collection(RETURN_LOCK_COLLECTION).doc(itemLockId(orderId, key)));
+      const lockSnaps = lockRefs.length ? await tx.getAll(...lockRefs) : [];
+      const alreadyRequested = new Set(keys.filter((_, i) => lockSnaps[i]?.exists));
       const verdict = evaluateReturn({ order, overlay, now: Date.now(), request, alreadyRequested });
       if (!verdict.ok) throw new RequestBlocked((verdict as EligibilityFailure).status, verdict.error);
 

@@ -143,7 +143,7 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/orders/[id]/tracking` | GET | customer, owner only |  IP 120/min, user 60/min (mem) | ORDER_ID_RE | None. |
 | `/api/shop/reorder-items` | GET | customer |  IP 60/min (mem) | none | No per-user limit (IP only). |
 | `/api/shop/payments/razorpay/verify` | POST | customer, owner only |  IP 30/min, user 60/min (S, memory fallback) | Razorpay signature check | Shared limiter since 19 Nov (same numbers). |
-| `/api/shop/returns` | GET, POST | customer (guest ok) |  GET IP 30/min, user 60/min (mem). POST IP 20/min (mem), user 5/day (S, changed 19 Nov) | parseReturnRequest, requestId, ORDER_ID_PATTERN | Guests can request returns. Decision 1. |
+| `/api/shop/returns` | GET, POST | customer (guest ok) |  GET IP 30/min, user 60/min (mem). POST IP 20/min (mem), user 5/day (S, changed 19 Nov) | parseReturnRequest, requestId, ORDER_ID_PATTERN | Guests can request returns. Decision 1. An item may carry `variantId` (the size); without it, a product bought in several sizes is taken only when all of it goes back (409 CHOOSE_SIZE otherwise). One lock per product and size. |
 | `/api/shop/returns/[id]` | GET | customer, owner only |  IP 60/min, user 120/min (mem) | none | None. |
 | `/api/shop/support` | GET, POST | customer (guest ok) |  GET IP 30/min, user 60/min (mem). POST IP 30/min (S), user 5/hour (S) | text, length caps | Guests can open tickets. Decision 1. |
 | `/api/shop/support/reply` | POST | customer, owner only |  IP 30/min, user 60/min (mem) | validateCustomerReply | None. |

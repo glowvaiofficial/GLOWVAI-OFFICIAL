@@ -137,6 +137,8 @@ export interface RiderRec {
   /** When the rider last went online. */
   onlineSince?: number;
   openCount: number;
+  /** An order is waiting that this rider has let pass again and again: on duty, but not answering. */
+  silent?: boolean;
   /** Undeposited COD cash; null when it could not be computed (the cash rule is then skipped). */
   cashBalance: number | null;
 }
@@ -205,6 +207,9 @@ export function needsEvaluation(s: RiderState, now: number): boolean {
   if (s.wave === 0) return true;
   return now >= s.waveEndsAt || allDeclined(s);
 }
+
+/** Riders who let a waiting order pass in all the quick rounds. Still asked every time; only the 30-minute promise leaves them out. */
+export const silentRiders = (s: RiderState): string[] => ((s.reoffers ?? 0) >= FAST_REOFFERS ? s.offeredTo : []);
 
 /** Everyone was asked and the last "no" is old enough: those who declined may be asked again. */
 export function restDeclines(s: RiderState, now: number): RiderState {

@@ -39,7 +39,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
   const returnsSnap = await store.collection(RETURN_COLLECTION).where("uid", "==", customer.uid).where("orderId", "==", id).limit(20).get();
   const returns = returnsSnap.docs.map((d) => {
     const view = customerReturnView(d.data() as Doc, d.id);
-    return { returnId: view.returnId, type: view.type, status: view.status, requestedAt: view.createdAt, items: view.items.map((i) => ({ productId: i.productId, title: i.title, quantity: i.quantity })) };
+    return { returnId: view.returnId, type: view.type, status: view.status, requestedAt: view.createdAt, items: view.items.map((i) => ({ productId: i.productId, ...(i.variantId ? { variantId: i.variantId } : {}), title: i.title, quantity: i.quantity })) };
   });
 
   return json({ ok: true, tracking: { ...trackingView(order, overlay, id), returns } });

@@ -27,6 +27,8 @@ export async function ridersFor(pincode: string, storePincodes: string[], now: n
   const pins = storePincodes.length ? storePincodes : [""];
   return riders
     .filter((r) => choseToStay(r.onlineSince ?? 0, now))
+    // Free, but an order is waiting that they do not answer: 30 minutes would not be true.
+    .filter((r) => !r.silent || r.openCount > 0)
     .filter((r) => pins.some((storePincode) => {
       const why = riderBlock(r, { dropPincode: pincode, storePincode, cod: false }, settings, [], now);
       return why === null || why === "BUSY";
