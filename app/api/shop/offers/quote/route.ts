@@ -7,7 +7,6 @@ import { billDeliveryFee, billShownBy } from "@/lib/shop/bill";
 import { readBillRules } from "@/lib/shop/billStore";
 import { deviceIdOf } from "@/lib/shop/privacy/rules";
 import { parseCartLines } from "@/lib/shop/variants";
-import { giftsInUse } from "@/lib/delivery/rules";
 import { readDeliveryRules } from "@/lib/delivery/rulesStore";
 import { giftView } from "@/lib/shop/gifts";
 import { readGiftDue } from "@/lib/shop/giftsStore";
@@ -51,7 +50,7 @@ export async function POST(req: NextRequest) {
   const c = result.chosen;
   // The free gift this customer's next order gets. A failed read leaves it out of the cart; the order still carries it.
   const delivery = uid ? await readDeliveryRules(store, now) : null;
-  const gift = uid && delivery && giftsInUse(delivery) ? await readGiftDue(store, uid, delivery).catch(() => null) : null;
+  const gift = uid && delivery ? await readGiftDue(store, uid, delivery).catch(() => null) : null;
   return json({
     ok: true,
     subtotal: bag.subtotal,

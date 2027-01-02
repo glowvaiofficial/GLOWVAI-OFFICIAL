@@ -121,13 +121,14 @@ const rangeOf = (minutes: number) => ({ fromMinutes: Math.max(5, five(minutes) -
 
 /**
  * The same promise with the real time to this customer. The quick promise stays only when the real time fits in it; a longer
- * one is said as it is, and an order that is long because of the distance alone carries the apology (the owner sets what far is).
+ * one is said as it is, and an order that is long because of the distance alone carries the apology. Far: packing and the road alone
+ * take longer than the quick promise, unless the owner has set a distance or a time.
  */
 export function withTrip(base: DeliveryPromise, trip: Trip, rules: { fastMinutes: number; farDistanceKm: number | null; farMinutes: number | null }, now: number): DeliveryPromise {
   if (base.mode === "NEXT_MORNING" || base.etaMinutes === null) return base;
   const known = { range: rangeOf(trip.minutes), travel: trip.travel };
   if (trip.minutes <= rules.fastMinutes) return { ...base, ...known };
-  const far = (rules.farDistanceKm !== null && trip.km > rules.farDistanceKm) || (rules.farMinutes !== null && trip.baseMinutes > rules.farMinutes);
+  const far = rules.farDistanceKm === null && rules.farMinutes === null ? trip.baseMinutes > rules.fastMinutes : (rules.farDistanceKm !== null && trip.km > rules.farDistanceKm) || (rules.farMinutes !== null && trip.baseMinutes > rules.farMinutes);
   const minutes = five(trip.minutes);
   const when = `in ${aboutText(minutes)}`;
   const body = far ? FAR_APOLOGY : base.reason === "BUSY" ? `${BUSY_LINE} Your order will be delivered ${when}.` : `Your order will be delivered ${when}.`;

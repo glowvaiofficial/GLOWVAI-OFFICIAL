@@ -18,7 +18,7 @@ export interface DeliveryRules {
   oneRiderAtATime: boolean;
   /** The delivery area. Empty: no refusal here. */
   pincodes: string[];
-  /** An order is far when it is beyond this distance, or its time without any wait is beyond farMinutes. Null: not set. */
+  /** An order is far when it is beyond this distance, or its time without any wait is beyond farMinutes. Neither set: beyond fastMinutes. */
   farDistanceKm: number | null;
   farMinutes: number | null;
   /** The free gift on a customer's second order. */
@@ -57,8 +57,5 @@ export function cleanDeliveryRules(raw: unknown): DeliveryRules {
     giftsStack: x.giftsStack === true,
   };
 }
-
-/** Whether any gift can be given, so nothing is read for gifts while the owner has chosen none. */
-export const giftsInUse = (r: DeliveryRules): boolean => r.secondOrderGift || r.farDistanceKm !== null || r.farMinutes !== null;
 
 export const OUTSIDE_AREA_MESSAGE = "We deliver only in Vijayawada for now.";
