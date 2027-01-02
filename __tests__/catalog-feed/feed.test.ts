@@ -57,6 +57,14 @@ describe("card fields only", () => {
     assert.equal(row.mrp, 625);
     assert.ok(!JSON.stringify(row).includes("LONG TEXT"));
   });
+  test("a cut-out is sent only from our storage and only for the picture shown now", () => {
+    const url = "https://storage.googleapis.com/b/cut/a.webp";
+    const row = (cutout: unknown) => toFeedRow("a", doc(1, { cutout }).data)!;
+    assert.equal(row({ url, from: "https://x.test/a.jpg" }).cut, url);
+    assert.equal(row({ url, from: "https://x.test/old.jpg" }).cut, undefined);
+    assert.equal(row({ url: "https://evil.test/a.webp", from: "https://x.test/a.jpg" }).cut, undefined);
+    assert.equal(row("x").cut, undefined);
+  });
   test("small variant lists pass through; oversized ones are left out", () => {
     const v = [{ id: "s", label: "30 ml", price: 500 }];
     assert.deepEqual(toFeedRow("a", doc(1, { variants: v }).data)!.variants, v);
