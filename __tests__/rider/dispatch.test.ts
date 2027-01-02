@@ -1,7 +1,7 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, DECLINE_REST_MS, FAST_REOFFERS, SLOW_REOFFER_MS, isQuietHour, restDeclines, canDecline, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, isReadyUnassigned, needsEvaluation,
+  ACCEPT_GRACE_MS, DEFAULT_DISPATCH_SETTINGS, DISPATCH_LIMITS, EMPTY_STATE, EXHAUSTED_RETRY_MS, DECLINE_REST_MS, FAST_REOFFERS, SLOW_REOFFER_MS, isQuietHour, restDeclines, canDecline, silentRiders, RIDER_FRESHNESS_MS, advance, cleanDispatchSettings, isReadyUnassigned, needsEvaluation,
   offerStatus, offerView, pushText, rankRiders, riderBlock, riderStateOf, stateDoc, type OrderCtx, type RiderRec, type RiderState,
 } from "../../lib/rider/dispatch/logic";
 import { buildOfferMessage, notifyRiderOfferWith, type RiderPushDeps } from "../../lib/rider/dispatch/push";
@@ -273,4 +273,12 @@ test("rate limit constants are present for every new route", () => {
     assert.ok(DISPATCH_LIMITS[k].ip > 0 && DISPATCH_LIMITS[k].partner > 0);
     assert.ok(DISPATCH_LIMITS[k].partner <= DISPATCH_LIMITS[k].ip);
   }
+});
+
+test("riders who let all the quick rounds pass are silent, before that they are not", () => {
+  const asked = { ...EMPTY_STATE, offeredTo: ["r1"] };
+  assert.deepEqual(silentRiders({ ...asked, reoffers: FAST_REOFFERS - 1 }), []);
+  assert.deepEqual(silentRiders({ ...asked, reoffers: FAST_REOFFERS }), ["r1"]);
+  // They are still asked: silence never blocks an offer.
+  assert.equal(block(rider("r1", { silent: true })), null);
 });

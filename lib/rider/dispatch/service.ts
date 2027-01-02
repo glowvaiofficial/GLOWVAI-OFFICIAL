@@ -19,7 +19,7 @@ import { claimPushToken } from "@/lib/shop/pushTokenOwner";
 import { cashSummary, coordsOf, dropCoords, haversineKm, OPEN_STATUSES, paymentView, roundCoord, validCoords, DECLINE_REASONS, type Doc } from "../rules";
 import {
   advance, cleanDispatchSettings, DISPATCHABLE_STATUSES, EMPTY_STATE, needsEvaluation, offerStatus, alreadyAcceptedBy, offerView, rankRiders, riderBlock, riderStateOf, stateDoc, isReadyUnassigned,
-  RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec, restDeclines, canDecline, FAST_REOFFERS, mayAskRiders,
+  RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec, restDeclines, canDecline, FAST_REOFFERS, mayAskRiders, silentRiders,
 } from "./logic";
 import { notifyRiderOffer } from "./notify";
 import { candidateOf, rankPartners, waveOrder, type RankedPartner } from "./score";
@@ -69,14 +69,17 @@ async function cashBalanceOf(id: string, now: number): Promise<number | null> {
   }
 }
 
-async function openCounts(): Promise<Map<string, number>> {
+/** Open deliveries per rider, and the riders who do not answer an order that is waiting. */
+async function openCounts(): Promise<{ counts: Map<string, number>; silent: Set<string> }> {
   const snaps = await Promise.all(OPEN_STATUSES.map((s) => orders().where("status", "==", s).limit(400).get()));
-  const out = new Map<string, number>();
+  const counts = new Map<string, number>();
+  const silent = new Set<string>();
   for (const snap of snaps) for (const d of snap.docs) {
     const p = str(d.get("deliveryPartnerId"));
-    if (p) out.set(p, (out.get(p) ?? 0) + 1);
+    if (p) counts.set(p, (counts.get(p) ?? 0) + 1);
+    else for (const id of silentRiders(riderStateOf(d.data() as Doc))) silent.add(id);
   }
-  return out;
+  return { counts, silent };
 }
 
 function recOf(id: string, x: Doc, approved: boolean, openCount: number): RiderRec {
@@ -114,10 +117,10 @@ async function approvals(docs: { id: string; data: Doc }[]): Promise<Map<string,
 
 /** Every rider who is on duty, with approval and open-delivery counts. One partner read, one overlay read, three order reads. */
 export async function loadOnlineRiders(): Promise<RiderRec[]> {
-  const [snap, counts] = await Promise.all([partners().where("online", "==", true).limit(200).get(), openCounts()]);
+  const [snap, { counts, silent }] = await Promise.all([partners().where("online", "==", true).limit(200).get(), openCounts()]);
   const docs = snap.docs.filter((d) => d.get("active") === true).map((d) => ({ id: d.id, data: d.data() as Doc }));
   const ok = await approvals(docs);
-  return docs.map((d) => recOf(d.id, d.data, ok.get(d.id) ?? true, counts.get(d.id) ?? 0));
+  return docs.map((d) => ({ ...recOf(d.id, d.data, ok.get(d.id) ?? true, counts.get(d.id) ?? 0), silent: silent.has(d.id) }));
 }
 
 async function loadStore(vendorUid: string): Promise<Doc | null> {

@@ -9,6 +9,7 @@ import {
   evaluateReturn,
   itemLockId,
   parseReturnRequest,
+  resolveReturnItems,
   returnIdFor,
   RETURN_ID_PATTERN,
   RETURN_WINDOW_MS,
@@ -285,5 +286,67 @@ describe("returns: customer view", () => {
       { at: 2, status: "APPROVED" },
     ]);
     assert.equal(view.status, "APPROVED");
+  });
+});
+
+describe("returns: two sizes of one product", () => {
+  const sized = baseOrder({
+    items: [
+      { productId: "p-serum", variantId: "30ml", variantLabel: "30 ml", productName: "Serum", quantity: 1, unitPrice: 300 },
+      { productId: "p-serum", variantId: "50ml", variantLabel: "50 ml", productName: "Serum", quantity: 2, unitPrice: 500 },
+    ],
+  });
+  const ask = (items: ParsedReturnRequest["items"], already: string[] = []) => check(sized, req({ items }), { already });
+
+  test("the chosen size is the one returned, with its own price", () => {
+    const r = ask([{ productId: "p-serum", variantId: "30ml", quantity: 1 }]);
+    assert.ok(r.ok);
+    if (r.ok) assert.deepEqual(r.lines, [{ productId: "p-serum", variantId: "30ml", title: "Serum (30 ml)", quantity: 1, unitPrice: 300 }]);
+  });
+
+  test("a request for one size leaves the other open", () => {
+    assert.equal(ask([{ productId: "p-serum", variantId: "50ml", quantity: 1 }], ["p-serum::30ml"]).ok, true);
+    const again = ask([{ productId: "p-serum", variantId: "30ml", quantity: 1 }], ["p-serum::30ml"]);
+    assert.ok(!again.ok && again.code === "ALREADY_REQUESTED");
+  });
+
+  test("each size has its own limit, and a size that was not bought is refused", () => {
+    const many = ask([{ productId: "p-serum", variantId: "30ml", quantity: 2 }]);
+    assert.ok(!many.ok && many.code === "QUANTITY");
+    const other = ask([{ productId: "p-serum", variantId: "100ml", quantity: 1 }]);
+    assert.ok(!other.ok && other.code === "NOT_IN_ORDER");
+  });
+
+  test("an older app sends no size: everything goes back, or we ask", () => {
+    const all = ask([{ productId: "p-serum", quantity: 3 }]);
+    assert.ok(all.ok);
+    if (all.ok) assert.deepEqual(all.lines.map((l) => [l.variantId, l.quantity, l.unitPrice]), [["30ml", 1, 300], ["50ml", 2, 500]]);
+    const some = ask([{ productId: "p-serum", quantity: 1 }]);
+    assert.ok(!some.ok && some.code === "CHOOSE_SIZE");
+    const one = baseOrder({ items: [{ productId: "p-serum", variantId: "30ml", variantLabel: "30 ml", productName: "Serum", quantity: 2, unitPrice: 300 }] });
+    const r = check(one, req());
+    assert.ok(r.ok && r.lines[0].variantId === "30ml" && r.lines[0].quantity === 1);
+  });
+
+  test("the same size cannot be counted twice", () => {
+    assert.equal(ask([{ productId: "p-serum", quantity: 3 }, { productId: "p-serum", variantId: "30ml", quantity: 1 }]).ok, false);
+  });
+
+  test("the same item on two lines counts as one", () => {
+    const twice = baseOrder({ items: [{ productId: "p", productName: "P", quantity: 1, unitPrice: 100 }, { productId: "p", productName: "P", quantity: 2, unitPrice: 100 }] });
+    assert.equal(check(twice, req({ items: [{ productId: "p", quantity: 3 }] })).ok, true);
+  });
+
+  test("locks are per size; without sizes they stay as they were", () => {
+    const keys = (o: Doc, items: ParsedReturnRequest["items"]) => { const r = resolveReturnItems(o, items); return r.ok ? r.items.map((i) => itemLockId("GV-1", i.key)) : []; };
+    assert.deepEqual(keys(sized, [{ productId: "p-serum", variantId: "50ml", quantity: 1 }]), ["GV-1__p-serum::50ml"]);
+    assert.deepEqual(keys(baseOrder(), [{ productId: "p-serum", quantity: 1 }]), ["GV-1__p-serum"]);
+  });
+
+  test("the same product in two sizes is two items in a request; a bad size is refused", () => {
+    const parse = (items: unknown) => parseReturnRequest({ type: "RETURN", reason: "DAMAGED", items }).ok;
+    assert.equal(parse([{ productId: "p", variantId: "30ml", quantity: 1 }, { productId: "p", variantId: "50ml", quantity: 1 }]), true);
+    assert.equal(parse([{ productId: "p", variantId: "30ml", quantity: 1 }, { productId: "p", variantId: "30ml", quantity: 1 }]), false);
+    assert.equal(parse([{ productId: "p", variantId: "../x", quantity: 1 }]), false);
   });
 });
