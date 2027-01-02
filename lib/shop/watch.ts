@@ -11,13 +11,13 @@ import { readInventoryLines } from "@/lib/vendor/offerStock";
 import { neededStock, isStockReason } from "@/lib/vendor/orders";
 import { sendStaffPush } from "./notify";
 import { staffToTell } from "./opsStaff";
-import { addDecline, DECLINES_A_DAY, reasonText, stillTrue, WATCH_TITLES, type WatchKind } from "./watchRules";
+import { addDecline, DECLINES_A_DAY, reasonText, stillTrue, TEAM_KINDS, WATCH_TITLES, type WatchKind } from "./watchRules";
 
 type Doc = Record<string, unknown>;
 
 export interface Incident {
   kind: WatchKind;
-  side: "STORE" | "RIDER" | "ORDER" | "APP";
+  side: "STORE" | "RIDER" | "ORDER" | "APP" | "TEAM";
   orderId: string;
   /** The store or rider it is about; the pincode for an order nobody can take. */
   partyId: string;
@@ -49,7 +49,7 @@ export async function raise(store: Firestore, it: Incident, now = Date.now(), pu
         if (now - Number(old.lastAt) >= REFRESH_MS) tx.update(ref, { detail: it.detail, lastAt: now, times: (Number(old.times) || 1) + 1 });
         return false;
       }
-      if (old && now - Number(old.closedAt) < REOPEN_AFTER_MS) return false;
+      if (old && (now - Number(old.closedAt) < REOPEN_AFTER_MS || (TEAM_KINDS.has(it.kind) && old.closedBy !== "system"))) return false;
       const { id: _id, ...fields } = it;
       tx.set(ref, { ...fields, title: WATCH_TITLES[it.kind], status: "OPEN", firstAt: now, lastAt: now, times: 1 });
       if (now - (Number(((party.data()?.pushed ?? {}) as Doc)[it.kind]) || 0) < PUSH_GAP_MS) return false;
@@ -57,12 +57,15 @@ export async function raise(store: Firestore, it: Incident, now = Date.now(), pu
       return true;
     });
     if (!tell) return;
-    const text = { title: WATCH_TITLES[it.kind], body: it.side === "APP" ? `${it.partyName}: ${it.detail}` : `${it.side === "STORE" ? `${it.partyName}, ` : ""}${it.orderId}: ${it.detail}` };
-    await Promise.all((await staffToTell(store)).map((uid) => push(uid, text)));
+    const text = { title: WATCH_TITLES[it.kind], body: it.side === "APP" ? `${it.partyName}: ${it.detail}` : it.side === "TEAM" ? it.detail : it.side === "STORE" && !it.orderId ? `${it.partyName}: ${it.detail}` : `${it.side === "STORE" ? `${it.partyName}, ` : ""}${it.orderId}: ${it.detail}` };
+    await Promise.all((await staffToTell(store, it.kind)).map((uid) => push(uid, text)));
   } catch (err) {
     failed("alert not saved", err);
   }
 }
+
+/** One alert is over. */
+export const closeIncident = (ref: FirebaseFirestore.DocumentReference, now: number) => ref.update({ status: "CLOSED", closedAt: now, closedBy: "system" });
 
 /** The order was taken or cancelled: what was said about waiting for it is over. */
 export async function closeIncidents(store: Firestore, orderId: string, now = Date.now()): Promise<number> {

@@ -27,7 +27,7 @@ export async function findStuck(store: Firestore, now: number): Promise<StuckIte
   const out: StuckItem[] = [];
   suspects.forEach(([id, o], i) => {
     const item = stuckOrder(id, o, overlays[i]?.data(), now);
-    if (item) out.push(item);
+    if (item) out.push({ ...item, amount: Number((o.pricing as { grandTotal?: unknown } | undefined)?.grandTotal) || 0 });
   });
   for (const d of asked.docs) {
     const item = stuckReturn(d.id, d.data(), now);
@@ -36,12 +36,13 @@ export async function findStuck(store: Firestore, now: number): Promise<StuckIte
   return out;
 }
 
-export async function alertStuck(store: Firestore, now = Date.now(), push: typeof sendStaffPush = sendStaffPush): Promise<{ stuck: number; told: number; delivered: number }> {
+// Orders past the promised time are told by ./teamAlerts.ts, each with its own record in the admin.
+export async function alertStuck(store: Firestore, now = Date.now(), push: typeof sendStaffPush = sendStaffPush, found?: StuckItem[]): Promise<{ stuck: number; told: number; delivered: number }> {
   const config = store.collection("admin_config");
   const [uids, saved] = await Promise.all([staffToTell(store), config.doc("opsAlertState").get()]);
-  const items = await findStuck(store, now);
+  const items = found ?? (await findStuck(store, now));
   if (uids.length === 0) return { stuck: items.length, told: 0, delivered: 0 };
-  const plan = planAlerts(items, cleanState(saved.data()?.items), now);
+  const plan = planAlerts(items.filter((i) => !i.key.endsWith("__late")), cleanState(saved.data()?.items), now);
   let delivered = 0;
   if (plan.send.length > 0) {
     const text = alertText(plan.send);

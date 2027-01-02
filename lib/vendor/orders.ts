@@ -50,6 +50,8 @@ export interface VendorOrder extends OrderFlowView {
   offerExpiresAt?: number;
   /** Placed while the stores were closed: the customer expects it in the morning, from this time. */
   deliverFrom?: number;
+  /** A free gift goes in the bag (the customer sees "Free gift ₹0" on the bill). Absent when there is none. */
+  freeGift?: true;
   /** Pickup code state for my order (the code itself comes only from GET /orders/{id}/pickup). */
   pickup?: { issued: boolean; verifiedAt: number | null };
 }
@@ -256,6 +258,7 @@ export function toVendorOrder(order: Doc, opts: { uid: string; isOffer: boolean;
   // At night there is no countdown: the order waits for the morning.
   if (out.isOffer && heldUntil(order, at) === null) out.offerExpiresAt = roundEndsAt(order, at);
   if (num(order.openingAt) > at) out.deliverFrom = num(order.openingAt);
+  if (order.gift) out.freeGift = true;
   if (mine) {
     const p = (order.pickup ?? {}) as Doc;
     out.pickup = { issued: codeIssuedForThisStore(order), verifiedAt: typeof p.verifiedAt === "number" ? p.verifiedAt : null };

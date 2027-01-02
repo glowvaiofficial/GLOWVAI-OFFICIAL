@@ -25,9 +25,17 @@ export const WATCH_TITLES = {
   NO_RIDER: "No rider has accepted",
   RIDER_KEEPS_DECLINING: "Rider keeps declining",
   REFUND_BY_HAND: "Paid, but the item could not be added: refund it",
+  LATE_ORDER: "Order is late",
+  TICKET_WAITING: "Customer waits for an answer",
+  VENDOR_CLOSED: "Vendor closed",
+  BIG_REFUND: "Big refund",
+  BHAROSA_FULL: "Bharosa seats are full",
+  UNINSTALLS_HIGH: "More uninstalls than usual",
   APP_ERROR: "An app had an error",
 } as const;
 export type WatchKind = keyof typeof WATCH_TITLES;
+/** Found by ./teamAlerts.ts, which also closes them when they are over. Told once: staff who close one do not get it again. */
+export const TEAM_KINDS: ReadonlySet<unknown> = new Set<WatchKind>(["LATE_ORDER", "TICKET_WAITING", "VENDOR_CLOSED", "BIG_REFUND", "BHAROSA_FULL", "UNINSTALLS_HIGH"]);
 
 const WAITS_FOR_STORE: WatchKind[] = ["STORE_NO_ANSWER", "STORE_UNREACHABLE", "NO_STORE_FREE"];
 
@@ -35,6 +43,7 @@ const WAITS_FOR_STORE: WatchKind[] = ["STORE_NO_ANSWER", "STORE_UNREACHABLE", "N
 export function stillTrue(kind: WatchKind, order: Doc | undefined, lastAt: number, now: number): boolean {
   if (WAITS_FOR_STORE.includes(kind)) return !!order && order.status === "PLACED" && isUnassigned(order);
   if (kind === "NO_RIDER") return !!order && (order.status === "PACKED" || order.status === "READY_FOR_PICKUP") && !order.deliveryPartnerId;
+  if (TEAM_KINDS.has(kind) && kind !== "UNINSTALLS_HIGH") return true;
   return now - lastAt < DAY_MS;
 }
 

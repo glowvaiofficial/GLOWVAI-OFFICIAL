@@ -50,6 +50,7 @@ export const NOTIFICATION_TYPES = [
   "promise_60",
   "promise_later",
   "promise_morning",
+  "reorder_reminder",
 ] as const;
 
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
@@ -58,7 +59,7 @@ export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 export type NotificationCategory = "orders" | "reviews" | "offers";
 
 // What the related id points at, so the app knows where a tap goes.
-export type RelatedType = "order" | "review" | "question" | "account" | "subscription" | "support" | "refund_program";
+export type RelatedType = "order" | "review" | "question" | "account" | "subscription" | "support" | "refund_program" | "scan";
 
 export interface NotificationTemplate {
   category: NotificationCategory;
@@ -113,6 +114,7 @@ export const TEMPLATES: Readonly<Record<NotificationType, NotificationTemplate>>
   refund_program_claim: { category: "orders", relatedType: "refund_program", title: "Update on your refund request", body: "There is an update on your Glowvai Bharosa refund. Open it to read more." },
   refund_program_media_deleted: { category: "orders", relatedType: "refund_program", title: "Your photos are deleted", body: "The photos of your Glowvai Bharosa have been deleted." },
   refund_program_seat_open: { category: "orders", relatedType: "refund_program", title: "A Bharosa seat is open", body: "You asked us to tell you. Add Glowvai Bharosa at checkout with your next order." },
+  reorder_reminder: { category: "offers", relatedType: "scan", title: "Running low?", body: "Your skincare may be running low. Take a new scan and reorder." },
   tracking_delayed: { category: "orders", relatedType: "order", title: "Running a little late", body: "Your delivery is running a little late. Open your order for the new arrival time." },
 };
 
