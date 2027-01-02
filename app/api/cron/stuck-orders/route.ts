@@ -1,7 +1,8 @@
 import { NextRequest, after } from "next/server";
 import { db, json, limitByIp } from "@/lib/shop/server";
 import { bearerToken, sameSecret } from "@/lib/shop/growth/secrets";
-import { alertStuck } from "@/lib/shop/opsAlerts";
+import { alertStuck, findStuck } from "@/lib/shop/opsAlerts";
+import { sweepTeamAlerts } from "@/lib/shop/teamAlerts";
 import { askWhileWaiting } from "@/lib/shop/waitingOrders";
 import { sweepProgram } from "@/lib/refundProgram/store";
 import { deleteFolder } from "@/lib/refundProgram/media";
@@ -35,5 +36,8 @@ export async function GET(req: NextRequest) {
   const riders = await sweepRiders(db()).catch(() => ({ error: true }));
   // Last: it goes by who is still on. Orders whose promised time cannot be kept get a new one (never throws).
   const promises = await sweepPromises(db());
-  return json({ ok: true, ...(await alertStuck(db())), refundProgram, stores, breaks, riders, promises });
+  const now = Date.now();
+  const stuck = await findStuck(db(), now);
+  const team = await sweepTeamAlerts(db(), stuck, now);
+  return json({ ok: true, ...(await alertStuck(db(), now, undefined, stuck)), team, refundProgram, stores, breaks, riders, promises });
 }

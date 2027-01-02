@@ -1,6 +1,7 @@
 import { NextRequest } from "next/server";
 import { db, json, limitByIp } from "@/lib/shop/server";
 import { bearerToken, sameSecret } from "@/lib/shop/growth/secrets";
+import { sendReorderReminders } from "@/lib/shop/reorderReminders";
 import { RUN_MS, pushWaiting, runNudges, runPartners } from "@/lib/shop/nudges/run";
 
 export const dynamic = "force-dynamic";
@@ -21,8 +22,9 @@ export async function GET(req: NextRequest) {
   const broadcasts = await pushWaiting(store, until).catch((err: unknown) => failed("broadcasts", err));
   const automatic = await runNudges(store, until).catch((err: unknown) => failed("automatic", err));
   const partners = await runPartners(store, until).catch((err: unknown) => failed("partners", err));
-  const ok = broadcasts !== null && automatic !== null && partners !== null;
-  return json({ ok, broadcasts, partners, slot: automatic?.slot ?? null, people: automatic?.result?.people ?? 0, phones: automatic?.result?.sent ?? 0 }, ok ? 200 : 500);
+  const reorder = await sendReorderReminders(store).catch((err: unknown) => failed("reorder", err));
+  const ok = reorder !== null && broadcasts !== null && automatic !== null && partners !== null;
+  return json({ ok, reorder, broadcasts, partners, slot: automatic?.slot ?? null, people: automatic?.result?.people ?? 0, phones: automatic?.result?.sent ?? 0 }, ok ? 200 : 500);
 }
 
 function failed(what: string, err: unknown): null {

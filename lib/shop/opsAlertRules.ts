@@ -32,6 +32,8 @@ export interface StuckItem {
   id: string;
   reason: string;
   since: number;
+  /** What the customer paid, for an order that owes a refund. */
+  amount?: number;
 }
 
 const str = (v: unknown): string => (typeof v === "string" ? v : "");

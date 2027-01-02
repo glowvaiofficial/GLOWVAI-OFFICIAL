@@ -67,6 +67,13 @@ export async function publicBharosa(store: Firestore, now = Date.now()) {
   }
 }
 
+/** Seats taken and the limit, while the pilot is open to new people. Null while nothing is offered. */
+export async function pilotSeats(store: Firestore, now = Date.now()): Promise<{ taken: number; limit: number } | null> {
+  const s = await programSettings(store, now);
+  if (!s.enabled || s.productIds.length === 0 || s.monthlyBudget === 0) return null;
+  return { taken: (await seatsQuery(store).get()).data().count, limit: s.pilotLimit };
+}
+
 export const resetSettingsCache = (): void => {
   cache = null;
   stateCache = null;
