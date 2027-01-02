@@ -16,7 +16,12 @@ export interface BagInput {
   phone?: string | null;
   deviceId?: string | null;
   now: number;
+  /** The first-order discount of the owner's bill rules. It then applies by itself, in place of the coupon FIRST. Left out for older apps. */
+  firstOrderDiscount?: number;
 }
+
+const FIRST = "FIRST";
+const firstOrderOffer = (value: number): Offer => ({ ...builtInOffer(FIRST)!, value, minSubtotal: 0 });
 
 /**
  * The first-order coupon that comes with the shop (FIRST: ₹50 off a first order). It counts only while the admin has no
@@ -40,7 +45,8 @@ export async function resolveBag(store: Firestore, input: BagInput): Promise<Res
 
   if (typed) {
     const code = normalizeCode(typed);
-    const offer = code ? ((await findOfferByCode(store, code)) ?? builtInOffer(code)) : null;
+    const own = input.firstOrderDiscount !== undefined && code === FIRST;
+    const offer = own ? (input.firstOrderDiscount! > 0 ? firstOrderOffer(input.firstOrderDiscount!) : null) : code ? ((await findOfferByCode(store, code)) ?? builtInOffer(code)) : null;
     if (!offer) return { ok: false, error: "That coupon code is not valid.", badCode: true };
     const verdict = await check(offer);
     if (!verdict.ok) return { ok: false, error: verdict.error, badCode: !offer.enabled || !offerIsFor(offer, input) };
@@ -54,6 +60,16 @@ export async function resolveBag(store: Firestore, input: BagInput): Promise<Res
     if (!verdict.ok) continue;
     offers.set(offer.id, offer);
     candidates.push({ source: "auto", code: null, offerId: offer.id, discount: verdict.discount, label: verdict.label });
+  }
+
+  // Only for a signed-in customer: nobody else is known to be on a first order.
+  if (input.firstOrderDiscount && input.uid && !offers.has(`builtin-${FIRST.toLowerCase()}`)) {
+    const offer = firstOrderOffer(input.firstOrderDiscount);
+    const verdict = await check(offer);
+    if (verdict.ok) {
+      offers.set(offer.id, offer);
+      candidates.push({ source: "builtin", code: FIRST, offerId: null, discount: verdict.discount, label: "First order discount" });
+    }
   }
 
   // What the order transaction must claim again (offerLookup.claimOfferTx), so a limit holds when many check out at once.
@@ -77,7 +93,8 @@ export async function availableCoupons(store: Firestore, input: Omit<BagInput, "
   const stored = await listCodeOffers(store);
   const offers = [...stored];
   for (const code of Object.keys(COUPON_VALUES)) if (!stored.some((o) => o.code === code)) offers.push(builtInOffer(code)!);
-  const open = offers.filter((o) => o.enabled && o.listed !== false && (o.startsAt === null || input.now >= o.startsAt) && (o.endsAt === null || input.now < o.endsAt) && offerIsFor(o, input));
+  // The first-order discount of the bill rules comes off by itself, so it is not listed as a code.
+  const open = offers.filter((o) => (input.firstOrderDiscount === undefined || o.code !== FIRST) && o.enabled && o.listed !== false && (o.startsAt === null || input.now >= o.startsAt) && (o.endsAt === null || input.now < o.endsAt) && offerIsFor(o, input));
   const out: AvailableCoupon[] = [];
   for (const offer of open.slice(0, 20)) {
     const usage = await offerUsage(store, offer, input.uid, input);

@@ -17,6 +17,9 @@ import { notifyOrderEvent } from "./orderEvents";
 import { notifyOfferPool } from "@/lib/vendor/notify";
 import { belowMinimumMessage, feesFor, shortOfMinimum } from "./orderRules";
 import { readOrderRules } from "./orderRulesStore";
+import { BILL_CHANGED_MESSAGE, billDeliveryFee, billSignature, discountsAllowed } from "./bill";
+import { readBillRules } from "./billStore";
+import { listTotalOf, withoutFlash } from "./pricedBag";
 import { readVendorRouting } from "../vendor/offerWindowStore";
 import { logOrderEvent } from "./orderEventLogStore";
 import { runOrderSideEffects, type DeferFn } from "./orderSideEffects";
@@ -112,6 +115,8 @@ export interface PlaceOrderInput extends ParsedOrderRequest {
   showsPromise?: boolean;
   // The free delivery limit the client shows (freeAboveShownBy). Left out: the old limit, which is never more than was shown.
   freeDeliveryAbove?: number;
+  // The bill rules the client shows (billShownBy). Left out: an older app, charged by the older rules.
+  billShown?: string | null;
   // Runs the order's pushes after the answer is sent (the route passes after()); left out, they are awaited (cron).
   defer?: DeferFn;
   // Reads the nearby stores and their shelves; left out, the live Firestore reader (tests pass a stub).
@@ -185,10 +190,13 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   }
 
   const [productSnaps, rulesNow, costs] = await Promise.all([productsRead, discountRules(store, now, true), profitSettings(store, now)]);
+  const bill = input.billShown ? await readBillRules(store, now, true) : null;
+  if (bill && billSignature(bill) !== input.billShown) return fail(409, "PRICE_CHANGED", BILL_CHANGED_MESSAGE);
+  const withDiscounts = !bill || discountsAllowed(bill, listTotalOf(lines, new Map(productSnaps.map((s) => [s.id, s.data() as ProductDoc | undefined]))));
   const items: Record<string, unknown>[] = [];
   for (const line of lines) {
     const snap = productSnaps.find((s) => s.id === line.productId);
-    const built = orderItemFor(snap?.data() as ProductDoc | undefined, line, { rules: rulesNow, now });
+    const built = orderItemFor(snap?.data() as ProductDoc | undefined, line, { rules: withDiscounts ? rulesNow : [], now });
     if (!built.ok) return fail(built.status, built.status === 409 && built.error.includes("has no price") ? "NO_PRICE" : "UNAVAILABLE", built.error);
     items.push(built.item);
   }
@@ -207,7 +215,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   const promiseRead = input.showsPromise ? (input.readPromise ?? livePromise)(address.pincode, now, { items }, input.availability).catch(() => null) : Promise.resolve(null);
 
   // Flash sales: units inside a live sale (and the sale limit) get the sale price; the rest keep their price.
-  const flashed = await applyFlashSales(store, items.map((it) => ({ productId: String(it.productId), quantity: Number(it.quantity), unitPrice: Number(it.unitPrice), totalPrice: Number(it.totalPrice), ...(it.listPrice ? { listPrice: Number(it.listPrice) } : {}) })), input.uid, now);
+  const plain = items.map((it) => ({ productId: String(it.productId), quantity: Number(it.quantity), unitPrice: Number(it.unitPrice), totalPrice: Number(it.totalPrice), ...(it.listPrice ? { listPrice: Number(it.listPrice) } : {}) }));
+  const flashed = withDiscounts ? await applyFlashSales(store, plain, input.uid, now) : plain.map(withoutFlash);
   flashed.forEach((f, i) => {
     items[i].totalPrice = f.totalPrice;
     items[i].flashSaleId = f.flashSaleId;
@@ -221,18 +230,21 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   const categoryById = new Map(productSnaps.map((s) => [s.id, String((s.data() as { category?: unknown } | undefined)?.category ?? "")]));
   const offerLines: OfferLine[] = items.map((it) => ({ productId: String(it.productId), category: categoryById.get(String(it.productId)) ?? "", total: Number(it.totalPrice), discounted: Boolean(it.discountId || it.flashSaleId) }));
   const who = { phone: input.phone ?? (userSnap.data()?.phone as string | undefined) ?? null, deviceId: input.deviceId ?? null };
-  const bag = await resolveBag(store, { rawCode: input.couponCode ?? null, lines: offerLines, uid: input.uid, ...who, now });
+  if (!withDiscounts && input.couponCode) return fail(400, "COUPON_INVALID", `Orders under ₹${bill!.noDiscountBelow} don't get discounts. Remove the code to place this order.`);
+  const bag = withDiscounts
+    ? await resolveBag(store, { rawCode: input.couponCode ?? null, lines: offerLines, uid: input.uid, ...who, now, ...(bill ? { firstOrderDiscount: bill.firstOrderDiscount } : {}) })
+    : ({ ok: true, chosen: null, offer: null, onceCode: null } as const);
   if (!bag.ok) return fail(400, "COUPON_INVALID", bag.error);
   const discountAmount = bag.chosen?.discount ?? 0;
   const storedCoupon = bag.chosen?.code ?? null;
   const storedOfferId = bag.chosen?.offerId ?? null;
-  const freeDeliveryAbove = input.freeDeliveryAbove ?? OLD_FREE_DELIVERY_ABOVE;
-  const deliveryFee = deliveryFeeFor({ itemTotal: subtotal, area: address.area || address.city, freeAbove: freeDeliveryAbove });
+  const freeDeliveryAbove = bill ? bill.freeDeliveryFrom - 1 : input.freeDeliveryAbove ?? OLD_FREE_DELIVERY_ABOVE;
+  const deliveryFee = bill ? billDeliveryFee(bill, subtotal - discountAmount) : deliveryFeeFor({ itemTotal: subtotal, area: address.area || address.city, freeAbove: freeDeliveryAbove });
   // Owner-set rules (admin console): a minimum order value (never applied to a subscription run) and the packaging and
   // handling fees (charged only to a client that shows them, so the amount shown is the amount charged).
   const rules = await readOrderRules(store, now);
-  if (!input.subscriptionId && shortOfMinimum(rules, subtotal) > 0) return fail(409, "BELOW_MINIMUM", belowMinimumMessage(rules, subtotal));
-  const fees = input.subscriptionId ? { packaging: 0, handling: 0 } : feesFor(rules, input.showsFees === true);
+  if (!bill && !input.subscriptionId && shortOfMinimum(rules, subtotal) > 0) return fail(409, "BELOW_MINIMUM", belowMinimumMessage(rules, subtotal));
+  const fees = bill || input.subscriptionId ? { packaging: 0, handling: 0 } : feesFor(rules, input.showsFees === true);
   // Optional tip for the delivery partner: a whole-rupee amount from 0 to 500, added to the bill.
   const tipRaw = input.tipRaw === undefined || input.tipRaw === null || input.tipRaw === "" ? 0 : Number(input.tipRaw);
   if (!Number.isFinite(tipRaw) || tipRaw < 0 || tipRaw > 500) return fail(400, "TIP_INVALID", "The tip must be between ₹0 and ₹500.");
@@ -364,7 +376,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       area: address.area,
       isDefault: true,
     },
-    pricing: { subtotal, itemTotal: subtotal, deliveryFee, freeDeliveryAbove, discountAmount, tip, coinsRedeemed, ...(moneyUsed > 0 ? { moneyUsed } : {}), beautyProtectionTotal: 0, packagingFee: fees.packaging, handlingFee: fees.handling, grandTotal },
+    pricing: { subtotal, itemTotal: subtotal, deliveryFee, freeDeliveryAbove, ...(bill ? { bill } : {}), discountAmount, tip, coinsRedeemed, ...(moneyUsed > 0 ? { moneyUsed } : {}), beautyProtectionTotal: 0, packagingFee: fees.packaging, handlingFee: fees.handling, grandTotal },
     payment: { method: online || paidByMoney ? "ONLINE" : "COD", status: paidByMoney ? "PAID" : "PENDING", transactionId, paymentId: null },
     status: online ? "PAYMENT_PENDING" : "PLACED",
     couponCode: discountAmount > 0 ? storedCoupon : null,
@@ -402,7 +414,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
         if (earlier) throw new OrderReplay(earlier);
       }
       const fresh = await readProductStock(tx, store, productIds);
-      const rules = await discountRulesTx(tx, store);
+      const rules = withDiscounts ? await discountRulesTx(tx, store) : [];
       for (const it of items) {
         const price = currentUnitPrice(fresh.get(String(it.productId)) as ProductDoc | undefined, (it.variantId as string | null) ?? null, String(it.productId), { rules, now });
         if (price === null) throw new OrderBlocked(409, UNAVAILABLE, "UNAVAILABLE");

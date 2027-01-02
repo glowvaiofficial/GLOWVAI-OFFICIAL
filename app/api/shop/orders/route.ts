@@ -6,6 +6,7 @@ import { timed } from "@/lib/shop/timing";
 import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { clientSourceOf } from "@/lib/shop/clientSource";
 import { clientShowsFees } from "@/lib/shop/orderRules";
+import { billShownBy } from "@/lib/shop/bill";
 import { clientShowsPromise, promiseTimeOf } from "@/lib/promise/rules";
 import { freeAboveShownBy } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
@@ -262,6 +263,7 @@ export async function POST(req: NextRequest) {
     showsFees: clientShowsFees(req.headers),
     showsPromise: clientShowsPromise(req.headers),
     freeDeliveryAbove: freeAboveShownBy(req.headers),
+    billShown: billShownBy(req.headers),
     defer: deferAfterResponse,
     startPayment: online ? (amount, orderId) => createRazorpayOrder(amount, orderId) : undefined,
   }));
