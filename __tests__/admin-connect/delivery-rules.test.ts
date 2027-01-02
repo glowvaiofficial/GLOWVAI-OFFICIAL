@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanDeliveryRules, giftsInUse, OUTSIDE_AREA_MESSAGE } from "../../lib/delivery/rules";
+import { cleanDeliveryRules, OUTSIDE_AREA_MESSAGE } from "../../lib/delivery/rules";
 import { BUSY_LINE, FAR_APOLOGY, choseToStay, lateNote, promiseNow, withTrip, type Trip } from "../../lib/promise/rules";
 import { giftDue } from "../../lib/shop/gifts";
 import { readGiftDue } from "../../lib/shop/giftsStore";
@@ -15,7 +15,6 @@ const OFF = cleanDeliveryRules(null);
 test("defaults keep everything the owner has not chosen off, and wrong values take the default", () => {
   assert.deepEqual([OFF.packingMinutes, OFF.lastFastMinute, OFF.groupingKm, OFF.groupingMinutes, OFF.groupingEnabled], [5, 1290, 2, 10, false]);
   assert.deepEqual([OFF.pincodes, OFF.farDistanceKm, OFF.farMinutes, OFF.secondOrderGift, OFF.giftsStack, OFF.acceptSeconds], [[], null, null, false, false, null]);
-  assert.equal(giftsInUse(OFF), false);
   const r = cleanDeliveryRules({ packingMinutes: 999, lastFastTime: "20:15", pincodes: ["520001", "x", "520001"], groupingEnabled: "yes", farDistanceKm: "6" });
   assert.deepEqual([r.packingMinutes, r.lastFastMinute, r.pincodes, r.groupingEnabled, r.farDistanceKm], [5, 20 * 60 + 15, ["520001"], false, 6]);
 });
@@ -26,9 +25,12 @@ test("the quick promise stays only when the real time fits; far and busy say why
   const near = withTrip(free, trip(18), OFF, NOON);
   assert.equal(near.mode, "INSTANT");
   assert.deepEqual(near.range, { fromMinutes: 15, toMinutes: 25 });
-  const slow = withTrip(free, trip(44), OFF, NOON);
+  assert.deepEqual(withTrip(free, trip(8), OFF, NOON).range, { fromMinutes: 10, toMinutes: 20 });
+  const slow = withTrip(free, trip(44, 20), OFF, NOON);
   assert.equal(slow.headline, "Delivery in about 45 minutes");
-  assert.equal(slow.reason, undefined, "nothing is blamed on distance until the owner says what far is");
+  assert.equal(slow.reason, undefined, "a wait is not blamed on the distance");
+  assert.equal(withTrip(free, trip(44), OFF, NOON).reason, "FAR", "with no limit set, far is a road longer than the quick promise");
+  assert.equal(withTrip(free, trip(44, 44, 5), { ...OFF, farDistanceKm: 8 }, NOON).reason, undefined, "a limit that is set decides alone");
   const far = withTrip(free, trip(44, 44, 12), { ...OFF, farDistanceKm: 8 }, NOON);
   assert.equal(far.reason, "FAR");
   assert.equal(far.notice!.body, FAR_APOLOGY);

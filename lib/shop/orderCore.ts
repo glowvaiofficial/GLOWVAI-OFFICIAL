@@ -42,7 +42,6 @@ import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
 import { FAR_APOLOGY, isLater, promisedOfferTimes, type DeliveryPromise } from "@/lib/promise/rules";
 import { livePromise } from "@/lib/promise/store";
 import { readDeliveryRules } from "@/lib/delivery/rulesStore";
-import { giftsInUse } from "@/lib/delivery/rules";
 import { readGiftDue } from "./giftsStore";
 import { giftView, type Gift } from "./gifts";
 import { planJoinTx, programSettings } from "@/lib/refundProgram/store";
@@ -440,7 +439,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       if (money && !money.ok) throw new OrderBlocked(409, MONEY_SHORT, "MONEY_CHANGED");
       const join = await planJoinTx(tx, store, input.refundProgram, { orderId, uid: input.uid, who: { phone: input.phone ?? null, deviceId: input.deviceId ?? null }, items, subtotal, discount: discountAmount, now });
       if (!join.ok) throw new OrderBlocked(409, join.error, "REFUND_PROGRAM");
-      gift = giftsInUse(delivery) ? await readGiftDue(store, input.uid, delivery, tx) : null;
+      gift = await readGiftDue(store, input.uid, delivery, tx);
       // The offer's limits are counted again here (the last read), so simultaneous checkouts cannot pass a limit together.
       const claim = await claimOfferTx(tx, store, { uid: input.uid, orderId, now, offer: bag.offer, onceCode: bag.onceCode, who });
       if (!claim.ok) throw new OrderBlocked(400, claim.error, "COUPON_INVALID");

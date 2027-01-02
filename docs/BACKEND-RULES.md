@@ -279,7 +279,7 @@ call `/analyze` anonymously (the CPU cost is the free Render instance, not money
 | `oneRiderAtATime` | true | Closest rider first (`wave1Size`/`wave2Size` in the dispatch settings win when set) |
 | `groupingEnabled`, `groupingKm`, `groupingMinutes` | false, 2, 10 | One rider may carry up to 3 close orders of one store |
 | `pincodes` | [] | Delivery area. Empty refuses nothing |
-| `farDistanceKm`, `farMinutes` | not set | Either one marks a long order as far: apology and a gift on the next order |
+| `farDistanceKm`, `farMinutes` | not set | What counts as far: apology and a gift on the next order. Neither set: packing and the road alone take longer than `fastMinutes` |
 | `secondOrderGift`, `giftsStack` | false, false | Free gift on the second order; both gifts on one order |
 
 Public answers never name or count a store or a rider. Road lookups all go through `lib/shop/routing.ts` (`MapsProvider`).
