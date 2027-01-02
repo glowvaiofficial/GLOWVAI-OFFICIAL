@@ -37,6 +37,8 @@ export interface FeedRow {
   category: string;
   subcategory: string;
   pics: string[];
+  /** The first picture cut out of its background, with a white outline. Absent until one is made (scripts/cutouts). */
+  cut?: string;
   v2: boolean;
   stock: number | null;
   createdAt: number | null;
@@ -140,6 +142,14 @@ function skinFacts(d: RawDoc): Pick<FeedRow, "concerns" | "keyActives" | "skinTy
   };
 }
 
+const CUT_HOST = "https://storage.googleapis.com/";
+// Only a cut-out of the picture shown now: after a picture change the old one is no longer this product's.
+function cutOf(d: RawDoc, firstPic: string): string | undefined {
+  const c = (d.cutout && typeof d.cutout === "object" ? d.cutout : {}) as RawDoc;
+  const url = str(c.url);
+  return url.startsWith(CUT_HOST) && str(c.from) === firstPic ? url : undefined;
+}
+
 /** The card row of a product, or null when it cannot be listed (not published, no name, no price, no picture). */
 export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
   if (!isPublished(d.status)) return null;
@@ -154,6 +164,7 @@ export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
   const discount = Math.min(95, Math.max(0, Number(d.brandDiscount) || 0));
   const createdAt = toMillis(d.createdAt ?? d.publishedAt);
   const variants = compactVariants(d.variants);
+  const cut = cutOf(d, pics[0]);
   return {
     id,
     name,
@@ -166,6 +177,7 @@ export function toFeedRow(id: string, d: RawDoc): FeedRow | null {
     category: str(d.category),
     subcategory: str(d.subcategory),
     pics,
+    ...(cut ? { cut } : {}),
     v2: d.status === "PUBLISHED_V2",
     stock: stockOf(d),
     createdAt,
@@ -242,7 +254,7 @@ export function applyDelta(previous: Snapshot, raw: RawProduct[], now: number): 
 }
 
 /** Raise this whenever FeedRow or toFeedRow changes, so a new release never serves rows saved in the old shape. */
-export const SNAPSHOT_FORMAT = 2;
+export const SNAPSHOT_FORMAT = 3;
 
 export function snapshotToText(s: Snapshot): string {
   return JSON.stringify({ ...s, format: SNAPSHOT_FORMAT, tombstones: [...s.tombstones] });
