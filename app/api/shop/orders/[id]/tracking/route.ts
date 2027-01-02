@@ -10,7 +10,8 @@ import { askRidersAgain } from "@/lib/rider/dispatch/service";
 export const dynamic = "force-dynamic";
 
 // The customer's own order: stage, copy, delay banner, estimate, and the map points (the rider's point is rounded to
-// about 100 m and only while the order is out). Never the rider's exact coordinates, phone or any PII beyond a first name.
+// about 100 m and only while the order is out). Never the rider's exact
+// coordinates or PII beyond a first name and, only while the order is out, the number for the Call button.
 export async function GET(req: NextRequest, context: { params: Promise<{ id: string }> }) {
   const ipLimited = limitByIp(req, "order-tracking-live", 600);
   if (ipLimited) return ipLimited;

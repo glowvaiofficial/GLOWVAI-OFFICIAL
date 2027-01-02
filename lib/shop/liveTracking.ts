@@ -10,6 +10,7 @@ import { notifyCustomer } from "./notify";
 import { chatUnread } from "./orderChat";
 import { slowDocs } from "./slowDocs";
 import { notifyOrderEvent } from "./orderEvents";
+import { riderPhoneFor } from "./riderPhone";
 import { customerStatus, type Doc } from "./orderState";
 import { carriedEtaMinutes, haversineKm, liveTrackingView, routedEtaMinutes, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, type LiveTracking } from "./tracking";
 import { customerLocation, OUT, type Doc as RiderDoc } from "../rider/rules";
@@ -64,6 +65,8 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
   const point = customerLocation(order as RiderDoc, locSnap?.exists ? (locSnap.data() as RiderDoc) : null, now);
   const riderFirstName = partner ? partnerFirstName(partner.name) : null;
 
+  const riderPhone = status === OUT ? await riderPhoneFor(partner, (id) => slowDoc("riderApplications", id, now)) : null;
+
   const view = liveTrackingView({
     order,
     overlay,
@@ -71,7 +74,7 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
     now,
     rider: point ? { lat: point.lat, lng: point.lng, updatedAt: point.updatedAt } : null,
     riderFirstName,
-    riderPhone: partner ? partner.phone : null,
+    riderPhone,
   });
   const timed = await withRoutedEta(view, orderId, now);
   const late = timed.cancelled || timed.stage === 9 ? null : lateNote(timed.promise, timed.etaMinutes, now);
