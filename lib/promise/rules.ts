@@ -14,6 +14,10 @@ export const clientShowsPromise = (headers: { get(name: string): string | null }
 export type PromiseMode = "INSTANT" | "LATER_TODAY" | "NEXT_MORNING";
 export interface PromiseTime { mode: PromiseMode; etaAt: number | null }
 export interface DeliveryPromise extends PromiseTime {
+  /** "25 to 35 min", and how the road time was found. Only when the customer's place is known. */
+  range?: { fromMinutes: number; toMinutes: number };
+  travel?: "ROAD" | "ESTIMATE";
+  reason?: "FAR" | "BUSY";
   etaMinutes: number | null;
   headline: string;
   notice: { title: string; body: string } | null;
@@ -27,7 +31,13 @@ export interface StoreNow {
 export interface RiderNow {
   /** Deliveries the rider still has to finish; 0 is free. */
   open: number;
+  /** Where the rider is, when known. Never sent to anybody. */
+  at?: { lat: number; lng: number };
 }
+export interface Trip { minutes: number; baseMinutes: number; km: number; travel: "ROAD" | "ESTIMATE" }
+
+export const FAR_APOLOGY = "You're on the outskirts of the city, and we're a small team just starting out, so delivery will take a little longer. Sorry for that. Your next order gets a free gift from us.";
+export const BUSY_LINE = "Our riders are busy right now, so delivery will take a little longer.";
 
 /** A store this late from its break gets a new time; later than GIVE_UP it counts as closed for the day. */
 export const LATE_AFTER_MS = 15 * MIN;
@@ -45,9 +55,11 @@ export const closingAt = (now: number): number => istInstant(now, 0, 0) + SHOP_H
  * After closing a switch counts only when it was turned on since 9:30 pm: that person chose to stay. One left on from the day
  * (or from last week) is somebody asleep, and 30 minutes would be a lie. By day the switch alone decides.
  */
-export function choseToStay(onSince: number, now: number): boolean {
-  if (isShopOpen(now)) return true;
-  const closed = minuteOf(now) < SHOP_HOURS.openMinute ? closingAt(now) - 86_400_000 : closingAt(now);
+export function choseToStay(onSince: number, now: number, lastMinute: number = SHOP_HOURS.closeMinute): boolean {
+  const minute = minuteOf(now);
+  if (minute >= SHOP_HOURS.openMinute && minute < lastMinute) return true;
+  const today = istInstant(now, 0, 0) + lastMinute * MIN;
+  const closed = minute < SHOP_HOURS.openMinute ? today - 86_400_000 : today;
   return onSince >= closed;
 }
 /** The coming 9 am, never now: an order that waits for the morning. */
@@ -73,9 +85,10 @@ export function morningPromise(now: number): DeliveryPromise {
   };
 }
 
-function later(now: number, minutes: number | null, why: string): DeliveryPromise {
+function later(now: number, minutes: number | null, why: string, reason?: "BUSY"): DeliveryPromise {
   const when = minutes === null ? "later today" : `in ${aboutText(minutes)}`;
   return {
+    ...(reason ? { reason } : {}),
     mode: "LATER_TODAY", etaMinutes: minutes, etaAt: minutes === null ? null : now + minutes * MIN,
     headline: `Delivery ${when}`,
     notice: { title: `Delivery ${when}`, body: `${why} Your order will be delivered ${when}.` },
@@ -92,7 +105,7 @@ export function promiseNow(stores: StoreNow[], riders: RiderNow[], now: number):
     }
     if (!open) return morningPromise(now);
     // ponytail: a delivery a rider still has counts as half an hour; use the real trip once there are more riders.
-    if (riders.length > 0) return later(now, DELIVERY_ETA_MINUTES * (1 + Math.min(...riders.map((r) => r.open))), "Our delivery partners are finishing other orders.");
+    if (riders.length > 0) return later(now, DELIVERY_ETA_MINUTES * (1 + Math.min(...riders.map((r) => r.open))), BUSY_LINE, "BUSY");
     return minuteOf(now) < LAST_HOPE_MINUTE ? later(now, null, "No delivery partner is free right now.") : morningPromise(now);
   }
   const closes = closingAt(now);
@@ -101,6 +114,38 @@ export function promiseNow(stores: StoreNow[], riders: RiderNow[], now: number):
   const next = Math.min(...back);
   const minutes = now - next >= LATE_AFTER_MS ? 60 : Math.ceil(Math.max(0, next - now) / MIN) + DELIVERY_ETA_MINUTES;
   return later(now, minutes, "The store is briefly unavailable.");
+}
+
+const five = (m: number) => Math.max(5, Math.ceil(m / 5) * 5);
+const rangeOf = (minutes: number) => ({ fromMinutes: Math.max(5, five(minutes) - 5), toMinutes: five(minutes) + 5 });
+
+/**
+ * The same promise with the real time to this customer. The quick promise stays only when the real time fits in it; a longer
+ * one is said as it is, and an order that is long because of the distance alone carries the apology (the owner sets what far is).
+ */
+export function withTrip(base: DeliveryPromise, trip: Trip, rules: { fastMinutes: number; farDistanceKm: number | null; farMinutes: number | null }, now: number): DeliveryPromise {
+  if (base.mode === "NEXT_MORNING" || base.etaMinutes === null) return base;
+  const known = { range: rangeOf(trip.minutes), travel: trip.travel };
+  if (trip.minutes <= rules.fastMinutes) return { ...base, ...known };
+  const far = (rules.farDistanceKm !== null && trip.km > rules.farDistanceKm) || (rules.farMinutes !== null && trip.baseMinutes > rules.farMinutes);
+  const minutes = five(trip.minutes);
+  const when = `in ${aboutText(minutes)}`;
+  const body = far ? FAR_APOLOGY : base.reason === "BUSY" ? `${BUSY_LINE} Your order will be delivered ${when}.` : `Your order will be delivered ${when}.`;
+  return {
+    ...known, ...(far ? { reason: "FAR" as const } : base.reason ? { reason: base.reason } : {}),
+    mode: "LATER_TODAY", etaMinutes: minutes, etaAt: now + minutes * MIN,
+    headline: `Delivery ${when}`,
+    notice: { title: `Delivery ${when}`, body },
+  };
+}
+
+/** The sorry line once the promised time cannot be kept: `minutesLeft` is the live estimate, when there is one. */
+export function lateNote(promise: PromiseTime | null, minutesLeft: number | null, now: number): { etaAt: number; message: string } | null {
+  if (!promise || promise.mode === "NEXT_MORNING" || promise.etaAt === null) return null;
+  const expected = now + (minutesLeft ?? 0) * MIN;
+  if (expected - promise.etaAt <= 5 * MIN) return null;
+  const etaAt = minutesLeft === null ? now + 10 * MIN : expected;
+  return { etaAt, message: `Sorry, your order is running late. It should reach you in ${aboutText((etaAt - now) / MIN)}.` };
 }
 
 const RANK: Record<PromiseMode, number> = { INSTANT: 0, LATER_TODAY: 1, NEXT_MORNING: 2 };

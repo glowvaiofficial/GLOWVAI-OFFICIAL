@@ -13,6 +13,8 @@ import { readPayoutRule } from "./payoutStore";
 import { failureEventText } from "./failedRules";
 import { notifyOrderEventById } from "@/lib/shop/orderEvents";
 import { recordPartnerEvent } from "./dispatch/statsStore";
+import { orderStops } from "./dispatch/group";
+import { routeBetween } from "@/lib/shop/routing";
 import {
   OPEN_STATUSES, OUT, DELIVERED, DELIVERY_FAILED, DECLINE_REASONS, FAILURE_REASONS, ISSUE_TYPES, cleanNote, cleanRates, coordsOf, dropCoords, etaMinutes,
   haversineKm, istDay, mapLinks, maskPhone, maskPhoneLast4, paymentView, planAccept, planDecline, planDeliveryAction, validProof, weekKey, itemsCount,
@@ -143,11 +145,33 @@ export async function listJobs(partnerId: string) {
   const uids = [...new Set(docs.map((d) => str(d.get("vendorUid"))).filter(Boolean))];
   const storeSnaps = uids.length ? await db().getAll(...uids.map((u) => db().collection("vendorApplications").doc(`VAPP-${u}`))) : [];
   const stores = new Map(uids.map((u, i) => [u, storeSnaps[i]?.exists ? (storeSnaps[i].data() as Doc) : null]));
-  return docs
+  const jobs = docs
     .map((d, i) => ({ d, o: overlaySnaps[i]?.exists ? (overlaySnaps[i].data() as Doc) : null }))
     .sort((a, b) => num(a.d.get("createdAt")) - num(b.d.get("createdAt")))
     .map(({ d, o }) => jobView({ ...(d.data() as Doc), orderId: d.id }, o, stores.get(str(d.get("vendorUid"))) ?? null, rates, payout))
     .filter((j) => !j.cancelled);
+  return inStopOrder(jobs, docs.map((d) => ({ id: d.id, data: d.data() as Doc })), stores);
+}
+
+/** With two or more deliveries the drops come in the shortest order, numbered (`stop`). Road times when they are known. A ride
+ *  with a place missing keeps the order it had. */
+async function inStopOrder<T extends { orderId: string }>(jobs: T[], docs: { id: string; data: Doc }[], stores: Map<string, Doc | null>): Promise<(T & { stop?: { number: number; of: number } })[]> {
+  if (jobs.length < 2) return jobs;
+  const drops = jobs.map((job) => {
+    const order = docs.find((d) => d.id === job.orderId)!.data;
+    return { job, point: dropCoords(order), store: coordsOf(stores.get(str(order.vendorUid)) ?? null) };
+  });
+  const pickup = drops[0].store;
+  if (!pickup || drops.some((d) => !d.point)) return jobs;
+  const places = [pickup, ...drops.map((d) => d.point!)];
+  const times = new Map<string, number>();
+  const id = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => `${a.lat},${a.lng}>${b.lat},${b.lng}`;
+  await Promise.all(places.flatMap((a) => places.slice(1).filter((b) => b !== a).map(async (b) => {
+    const road = await routeBetween(a, b).catch(() => null);
+    times.set(id(a, b), road ? road.durationMin : (haversineKm(a, b) / 20) * 60);
+  })));
+  const ordered = orderStops(pickup, drops.map((d) => ({ job: d.job, point: d.point! })), (a, b) => times.get(id(a, b)) ?? 0);
+  return ordered.map((s, i) => ({ ...s.job, stop: { number: i + 1, of: ordered.length } }));
 }
 
 export async function acceptJob(partner: RiderPartner, orderIdIn: unknown, now = Date.now()) {

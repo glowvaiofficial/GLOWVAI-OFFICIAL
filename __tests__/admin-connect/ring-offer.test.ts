@@ -294,7 +294,7 @@ describe("nobody has accepted for hours", () => {
     assert.equal(after.reoffers, 41);
     assert.equal(after.exhausted, false);
     assert.deepEqual(after.declinedBy, []);
-    assert.equal(after.waveEndsAt, NOON + 45_000);
+    assert.equal(after.waveEndsAt, NOON + 120_000); // the accept time of the delivery rules: 2 minutes
     docs["orders/GV-261225-ABC123"]!.deliveryPartnerId = "r1";
     assert.equal(await ridersStillNeeded(), false);
   });

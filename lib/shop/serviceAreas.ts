@@ -5,6 +5,8 @@
 // admin Service Areas module existed). As soon as one area is configured, a pincode that no area covers is refused, and
 // a covered pincode is served only while one of the areas covering it is open.
 import type { Firestore } from "firebase-admin/firestore";
+import { OUTSIDE_AREA_MESSAGE } from "../delivery/rules";
+import { readDeliveryRules } from "../delivery/rulesStore";
 
 export const SERVICE_AREAS_COLLECTION = "admin_serviceAreas";
 
@@ -100,6 +102,9 @@ export async function loadServiceAreas(store: Firestore, now = Date.now()): Prom
 
 /** The verdict for a pincode from the stored areas. Never throws: when the areas cannot be read the order is allowed (fail open, logged). */
 export async function serviceVerdict(store: Firestore, pincode: string, now = Date.now()): Promise<ServiceVerdict> {
+  // The owner's delivery area (an empty list refuses nothing; an unreadable one reads as empty).
+  const { pincodes } = await readDeliveryRules(store, now);
+  if (pincodes.length && !pincodes.includes(pincode)) return { serviceable: false, reason: "NOT_COVERED", area: null, message: OUTSIDE_AREA_MESSAGE };
   try {
     return checkServiceable(await loadServiceAreas(store, now), pincode, now);
   } catch {
