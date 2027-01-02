@@ -283,8 +283,8 @@ export interface FeedCacheOptions {
 }
 
 export interface FeedCache {
-  /** The current snapshot (rebuilt when stale). Null only when none was ever built and the rebuild failed. */
-  get(): Promise<Snapshot | null>;
+  /** The current snapshot (rebuilt when stale, or when it was built before `notBefore`: a change was saved then). Null only when none was ever built and the rebuild failed. */
+  get(notBefore?: number): Promise<Snapshot | null>;
   stats(): { rebuilds: number; fullReads: number; deltaReads: number; sharedLoads: number; failures: number };
   reset(): void;
 }
@@ -353,10 +353,15 @@ export function createFeedCache(opts: FeedCacheOptions): FeedCache {
   }
 
   return {
-    async get() {
+    async get(notBefore = 0) {
       const t = now();
-      if (snap && t - snap.builtAt < rebuildMs) return snap;
+      if (snap && t - snap.builtAt < rebuildMs && snap.builtAt > notBefore) return snap;
       if (t < retryAt) return snap;
+      // A rebuild that began before the change may have missed it: wait for it, then build once more.
+      if (inFlight && notBefore > 0) {
+        const got = await inFlight;
+        if (got && got.builtAt > notBefore) return got;
+      }
       if (!inFlight) inFlight = rebuild().finally(() => { inFlight = null; });
       return inFlight;
     },

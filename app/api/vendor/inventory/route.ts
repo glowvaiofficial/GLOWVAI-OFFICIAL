@@ -1,4 +1,5 @@
 import { db } from "@/lib/shop/server";
+import { touchLive } from "@/lib/shop/live";
 import { readProductVariants, type Variant } from "@/lib/shop/variants";
 import { VendorError, invalid } from "@/lib/vendor/errors";
 import { perMinute, preflight, readJson, vendorRoute } from "@/lib/vendor/http";
@@ -142,6 +143,7 @@ export const PUT = vendorRoute({ route: "inventory-put", ip: perMinute(30), user
       return doc;
     });
   });
+  await touchLive(store, "stockAt");
   return { items: saved };
 });
 

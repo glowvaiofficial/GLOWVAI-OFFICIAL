@@ -49,7 +49,7 @@ export function orderProfitRecord(input: {
     discountId: typeof it.discountId === "string" ? it.discountId : null,
   }));
   const p = input.pricing;
-  const fees = num(p.deliveryFee) + num(p.packagingFee) + num(p.handlingFee);
+  const fees = num(p.deliveryFee) + num(p.bharosaFee) + num(p.packagingFee) + num(p.handlingFee);
   const own = Object.fromEntries(Object.entries(input.settings.productOverrides).filter(([id]) => lines.some((l) => l.productId === id)));
   const settings = { ...input.settings, productOverrides: own };
   const coupon = num(p.discountAmount);

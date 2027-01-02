@@ -6,6 +6,7 @@ import { applicationRef, loadVendor, operatorOf, patchCachedApplication } from "
 import { noteVendorActivity } from "@/lib/vendor/activityStore";
 import { after } from "next/server";
 import { FieldValue } from "firebase-admin/firestore";
+import { touchLive } from "@/lib/shop/live";
 import { db } from "@/lib/shop/server";
 import { sweepWaitingOrders } from "@/lib/shop/waitingOrders";
 import { sweepPromises } from "@/lib/promise/sweep";
@@ -74,6 +75,7 @@ export const POST = vendorRoute({ route: "status", ip: perMinute(30), user: perM
     ? { isOnline, lastSeenAt: now, updatedAt: now, pauseReason: null, pausedAt: null, offline: null, ...(vendor.isOnline ? {} : { onlineAt: now, autoClosedAt: null }) }
     : { isOnline, lastSeenAt: now, updatedAt: now, offline: offline.ok ? offline.value : null, ...(rawReason ? { pauseReason: scrubContact(rawReason), pausedAt: now } : {}) };
   await applicationRef(me.uid).update(patch);
+  if (vendor.isOnline !== isOnline) await touchLive(db(), "stockAt");
   if (vendor.isOnline !== isOnline) await noteVendorActivity(me.uid, [{ kind: isOnline ? "ONLINE" : "OFFLINE", from: "", to: rawReason ? scrubContact(rawReason) : "" }], now);
   patchCachedApplication(me.uid, patch);
   const was = offlineOf(record.app);

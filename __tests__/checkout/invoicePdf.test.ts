@@ -12,7 +12,7 @@ const model = (extra: Partial<InvoiceModel> = {}): InvoiceModel => ({
   buyer: { name: "Test Buyer", address: "MIG-II-146, MVP Colony, Visakhapatnam, 530017" },
   buyerGstin: null,
   lines: [{ title: "Ayurvedic Nourishing Face Cream (30 g)", brand: "Roop Mantra", quantity: 2, unitPrice: 125, lineTotal: 250 }],
-  totals: { subtotal: 250, discount: 0, deliveryFee: 29, tip: 0, taxes: null, beautyProtection: 0, packagingFee: 0, handlingFee: 0, coinsRedeemed: 0, moneyUsed: 0, grandTotal: 279 },
+  totals: { subtotal: 250, discount: 0, deliveryFee: 29, tip: 0, taxes: null, beautyProtection: 0, bharosaFee: 0, packagingFee: 0, handlingFee: 0, coinsRedeemed: 0, moneyUsed: 0, grandTotal: 279 },
   totalsAddUp: true,
   payment: { method: "Cash on delivery", transactionId: "COD-1" },
   ...extra,
@@ -49,7 +49,7 @@ test("the PDF says tax invoice only with a GST number", () => {
 });
 
 test("rows show discount, coins and fees only when they exist", () => {
-  const rows = invoiceRows(model({ totals: { ...model().totals, discount: 20, coinsRedeemed: 5, packagingFee: 3 } })).map((r) => r.text);
+  const rows = invoiceRows(model({ totals: { ...model().totals, discount: 20, coinsRedeemed: 5, bharosaFee: 0, packagingFee: 3 } })).map((r) => r.text);
   assert.ok(rows.includes("Discount") && rows.includes("Coins redeemed") && rows.includes("Packaging fee"));
   assert.ok(!invoiceRows(model()).some((r) => r.text === "Handling fee"));
 });
