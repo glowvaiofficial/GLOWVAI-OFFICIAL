@@ -1,23 +1,31 @@
-// "Add items to this order". Pure rules. An order can take more items only while it is still cash on delivery and no
-// store has accepted it yet (status PLACED, no store chosen): after that the store has started picking and the pick list
-// must not change. The added items are priced and stocked from the live catalogue exactly like a new order; the order's
+// "Add items to this order". Pure rules. An order can take more items until it is packed: while it waits for a store, and
+// after a store accepted it when that store has the items too. Cash orders pay the extra at the door with the rest; an order
+// already paid online pays the extra in the app first (./addOnPayment.ts). The added items are priced and stocked from the live catalogue exactly like a new order; the order's
 // coupon, coins, tip and fees stay as they were, and the delivery fee is worked out again from the new item total.
 import { lineKeyOf } from "./variants";
 
 export const ADD_MAX_LINES = 20;
 export const ADD_MAX_QTY = 10;
 
-export type AddVerdict = { ok: true } | { ok: false; code: "NOT_COD" | "TOO_LATE" | "SUBSCRIPTION"; error: string };
+export type AddVerdict = { ok: true } | { ok: false; code: "NOT_COD" | "NOT_PAID" | "TOO_LATE" | "SUBSCRIPTION"; error: string };
 
 export function canAddItems(order: Record<string, unknown> | null | undefined): AddVerdict {
   if (!order) return { ok: false, code: "TOO_LATE", error: "Order not found." };
   if (order.subscriptionId) return { ok: false, code: "SUBSCRIPTION", error: "Subscription orders cannot be changed." };
   const method = String((order.payment as { method?: unknown } | undefined)?.method ?? "");
-  if (method !== "COD") return { ok: false, code: "NOT_COD", error: "Items can be added to cash on delivery orders. Place a new order for these items." };
-  const open = order.status === "PLACED" && !order.vendorId && (order.vendorStatus === undefined || order.vendorStatus === "PENDING");
-  if (!open) return { ok: false, code: "TOO_LATE", error: "Your order is already being packed, so items can no longer be added. Place a new order for these items." };
+  if (method !== "COD" && method !== "ONLINE") return { ok: false, code: "NOT_COD", error: "Items cannot be added to this order. Place a new order for these items." };
+  const waiting = order.status === "PLACED" && !order.vendorId && (order.vendorStatus === undefined || order.vendorStatus === "PENDING");
+  if (!waiting && !takenByStore(order)) return { ok: false, code: "TOO_LATE", error: "Your order is already packed, so items can no longer be added. Place a new order for these items." };
+  if (method === "ONLINE" && (order.payment as { status?: unknown }).status !== "PAID") return { ok: false, code: "NOT_PAID", error: "Items can be added once this order is paid." };
   return { ok: true };
 }
+
+/** A store accepted the order and has not packed it. Its own shelf must then hold the added items. */
+export const takenByStore = (order: Record<string, unknown>): boolean =>
+  order.status === "VENDOR_ACCEPTED" && order.vendorStatus === "ACCEPTED" && typeof order.vendorUid === "string" && order.vendorUid !== "";
+
+/** What an order paid online still owes after the change, in paise: above 0 is paid in the app, below 0 goes back to the customer. */
+export const extraPaise = (before: Pricing, after: Pricing): number => Math.round(Number(after.grandTotal) * 100) - Math.round(Number(before.grandTotal) * 100);
 
 type Item = Record<string, unknown>;
 
@@ -47,8 +55,21 @@ export function mergeItems(existing: Item[], added: Item[]): { ok: true; items: 
 interface Reservation {
   platform?: Array<{ productId: string; quantity: number }>;
   variants?: Array<{ productId: string; variantId: string; quantity: number }>;
+  /** What the accepting store took off its own shelf. */
+  items?: Array<{ productId: string; variantId: string | null; quantity: number }>;
   releasedAt?: unknown;
   [k: string]: unknown;
+}
+
+/** The store's own reserved lines with the new ones added, one per product and option, so a cancel gives back the right total. */
+export function mergeStoreLines(old: unknown, add: Array<{ productId: string; variantId: string | null; quantity: number }>): NonNullable<Reservation["items"]> {
+  const out = new Map<string, { productId: string; variantId: string | null; quantity: number }>();
+  for (const l of [...(Array.isArray(old) ? (old as typeof add) : []), ...add]) {
+    const variantId = l.variantId || null;
+    const k = lineKeyOf(l.productId, variantId);
+    out.set(k, { productId: l.productId, variantId, quantity: (out.get(k)?.quantity ?? 0) + Number(l.quantity) });
+  }
+  return [...out.values()];
 }
 
 /** The stock reservation with the new units added, one line per product (and per variant), so a later release gives back the right total. */

@@ -3,10 +3,14 @@ import assert from "node:assert/strict";
 import { canAddItems, mergeItems, mergeReservation, repriced } from "../../lib/shop/addItems";
 
 const open = { status: "PLACED", vendorId: null, vendorStatus: "PENDING", payment: { method: "COD" } };
-test("only open cash-on-delivery orders can take items", () => {
+test("an order takes items until it is packed; an online order once it is paid", () => {
   assert.equal(canAddItems(open).ok, true);
-  assert.deepEqual(canAddItems({ ...open, payment: { method: "ONLINE" } }), { ok: false, code: "NOT_COD", error: "Items can be added to cash on delivery orders. Place a new order for these items." });
-  assert.equal(canAddItems({ ...open, status: "VENDOR_ACCEPTED" }).ok, false);
+  assert.equal(canAddItems({ ...open, payment: { method: "ONLINE", status: "PENDING" } }).ok, false);
+  assert.equal(canAddItems({ ...open, payment: { method: "ONLINE", status: "PAID" } }).ok, true);
+  assert.equal(canAddItems({ ...open, payment: { method: "UPI_QR", status: "PAID" } }).ok, false);
+  const taken = { ...open, status: "VENDOR_ACCEPTED", vendorStatus: "ACCEPTED", vendorId: "VAPP-a", vendorUid: "a" };
+  assert.equal(canAddItems(taken).ok, true);
+  for (const status of ["PACKED", "READY_FOR_PICKUP", "PICKED_UP", "DELIVERED", "CANCELLED"]) assert.equal(canAddItems({ ...taken, status, vendorStatus: status }).ok, false);
   assert.equal(canAddItems({ ...open, vendorId: "v1" }).ok, false);
   assert.equal(canAddItems({ ...open, subscriptionId: "s" }).ok, false);
   assert.equal(canAddItems(null).ok, false);
