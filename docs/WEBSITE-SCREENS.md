@@ -29,7 +29,7 @@ Status date: 16 Nov 2026. Read from `app/**/page.tsx` and `glowvai-app/features/
 | `/unsubscribe` | Email unsubscribe (needs the signed token from the email) | Token |
 | `/site-map` | HTML site map | No |
 | `/rider` | Delivery partner page (phone + PIN, own strict CSP) | Rider PIN |
-| `/admin`, `/admin2006` | Admin entry. `/admin` redirects to `/admin2006`; `/admin2006/console` is guarded by `middleware.ts` (session cookie `gv_admin`) | Admin |
+| `/admin`, `/admin2006` | The passcode door to the admin console (no customer data). `/admin` redirects to `/admin2006`; `/admin2006/console` is guarded by `middleware.ts` (session cookie `gv_admin`) | Admin |
 | `/sitemap.xml`, `/robots.txt`, opengraph image | Generated (`app/sitemap.ts`, `robots.ts`, `opengraph-image.tsx`) | No |
 
 Old links `/shop?product=<id>` redirect (307) to the product page via `middleware.ts`.
