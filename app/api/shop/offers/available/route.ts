@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { customerFrom, db, json, limitByIp, limitByUser } from "@/lib/shop/server";
 import { availableCoupons } from "@/lib/shop/offerResolve";
+import { billShownBy } from "@/lib/shop/bill";
+import { readBillRules } from "@/lib/shop/billStore";
 import { priceBag } from "@/lib/shop/pricedBag";
 import { deviceIdOf } from "@/lib/shop/privacy/rules";
 import { parseCartLines } from "@/lib/shop/variants";
@@ -21,7 +23,9 @@ export async function POST(req: NextRequest) {
   if (!parsed.ok) return json({ ok: false, error: parsed.error }, 400);
   const store = db();
   const now = Date.now();
-  const bag = await priceBag(store, parsed.lines, customer.uid, now);
+  const bill = billShownBy(req.headers) ? await readBillRules(store, now) : null;
+  const bag = await priceBag(store, parsed.lines, customer.uid, now, bill);
   if (!bag.ok) return json({ ok: false, error: bag.error }, bag.status);
-  return json({ ok: true, coupons: await availableCoupons(store, { lines: bag.lines, uid: customer.uid, phone: customer.phone, deviceId: deviceIdOf(req.headers), now }) });
+  if (bag.ok && !bag.discountsAllowed) return json({ ok: true, coupons: [] });
+  return json({ ok: true, coupons: await availableCoupons(store, { lines: bag.lines, uid: customer.uid, phone: customer.phone, deviceId: deviceIdOf(req.headers), now, ...(bill ? { firstOrderDiscount: bill.firstOrderDiscount } : {}) }) });
 }

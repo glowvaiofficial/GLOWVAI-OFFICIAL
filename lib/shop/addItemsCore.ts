@@ -4,6 +4,8 @@ import { deliveryFeeFor, OLD_FREE_DELIVERY_ABOVE } from "@/glowvai-app/shared/pr
 import { readProductStock, writeStockChanges } from "./platformStockTx";
 import { writeVariantStockChanges } from "./variantStockTx";
 import { orderItemFor, orderReservationFor, planOrderStock, type CartLine, type ProductDoc } from "./variants";
+import { billDeliveryFee, cleanBillRules, discountsAllowed } from "./bill";
+import { listTotalOf } from "./pricedBag";
 import { discountRulesTx, profitSettings } from "./pricingStore";
 import { ORDER_PROFIT_COLLECTION, orderProfitRecord, type OrderProfitRecord } from "@/lib/pricing/orderProfit";
 import { canAddItems, mergeItems, mergeReservation, repriced, type Pricing } from "./addItems";
@@ -49,7 +51,13 @@ export async function addItemsCore(store: Firestore, input: { uid: string; order
       if (!verdict.ok) return fail(409, verdict.code, verdict.error);
 
       const fresh = await readProductStock(tx, store, productIds);
-      const discounts = { rules: await discountRulesTx(tx, store), now };
+      // The order keeps the bill rules it was placed with.
+      const placed = (order.pricing as Pricing)?.bill;
+      const bill = placed && typeof placed === "object" ? cleanBillRules(placed as Record<string, unknown>) : null;
+      const before = ((order.items as Record<string, unknown>[]) ?? []).reduce((s, it) => s + Number(it.listPrice ?? it.unitPrice) * Number(it.quantity), 0);
+      const withDiscounts = !bill || discountsAllowed(bill, before + listTotalOf(input.lines, fresh as unknown as ReadonlyMap<string, ProductDoc | undefined>));
+      const rules = await discountRulesTx(tx, store);
+      const discounts = { rules: withDiscounts ? rules : [], now };
       const profitRef = store.collection(ORDER_PROFIT_COLLECTION).doc(input.orderId);
       const profit = (await tx.get(profitRef)).data() as OrderProfitRecord | undefined;
       const added: Record<string, unknown>[] = [];
@@ -67,7 +75,7 @@ export async function addItemsCore(store: Firestore, input: { uid: string; order
       const shipping = order.shippingAddress as { area?: string; city?: string } | undefined;
       // The order keeps the free delivery limit it was placed with; older orders do not say, so they keep the old one.
       const freeAbove = Number((order.pricing as Pricing)?.freeDeliveryAbove) || OLD_FREE_DELIVERY_ABOVE;
-      const pricing = repriced(order.pricing as Pricing, addedTotal, (itemTotal) => deliveryFeeFor({ itemTotal, area: shipping?.area || shipping?.city || "", freeAbove }));
+      const pricing = repriced(order.pricing as Pricing, addedTotal, (itemTotal) => bill ? billDeliveryFee(bill, itemTotal - Number((order.pricing as Pricing).discountAmount)) : deliveryFeeFor({ itemTotal, area: shipping?.area || shipping?.city || "", freeAbove }));
       const addedReservation = orderReservationFor(plan);
       const reservation = mergeReservation(order.stockReservation, { platform: addedReservation.platform, variants: addedReservation.variants });
 

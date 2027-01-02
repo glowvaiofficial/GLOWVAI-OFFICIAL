@@ -3,6 +3,8 @@ import { clientIp, customerFrom, db, json, limitByIp } from "@/lib/shop/server";
 import { resolveBag } from "@/lib/shop/offerResolve";
 import { TOO_MANY_CODES, couponGuessingBlocked, noteWrongCoupon } from "@/lib/shop/couponAttempts";
 import { priceBag } from "@/lib/shop/pricedBag";
+import { billDeliveryFee, billShownBy } from "@/lib/shop/bill";
+import { readBillRules } from "@/lib/shop/billStore";
 import { deviceIdOf } from "@/lib/shop/privacy/rules";
 import { parseCartLines } from "@/lib/shop/variants";
 
@@ -29,9 +31,15 @@ export async function POST(req: NextRequest) {
   const ip = clientIp(req);
   if (rawCode && (await couponGuessingBlocked(store, uid, ip, now))) return json({ ok: false, error: TOO_MANY_CODES }, 429);
 
-  const bag = await priceBag(store, parsed.lines, uid, now);
+  // An app that shows the owner's bill rules gets the bill worked out with today's ones.
+  const bill = billShownBy(req.headers) ? await readBillRules(store, now) : null;
+  const bag = await priceBag(store, parsed.lines, uid, now, bill);
   if (!bag.ok) return json({ ok: false, error: bag.error }, bag.status);
-  const result = await resolveBag(store, { rawCode, lines: bag.lines, uid, phone: customer?.phone ?? null, deviceId: deviceIdOf(req.headers), now });
+  const small = `Orders under ₹${bill?.noDiscountBelow} don't get discounts.`;
+  if (!bag.discountsAllowed && rawCode) return json({ ok: false, error: small }, 400);
+  const result = bag.discountsAllowed
+    ? await resolveBag(store, { rawCode, lines: bag.lines, uid, phone: customer?.phone ?? null, deviceId: deviceIdOf(req.headers), now, ...(bill ? { firstOrderDiscount: bill.firstOrderDiscount } : {}) })
+    : ({ ok: true, chosen: null } as const);
   if (!result.ok) {
     if (result.badCode) await noteWrongCoupon(store, uid, ip, now);
     return json({ ok: false, error: result.error }, 400);
@@ -43,5 +51,6 @@ export async function POST(req: NextRequest) {
     flashSavings: bag.flashSavings,
     items: bag.items,
     chosen: c ? { source: c.source, code: c.code, offerId: c.offerId, discount: c.discount, label: c.label } : null,
+    ...(bill ? { bill: { rules: bill, discountsAllowed: bag.discountsAllowed, deliveryFee: billDeliveryFee(bill, bag.subtotal - (c?.discount ?? 0)) } } : {}),
   });
 }
