@@ -1,10 +1,10 @@
-// Private files of the Refund Program: daily videos, scan photos and reaction photos. They live in one locked storage
+// Private files of the Refund Program: daily photos, scan photos and reaction photos. They live in one locked storage
 // bucket (no public access, encrypted at rest by Google Cloud). A phone can only send one file to the one place the server
-// names, for ten minutes; it can never read or list anything. Reading is the admin panel's, and only once a claim exists.
+// names, for ten minutes; it can never list anything. A customer may open their own milestone photos through a link that works for ten minutes.
 import "server-only";
 import { randomBytes } from "node:crypto";
 import { getStorage } from "firebase-admin/storage";
-import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES, PHOTO_TYPE, VIDEO_TYPE, type Slot } from "./rules";
+import { MAX_PHOTO_BYTES, PHOTO_TYPE, type Slot } from "./rules";
 import { adminApp } from "@/lib/shop/server";
 
 export const MEDIA_BUCKET = "glowvai-38bde-refund-program";
@@ -16,13 +16,17 @@ const folder = (enrolmentId: string): string => `programs/${enrolmentId}/`;
 export interface UploadTicket { path: string; url: string; headers: Record<string, string>; expiresAt: number }
 
 export async function uploadTicket(enrolmentId: string, slot: Slot, day: number | null, now: number): Promise<UploadTicket> {
-  const video = slot === "video";
-  const contentType = video ? VIDEO_TYPE : PHOTO_TYPE;
-  const range = `1000,${video ? MAX_VIDEO_BYTES : MAX_PHOTO_BYTES}`;
-  const path = `${folder(enrolmentId)}${video ? `day-${day}` : slot}-${randomBytes(6).toString("hex")}.${video ? "mp4" : "jpg"}`;
+  const contentType = PHOTO_TYPE;
+  const range = `1000,${MAX_PHOTO_BYTES}`;
+  const path = `${folder(enrolmentId)}${slot === "photo" ? `day-${day}` : slot}-${randomBytes(6).toString("hex")}.jpg`;
   const expiresAt = now + UPLOAD_MINUTES * 60_000;
   const [url] = await bucket().file(path).getSignedUrl({ version: "v4", action: "write", expires: expiresAt, contentType, extensionHeaders: { "x-goog-content-length-range": range } });
   return { path, url, headers: { "Content-Type": contentType, "x-goog-content-length-range": range }, expiresAt };
+}
+
+export async function readUrl(path: string, now: number): Promise<string> {
+  const [url] = await bucket().file(path).getSignedUrl({ version: "v4", action: "read", expires: now + UPLOAD_MINUTES * 60_000 });
+  return url;
 }
 
 /** The stored file's size and fingerprint, or null when it never arrived. */

@@ -1,14 +1,14 @@
-// The Refund Program: who may join, the daily count, claims, and deleting files. The Firestore parts run against a small
+// Glowvai Bharosa: who may join, the daily count, claims, and deleting files. The Firestore parts run against a small
 // in-memory store with the same rules (reads before writes, nothing saved when a transaction fails).
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { FieldValue } from "firebase-admin/firestore";
 import {
-  DAY_MS, advance, dayNumber, mayClaim, mayRecord, mayScan, nextLookAt, parseClaim, parseJoin, progressAt, readEnrolment, readSettings, refundableFor, useKey, videoFlags, whyNot,
+  DAY_MS, advance, dayNumber, mayClaim, mayRecord, mayScan, nextLookAt, parseClaim, parseJoin, progressAt, readEnrolment, readSettings, refundableFor, photoFlags, publicProgram, rulesFor, useKey, whyNot,
   type Enrolment, type JoinFacts, type SkinFacts,
 } from "../../lib/refundProgram/rules";
-import { canJoin, deleteMedia, onOrderEvent, planJoinTx, resetSettingsCache, sweepProgram } from "../../lib/refundProgram/store";
-import { fileClaim, finishUpload, reportReaction, startUpload } from "../../lib/refundProgram/actions";
+import { canJoin, deleteMedia, isWaiting, joinWaitlist, onOrderEvent, planJoinTx, publicBharosa, resetSettingsCache, sweepProgram } from "../../lib/refundProgram/store";
+import { fileClaim, finishUpload, ownPhotos, reportReaction, startUpload } from "../../lib/refundProgram/actions";
 import { creditClaim } from "../../lib/refundProgram/credit";
 import { pushDecision, DEFAULT_PREFS } from "../../lib/shop/notifications/policy";
 import { TEMPLATES } from "../../lib/shop/notifications/templates";
@@ -17,7 +17,7 @@ import { bagFingerprint } from "../../lib/shop/pendingPayment";
 type Doc = Record<string, unknown>;
 const NOW = Date.UTC(2026, 11, 30, 6, 30); // 12:00 in India
 const HOUR = 3_600_000;
-const SETTINGS = { enabled: true, products: [{ id: "p1", dermApproved: true }, { id: "p2", dermApproved: false }], categories: [{ id: "serum", dermApproved: true }], monthlyBudget: 5000 };
+const SETTINGS = { enabled: true, products: ["p1", "p2"], monthlyBudget: 5000 };
 const skin = (over: Partial<SkinFacts> = {}): SkinFacts => ({ skinType: "oily", concerns: [{ key: "signal_redness", score: 0.4 }], scannedAt: NOW - DAY_MS, declared: [], ...over });
 
 // ---- In-memory Firestore ----
@@ -35,8 +35,8 @@ function memory(docs: Map<string, Doc>) {
     return { path, id: path.split("/").pop()!, get: async () => snap(path), set: async (d: Doc, o?: { merge?: boolean }) => put(path, d, o?.merge === true), update: async (d: Doc) => update(path, d), create: async (d: Doc) => create(path, d), delete: async () => void docs.delete(path), collection: (c: string) => col(`${path}/${c}`) };
   }
   function col(path: string, filters: [string, string, unknown][] = [], max = 1e9): Doc {
-    const all = () => [...docs.keys()].filter((k) => k.startsWith(path + "/") && !k.slice(path.length + 1).includes("/")).filter((k) => filters.every(([f, op, v]) => { const x = docs.get(k)![f]; return op === "==" ? x === v : typeof x === "number" && x <= Number(v); })).slice(0, max);
-    return { doc: (id?: string) => ref(`${path}/${id ?? `auto${++n}`}`), add: async (d: Doc) => create(`${path}/auto${++n}`, d), where: (f: string, op: string, v: unknown) => col(path, [...filters, [f, op, v]], max), orderBy: () => col(path, filters, max), limit: (m: number) => col(path, filters, m), get: async () => { const d = all().map(snap); return { docs: d, size: d.length, empty: d.length === 0 }; } };
+    const all = () => [...docs.keys()].filter((k) => k.startsWith(path + "/") && !k.slice(path.length + 1).includes("/")).filter((k) => filters.every(([f, op, v]) => { const x = docs.get(k)![f]; return op === "in" ? (v as unknown[]).includes(x) : op === "==" ? x === v : typeof x === "number" && x <= Number(v); })).slice(0, max);
+    return { doc: (id?: string) => ref(`${path}/${id ?? `auto${++n}`}`), add: async (d: Doc) => create(`${path}/auto${++n}`, d), where: (f: string, op: string, v: unknown) => col(path, [...filters, [f, op, v]], max), orderBy: () => col(path, filters, max), count: () => ({ get: async () => ({ data: () => ({ count: all().length }) }) }), limit: (m: number) => col(path, filters, m), get: async () => { const d = all().map(snap); return { docs: d, size: d.length, empty: d.length === 0 }; } };
   }
   const batchOf = () => {
     const ops: (() => void)[] = [];
@@ -58,61 +58,65 @@ const join = (over: Doc = {}) => ({ productId: "p1", rulesVersion: VERSION, remi
 async function place(m: Mem, orderId: string, over: { join?: Doc; subtotal?: number; discount?: number; phone?: string | null; device?: string | null; uid?: string } = {}) {
   const subtotal = over.subtotal ?? 1200;
   return m.runTransaction(async (tx) => {
-    const r = await planJoinTx(tx as never, as(m), (over.join ?? join()) as never, { orderId, uid: over.uid ?? "user-1", who: { phone: over.phone === undefined ? "+919000000001" : over.phone, deviceId: over.device ?? null }, items: [{ productId: "p1", productName: "Serum", quantity: 1, totalPrice: 600 }, { productId: "p9", quantity: 1, totalPrice: subtotal - 600 }], categoryOf: (id) => (id === "p1" ? "serum" : "tools"), subtotal, discount: over.discount ?? 0, now: NOW });
+    const r = await planJoinTx(tx as never, as(m), (over.join ?? join()) as never, { orderId, uid: over.uid ?? "user-1", who: { phone: over.phone === undefined ? "+919000000001" : over.phone, deviceId: over.device ?? null }, items: [{ productId: "p1", productName: "Serum", quantity: 1, totalPrice: 600 }, { productId: "p9", quantity: 1, totalPrice: subtotal - 600 }], subtotal, discount: over.discount ?? 0, now: NOW });
     if (r.ok) { r.commit(); (tx as { set: (r: unknown, d: Doc) => void }).set(m.doc(`orders/${orderId}`), { userId: over.uid ?? "user-1", status: "PLACED", payment: { method: "COD", status: "PENDING" }, ...r.mark }); }
     return r;
   }) as Promise<{ ok: true } | { ok: false; error: string }>;
 }
 const enrolment = (m: Mem, id: string) => readEnrolment(id, m.docs.get(`refund_enrolments/${id}`)!);
 
-const facts = (over: Partial<JoinFacts> = {}): JoinFacts => ({ settings: readSettings(SETTINGS), enrolled: 0, approvedThisMonth: 0, hasPhone: true, usesOnPhone: 0, skin: skin(), product: { id: "p1", category: "serum" }, cartValue: 1000, now: NOW, ...over });
+const facts = (over: Partial<JoinFacts> = {}): JoinFacts => ({ settings: readSettings(SETTINGS), seatsTaken: 0, approvedThisMonth: 0, hasPhone: true, runningOnPhone: 0, skin: skin(), productId: "p1", ...over });
 
 describe("settings", () => {
-  test("off until the owner turns it on, with the agreed defaults", () => {
+  test("nothing ticked and the pilot closed until the owner says so, with the agreed defaults", () => {
     const s = readSettings(undefined);
-    assert.equal(s.enabled, false);
-    assert.deepEqual([s.cartTarget, s.maxRefund, s.refundsPerPhone, s.days, s.earlyDays, s.penaltyPercent, s.cancelAfterMissed, s.pilotLimit, s.autoDeleteDays], [1000, 1000, 1, 21, 2, 50, 3, 50, 7]);
+    assert.deepEqual([s.enabled, s.productIds.length], [false, 0]);
+    assert.deepEqual([s.label, s.fee, s.days, s.earlyDays, s.startWithinDays, s.claimWithinDays, s.autoDeleteDays, s.penaltyAfterMissed, s.penaltyPercent, s.cancelAfterMissed, s.pilotLimit, s.monthlyBudget], ["Glowvai Bharosa", 20, 30, 2, 3, 7, 7, 1, 50, 3, 50, 0]);
     assert.deepEqual(s.excludedSkin, ["sensitive"]);
+    assert.equal(publicProgram(s, "CLOSED"), null);
   });
-  test("a change to the rules or the numbers is a new version; a budget change is not", () => {
-    assert.notEqual(readSettings({ ...SETTINGS, days: 14 }).rulesVersion, VERSION);
-    assert.notEqual(readSettings({ ...SETTINGS, rulesText: "Other" }).rulesVersion, VERSION);
-    assert.equal(readSettings({ ...SETTINGS, monthlyBudget: 9 }).rulesVersion, VERSION);
+  test("the rules are built from the numbers, and a changed rule or fee is a new version; seats and budget are not", () => {
+    const s = readSettings({ ...SETTINGS, days: 14, fee: 35, penaltyPercent: 40, refundMethod: "CREDIT" });
+    for (const words of ["every day for 14 days", "₹35", "60% of the product price", "GlowVai Money"]) assert.ok(s.rulesText.includes(words), words);
+    for (const change of [{ days: 14 }, { fee: 25 }, { refundMethod: "CREDIT" }, { label: "Glowvai Promise" }]) assert.notEqual(readSettings({ ...SETTINGS, ...change }).rulesVersion, VERSION);
+    for (const change of [{ monthlyBudget: 9 }, { pilotLimit: 10 }, { enabled: false }]) assert.equal(readSettings({ ...SETTINGS, ...change }).rulesVersion, VERSION);
+    assert.ok(!rulesFor({ ...s, fee: 0 }).includes("₹"));
+  });
+  test("the public part has no seats, budget or cost, and the name can never be that one word", () => {
+    const text = JSON.stringify(publicProgram(readSettings(SETTINGS), "OPEN"));
+    for (const secret of ["pilotLimit", "monthlyBudget", "seats", "5000"]) assert.ok(!text.includes(secret), secret);
+    assert.equal(readSettings({ label: "Skin Insurance" }).label, "Glowvai Bharosa");
   });
 });
 
 describe("who may join", () => {
-  test("everything in order", () => assert.equal(whyNot(facts()), null));
-  test("sensitive skin never sees it: by its own answer, by the profile, or by a high redness reading", () => {
-    for (const f of [skin({ declared: ["Sensitive"] }), skin({ declared: ["SENSITIVITY"] }), skin({ skinType: "sensitive" }), skin({ concerns: [{ key: "signal_redness", score: 0.85 }] })]) assert.equal(whyNot(facts({ skin: f })), "SKIN_EXCLUDED");
+  test("any ticked product, at any bill size, also before the first scan", () => {
+    assert.equal(whyNot(facts()), null);
+    assert.equal(whyNot(facts({ skin: null, productId: "p2" })), null);
+    assert.equal(whyNot(facts({ productId: "p9" })), "PRODUCT_NOT_ELIGIBLE");
+  });
+  test("sensitive skin never sees it, also when the pilot is full: by its own answer, by the profile, or by a high redness reading", () => {
+    for (const f of [skin({ declared: ["Sensitive"] }), skin({ declared: ["SENSITIVITY"] }), skin({ skinType: "sensitive" }), skin({ concerns: [{ key: "signal_redness", score: 0.85 }] })]) for (const seatsTaken of [0, 50]) assert.equal(whyNot(facts({ skin: f, seatsTaken })), "SKIN_EXCLUDED");
   });
   test("each other rule", () => {
-    assert.equal(whyNot(facts({ settings: readSettings({ ...SETTINGS, enabled: false }) })), "OFF");
-    assert.equal(whyNot(facts({ enrolled: 50 })), "PILOT_FULL");
-    assert.equal(whyNot(facts({ approvedThisMonth: 5000 })), "BUDGET_USED");
-    assert.equal(whyNot(facts({ usesOnPhone: 1 })), "PHONE_USED");
+    assert.equal(whyNot(facts({ settings: readSettings({ ...SETTINGS, enabled: false }) })), "CLOSED");
+    assert.equal(whyNot(facts({ settings: readSettings({ ...SETTINGS, monthlyBudget: 0 }) })), "CLOSED");
+    assert.equal(whyNot(facts({ approvedThisMonth: 5000 })), "CLOSED");
+    assert.equal(whyNot(facts({ seatsTaken: 50 })), "FULL");
+    assert.equal(whyNot(facts({ runningOnPhone: 1 })), "PHONE_USED");
     assert.equal(whyNot(facts({ hasPhone: false })), "PHONE_NEEDED");
-    assert.equal(whyNot(facts({ skin: null })), "SCAN_NEEDED");
-    assert.equal(whyNot(facts({ skin: skin({ scannedAt: NOW - 91 * DAY_MS }) })), "SCAN_NEEDED");
-    assert.equal(whyNot(facts({ cartValue: 999 })), "BELOW_TARGET");
-    assert.equal(whyNot(facts({ product: { id: "p9", category: "tools" } })), "PRODUCT_NOT_ELIGIBLE");
   });
-  test("a product waits for the dermatologist unless the owner says otherwise", () => {
-    const p2 = { id: "p2", category: "tools" };
-    assert.equal(whyNot(facts({ product: p2 })), "PRODUCT_NOT_ELIGIBLE");
-    assert.equal(whyNot(facts({ product: p2, settings: readSettings({ ...SETTINGS, dermApprovedOnly: false }) })), null);
+  test("the refund is what one piece cost after the discount", () => {
+    assert.equal(refundableFor({ totalPrice: 600, quantity: 1 }, 1200, 0), 600);
+    assert.equal(refundableFor({ totalPrice: 600, quantity: 2 }, 1200, 120), 270);
+    assert.equal(refundableFor({ totalPrice: 3000, quantity: 1 }, 3000, 0), 3000);
   });
-  test("the refund is what one piece cost after the coupon, never above the cap", () => {
-    assert.equal(refundableFor({ totalPrice: 600, quantity: 1 }, 1200, 0, 1000), 600);
-    assert.equal(refundableFor({ totalPrice: 600, quantity: 2 }, 1200, 120, 1000), 270);
-    assert.equal(refundableFor({ totalPrice: 3000, quantity: 1 }, 3000, 0, 1000), 1000);
-  });
-  test("an order says yes only with the rules accepted and a scan", () => {
+  test("an order says yes only with the rules accepted", () => {
     const raw = { productId: "p1", agreed: true, rulesVersion: VERSION, skin: skin() };
     assert.deepEqual(parseJoin(undefined, NOW), { ok: true, value: null });
     assert.ok(parseJoin(raw, NOW).ok);
     assert.equal(parseJoin({ ...raw, agreed: false }, NOW).ok, false);
-    assert.equal(parseJoin({ ...raw, skin: null }, NOW).ok, false);
+    assert.ok(parseJoin({ ...raw, skin: null }, NOW).ok);
     assert.equal(parseJoin("yes", NOW).ok, false);
   });
   test("an unpaid order for the same bag is not reused when the program was added or removed", () => {
@@ -130,17 +134,12 @@ describe("joining with an order", () => {
     assert.equal(raw.refundable, 600);
     assert.equal(raw.phoneKey, useKey("phone", "9000000001"));
     assert.ok(!JSON.stringify(raw).includes("9000000001"));
-    assert.equal(m.docs.get("refund_counters/main")!.enrolled, 1);
+    assert.deepEqual([raw.fee, (m.docs.get("orders/GV-000001")!.refundProgram as Doc).fee], [20, 20]);
     m.docs.set("admin_config/refundProgram", { ...SETTINGS, days: 5 });
-    assert.equal(enrolment(m, "GV-000001").terms.days, 21);
+    assert.equal(enrolment(m, "GV-000001").terms.days, 30);
   });
-  test("refuses the order below the target, counted after the discount", async () => {
-    const m = world();
-    assert.ok(!(await place(m, "GV-000001", { subtotal: 1100, discount: 200 })).ok);
-    assert.equal(m.docs.has("refund_enrolments/GV-000001"), false);
-    assert.equal(m.docs.has("orders/GV-000001"), false);
-  });
-  test("refuses a second one on the same phone number, or the same phone with another number", async () => {
+  test("a small bill may have it too", async () => assert.ok((await place(world(), "GV-000001", { subtotal: 601, discount: 400 })).ok));
+  test("refuses a second one while the first is running on the same phone number, or the same phone with another number", async () => {
     const m = world();
     assert.ok((await place(m, "GV-000001", { device: "device-aaaaaaaaaaaa" })).ok);
     assert.ok(!(await place(m, "GV-000002")).ok);
@@ -154,16 +153,32 @@ describe("joining with an order", () => {
     assert.ok((await place(m, "GV-000002")).ok);
     await onOrderEvent(as(m), "GV-000001", "cancelled");
     assert.equal(enrolment(m, "GV-000001").status, "ORDER_CANCELLED");
-    assert.equal(m.docs.get("refund_counters/main")!.enrolled, 1);
   });
-  test("a used budget or a full pilot hides it for new orders, and running programs go on", async () => {
+  test("a used budget or a full pilot closes it for new orders, and running ones go on", async () => {
     const m = world();
     await place(m, "GV-000001");
     m.docs.set("refund_counters/main", { enrolled: 1, approved: { "2026-12": 5000 } });
     const seen = await canJoin(as(m), { phone: "9000000005", deviceId: null }, skin(), NOW);
-    assert.equal(seen.blocked, "BUDGET_USED");
+    assert.equal(seen.blocked, "CLOSED");
     assert.ok(!(await place(m, "GV-000002", { phone: "9000000005" })).ok);
     assert.equal(enrolment(m, "GV-000001").status, "WAITING_DELIVERY");
+  });
+  test("the last seat is given once; when it frees, the first person waiting is told, once", async () => {
+    const m = world({ ...SETTINGS, pilotLimit: 1 });
+    assert.equal((await publicBharosa(as(m), NOW))!.state, "OPEN");
+    assert.ok((await place(m, "GV-000001")).ok);
+    assert.equal((await publicBharosa(as(m), NOW + 20_000))!.state, "FULL");
+    assert.ok(!(await place(m, "GV-000002", { phone: "9000000005", uid: "user-2" })).ok);
+    await joinWaitlist(as(m), "user-2", NOW);
+    await joinWaitlist(as(m), "user-2", NOW + 5);
+    assert.equal(m.docs.get("refund_waitlist/user-2")!.waitingSince, NOW);
+    assert.equal(await isWaiting(as(m), "user-2"), true);
+    const files = { deleteFolder: async () => 0 };
+    assert.equal((await sweepProgram(as(m), files, NOW)).told, 0);
+    Object.assign(m.docs.get("refund_enrolments/GV-000001")!, { status: "COMPLETED" });
+    assert.equal((await sweepProgram(as(m), files, NOW + 1000)).told, 1);
+    assert.equal(await isWaiting(as(m), "user-2"), false);
+    assert.ok((await place(m, "GV-000003", { phone: "9000000005", uid: "user-2" })).ok);
   });
   test("refuses rules the customer did not read", async () => assert.ok(!(await place(world(), "GV-000001", { join: join({ rulesVersion: "000000000000" }) })).ok));
 });
@@ -188,11 +203,11 @@ describe("the daily count", () => {
     const midnight = Date.UTC(2026, 11, 30, 18, 30);
     assert.equal(dayNumber(midnight) - dayNumber(midnight - 1), 1);
   });
-  test("one video a day, none on day 0, none after the last day", () => {
-    assert.deepEqual(mayRecord(active(), NOW), { ok: false, code: "TOO_EARLY", error: "Your first daily video is tomorrow." });
+  test("one photo a day, none on day 0, none after the last day", () => {
+    assert.deepEqual(mayRecord(active(), NOW), { ok: false, code: "TOO_EARLY", error: "Your first daily photo is tomorrow." });
     assert.deepEqual(mayRecord(active(), NOW + DAY_MS), { ok: true, day: 1 });
     assert.ok(!mayRecord(active({ daysUploaded: [1] }), NOW + DAY_MS).ok);
-    assert.ok(!mayRecord(active({ daysUploaded: upTo(21) }), NOW + 22 * DAY_MS).ok);
+    assert.ok(!mayRecord(active({ daysUploaded: upTo(30) }), NOW + 31 * DAY_MS).ok);
   });
 });
 
@@ -200,28 +215,33 @@ describe("claims", () => {
   test("a reaction in the first two days can be claimed at once, for the full refund", () => {
     for (const day of [0, 1, 2]) assert.deepEqual(mayClaim(active({ reactionAt: NOW + day * DAY_MS, daysUploaded: upTo(day) }), "reaction", NOW + day * DAY_MS), { ok: true, percent: 100, early: true });
   });
-  test("later too, and no day is missed after the report", () => {
+  test("no day is missed after the report", () => {
     assert.deepEqual(mayClaim(active({ reactionAt: NOW + 6 * DAY_MS, daysUploaded: upTo(5) }), "reaction", NOW + 12 * DAY_MS), { ok: true, percent: 100, early: false });
   });
-  test("no result waits for the last day, its video and the after scan", () => {
-    const done = active({ daysUploaded: upTo(21), afterScan: {} });
-    assert.ok(!mayClaim(active({ daysUploaded: upTo(9), afterScan: {} }), "no_result", NOW + 10 * DAY_MS).ok);
-    assert.ok(!mayClaim({ ...done, afterScan: null }, "no_result", NOW + 21 * DAY_MS).ok);
-    assert.deepEqual(mayClaim(done, "no_result", NOW + 21 * DAY_MS), { ok: true, percent: 100, early: false });
-    assert.equal(mayScan(active({ daysUploaded: upTo(20) }), "after", NOW + 21 * DAY_MS).ok, true);
+  test("did not suit me: from the last day and its photo, for the set days", () => {
+    const done = active({ daysUploaded: upTo(30) });
+    assert.ok(!mayClaim(active({ daysUploaded: upTo(9) }), "no_result", NOW + 10 * DAY_MS).ok);
+    assert.ok(!mayClaim(active({ daysUploaded: upTo(29) }), "no_result", NOW + 30 * DAY_MS).ok);
+    assert.deepEqual(mayClaim(done, "no_result", NOW + 30 * DAY_MS), { ok: true, percent: 100, early: false });
+    assert.equal(advance(done, NOW + 37 * DAY_MS).patch.closedAt, undefined);
+    assert.equal(advance(done, NOW + 38 * DAY_MS).patch.status, "COMPLETED");
   });
   test("a closed program cannot be claimed", () => assert.ok(!mayClaim(active({ reactionAt: NOW + 6 * DAY_MS, daysUploaded: [1] }), "reaction", NOW + 6 * DAY_MS).ok));
   test("where the money goes is checked", () => {
-    const c = (payout: Doc, online = false) => parseClaim({ type: "reaction", description: "Red bumps on both cheeks", payout }, online).ok;
-    assert.ok(c({ method: "WALLET" }) && c({ method: "UPI", upiId: "asha@okbank" }) && c({ method: "BANK", accountName: "Asha R", accountNumber: "123456789012", ifsc: "hdfc0001234" }) && c({ method: "ORIGINAL" }, true));
-    assert.ok(!c({ method: "ORIGINAL" }) && !c({ method: "UPI", upiId: "asha" }) && !c({ method: "BANK", accountName: "Asha R", accountNumber: "12", ifsc: "HDFC0001234" }) && !c({}));
+    const c = (payout: Doc, online = false) => parseClaim({ type: "reaction", description: "Red bumps on both cheeks", payout }, online, "CASH").ok;
+    assert.ok(c({ method: "UPI", upiId: "asha@okbank" }) && c({ method: "BANK", accountName: "Asha R", accountNumber: "123456789012", ifsc: "hdfc0001234" }) && c({ method: "ORIGINAL" }, true));
+    assert.ok(!c({ method: "WALLET" }) && !c({ method: "ORIGINAL" }) && !c({ method: "UPI", upiId: "asha" }) && !c({ method: "BANK", accountName: "Asha R", accountNumber: "12", ifsc: "HDFC0001234" }) && !c({}));
   });
-  test("short and repeated videos are flagged for the reviewer", () => assert.deepEqual(videoFlags({ durationMs: 1000, md5: "a" }, [{ md5: "a" }]), ["TOO_SHORT", "REPEATED"]));
+  test("when the owner pays in store credit, every claim is store credit", () => {
+    const r = parseClaim({ type: "reaction", description: "Red bumps on both cheeks", payout: { method: "UPI", upiId: "asha@okbank" } }, true, "CREDIT");
+    assert.deepEqual(r.ok && r.value.payout, { method: "WALLET" });
+  });
+  test("a repeated photo is flagged for the reviewer", () => assert.deepEqual([photoFlags("a", [{ md5: "a" }]), photoFlags("b", [{ md5: "a" }])], [["REPEATED"], []]));
 });
 
 describe("time passing", () => {
   const night = Date.UTC(2026, 11, 30, 16, 45); // 22:15 in India
-  test("a reminder at the chosen time, a last call two hours before midnight, none once the video is in", () => {
+  test("a reminder at the chosen time, a last call two hours before midnight, none once the photo is in", () => {
     const e = active({ startAt: NOW - DAY_MS });
     assert.deepEqual(advance(e, NOW).notices, []);
     assert.deepEqual(advance(e, NOW + 8.5 * HOUR).notices, [{ type: "refund_program_daily", step: "daily-1" }]);
@@ -240,13 +260,14 @@ describe("time passing", () => {
     assert.deepEqual(advance(active({ daysUploaded: [1, 2], daysMissed: 1 }), later).notices, []);
     const closed = advance(active(), later).patch;
     assert.deepEqual([closed.status, closed.mediaDeleteAt], ["CANCELLED", later + 7 * DAY_MS]);
+    assert.deepEqual(advance(active({ daysUploaded: [1], daysMissed: 1 }), later).notices[0], { type: "refund_program_last_chance", step: "missed-2" });
   });
 });
 
 describe("the whole journey", () => {
   const photo = { size: 50_000, md5: "x", contentType: "image/jpeg" };
   const files = (over: Partial<typeof photo> = {}) => ({ uploadTicket: async (id: string, slot: string, day: number | null, now: number) => ({ path: `programs/${id}/${slot}-${day}`, url: "https://example.test/put", headers: {}, expiresAt: now + 600_000 }), storedFile: async () => ({ ...photo, ...over }) }) as never;
-  const video = (md5: string) => files({ contentType: "video/mp4", md5 });
+  const video = (md5: string) => files({ md5 });
   const id = "GV-000001";
   const scan = (now: number) => ({ ...skin(), scannedAt: now - 60_000 });
   async function started(): Promise<Mem> {
@@ -262,9 +283,9 @@ describe("the whole journey", () => {
   }
   const send = async (m: Mem, day: number, md5 = `v${day}`) => {
     const now = NOW + day * DAY_MS;
-    const s = await startUpload(as(m), video(md5), "user-1", id, { slot: "video" }, now);
+    const s = await startUpload(as(m), video(md5), "user-1", id, { slot: "photo" }, now);
     assert.ok(s.ok, JSON.stringify(s));
-    return finishUpload(as(m), video(md5), "user-1", id, { slot: "video", day, durationMs: 9000 }, now + 60_000);
+    return finishUpload(as(m), video(md5), "user-1", id, { slot: "photo", day }, now + 60_000);
   };
 
   test("starts only after the before scan, and a scan from before the delivery is refused", async () => {
@@ -273,7 +294,7 @@ describe("the whole journey", () => {
     assert.ok(!(await startUpload(as(m), files(), "user-1", id, { slot: "before" }, NOW)).ok);
     Object.assign(m.docs.get(`orders/${id}`)!, { status: "DELIVERED", deliveredAt: NOW });
     await onOrderEvent(as(m), id, "delivered");
-    assert.ok(!(await startUpload(as(m), files(), "user-1", id, { slot: "video" }, NOW + DAY_MS)).ok);
+    assert.ok(!(await startUpload(as(m), files(), "user-1", id, { slot: "photo" }, NOW + DAY_MS)).ok);
     await startUpload(as(m), files(), "user-1", id, { slot: "before" }, NOW + HOUR);
     const old = await finishUpload(as(m), files(), "user-1", id, { slot: "before", scan: skin() }, NOW + HOUR);
     assert.ok(!old.ok && old.code === "OLD_SCAN");
@@ -281,17 +302,17 @@ describe("the whole journey", () => {
   });
   test("another customer sees nothing", async () => {
     const m = await started();
-    const r = await startUpload(as(m), video("a"), "user-2", id, { slot: "video" }, NOW + DAY_MS);
+    const r = await startUpload(as(m), video("a"), "user-2", id, { slot: "photo" }, NOW + DAY_MS);
     assert.ok(!r.ok && r.status === 404);
     assert.ok(!(await reportReaction(as(m), "user-2", id, NOW)).ok);
   });
-  test("a day counts once its file has arrived; a repeated video is flagged", async () => {
+  test("a day counts once its file has arrived; a repeated photo is flagged", async () => {
     const m = await started();
     assert.deepEqual(await send(m, 1), { ok: true });
     assert.deepEqual(await send(m, 2, "v1"), { ok: true });
     assert.deepEqual(enrolment(m, id).daysUploaded, [1, 2]);
     assert.deepEqual(m.docs.get(`refund_media/${id}_d2`)!.flags, ["REPEATED"]);
-    const wrong = await finishUpload(as(m), video("z"), "user-1", id, { slot: "video", day: 9, durationMs: 9000 }, NOW + 3 * DAY_MS);
+    const wrong = await finishUpload(as(m), video("z"), "user-1", id, { slot: "photo", day: 9 }, NOW + 3 * DAY_MS);
     assert.ok(!wrong.ok);
   });
   async function claimed(): Promise<Mem> {
@@ -313,7 +334,21 @@ describe("the whole journey", () => {
     assert.deepEqual([claim.status, claim.early, claim.percentAtClaim, claim.refundable], ["SUBMITTED", true, 100, 600]);
     assert.ok(!JSON.stringify(claim).includes("okbank"));
     assert.equal(m.docs.get(`refund_claims/${id}/private/payout`)!.upiId, "asha@okbank");
-    assert.ok(!(await fileClaim(as(m), "user-1", id, { type: "reaction", description: "Again the same thing", payout: { method: "WALLET" } }, NOW + 2 * DAY_MS)).ok);
+    assert.ok(!(await fileClaim(as(m), "user-1", id, { type: "reaction", description: "Again the same thing", payout: { method: "UPI", upiId: "asha@okbank" } }, NOW + 2 * DAY_MS)).ok);
+  });
+  test("after the early days a reaction goes to our team, and the program goes on", async () => {
+    const m = await started();
+    for (const d of [1, 2]) await send(m, d);
+    const late = await reportReaction(as(m), "user-1", id, NOW + 3 * DAY_MS);
+    assert.ok(!late.ok && late.code === "TOO_LATE" && /Stop using/.test(late.error));
+  });
+  test("looking back: only the customer's own before scan and milestone days", async () => {
+    const m = await started();
+    for (const d of [1, 2]) await send(m, d);
+    const url = async (p: string) => `link:${p}`;
+    const r = await ownPhotos(as(m), url, "user-1", id, NOW);
+    assert.deepEqual(r.ok && (r.photos as { slot: string }[]).map((p) => p.slot).sort(), ["before", "d1"]);
+    assert.ok(!(await ownPhotos(as(m), url, "user-2", id, NOW)).ok);
   });
   test("GlowVai Money is added only after approval, only once, and never above the product price", async () => {
     const m = await claimed();
@@ -325,7 +360,7 @@ describe("the whole journey", () => {
     assert.deepEqual(await creditClaim(as(m), id, "Owner", NOW), { ok: true, duplicate: true, amount: 600 });
     assert.equal(m.docs.get("moneyWallets/user-1")!.balancePaise, 60_000);
     assert.equal(enrolment(m, id).refundUsed, true);
-    assert.ok(!(await place(m, "GV-000009")).ok); // the phone has used its refund
+    assert.ok((await place(m, "GV-000009")).ok); // settled, so the next order can have it again
   });
   test("the job deletes the files after the set days, not before, and only says so when it is true", async () => {
     const m = await started();
@@ -347,7 +382,7 @@ describe("the whole journey", () => {
     assert.deepEqual(deleted, [id]);
     assert.ok(![...m.docs.keys()].some((k) => k.startsWith("refund_media/")));
     assert.ok([...m.docs.values()].some((d) => d.action === "media_deleted" && d.detail === "2 files"));
-    assert.deepEqual(await sweepProgram(as(m), del, closedAt + 30 * DAY_MS), { looked: 0, closed: 0, filesDeleted: 0, failed: 0 });
+    assert.deepEqual(await sweepProgram(as(m), del, closedAt + 30 * DAY_MS), { looked: 0, closed: 0, filesDeleted: 0, failed: 0, told: 0 });
   });
   test("an open claim keeps its files for the reviewer", async () => {
     const m = await claimed();

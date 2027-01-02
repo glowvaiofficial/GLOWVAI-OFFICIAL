@@ -162,13 +162,14 @@ const cache = new Map<string, { at: number; result: AvailabilityResult }>();
 export const resetAvailabilityCache = () => cache.clear();
 const cacheKey = (i: AvailabilityInput) => `${i.pincode}|${[...i.productIds].sort().map((p) => (i.variantIds[p] ? `${p}::${i.variantIds[p]}` : p)).join(",")}`;
 
-/** Cached 30 s per pincode and product set. Never throws. */
-export async function availabilityFor(reader: AvailabilityReader, input: AvailabilityInput, now = Date.now(), waits = false): Promise<AvailabilityResult> {
+/** Cached 30 s per pincode and product set, and never from before `notBefore` (stock was saved then). Never throws. */
+export async function availabilityFor(reader: AvailabilityReader, input: AvailabilityInput, now = Date.now(), waits = false, notBefore = 0): Promise<AvailabilityResult> {
   const key = `${waits ? "w|" : ""}${cacheKey(input)}`;
   const hit = cache.get(key);
-  if (hit && now - hit.at < AVAILABILITY_CACHE_MS) return hit.result;
+  if (hit && now - hit.at < AVAILABILITY_CACHE_MS && hit.at > notBefore) return hit.result;
   try {
-    const result = await computeAvailability(reader, input, now, waits);
+    const fresh: AvailabilityReader = notBefore > 0 ? { storesServing: (p) => reader.storesServing(p, { fresh: true }), optionIds: (ids) => reader.optionIds(ids), stockLines: (u, k) => reader.stockLines(u, k) } : reader;
+    const result = await computeAvailability(fresh, input, now, waits);
     if (cache.size >= CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value as string);
     cache.set(key, { at: now, result });
     return result;

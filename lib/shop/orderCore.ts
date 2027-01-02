@@ -41,7 +41,7 @@ import { UNAVAILABLE_NEARBY_MESSAGE, nearbyShortfall, type AvailabilityReader } 
 import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
 import { isLater, promisedOfferTimes, type DeliveryPromise } from "@/lib/promise/rules";
 import { livePromise } from "@/lib/promise/store";
-import { planJoinTx } from "@/lib/refundProgram/store";
+import { planJoinTx, programSettings } from "@/lib/refundProgram/store";
 import { RESTRICTED_COLLECTION, RESTRICTED_MESSAGE, isCustomerRestricted } from "./restriction";
 
 // Thrown inside the order transaction to stop it with a customer message and an HTTP status.
@@ -252,7 +252,11 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
 
   const coinsRequested = input.coinsRequested;
   const coinsRedeemed = coinsRequested;
-  const billTotal = subtotal - discountAmount + deliveryFee + tip - coinsRedeemed + fees.packaging + fees.handling;
+  // Glowvai Bharosa is charged only when the customer added it, at the fee in the rules they agreed to.
+  const bharosa = input.refundProgram ? await programSettings(store, now) : null;
+  if (bharosa && bharosa.rulesVersion !== input.refundProgram!.rulesVersion) return fail(409, "REFUND_PROGRAM", `The ${bharosa.label} rules have changed. Read them again, then place the order.`);
+  const bharosaFee = bharosa?.fee ?? 0;
+  const billTotal = subtotal - discountAmount + deliveryFee + bharosaFee + tip - coinsRedeemed + fees.packaging + fees.handling;
   // A coupon plus coins can never take the bill to zero or below: the order is refused, the customer removes some coins.
   if (billTotal < 1) return fail(400, "TOTAL_TOO_LOW", "This order total is too low after the coupon and coins. Use fewer coins or remove the coupon.");
   // GlowVai Money pays first and the rest is paid as chosen (lib/shop/money.ts). It may pay the whole bill; a rest under ₹1 is
@@ -376,7 +380,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       area: address.area,
       isDefault: true,
     },
-    pricing: { subtotal, itemTotal: subtotal, deliveryFee, freeDeliveryAbove, ...(bill ? { bill } : {}), discountAmount, tip, coinsRedeemed, ...(moneyUsed > 0 ? { moneyUsed } : {}), beautyProtectionTotal: 0, packagingFee: fees.packaging, handlingFee: fees.handling, grandTotal },
+    pricing: { subtotal, itemTotal: subtotal, deliveryFee, freeDeliveryAbove, ...(bill ? { bill } : {}), discountAmount, tip, coinsRedeemed, ...(moneyUsed > 0 ? { moneyUsed } : {}), ...(bharosaFee > 0 ? { bharosaFee } : {}), beautyProtectionTotal: 0, packagingFee: fees.packaging, handlingFee: fees.handling, grandTotal },
     payment: { method: online || paidByMoney ? "ONLINE" : "COD", status: paidByMoney ? "PAID" : "PENDING", transactionId, paymentId: null },
     status: online ? "PAYMENT_PENDING" : "PLACED",
     couponCode: discountAmount > 0 ? storedCoupon : null,
@@ -426,7 +430,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       if (!coins.ok) throw new OrderBlocked(coins.status, coins.message, coins.code);
       const money = moneyUsed > 0 ? await planMoney(wrapTx(tx, store), (path) => repo.ref(path), input.uid, checkoutMove(orderId, paiseOf(moneyUsed), now)) : null;
       if (money && !money.ok) throw new OrderBlocked(409, MONEY_SHORT, "MONEY_CHANGED");
-      const join = await planJoinTx(tx, store, input.refundProgram, { orderId, uid: input.uid, who: { phone: input.phone ?? null, deviceId: input.deviceId ?? null }, items, categoryOf: (id) => categoryById.get(id) ?? "", subtotal, discount: discountAmount, now });
+      const join = await planJoinTx(tx, store, input.refundProgram, { orderId, uid: input.uid, who: { phone: input.phone ?? null, deviceId: input.deviceId ?? null }, items, subtotal, discount: discountAmount, now });
       if (!join.ok) throw new OrderBlocked(409, join.error, "REFUND_PROGRAM");
       // The offer's limits are counted again here (the last read), so simultaneous checkouts cannot pass a limit together.
       const claim = await claimOfferTx(tx, store, { uid: input.uid, orderId, now, offer: bag.offer, onceCode: bag.onceCode, who });

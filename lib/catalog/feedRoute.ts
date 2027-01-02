@@ -1,5 +1,6 @@
 // The request logic of GET /api/shop/catalog/feed, kept free of server-only imports so it can be tested.
 import { createHash } from "node:crypto";
+import { toldAt } from "@/lib/shop/live";
 import { decodeCursor, MAX_LIMIT, pageOf, toMillis, type FeedCache } from "./feed";
 
 export interface FeedRequest {
@@ -47,7 +48,9 @@ export async function handleFeed(cache: FeedCache, req: FeedRequest): Promise<Fe
   const viaHeader = (req.header("x-glowvai-app") ?? "").toLowerCase() === "v2";
   const includeV2 = req.includeV2Env || viaParam || viaHeader;
 
-  const snapshot = await cache.get();
+  // `at`: the time in live/shop. A snapshot from before it is built again; only changed products are read.
+  const at = toldAt(q.get("at"), req.now);
+  const snapshot = await cache.get(at);
   if (!snapshot) {
     return { status: 503, body: { ok: false, error: "The catalogue is warming up. Try again shortly." }, headers: { "Cache-Control": "no-store", "Retry-After": "30" } };
   }
@@ -60,7 +63,8 @@ export async function handleFeed(cache: FeedCache, req: FeedRequest): Promise<Fe
   const publicSafe = !viaHeader || viaParam || req.includeV2Env;
   const headers: Record<string, string> = {
     ETag: etag,
-    "Cache-Control": publicSafe ? PUBLIC : "private, max-age=60",
+    // Still the old snapshot (the rebuild failed): not kept, so the next ask gets the change.
+    "Cache-Control": at >= snapshot.builtAt ? "no-store" : publicSafe ? PUBLIC : "private, max-age=60",
     Vary: "X-GlowVai-App",
   };
   if (req.header("if-none-match") === etag) return { status: 304, body: null, headers };
