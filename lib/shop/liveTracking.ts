@@ -1,5 +1,5 @@
 // The customer's live tracking for one of their own orders, and the delivery code at stage 8. Reads only: the order, the
-// admin overlay, the rider's last point, the assigned partner's first name and the store's public address. Stage
+// admin overlay, the rider's last point, the assigned partner's first name. Stage
 // notifications are sent once per stage, claimed in a transaction on the order.
 import { cachedRoute, routeBetween } from "./routing";
 import { lateNote } from "../promise/rules";
@@ -11,11 +11,10 @@ import { chatUnread } from "./orderChat";
 import { slowDocs } from "./slowDocs";
 import { notifyOrderEvent } from "./orderEvents";
 import { customerStatus, type Doc } from "./orderState";
-import { carriedEtaMinutes, haversineKm, liveTrackingView, routedEtaMinutes, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, vendorLocation, type LiveTracking } from "./tracking";
+import { carriedEtaMinutes, haversineKm, liveTrackingView, routedEtaMinutes, codeVisibleAt, deliveryCodeResponse, stageToNotify, STAGE_NOTIFICATION, type LiveTracking } from "./tracking";
 import { customerLocation, OUT, type Doc as RiderDoc } from "../rider/rules";
 import { customerCode } from "../rider/deliveries";
 import { ORDER_ID_RE } from "../rider/assignments";
-import { siteConfig } from "@/config/site";
 
 export class TrackingNotFound extends Error {
   constructor() {
@@ -24,7 +23,7 @@ export class TrackingNotFound extends Error {
   }
 }
 
-// The rider's name and the store's address: read once in five minutes, not on every poll.
+// The rider's name: read once in five minutes, not on every poll.
 const slowDoc = slowDocs(async (collection, id) => {
   const snap = await db().collection(collection).doc(id).get();
   return snap.exists ? (snap.data() as Doc) : null;
@@ -56,24 +55,14 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
   const partnerId = str(order.deliveryPartnerId);
   const status = customerStatus(order, overlay);
 
-  const [locSnap, partner, vendor, vendorOverlay] = await Promise.all([
+  const [locSnap, partner] = await Promise.all([
     partnerId && status === OUT ? store.collection("riderLocations").doc(partnerId).get() : Promise.resolve(null),
     partnerId ? slowDoc("deliveryPartners", partnerId, now) : Promise.resolve(null),
-    str(order.vendorId) ? slowDoc("vendorApplications", str(order.vendorId), now) : Promise.resolve(null),
-    str(order.vendorId) ? slowDoc("admin_vendors", str(order.vendorId), now) : Promise.resolve(null),
   ]);
 
   // The rider's point: fresh, rounded, and only while the order is out. customerLocation applies those rules.
   const point = customerLocation(order as RiderDoc, locSnap?.exists ? (locSnap.data() as RiderDoc) : null, now);
   const riderFirstName = partner ? partnerFirstName(partner.name) : null;
-
-  const storeInfo = vendor
-    ? {
-        location: vendorLocation(vendor, vendorOverlay),
-        name: str(vendor.storeName).trim().slice(0, 80) || "Dark store",
-        address: [vendor.streetAddress, vendor.city, vendor.pincode].map((p) => str(p).trim()).filter(Boolean).join(", ").slice(0, 200),
-      }
-    : null;
 
   const view = liveTrackingView({
     order,
@@ -83,8 +72,6 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
     rider: point ? { lat: point.lat, lng: point.lng, updatedAt: point.updatedAt } : null,
     riderFirstName,
     riderPhone: partner ? partner.phone : null,
-    store: storeInfo && storeInfo.address ? storeInfo : null,
-    storePhone: siteConfig.storePhone || null,
   });
   const timed = await withRoutedEta(view, orderId, now);
   const late = timed.cancelled || timed.stage === 9 ? null : lateNote(timed.promise, timed.etaMinutes, now);

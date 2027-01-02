@@ -1,6 +1,6 @@
 import { describe, test } from "node:test";
 import assert from "node:assert/strict";
-import { delayBanner, liveTrackingView, type LiveTrackingInput } from "../../lib/shop/tracking";
+import { PHASE_COPY, STATUS_TEXT, delayBanner, liveTrackingView, type LiveTrackingInput } from "../../lib/shop/tracking";
 
 const NOW = Date.UTC(2026, 10, 7, 12, 0);
 const CUSTOMER = { lat: 16.5, lng: 80.6 };
@@ -14,8 +14,6 @@ function view(order: Record<string, unknown>, extra: Partial<LiveTrackingInput> 
     now: NOW,
     rider: null,
     riderFirstName: null,
-    store: null,
-    storePhone: null,
     ...extra,
   });
 }
@@ -108,9 +106,9 @@ describe("live tracking view", () => {
     assert.deepEqual(v.steps, []);
   });
 
-  test("a store rejection reads as a cancellation with the store's wording", () => {
+  test("a store rejection reads as a cancellation without naming the store", () => {
     const v = view({ status: "VENDOR_REJECTED", userId: "u" });
-    assert.equal(v.subtitle, "This order was cancelled by the store.");
+    assert.equal(v.subtitle, "We could not take this order, so it was cancelled.");
   });
 
   test("a staff cancellation in the overlay wins over the shop status", () => {
@@ -121,8 +119,6 @@ describe("live tracking view", () => {
       now: NOW,
       rider: null,
       riderFirstName: null,
-      store: null,
-      storePhone: null,
     });
     assert.equal(v.cancelled, true);
   });
@@ -156,7 +152,7 @@ describe("live tracking view", () => {
         razorpayOrderId: "order_secret",
         customerLocation: CUSTOMER,
       },
-      { rider: at(2), riderFirstName: "Ravi", store: { name: "Store", address: "1 Market St, Vijayawada" }, storePhone: "+91 00000 00000" },
+      { rider: at(2), riderFirstName: "Ravi" },
     );
     const json = JSON.stringify(v);
     for (const secret of ["9876543210", "Asha Rao", "12 Lake Road", "u-private-uid", "vendor-secret", "order_secret"]) {
@@ -175,8 +171,13 @@ describe("live tracking view", () => {
     }
   });
 
-  test("the store phone appears only when one was passed in", () => {
-    assert.equal(view({ status: "PLACED", userId: "u" }).storePhone, null);
-    assert.equal(view({ status: "PLACED", userId: "u" }, { storePhone: "+91 12345 67890" }).storePhone, "+91 12345 67890");
+  test("where the order is packed is never told: no name, address, phone or point, and no text says store or vendor", () => {
+    for (const status of ["PLACED", "VENDOR_ACCEPTED", "PACKED", "OUT_FOR_DELIVERY", "DELIVERED", "VENDOR_REJECTED"]) {
+      const v = view({ status, userId: "u", vendorId: "VAPP-9", vendorStoreName: "Asha Cosmetics", vendorUid: "v9" }, { riderFirstName: "Ravi" });
+      assert.ok(!("store" in v.map) && !("storePhone" in v), status);
+      const { status: _status, ...told } = v;
+      assert.ok(!/VAPP|Asha|v9|vendor|\b(the|a|no|partner) store/i.test(JSON.stringify(told)), status);
+    }
+    for (const t of [...Object.values(PHASE_COPY).flatMap((c) => [c.title, c.body]), ...Object.values(STATUS_TEXT)]) assert.ok(!/vendor|\b(the|a|no|partner) stores?\b/i.test(t), t);
   });
 });

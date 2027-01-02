@@ -177,7 +177,7 @@ export function renderInvoiceHtml(inv: InvoiceModel): string {
     : "";
   const taxRow = t.taxes === null ? "" : row("Taxes (as recorded on the order)", money(t.taxes));
   const beautyRow = t.beautyProtection > 0 ? row("Beauty protection", money(t.beautyProtection)) : "";
-  const bharosaRow = t.bharosaFee > 0 ? row("Glowvai Bharosa", money(t.bharosaFee)) : "";
+  const bharosaRow = t.bharosaFee > 0 ? row("Glowvai Bharosa fee", money(t.bharosaFee)) : "";
   const packagingRow = t.packagingFee > 0 ? row("Packaging fee", money(t.packagingFee)) : "";
   const handlingRow = t.handlingFee > 0 ? row("Handling fee", money(t.handlingFee)) : "";
   const coinRow = t.coinsRedeemed > 0 ? row("Coins redeemed", `−${money(t.coinsRedeemed)}`) : "";

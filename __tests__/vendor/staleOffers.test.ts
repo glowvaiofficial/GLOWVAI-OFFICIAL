@@ -7,7 +7,7 @@ import { NO_STORE_AFTER_MS, liveTrackingView } from "../../lib/shop/tracking";
 const NOW = 1_762_400_000_000;
 const vendor: OperatingVendor = { uid: "v1", applicationId: "VAPP-v1", storeName: "Glow", canOperate: true, approved: true, isOnline: true, lastSeenAt: NOW - 10_000, servicePincodes: ["530017"] };
 const order = (age: number, extra: Record<string, unknown> = {}) => ({ status: "PLACED", vendorId: null, shippingAddress: { pincode: "530017" }, createdAt: NOW - age, ...extra });
-const view = (o: Record<string, unknown>) => liveTrackingView({ order: o, overlay: null, orderId: "GV-1", now: NOW, rider: null, riderFirstName: null, store: null, storePhone: null });
+const view = (o: Record<string, unknown>) => liveTrackingView({ order: o, overlay: null, orderId: "GV-1", now: NOW, rider: null, riderFirstName: null });
 
 describe("an order nobody accepts stays on offer, and the customer is told", () => {
   test("offered in every round, however old", () => {
@@ -21,11 +21,11 @@ describe("an order nobody accepts stays on offer, and the customer is told", () 
   test("orders already accepted are not affected", () => {
     assert.equal(offerBlock(order(23 * 3600_000, { vendorId: "VAPP-v1", vendorUid: "v1" }), vendor, NOW), "ASSIGNED");
   });
-  test("the customer sees 'Still looking for a store' only for a PLACED order with no store after the wait", () => {
+  test("the customer sees 'Still confirming your order' only for a PLACED order with no store after the wait", () => {
     assert.equal(view(order(60_000)).phase, "confirming");
     const stale = view(order(NO_STORE_AFTER_MS + 1000));
     assert.equal(stale.phase, "no_store");
-    assert.equal(stale.title, "Still looking for a store");
+    assert.equal(stale.title, "Still confirming your order");
     assert.match(stale.subtitle, /cancel for free/);
     assert.notEqual(view(order(NO_STORE_AFTER_MS + 1000, { vendorId: "VAPP-v1", status: "VENDOR_ACCEPTED" })).phase, "no_store");
     assert.notEqual(view(order(NO_STORE_AFTER_MS + 1000, { status: "CANCELLED" })).phase, "no_store");

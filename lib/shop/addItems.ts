@@ -15,7 +15,7 @@ export function canAddItems(order: Record<string, unknown> | null | undefined): 
   const method = String((order.payment as { method?: unknown } | undefined)?.method ?? "");
   if (method !== "COD") return { ok: false, code: "NOT_COD", error: "Items can be added to cash on delivery orders. Place a new order for these items." };
   const open = order.status === "PLACED" && !order.vendorId && (order.vendorStatus === undefined || order.vendorStatus === "PENDING");
-  if (!open) return { ok: false, code: "TOO_LATE", error: "A store has already started on this order, so items can no longer be added. Place a new order for these items." };
+  if (!open) return { ok: false, code: "TOO_LATE", error: "Your order is already being packed, so items can no longer be added. Place a new order for these items." };
   return { ok: true };
 }
 

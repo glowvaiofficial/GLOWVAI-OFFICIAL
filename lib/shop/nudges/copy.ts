@@ -192,7 +192,7 @@ export const PRODUCT_LINES: Readonly<Record<Shelf | "any", readonly ProductWords
     { en: ["Someone has a crush on you", "It is {p}. Come and say hi."], te: ["మీ మీద ఒకరికి క్రష్", "ఎవరంటే, {p}. వచ్చి హాయ్ చెప్పండి."] },
     { en: ["We saw this and thought of you", "{p}. Tell us we are wrong."], te: ["ఇది చూడగానే మీరే గుర్తొచ్చారు", "{p}. కాదంటారా?"] },
     { en: ["Your shelf has an empty seat", "{p} would sit there nicely."], te: ["మీ షెల్ఫ్‌లో ఒక సీటు ఖాళీ", "{p} అక్కడ బాగా సెట్ అవుతుంది."] },
-    { en: ["Look who is in a store near you", "{p}. Practically neighbours."], te: ["మీ దగ్గరి స్టోర్‌లో ఎవరున్నారో చూడండి", "{p}. ఇక పక్కింటి వాళ్లే."] },
+    { en: ["Look who is close to you", "{p}. Practically neighbours."], te: ["మీ దగ్గర్లో ఎవరున్నారో చూడండి", "{p}. ఇక పక్కింటి వాళ్లే."] },
     { en: ["Swipe right on this one", "{p}. Good looks, no late replies."], te: ["దీనికి రైట్ స్వైప్ చేస్తారా?", "{p}. చూడ్డానికి బాగుంటుంది, లేట్ రిప్లై ఇవ్వదు."] },
     { en: ["You two would look good together", "You and {p}. Just saying."], te: ["మీ జోడీ బాగుంటుంది", "మీరు, {p}. ఊరికే చెప్తున్నాం."] },
     { en: ["A small gift, from you to you", "{p}. You do not need a reason."], te: ["మీకు మీరే ఇచ్చుకునే గిఫ్ట్", "{p}. కారణం అక్కర్లేదు."] },

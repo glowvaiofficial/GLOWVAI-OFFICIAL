@@ -51,7 +51,7 @@ export function confirmingView(input: { status: string | null | undefined; paidO
   const firstLabel = input.paidOnline ? 'Payment confirmed' : 'Order placed';
   const steps = (states: [StepState, StepState, StepState], first = firstLabel): ConfirmStep[] => [
     { key: 'payment', label: first, state: states[0] },
-    { key: 'store', label: states[1] === 'done' ? 'Store accepted order' : 'Store accepting order', state: states[1] },
+    { key: 'store', label: states[1] === 'done' ? 'Order confirmed' : 'Confirming at our dark store', state: states[1] },
     { key: 'rider', label: states[2] === 'done' ? 'Rider assigned' : 'Rider assignment', state: states[2] },
   ];
 
@@ -62,7 +62,7 @@ export function confirmingView(input: { status: string | null | undefined; paidO
       title: 'Order cancelled',
       subtitle:
         status === 'VENDOR_REJECTED'
-          ? 'The store could not take this order. Any online payment is refunded to the way you paid.'
+          ? 'We could not take this order. Any online payment is refunded to the way you paid.'
           : 'This order was cancelled and will not be delivered. Any online payment is refunded to the way you paid.',
       readyForTracking: false,
     };
@@ -72,7 +72,7 @@ export function confirmingView(input: { status: string | null | undefined; paidO
       phase: 'payment',
       steps: steps(['current', 'upcoming', 'upcoming'], 'Confirming payment'),
       title: 'Confirming your payment',
-      subtitle: 'Waiting for your bank to confirm the payment. Your order goes to the store as soon as it does.',
+      subtitle: 'Waiting for your bank to confirm the payment. We start on your order as soon as it does.',
       readyForTracking: false,
     };
   }
@@ -86,7 +86,7 @@ export function confirmingView(input: { status: string | null | undefined; paidO
     phase: 'store',
     steps: steps(['done', 'current', 'upcoming']),
     title: 'Confirming your order',
-    subtitle: input.paidOnline ? 'Payment received. Waiting for the nearby store to accept it.' : 'Order received. Waiting for the nearby store to accept it.',
+    subtitle: input.paidOnline ? 'Payment received. We are confirming it now.' : 'Order received. We are confirming it now.',
     readyForTracking: false,
   };
 }
@@ -134,7 +134,7 @@ export function stageHeadline(stage: TrackingStage | null, riderFirstName: strin
   const rider = riderFirstName && riderFirstName.trim() ? riderFirstName.trim() : 'Your rider';
   switch (stage) {
     case 1:
-      return 'Waiting for the store to accept';
+      return 'Confirming your order';
     case 2:
       return 'Your order is confirmed';
     case 3:

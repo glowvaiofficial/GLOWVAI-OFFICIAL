@@ -36,7 +36,7 @@ test("a break before 9:30 pm means later today: the time back plus 30 minutes", 
   const now = ist(2, 14);
   const p = promiseNow([{ online: false, backAt: ist(2, 14, 30) }], [free], now)!;
   assert.deepEqual([p.mode, p.headline, p.etaAt], ["LATER_TODAY", "Delivery in about 1 hour", ist(2, 15)]);
-  assert.match(p.notice!.body, /briefly unavailable.*about 1 hour/);
+  assert.match(p.notice!.body, /short break.*about 1 hour/);
   assert.equal(promiseNow([{ online: false, backAt: ist(2, 21, 45) }], [free], now)!.mode, "NEXT_MORNING");
   assert.equal(promiseNow([{ online: false, backAt: now - 20 * MIN }], [free], now)!.etaMinutes, 60);
   assert.equal(promiseNow([{ online: false, backAt: now - 61 * MIN }], [free], now)!.mode, "NEXT_MORNING");

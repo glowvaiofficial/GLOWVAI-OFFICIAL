@@ -142,7 +142,6 @@ function orderView(orderId: string, o: DocumentData, overlay: Record<string, unk
     orderId: o.orderId ?? orderId,
     trackingId: o.trackingId ?? null,
     transactionId: o.transactionId ?? o.payment?.transactionId ?? null,
-    vendorId: o.vendorId ?? null,
     status: customerStatus(String(o.status ?? ""), overlay),
     cancellationReason: (overlay?.cancellationReason as string | undefined) ?? o.cancellationReason ?? null,
     items: (o.items ?? []).map((it: Record<string, unknown>) => ({

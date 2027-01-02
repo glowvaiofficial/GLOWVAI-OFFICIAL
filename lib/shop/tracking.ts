@@ -9,17 +9,17 @@ import { giftReasons, giftView } from "./gifts";
 import { DELAY_BANNER_TTL_MS, isDelayReason, type DelayReason } from "./delayRules";
 
 export const STATUS_TEXT: Record<string, string> = {
-  PLACED: "Waiting for a GlowVai partner store to accept your order.",
+  PLACED: "We are confirming your order.",
   PAYMENT_PENDING: "Waiting for your payment to be confirmed.",
-  VENDOR_ACCEPTED: "A partner store accepted your order and is getting it ready.",
-  PACKED: "Packed at the store and waiting for pickup.",
+  VENDOR_ACCEPTED: "Your order is confirmed and we are getting it ready.",
+  PACKED: "Packed and waiting for your delivery partner.",
   DISPATCHED: "On the way to you.",
   OUT_FOR_DELIVERY: "Out for delivery.",
   DELIVERED: "Delivered.",
   DELIVERY_FAILED: "We could not deliver your order this time. The GlowVai team is deciding the next step and will update this page.",
-  RETURNED_TO_STORE: "This order could not be delivered and went back to the store. It will not be delivered.",
+  RETURNED_TO_STORE: "This order could not be delivered and came back to us. It will not be delivered.",
   CANCELLED: "This order was cancelled and will not be delivered.",
-  VENDOR_REJECTED: "This order was cancelled by the store.",
+  VENDOR_REJECTED: "We could not take this order, so it was cancelled.",
 };
 
 export const statusText = (status: string): string =>
@@ -401,30 +401,30 @@ export function trackingPhase(stage: TrackingStage | null, cancelled: boolean, s
 }
 
 /** An order placed at night, until the stores open. */
-export const NIGHT_COPY = { title: "Order placed for the morning", body: "Your order goes to a store in the morning and arrives after 9 am." };
+export const NIGHT_COPY = { title: "Order placed for the morning", body: "We pack your order in the morning and it arrives after 9 am." };
 
 /** Placed for later today: a store is on a break or every rider is busy. */
-export const WAITING_COPY = { title: "Order placed", body: "The store will start on it soon. We will tell you if the time changes." };
+export const WAITING_COPY = { title: "Order placed", body: "We will start on it soon. We will tell you if the time changes." };
 
 /** The same order once an open store took it, until riders are asked. */
-export const NIGHT_TAKEN_COPY = { title: "A store has your order", body: "It will come to you in the morning." };
+export const NIGHT_TAKEN_COPY = { title: "Your order is confirmed", body: "It will come to you in the morning." };
 
 /** And once that store packed it. */
 export const NIGHT_PACKED_COPY = { title: "Your order is packed", body: "It will come to you in the morning." };
 
 export const PHASE_COPY: Readonly<Record<TrackingPhase, { title: string; body: string }>> = {
-  confirming: { title: "Confirming your order", body: "We are checking your order with the store." },
-  store_accepted: { title: "Store accepted your order", body: "The store is getting your items ready." },
-  packing: { title: "Store is packing your order", body: "Your items are being checked and sealed with care." },
+  confirming: { title: "Confirming your order", body: "Coming from your nearest Glowvai dark store." },
+  store_accepted: { title: "Order confirmed", body: "We are getting your items ready." },
+  packing: { title: "Packing your order", body: "Your items are being checked and sealed with care." },
   finding_rider: { title: "Finding a rider", body: "Your order is packed. We are finding a rider to bring it." },
-  rider_assigned: { title: "Rider assigned", body: "{riderFirstName} will pick up your order from the store." },
-  rider_at_store: { title: "Rider reached the store", body: "{riderFirstName} is collecting your order." },
+  rider_assigned: { title: "Rider assigned", body: "{riderFirstName} will pick up your order from our dark store." },
+  rider_at_store: { title: "Rider is collecting your order", body: "{riderFirstName} is at our dark store." },
   out_for_delivery: { title: "Out for delivery", body: "{riderFirstName} is on the way with your order." },
   arriving: { title: "Arriving now", body: "{riderFirstName} is almost at your door." },
   arrived: { title: "Your rider has arrived", body: "Share your delivery code to receive the order." },
   delivered: { title: "Delivered", body: "Enjoy your glow." },
   cancelled: { title: "Order cancelled", body: "This order will not be delivered." },
-  no_store: { title: "Still looking for a store", body: "No store has accepted yet. We keep asking the stores near you until one does. You can cancel for free until then." },
+  no_store: { title: "Still confirming your order", body: "This is taking longer than usual. We keep trying until it is confirmed. You can cancel for free until then." },
   unknown: { title: "Order in progress", body: "The GlowVai team is working on this order." },
 };
 
@@ -484,7 +484,8 @@ export interface LiveTracking {
   estimateMinutes: number | null;
   hasCustomerLocation: boolean;
   // available: true when there is at least one point to draw (the build key decides whether the map loads at all).
-  map: { available: boolean; customer: LatLng | null; rider: LatLng | null; riderUpdatedAt: number | null; riderStale: boolean; store: { name: string; address: string; location: LatLng | null } | null };
+  // Never where the order is packed: a customer is told only "your nearest Glowvai dark store" (owner's spec, U20).
+  map: { available: boolean; customer: LatLng | null; rider: LatLng | null; riderUpdatedAt: number | null; riderStale: boolean };
   // Plain-words state for the sheet (see PHASE_COPY) and whole-minute ETA from the fresh rider point (null when unknown).
   phase: TrackingPhase;
   phaseTitle: string;
@@ -493,7 +494,6 @@ export interface LiveTracking {
   timing: "on_time" | "delayed" | null;
   // The rider's masked number for the call button (only while a rider is assigned and the order is open).
   riderContact: MaskedPhone | null;
-  storePhone: string | null;
   /** The delivery time promised for this order, as it stands now (lib/promise/rules.ts). Null when it was placed without one. */
   promise: PromiseTime | null;
   /** Only on an order that showed the far-order apology, carries a free gift, or is past its promised time. */
@@ -511,8 +511,6 @@ export interface LiveTrackingInput {
   // The rider's last point, already fresh and rounded (lib/rider/rules.ts customerLocation).
   rider: (LatLng & { updatedAt: number }) | null;
   riderFirstName: string | null;
-  store: { name: string; address: string; location?: LatLng | null } | null;
-  storePhone: string | null;
   riderPhone?: unknown;
 }
 
@@ -613,12 +611,11 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
     estimateMinutes: estimate,
     hasCustomerLocation,
     map: {
-      available: customer !== null || input.rider !== null || input.store?.location != null,
+      available: customer !== null || input.rider !== null,
       customer,
       rider: riderPoint,
       riderUpdatedAt: input.rider?.updatedAt ?? null,
       riderStale,
-      store: input.store ? { name: input.store.name, address: input.store.address, location: input.store.location ? roundPoint(input.store.location) : null } : null,
     },
     phase,
     phaseTitle: pc.title,
@@ -626,7 +623,6 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
     etaMinutes: eta,
     timing: timing({ delay, stage, cancelled, minutes: eta ?? estimate, window: windowOf(order), now }),
     riderContact: open && assigned ? maskPhone(input.riderPhone) : null,
-    storePhone: input.storePhone,
     promise: promiseTimeOf(order.promise),
     ...(order.farApology === true && !cancelled ? { apology: FAR_APOLOGY } : {}),
     ...(order.gift && !cancelled ? { gift: giftView(giftReasons(order)) } : {}),

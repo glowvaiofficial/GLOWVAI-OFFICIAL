@@ -27,9 +27,8 @@ export const TrackingMap: React.FC<Props> = ({ map, variant = 'card' }) => {
   const key = BROWSER_MAPS_KEY;
   const hostRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<GoogleMaps>(null);
-  const markersRef = useRef<Record<'customer' | 'rider' | 'store', GoogleMaps>>({ customer: null, rider: null, store: null });
+  const markersRef = useRef<Record<'customer' | 'rider', GoogleMaps>>({ customer: null, rider: null });
   const [state, setState] = useState<'loading' | 'ready' | 'error'>('loading');
-  const [storePlaced, setStorePlaced] = useState(false);
 
   // Create the map once the script is ready.
   useEffect(() => {
@@ -83,20 +82,6 @@ export const TrackingMap: React.FC<Props> = ({ map, variant = 'card' }) => {
     }
   }, [state, map.customer, map.rider]);
 
-  // The store pin: geocoded once per address.
-  useEffect(() => {
-    if (state !== 'ready' || !map.store || !window.google?.maps) return;
-    const g = window.google.maps;
-    new g.Geocoder().geocode({ address: map.store.address }, (results: GoogleMaps[], status: string) => {
-      if (status !== 'OK' || !results?.[0]) return;
-      if (!markersRef.current.store) {
-        markersRef.current.store = new g.Marker({ map: mapRef.current, title: map.store?.name ?? 'Store', icon: { path: g.SymbolPath.BACKWARD_CLOSED_ARROW, scale: 5, fillColor: '#6b7280', fillOpacity: 1, strokeColor: '#ffffff', strokeWeight: 1 } });
-      }
-      markersRef.current.store.setPosition(results[0].geometry.location);
-      setStorePlaced(true);
-    });
-  }, [state, map.store?.address, map.store?.name]);
-
   if (!key) {
     return (
       <section className="trk-card" aria-label="Live map">
@@ -115,7 +100,6 @@ export const TrackingMap: React.FC<Props> = ({ map, variant = 'card' }) => {
       {state === 'ready' && map.rider && map.riderUpdatedAt && (
         <p className="trk-note">Delivery partner location updated {new Date(map.riderUpdatedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}.</p>
       )}
-      {storePlaced && <span className="trk-sr">Store location is on the map.</span>}
     </section>
   );
 };

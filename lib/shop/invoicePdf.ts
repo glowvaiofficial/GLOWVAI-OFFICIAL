@@ -80,7 +80,7 @@ export function invoiceRows(inv: InvoiceModel): Row[] {
   if (t.coinsRedeemed > 0) add("Coins redeemed", t.coinsRedeemed, true);
   if (t.moneyUsed > 0) add("Paid with GlowVai Money", t.moneyUsed, true);
   add("Delivery fee", t.deliveryFee);
-  if (t.bharosaFee > 0) add("Glowvai Bharosa", t.bharosaFee);
+  if (t.bharosaFee > 0) add("Glowvai Bharosa fee", t.bharosaFee);
   if (t.packagingFee > 0) add("Packaging fee", t.packagingFee);
   if (t.handlingFee > 0) add("Handling fee", t.handlingFee);
   if (t.beautyProtection > 0) add("Beauty protection", t.beautyProtection);

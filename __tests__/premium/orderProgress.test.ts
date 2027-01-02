@@ -91,7 +91,7 @@ describe("rider row", () => {
 });
 
 describe("layout and steps", () => {
-  const map = (customer: unknown, rider: unknown) => ({ available: true, customer, rider, riderUpdatedAt: null, store: null }) as never;
+  const map = (customer: unknown, rider: unknown) => ({ available: true, customer, rider, riderUpdatedAt: null }) as never;
 
   test("the map layout only while out for delivery with a point to draw", () => {
     const live = { stage: 5 as const, map: map({ lat: 16.5, lng: 80.6 }, null) };
@@ -99,7 +99,7 @@ describe("layout and steps", () => {
     assert.equal(trackingLayout({ live, cancelled: false, mapSupported: false }), "card");
     assert.equal(trackingLayout({ live: { ...live, stage: 4 }, cancelled: false, mapSupported: true }), "card");
     assert.equal(trackingLayout({ live: { stage: 5, map: map({ lat: 0, lng: 0 }, null) }, cancelled: false, mapSupported: true }), "card");
-    assert.equal(hasMapPoint({ map: { available: false, customer: { lat: 1, lng: 1 }, rider: null, riderUpdatedAt: null, riderStale: false, store: null } }), false);
+    assert.equal(hasMapPoint({ map: { available: false, customer: { lat: 1, lng: 1 }, rider: null, riderUpdatedAt: null, riderStale: false } }), false);
   });
 
   test("steps follow the server's list and hide the close-by stages until reached", () => {
