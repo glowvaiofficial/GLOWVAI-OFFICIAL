@@ -24,6 +24,7 @@ export const WATCH_TITLES = {
   CANCELLED_NO_STOCK: "Order cancelled: no store has the item",
   NO_RIDER: "No rider has accepted",
   RIDER_KEEPS_DECLINING: "Rider keeps declining",
+  REFUND_BY_HAND: "Paid, but the item could not be added: refund it",
   APP_ERROR: "An app had an error",
 } as const;
 export type WatchKind = keyof typeof WATCH_TITLES;

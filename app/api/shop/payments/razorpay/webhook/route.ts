@@ -1,7 +1,8 @@
 import { NextRequest } from "next/server";
 import { db, json, limitByIp } from "@/lib/shop/server";
 import { verifyWebhookSignature } from "@/lib/shop/razorpay";
-import { applyRefundEvent, refundNotes, type RazorpayRefundEntity } from "@/lib/shop/refunds";
+import { addOnWebhook, orderOfAddOnPayment } from "@/lib/shop/addOnPayment";
+import { applyRefundEvent, extraPaymentIds, refundNotes, type RazorpayRefundEntity } from "@/lib/shop/refunds";
 import { paymentArrivalTx, paymentFailedTx, refundLatePaymentLive } from "@/lib/shop/pendingOrders";
 import { isClosedUnpaid, lateRefundDue, latePaymentPatch } from "@/lib/shop/latePayment";
 import { notifyCustomer } from "@/lib/shop/notify";
@@ -66,7 +67,9 @@ export async function POST(req: NextRequest) {
   const found = await db().collection("orders").where("razorpayOrderId", "==", entity.order_id).limit(1).get();
   const doc = found.docs[0];
   if (!doc) {
-    // Not an order: it may be a GlowVai Coins top-up. Top-ups credit through the same idempotent path as the verify call.
+    // Not an order: it may be the payment for items added to one.
+    if (await addOnWebhook(db(), event.event ?? "", entity)) return json({ ok: true });
+    // Or a GlowVai Coins top-up. Top-ups credit through the same idempotent path as the verify call.
     if (!entity.id) return json({ ok: true, ignored: true });
     const topup = await topupWebhookLive(event.event ?? "", {
       id: entity.id,
@@ -157,6 +160,7 @@ async function handleRefund(eventName: string, entity: RazorpayRefundEntity | un
   if (!ref && entity.payment_id) {
     const found = await store.collection("orders").where("payment.paymentId", "==", entity.payment_id).limit(1).get();
     ref = found.docs[0]?.ref ?? null;
+    if (!ref) ref = await orderOfAddOnPayment(store, entity.payment_id);
   }
   if (!ref) return json({ ok: true, ignored: true });
   const target = ref;
@@ -165,7 +169,7 @@ async function handleRefund(eventName: string, entity: RazorpayRefundEntity | un
     const order = snap.data();
     if (!snap.exists || !order) return;
     // The payment must be the one refunded, so a refund event can never touch another order.
-    if (entity.payment_id && order.payment?.paymentId && order.payment.paymentId !== entity.payment_id) return;
+    if (entity.payment_id && order.payment?.paymentId && order.payment.paymentId !== entity.payment_id && !extraPaymentIds(order).includes(entity.payment_id)) return;
     const patch = applyRefundEvent(order, eventName, entity, Date.now());
     if (patch) tx.update(target, patch);
   });

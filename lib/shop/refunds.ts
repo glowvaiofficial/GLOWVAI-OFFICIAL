@@ -81,6 +81,17 @@ export function capturedPaise(order: Row | null | undefined): number {
   return Number.isFinite(total) && total > 0 ? toPaise(total) : 0;
 }
 
+// Paid in separate payments for items added later (payment.extraPayments), in paise. Razorpay refunds one payment at a time,
+// so these are never part of a refund of the order's own payment: the team sends them back by hand.
+export function extraPaidPaise(order: Row | null | undefined): number {
+  const list = ((order?.payment ?? {}) as Row).extraPayments;
+  return Array.isArray(list) ? list.reduce((sum: number, p) => sum + toPaise(Number((p as Row)?.amount) || 0), 0) : 0;
+}
+export const extraPaymentIds = (order: Row | null | undefined): string[] => {
+  const list = ((order?.payment ?? {}) as Row).extraPayments;
+  return Array.isArray(list) ? list.map((p) => String((p as Row)?.paymentId ?? "")).filter(Boolean) : [];
+};
+
 // GlowVai Money the customer put into the order (lib/shop/money.ts), in paise.
 export function moneyUsedPaise(order: Row | null | undefined): number {
   const used = Number(((order?.pricing ?? {}) as Row).moneyUsed);
@@ -166,13 +177,16 @@ export function planRefund(order: Row | null | undefined, req: RefundRequest, no
     return { kind: "error", status: 409, code: "PAYMENT_NOT_CAPTURED", message: "This order has no captured Razorpay payment to refund." };
   }
   if (req.amountPaise < MIN_REFUND_PAISE) return { kind: "error", status: 400, code: "AMOUNT_TOO_LOW", message: "Razorpay refunds must be at least ₹1." };
-  const refundable = refundablePaise(order);
+  const extra = extraPaidPaise(order);
+  const refundable = Math.max(0, refundablePaise(order) - extra);
   if (req.amountPaise > refundable) {
     return {
       kind: "error",
       status: 409,
       code: refundable === 0 ? "NOTHING_TO_REFUND" : "AMOUNT_EXCEEDS_REFUNDABLE",
-      message: refundable === 0 ? "This order has nothing left to refund." : `At most ₹${toRupees(refundable)} can still be refunded on this order.`,
+      message: extra > 0
+        ? `At most ₹${toRupees(refundable)} can go back on the first payment. ₹${toRupees(extra)} was paid later for added items (${extraPaymentIds(order).join(", ")}): refund it in Razorpay by hand.`
+        : refundable === 0 ? "This order has nothing left to refund." : `At most ₹${toRupees(refundable)} can still be refunded on this order.`,
       refundable: toRupees(refundable),
     };
   }

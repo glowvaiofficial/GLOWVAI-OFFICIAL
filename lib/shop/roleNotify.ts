@@ -17,6 +17,7 @@ export const STORE_TEXT = {
   taken_back: { title: "Order moved to another store", body: "GlowVai took back an order your store had accepted. Do not pack it or hand it over." },
   returned: { title: "Order returned to your store", body: "The delivery did not work and GlowVai is returning this order to your store. Open the app to see it." },
   rider_coming: { title: "Delivery partner is coming", body: "A delivery partner accepted the pickup. Keep the order and the pickup code ready." },
+  items_added: { title: "Customer added an item", body: "An order you are packing has more items now. Open the app and check the list before you pack." },
   delivered: { title: "Order delivered", body: "An order from your store was delivered." },
 } as const;
 

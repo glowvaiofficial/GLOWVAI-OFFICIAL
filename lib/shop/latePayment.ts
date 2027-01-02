@@ -14,7 +14,7 @@
 // customer, or by the system when no store near them has the item. autoRefundPatch is written in the transaction that cancels it.
 // No server-only imports, so the unit tests load it directly.
 import { processRefund, type RefundProvider, type RefundResponse, type RefundStore } from "./refundFlow";
-import { capturedPaise, refundsOf } from "./refunds";
+import { capturedPaise, extraPaidPaise, extraPaymentIds, refundsOf } from "./refunds";
 
 type Row = Record<string, unknown>;
 
@@ -92,7 +92,10 @@ export function lateRefundOutcomePatch(order: Row, outcome: RefundResponse | { e
     return {
       latePayment: { ...late, status: "REFUNDED", refundId: refund.razorpayRefundId ?? null, amount, updatedAt: now },
       latePaymentRefunded: { refundId: refund.razorpayRefundId ?? null, amount, at: now },
-      needsReview: false,
+      // Items added later were paid separately: that part goes back by hand.
+      ...(extraPaidPaise(order) > 0
+        ? { needsReview: true, reviewReason: `₹${extraPaidPaise(order) / 100} paid for added items must be refunded by hand in Razorpay: ${extraPaymentIds(order).join(", ")}`.slice(0, 300) }
+        : { needsReview: false }),
       updatedAt: now,
     };
   }
@@ -124,7 +127,7 @@ export async function refundLatePayment(
       outcome = { error: "Razorpay keys are not set on the shop server." };
     } else {
       outcome = await processRefund(
-        { orderId, requestId: lateRefundRequestId(paymentId), amountPaise: capturedPaise(order), reason: refundReasonOf(order) },
+        { orderId, requestId: lateRefundRequestId(paymentId), amountPaise: capturedPaise(order) - extraPaidPaise(order), reason: refundReasonOf(order) },
         { store: deps.store, provider: deps.provider, now },
       );
     }
@@ -133,7 +136,7 @@ export async function refundLatePayment(
     return await deps.store.update(orderId, (o) => {
       if (!o || !lateRefundDue(o, paymentId)) return { result: "NOT_DUE" as const };
       const patch = lateRefundOutcomePatch(o, outcome, now());
-      return { result: (patch.needsReview ? "REVIEW" : "REFUNDED") as "REFUNDED" | "REVIEW", patch };
+      return { result: ((patch.latePayment as Row).status === "REVIEW" ? "REVIEW" : "REFUNDED") as "REFUNDED" | "REVIEW", patch };
     });
   } catch (err) {
     // Last resort: try to leave the flag; never throw to the webhook or verify.
