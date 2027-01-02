@@ -1,20 +1,19 @@
-// The GlowVai Refund Program: pure rules (settings, who may join, the daily count, what may be claimed, what happens next).
-// No server imports, so the tests run them directly. Firestore lives in store.ts, private files in media.ts.
+// Glowvai Bharosa: pure rules (settings, who may join, the daily count, what may be claimed, what happens next).
+// No server imports, so the tests run them directly. Firestore lives in store.ts, private files in media.ts. The code and the
+// collections keep their first name, "refund program".
 //
-// The promise: a chosen product that causes a skin reaction is paid back to a customer who followed the rules. Every number
-// comes from the settings the owner saves in the admin panel (admin_config/refundProgram). The program is off until then.
-// Each enrolment keeps its own copy of the terms, so a later change never alters what a customer already agreed to.
+// The promise: a ticked product that does not suit a customer who followed the rules is paid back. Every number comes from
+// the settings the owner saves in the admin panel (admin_config/refundProgram), and the rules customers read are built from
+// those numbers. Each member keeps their own copy of the terms, so a later change never alters what was agreed to.
 import { createHash } from "node:crypto";
 
 export const DAY_MS = 86_400_000;
 const IST_MS = 5.5 * 3_600_000;
 type Doc = Record<string, unknown>;
 
-export const PROGRAM_NAME = "Glowvai Refund Program";
+export const DEFAULT_LABEL = "Glowvai Bharosa";
 
 // ---- Settings ------------------------------------------------------------------------------------------------------
-
-export interface EligibleItem { id: string; dermApproved: boolean }
 
 export interface ProgramTerms {
   days: number;
@@ -29,78 +28,88 @@ export interface ProgramTerms {
 }
 
 export interface ProgramSettings extends ProgramTerms {
+  /** The pilot is open: new customers may join. */
   enabled: boolean;
-  products: EligibleItem[];
-  categories: EligibleItem[];
-  dermApprovedOnly: boolean;
+  /** What customers see it called. */
+  label: string;
+  /** Rupees, once per order, only when the customer adds it. */
+  fee: number;
+  /** The ticked products. Nothing ticked: customers see nothing of it at all. */
+  productIds: string[];
   excludedSkin: string[];
-  cartTarget: number;
-  maxRefund: number;
-  refundsPerPhone: number;
+  /** Seats: members who have joined and are not finished, cancelled or refunded. */
   pilotLimit: number;
   monthlyBudget: number;
+  /** How a claim is paid. */
+  refundMethod: "CASH" | "CREDIT";
+  /** The rules, one per line, built from the numbers. */
   rulesText: string;
 }
 
-export const DEFAULT_RULES = [
-  "One product in an order can be added, and only products marked for the program.",
-  "Take a before scan when the product arrives. The program starts after that scan.",
-  "Record a short video in the app every day while you use the product.",
-  "Do not start any other new skin product during these days.",
-  "If your skin reacts, stop using the product at once and tap Report a reaction.",
-  "Our team reviews every request. A skin doctor may look at it too.",
-  "Delivery and packing fees are not refundable.",
-  "Each phone number can use one refund.",
-].join("\n");
-
 const DEFAULTS = {
-  days: 21, earlyDays: 2, penaltyAfterMissed: 1, penaltyPercent: 50, cancelAfterMissed: 3, startWithinDays: 3, claimWithinDays: 7, autoDeleteDays: 7,
-  cartTarget: 1000, maxRefund: 1000, refundsPerPhone: 1, pilotLimit: 50, monthlyBudget: 0,
+  days: 30, earlyDays: 2, penaltyAfterMissed: 1, penaltyPercent: 50, cancelAfterMissed: 3, startWithinDays: 3, claimWithinDays: 7, autoDeleteDays: 7,
+  fee: 20, pilotLimit: 50, monthlyBudget: 0,
 };
+
+const count = (n: number, one: string): string => `${n} ${one}${n === 1 ? "" : "s"}`;
+
+/** The rules a customer agrees to, in plain words, from the numbers in force. */
+export function rulesFor(s: Omit<ProgramSettings, "rulesText" | "rulesVersion">): string {
+  return [
+    "One product in an order can have it. You choose which one at checkout.",
+    ...(s.fee > 0 ? [`It costs ₹${s.fee} for the order, and only when you add it yourself.`] : []),
+    `Take a face scan within ${count(s.startWithinDays, "day")} of delivery. Day 1 is the next day.`,
+    `Take one photo in the app every day for ${count(s.days, "day")}.`,
+    ...(s.earlyDays > 0 ? [`If your skin reacts in the first ${count(s.earlyDays, "day")}, stop using the product and tap Report a reaction.`] : []),
+    `${count(s.penaltyAfterMissed, "missed day")} makes the refund ${100 - s.penaltyPercent}% of the product price. ${count(s.cancelAfterMissed, "missed day")} ${s.cancelAfterMissed === 1 ? "cancels" : "cancel"} it.`,
+    `If the product does not suit you, ask for your refund from day ${s.days}, within ${count(s.claimWithinDays, "day")}. After a reaction report you also have ${count(s.claimWithinDays, "day")}.`,
+    `You get back what you paid for that product, never more. The delivery fee${s.fee > 0 ? ` and the ₹${s.fee}` : ""} are not refunded, unless the whole order is cancelled before delivery.`,
+    "Our team checks every request with your photos. A skin doctor may see the photos, without your name.",
+    s.refundMethod === "CASH" ? "An approved refund is paid to your UPI, bank account or the way you paid." : "An approved refund is added to your GlowVai Money.",
+    `Your photos are deleted ${count(s.autoDeleteDays, "day")} after it closes.`,
+  ].join("\n");
+}
 
 const whole = (v: unknown, fallback: number, min: number, max: number): number =>
   typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? Math.floor(v) : fallback;
-const ID = /^[A-Za-z0-9 &_-]{1,80}$/;
+const PRODUCT = /^[A-Za-z0-9_-]{1,80}$/;
 
-function itemsOf(raw: unknown): EligibleItem[] {
-  const out = new Map<string, EligibleItem>();
-  for (const x of Array.isArray(raw) ? raw.slice(0, 500) : []) {
-    const id = String((x as Doc | null)?.id ?? "");
-    if (ID.test(id)) out.set(id, { id, dermApproved: (x as Doc).dermApproved === true });
-  }
-  return [...out.values()];
+/** Product ids, from a plain list or the older { id } entries. */
+function idsOf(raw: unknown): string[] {
+  const ids = (Array.isArray(raw) ? raw.slice(0, 2000) : []).map((x) => (typeof x === "string" ? x : String((x as Doc | null)?.id ?? "")));
+  return [...new Set(ids.filter((id) => PRODUCT.test(id)))];
 }
 
-/** The saved settings. Anything missing or out of range falls back to the default; a missing document means the program is off. */
+function labelOf(raw: unknown): string {
+  const label = typeof raw === "string" ? raw.replace(/\s+/g, " ").trim() : "";
+  return label.length >= 3 && label.length <= 40 && !/insur/i.test(label) ? label : DEFAULT_LABEL;
+}
+
+/** The saved settings. Anything missing or out of range falls back to the default; a missing document means nothing is ticked and the pilot is closed. */
 export function readSettings(raw: unknown): ProgramSettings {
   const d = (raw && typeof raw === "object" ? raw : {}) as Doc;
   const n = (k: keyof typeof DEFAULTS, min: number, max: number) => whole(d[k], DEFAULTS[k], min, max);
-  const rulesText = typeof d.rulesText === "string" && d.rulesText.trim() ? d.rulesText.trim().slice(0, 4000) : DEFAULT_RULES;
-  const cancelAfterMissed = n("cancelAfterMissed", 1, 60);
   const settings = {
     enabled: d.enabled === true,
-    products: itemsOf(d.products),
-    categories: itemsOf(d.categories),
-    dermApprovedOnly: d.dermApprovedOnly !== false,
+    label: labelOf(d.label),
+    fee: n("fee", 0, 1000),
+    productIds: idsOf(d.products),
     excludedSkin: Array.isArray(d.excludedSkin) ? d.excludedSkin.filter((x): x is string => typeof x === "string").map((x) => x.toLowerCase()).slice(0, 10) : ["sensitive"],
-    cartTarget: n("cartTarget", 0, 100_000),
-    maxRefund: n("maxRefund", 1, 100_000),
-    refundsPerPhone: n("refundsPerPhone", 1, 20),
     pilotLimit: n("pilotLimit", 0, 1_000_000),
     monthlyBudget: n("monthlyBudget", 0, 10_000_000),
+    refundMethod: d.refundMethod === "CREDIT" ? ("CREDIT" as const) : ("CASH" as const),
     days: n("days", 1, 60),
     earlyDays: n("earlyDays", 0, 30),
     penaltyAfterMissed: n("penaltyAfterMissed", 1, 60),
     penaltyPercent: n("penaltyPercent", 0, 100),
-    cancelAfterMissed,
+    cancelAfterMissed: n("cancelAfterMissed", 1, 60),
     startWithinDays: n("startWithinDays", 1, 30),
     claimWithinDays: n("claimWithinDays", 1, 60),
     autoDeleteDays: n("autoDeleteDays", 1, 90),
-    rulesText,
   };
-  // The version covers the words and every number the customer agrees to.
-  const agreed = [rulesText, settings.days, settings.earlyDays, settings.penaltyAfterMissed, settings.penaltyPercent, cancelAfterMissed, settings.startWithinDays, settings.claimWithinDays, settings.autoDeleteDays, settings.maxRefund];
-  return { ...settings, rulesVersion: createHash("sha256").update(JSON.stringify(agreed)).digest("hex").slice(0, 12) };
+  // The version covers every word and number the customer agrees to, the fee included.
+  const rulesText = rulesFor(settings);
+  return { ...settings, rulesText, rulesVersion: createHash("sha256").update(JSON.stringify([settings.label, rulesText])).digest("hex").slice(0, 12) };
 }
 
 export const termsOf = (s: ProgramSettings): ProgramTerms => ({
@@ -108,10 +117,18 @@ export const termsOf = (s: ProgramSettings): ProgramTerms => ({
   startWithinDays: s.startWithinDays, claimWithinDays: s.claimWithinDays, autoDeleteDays: s.autoDeleteDays, rulesVersion: s.rulesVersion,
 });
 
-/** Marked by the owner, itself or through its category (and checked by the dermatologist when the owner asks for that). */
-export function productEligible(s: ProgramSettings, product: { id: string; category: string }): boolean {
-  const ok = (i: EligibleItem | undefined) => !!i && (i.dermApproved || !s.dermApprovedOnly);
-  return ok(s.products.find((p) => p.id === product.id)) || ok(s.categories.find((c) => c.id.toLowerCase() === product.category.toLowerCase()));
+/** OPEN: may be joined. FULL or CLOSED: the badge stays, and customers can ask to be told when a seat opens. */
+export type PilotState = "OPEN" | "FULL" | "CLOSED";
+export const pilotState = (s: ProgramSettings, seatsTaken: number, approvedThisMonth: number): PilotState =>
+  !s.enabled || approvedThisMonth >= s.monthlyBudget ? "CLOSED" : seatsTaken >= s.pilotLimit ? "FULL" : "OPEN";
+
+/** What every customer app may know: the ticked products, the fee and the rules. No seats, budget or cost. */
+export function publicProgram(s: ProgramSettings, state: PilotState) {
+  if (s.productIds.length === 0) return null;
+  return {
+    label: s.label, fee: s.fee, state, productIds: s.productIds, days: s.days, earlyDays: s.earlyDays, penaltyPercent: s.penaltyPercent, penaltyAfterMissed: s.penaltyAfterMissed, cancelAfterMissed: s.cancelAfterMissed,
+    startWithinDays: s.startWithinDays, claimWithinDays: s.claimWithinDays, autoDeleteDays: s.autoDeleteDays, refundMethod: s.refundMethod, rulesText: s.rulesText, rulesVersion: s.rulesVersion, reactionPhotos: REACTION_PHOTOS,
+  };
 }
 
 // ---- Skin ----------------------------------------------------------------------------------------------------------
@@ -126,7 +143,6 @@ export interface SkinFacts {
 }
 
 export const REDNESS_HIGH = 0.8;
-export const SCAN_MAX_AGE_DAYS = 90;
 
 export function skinTags(f: SkinFacts): string[] {
   const tags = new Set([f.skinType.toLowerCase()]);
@@ -140,56 +156,48 @@ export function skinTags(f: SkinFacts): string[] {
 
 // ---- Who may join --------------------------------------------------------------------------------------------------
 
-export type Blocked = "OFF" | "PILOT_FULL" | "BUDGET_USED" | "PHONE_NEEDED" | "PHONE_USED" | "SCAN_NEEDED" | "SKIN_EXCLUDED" | "PRODUCT_NOT_ELIGIBLE" | "BELOW_TARGET";
+export type Blocked = "PRODUCT_NOT_ELIGIBLE" | "PHONE_NEEDED" | "SKIN_EXCLUDED" | "PHONE_USED" | "CLOSED" | "FULL";
 
 export interface JoinFacts {
   settings: ProgramSettings;
-  /** Orders enrolled so far (a cancelled order gives its place back). */
-  enrolled: number;
+  /** Seats taken now. */
+  seatsTaken: number;
   /** Rupees approved this calendar month. */
   approvedThisMonth: number;
   hasPhone: boolean;
-  /** Refunds used, plus programs still running, on this phone number or this phone. */
-  usesOnPhone: number;
+  /** Memberships still running on this phone number or this phone: one at a time. */
+  runningOnPhone: number;
   skin: SkinFacts | null;
   /** The product to add; null asks only whether the option may be shown at all. */
-  product: { id: string; category: string } | null;
-  /** The items after discounts, without delivery, packing or tip; null leaves the target out of the check. */
-  cartValue: number | null;
-  now: number;
+  productId: string | null;
 }
 
+/** Why not, the personal reasons first: those hide it completely, while a full or closed pilot offers the waiting list. */
 export function whyNot(f: JoinFacts): Blocked | null {
   const s = f.settings;
-  if (!s.enabled) return "OFF";
-  if (f.enrolled >= s.pilotLimit) return "PILOT_FULL";
-  if (f.approvedThisMonth >= s.monthlyBudget) return "BUDGET_USED";
+  if (s.productIds.length === 0 || (f.productId !== null && !s.productIds.includes(f.productId))) return "PRODUCT_NOT_ELIGIBLE";
   if (!f.hasPhone) return "PHONE_NEEDED";
-  if (f.usesOnPhone >= s.refundsPerPhone) return "PHONE_USED";
-  if (!f.skin || f.now - f.skin.scannedAt > SCAN_MAX_AGE_DAYS * DAY_MS) return "SCAN_NEEDED";
-  if (skinTags(f.skin).some((t) => s.excludedSkin.includes(t))) return "SKIN_EXCLUDED";
-  if (f.product && !productEligible(s, f.product)) return "PRODUCT_NOT_ELIGIBLE";
-  if (f.cartValue !== null && f.cartValue < s.cartTarget) return "BELOW_TARGET";
-  return null;
+  if (f.skin && skinTags(f.skin).some((t) => s.excludedSkin.includes(t))) return "SKIN_EXCLUDED";
+  if (f.runningOnPhone > 0) return "PHONE_USED";
+  const state = pilotState(s, f.seatsTaken, f.approvedThisMonth);
+  return state === "OPEN" ? null : state;
 }
 
-export const BLOCKED_TEXT: Record<Blocked, string> = {
-  OFF: "The Glowvai Refund Program is not available right now.",
-  PILOT_FULL: "The Glowvai Refund Program is not available right now.",
-  BUDGET_USED: "The Glowvai Refund Program is not available right now.",
-  PHONE_NEEDED: "Sign in with your mobile number to use the Glowvai Refund Program.",
-  PHONE_USED: "This mobile number has already used the Glowvai Refund Program.",
-  SCAN_NEEDED: "Take a skin scan first to use the Glowvai Refund Program.",
-  SKIN_EXCLUDED: "The Glowvai Refund Program is not available for this order.",
-  PRODUCT_NOT_ELIGIBLE: "This product is not part of the Glowvai Refund Program.",
-  BELOW_TARGET: "Your bag is below the amount needed for the Glowvai Refund Program.",
-};
+export const blockedText = (b: Blocked, label: string): string =>
+  ({
+    PRODUCT_NOT_ELIGIBLE: `This product is not part of ${label}.`,
+    PHONE_NEEDED: `Sign in with your mobile number to add ${label}.`,
+    SKIN_EXCLUDED: `${label} is not available for this order.`,
+    PHONE_USED: `You already have ${label} running. You can add it again when that one is finished.`,
+    CLOSED: `${label} pilot is full. Place the order without it, or wait for a seat.`,
+    FULL: `${label} pilot is full. Place the order without it, or wait for a seat.`,
+  })[b];
 
-/** What the customer paid for ONE piece of the product: its share of the coupon is taken off. Never more than the cap. */
-export function refundableFor(line: { totalPrice: number; quantity: number }, itemTotal: number, discount: number, maxRefund: number): number {
+/** What the customer paid for ONE piece of the product: its share of the coupon is taken off. */
+export function refundableFor(line: { totalPrice: number; quantity: number }, itemTotal: number, discount: number): number {
   if (!(line.quantity > 0) || !(line.totalPrice > 0) || !(itemTotal > 0)) return 0;
   const share = line.totalPrice * (1 - Math.min(1, Math.max(0, discount) / itemTotal));
-  return Math.max(0, Math.min(maxRefund, Math.floor(share / line.quantity)));
+  return Math.max(0, Math.floor(share / line.quantity));
 }
 
 // ---- The enrolment -------------------------------------------------------------------------------------------------
@@ -248,8 +256,8 @@ export function readEnrolment(id: string, d: Doc): Enrolment {
   };
 }
 
-// Reminder times: half hours from 08:00 to 21:30 (minutes after midnight, India time). 20:00 unless the customer picks another.
-export const DEFAULT_REMINDER = 20 * 60;
+// Reminder times: half hours from 08:00 to 21:30 (minutes after midnight, India time). 19:00 unless the customer picks another.
+export const DEFAULT_REMINDER = 19 * 60;
 /** The last call, two hours before midnight. */
 export const LAST_CALL = 22 * 60;
 export const isReminderMinute = (v: unknown): v is number => Number.isInteger(v) && (v as number) % 30 === 0 && (v as number) >= 8 * 60 && (v as number) <= 21 * 60 + 30;
@@ -288,11 +296,11 @@ const no = (code: string, error: string): No => ({ ok: false, code, error });
 
 export function mayRecord(e: Enrolment, now: number): { ok: true; day: number } | No {
   const p = progressAt(e, now);
-  if (e.status !== "ACTIVE" || p.cancelled) return no("NOT_ACTIVE", "This program is not running, so there is nothing to record.");
-  if (e.reactionAt !== null) return no("REACTION", "You reported a reaction. Do not use the product; no more videos are needed.");
-  if (p.today < 1) return no("TOO_EARLY", "Your first daily video is tomorrow.");
-  if (p.today > e.terms.days) return no("DAYS_DONE", "All the days are over. Take your after scan next.");
-  if (p.uploadedToday) return no("DONE_TODAY", "Today's video is already saved.");
+  if (e.status !== "ACTIVE" || p.cancelled) return no("NOT_ACTIVE", "This is not running, so no photo is needed.");
+  if (e.reactionAt !== null) return no("REACTION", "You reported a reaction. Do not use the product; no more photos are needed.");
+  if (p.today < 1) return no("TOO_EARLY", "Your first daily photo is tomorrow.");
+  if (p.today > e.terms.days) return no("DAYS_DONE", "All the days are over.");
+  if (p.uploadedToday) return no("DONE_TODAY", "Today's photo is already saved.");
   return { ok: true, day: p.today };
 }
 
@@ -308,26 +316,34 @@ export function mayScan(e: Enrolment, which: "before" | "after", now: number): {
   return { ok: true };
 }
 
-/** A reaction can be reported and claimed from the first day, also in the early days; "no result" only after the last day. */
-export function mayClaim(e: Enrolment, type: ClaimType, now: number): { ok: true; percent: number; early: boolean } | No {
-  if (e.status === "CLAIMED") return no("ALREADY", "You have already sent a claim for this program.");
-  if (e.status !== "ACTIVE") return no("NOT_ACTIVE", e.status === "BEFORE_SCAN" ? "Take your before scan first." : "This program is closed.");
+/** A reaction is reported in the early days only; after them the customer is told to stop and to ask our team. */
+export function mayReport(e: Enrolment, now: number): { ok: true } | No {
+  if (e.status === "BEFORE_SCAN") return no("NOT_ACTIVE", "Stop using the product now. The before scan was not taken, so this has not started. Our team can still help you: open Help.");
   const p = progressAt(e, now);
-  if (p.cancelled) return no("NOT_ACTIVE", `${e.terms.cancelAfterMissed} days were missed, so this program is closed.`);
+  if (e.status !== "ACTIVE" || p.cancelled) return no("NOT_ACTIVE", "This is closed. Stop using the product, and open Help if you need us.");
+  if (p.today > e.terms.earlyDays) return no("TOO_LATE", `A reaction can be reported in the first ${e.terms.earlyDays} days. Stop using the product now and open Help, so our team can look at it with you.`);
+  return { ok: true };
+}
+
+/** A reported reaction can be claimed at once; "did not suit me" only from the last day. */
+export function mayClaim(e: Enrolment, type: ClaimType, now: number): { ok: true; percent: number; early: boolean } | No {
+  if (e.status === "CLAIMED") return no("ALREADY", "You have already asked for this refund.");
+  if (e.status !== "ACTIVE") return no("NOT_ACTIVE", e.status === "BEFORE_SCAN" ? "Take your before scan first." : "This is closed.");
+  const p = progressAt(e, now);
+  if (p.cancelled) return no("NOT_ACTIVE", `${e.terms.cancelAfterMissed} days were missed, so this is closed.`);
   if (type === "reaction") {
     if (e.reactionAt === null) return no("REPORT_FIRST", "Tap Report a reaction first.");
     return { ok: true, percent: p.percent, early: p.today <= e.terms.earlyDays };
   }
-  if (e.reactionAt !== null) return no("REACTION", "You reported a reaction. Send that claim.");
-  if (p.today < e.terms.days || (p.today === e.terms.days && !p.uploadedToday)) return no("TOO_EARLY", `You can send this claim on day ${e.terms.days}, after that day's video.`);
-  if (!e.afterScan) return no("AFTER_SCAN", "Take your after scan first.");
+  if (e.reactionAt !== null) return no("REACTION", "You reported a reaction. Ask for that refund.");
+  if (p.today < e.terms.days || (p.today === e.terms.days && !p.uploadedToday)) return no("TOO_EARLY", `You can ask for a refund on day ${e.terms.days}, after that day's photo.`);
   return { ok: true, percent: p.percent, early: false };
 }
 
 // ---- Time passing (the scheduled job) --------------------------------------------------------------------------------
 
 export type ProgramNotice =
-  | "refund_program_joined" | "refund_program_before_scan" | "refund_program_daily" | "refund_program_last_call" | "refund_program_missed"
+  | "refund_program_joined" | "refund_program_before_scan" | "refund_program_daily" | "refund_program_last_call" | "refund_program_missed" | "refund_program_last_chance" | "refund_program_seat_open"
   | "refund_program_cancelled" | "refund_program_reaction" | "refund_program_finish" | "refund_program_claim" | "refund_program_media_deleted";
 
 export interface Step {
@@ -361,7 +377,7 @@ export function advance(e: Enrolment, now: number): Step {
   const p = progressAt(e, now);
   if (p.missed.length > e.daysMissed) {
     step.patch = { daysMissed: p.missed.length, currentRefundPercent: p.percent };
-    if (!p.cancelled) step.notices.push({ type: "refund_program_missed", step: `missed-${p.missed.length}` });
+    if (!p.cancelled) step.notices.push({ type: p.missed.length === e.terms.cancelAfterMissed - 1 && p.missed.length > 1 ? "refund_program_last_chance" : "refund_program_missed", step: `missed-${p.missed.length}` });
   }
   if (p.cancelled) {
     step.patch = { ...step.patch, ...closePatch(e, "CANCELLED", now) };
@@ -391,9 +407,7 @@ export function nextLookAt(e: Enrolment, now: number): number | null {
 
 // ---- Requests ------------------------------------------------------------------------------------------------------
 
-export interface JoinRequest { productId: string; rulesVersion: string; reminderMinute: number; skin: SkinFacts }
-
-const PRODUCT = /^[A-Za-z0-9_-]{1,80}$/;
+export interface JoinRequest { productId: string; rulesVersion: string; reminderMinute: number; skin: SkinFacts | null }
 
 export function parseSkin(raw: unknown, now: number): SkinFacts | null {
   if (!raw || typeof raw !== "object") return null;
@@ -417,11 +431,9 @@ export function parseJoin(raw: unknown, now: number): { ok: true; value: JoinReq
   if (raw === undefined || raw === null) return { ok: true, value: null };
   const d = (typeof raw === "object" ? raw : {}) as Doc;
   const productId = str(d.productId, 100);
-  if (!PRODUCT.test(productId)) return { ok: false, error: "Choose the product for the Glowvai Refund Program." };
-  if (d.agreed !== true || !/^[a-f0-9]{12}$/.test(str(d.rulesVersion, 40))) return { ok: false, error: "Read and agree to the Refund Program rules first." };
-  const skin = parseSkin(d.skin, now);
-  if (!skin) return { ok: false, error: BLOCKED_TEXT.SCAN_NEEDED };
-  return { ok: true, value: { productId, rulesVersion: str(d.rulesVersion, 40), reminderMinute: reminderMinuteOf(d.reminderMinute), skin } };
+  if (!PRODUCT.test(productId)) return { ok: false, error: "Choose the product for Glowvai Bharosa." };
+  if (d.agreed !== true || !/^[a-f0-9]{12}$/.test(str(d.rulesVersion, 40))) return { ok: false, error: "Read and agree to the Glowvai Bharosa rules first." };
+  return { ok: true, value: { productId, rulesVersion: str(d.rulesVersion, 40), reminderMinute: reminderMinuteOf(d.reminderMinute), skin: parseSkin(d.skin, now) } };
 }
 
 export const PAYOUTS = ["ORIGINAL", "UPI", "BANK", "WALLET"] as const;
@@ -432,12 +444,12 @@ export const REACTION_PHOTOS = 3;
 
 export interface ClaimRequest { type: ClaimType; description: string; payout: Payout }
 
-export function parsePayout(raw: unknown, paidOnline: boolean): { ok: true; value: Payout } | { ok: false; error: string } {
+export function parsePayout(raw: unknown, paidOnline: boolean, pays: ProgramSettings["refundMethod"]): { ok: true; value: Payout } | { ok: false; error: string } {
+  if (pays === "CREDIT") return { ok: true, value: { method: "WALLET" } };
   const d = (raw && typeof raw === "object" ? raw : {}) as Doc;
   const method = d.method as PayoutMethod;
-  if (!PAYOUTS.includes(method)) return { ok: false, error: "Choose how you want the refund." };
-  if (method === "ORIGINAL") return paidOnline ? { ok: true, value: { method } } : { ok: false, error: "This order was paid in cash. Choose UPI, bank account or GlowVai Money." };
-  if (method === "WALLET") return { ok: true, value: { method } };
+  if (!PAYOUTS.includes(method) || method === "WALLET") return { ok: false, error: "Choose how you want the refund." };
+  if (method === "ORIGINAL") return paidOnline ? { ok: true, value: { method } } : { ok: false, error: "This order was paid in cash. Choose UPI or bank account." };
   if (method === "UPI") {
     const upiId = str(d.upiId, 80).trim();
     return /^[A-Za-z0-9._-]{2,50}@[A-Za-z][A-Za-z0-9]{1,30}$/.test(upiId) ? { ok: true, value: { method, upiId } } : { ok: false, error: "Enter a valid UPI ID." };
@@ -451,38 +463,29 @@ export function parsePayout(raw: unknown, paidOnline: boolean): { ok: true; valu
   return { ok: true, value: { method, accountName, accountNumber, ifsc } };
 }
 
-export function parseClaim(raw: unknown, paidOnline: boolean): { ok: true; value: ClaimRequest } | { ok: false; error: string } {
+export function parseClaim(raw: unknown, paidOnline: boolean, pays: ProgramSettings["refundMethod"]): { ok: true; value: ClaimRequest } | { ok: false; error: string } {
   const d = (raw && typeof raw === "object" ? raw : {}) as Doc;
   if (d.type !== "reaction" && d.type !== "no_result") return { ok: false, error: "Choose what happened." };
   // eslint-disable-next-line no-control-regex
   const description = str(d.description, 1200).replace(/[\u0000-\u001f\u007f]+/g, " ").replace(/\s+/g, " ").trim();
   if (description.length < 10) return { ok: false, error: "Tell us a little more (at least 10 characters)." };
   if (description.length > 1000) return { ok: false, error: "Keep it to 1000 characters." };
-  const payout = parsePayout(d.payout, paidOnline);
+  const payout = parsePayout(d.payout, paidOnline, pays);
   if (!payout.ok) return payout;
   return { ok: true, value: { type: d.type, description, payout: payout.value } };
 }
 
 // ---- Private files --------------------------------------------------------------------------------------------------
 
-export const MIN_VIDEO_MS = 3_000;
-export const MAX_VIDEO_MS = 11_000;
-export const VIDEO_TYPE = "video/mp4";
 export const PHOTO_TYPE = "image/jpeg";
-export const MAX_VIDEO_BYTES = 25 * 1024 * 1024;
 export const MAX_PHOTO_BYTES = 6 * 1024 * 1024;
 
-/** The place a file takes: "video" (today's), "before", "after", or a reaction photo "r1" to "r3". */
-export type Slot = "video" | "before" | "after" | "r1" | "r2" | "r3";
-export const isSlot = (v: unknown): v is Slot => typeof v === "string" && ["video", "before", "after", "r1", "r2", "r3"].includes(v);
+/** The place a file takes: "photo" (today's), "before", "after", or a reaction photo "r1" to "r3". */
+export type Slot = "photo" | "before" | "after" | "r1" | "r2" | "r3";
+export const isSlot = (v: unknown): v is Slot => typeof v === "string" && ["photo", "before", "after", "r1", "r2", "r3"].includes(v);
 
-/** Things a reviewer should look at. Nothing here refuses an upload. */
-export function videoFlags(v: { durationMs: number; md5: string }, others: readonly { md5: string }[]): string[] {
-  const flags: string[] = [];
-  if (v.durationMs < MIN_VIDEO_MS) flags.push("TOO_SHORT");
-  if (v.md5 && others.some((o) => o.md5 === v.md5)) flags.push("REPEATED");
-  return flags;
-}
+/** What a reviewer should look at: the same picture sent twice. Nothing here refuses an upload. */
+export const photoFlags = (md5: string, others: readonly { md5: string }[]): string[] => (md5 && others.some((o) => o.md5 === md5) ? ["REPEATED"] : []);
 
 // ---- What the customer sees ------------------------------------------------------------------------------------------
 
@@ -512,7 +515,7 @@ export function enrolmentView(e: Enrolment, now: number, claim: Doc | undefined,
     days: e.terms.days, today: p.today, daysUploaded: e.daysUploaded, daysMissed: p.missed, cancelAfterMissed: e.terms.cancelAfterMissed, earlyDays: e.terms.earlyDays,
     reminderMinute: e.reminderMinute, deliveredAt: e.deliveredAt, startAt: e.startAt, startBy: e.status === "BEFORE_SCAN" && e.deliveredAt !== null ? e.deliveredAt + e.terms.startWithinDays * DAY_MS : null,
     reactionAt: e.reactionAt, canRecord: record.ok, canBeforeScan: mayScan(e, "before", now).ok, canAfterScan: mayScan(e, "after", now).ok,
-    canReport: e.status === "ACTIVE" && !p.cancelled && e.reactionAt === null,
+    canReport: e.reactionAt === null && mayReport(e, now).ok,
     canClaimReaction: mayClaim(e, "reaction", now).ok, canClaimNoResult: mayClaim(e, "no_result", now).ok,
     early: p.today <= e.terms.earlyDays, claim: claimView(claim), files, autoDeleteDays: e.terms.autoDeleteDays, deleteOn: e.mediaDeleteAt, deletedOn: e.mediaDeletedAt, createdAt: e.createdAt,
   };

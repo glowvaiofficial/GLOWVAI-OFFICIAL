@@ -140,12 +140,13 @@ export function withTrip(base: DeliveryPromise, trip: Trip, rules: { fastMinutes
 }
 
 /** The sorry line once the promised time cannot be kept: `minutesLeft` is the live estimate, when there is one. */
-export function lateNote(promise: PromiseTime | null, minutesLeft: number | null, now: number): { etaAt: number; message: string } | null {
+export function lateNote(promise: PromiseTime | null, minutesLeft: number | null, now: number): { etaAt: number | null; message: string } | null {
   if (!promise || promise.mode === "NEXT_MORNING" || promise.etaAt === null) return null;
   const expected = now + (minutesLeft ?? 0) * MIN;
   if (expected - promise.etaAt <= 5 * MIN) return null;
-  const etaAt = minutesLeft === null ? now + 10 * MIN : expected;
-  return { etaAt, message: `Sorry, your order is running late. It should reach you in ${aboutText((etaAt - now) / MIN)}.` };
+  // No live estimate: the delay is said, a time is not made up.
+  if (minutesLeft === null) return { etaAt: null, message: "Sorry, your order is running late. We are working on it." };
+  return { etaAt: expected, message: `Sorry, your order is running late. It should reach you in ${aboutText(minutesLeft)}.` };
 }
 
 const RANK: Record<PromiseMode, number> = { INSTANT: 0, LATER_TODAY: 1, NEXT_MORNING: 2 };

@@ -62,6 +62,8 @@ export interface InvoiceModel {
     taxes: number | null;
     beautyProtection: number;
     packagingFee: number;
+    /** Glowvai Bharosa, only when the customer added it. */
+    bharosaFee: number;
     handlingFee: number;
     coinsRedeemed: number;
     moneyUsed: number;
@@ -107,13 +109,14 @@ export function buildInvoice(order: Doc, overlay: Doc | null | undefined, seller
   const tip = num(pricing.tip);
   const beautyProtection = num(pricing.beautyProtectionTotal);
   const packagingFee = num(pricing.packagingFee);
+  const bharosaFee = num(pricing.bharosaFee);
   const handlingFee = num(pricing.handlingFee);
   const coinsRedeemed = num(pricing.coinsRedeemed);
   const moneyUsed = num(pricing.moneyUsed);
   const taxRaw = pricing.taxAmount ?? pricing.tax;
   const taxes = typeof taxRaw === "number" && Number.isFinite(taxRaw) && taxRaw >= 0 ? num(taxRaw) : null;
   const grandTotal = num(pricing.grandTotal);
-  const expected = subtotal - discount - coinsRedeemed - moneyUsed + deliveryFee + tip + beautyProtection + packagingFee + handlingFee + (taxes ?? 0);
+  const expected = subtotal - discount - coinsRedeemed - moneyUsed + deliveryFee + tip + beautyProtection + packagingFee + handlingFee + bharosaFee + (taxes ?? 0);
   const totalsAddUp = Math.abs(expected - grandTotal) < 1;
 
   const gstRaw = String(order.gstin ?? order.gstNumber ?? (order.billing as Doc | undefined)?.gstin ?? "").trim().toUpperCase();
@@ -133,7 +136,7 @@ export function buildInvoice(order: Doc, overlay: Doc | null | undefined, seller
     buyer: buyerName || buyerAddress ? { name: buyerName, address: buyerAddress } : null,
     buyerGstin: GSTIN.test(gstRaw) ? gstRaw : null,
     lines,
-    totals: { subtotal, discount, deliveryFee, tip, taxes, beautyProtection, packagingFee, handlingFee, coinsRedeemed, moneyUsed, grandTotal },
+    totals: { subtotal, discount, deliveryFee, tip, taxes, beautyProtection, packagingFee, bharosaFee, handlingFee, coinsRedeemed, moneyUsed, grandTotal },
     totalsAddUp,
     payment: { method: method === "ONLINE" ? "Online payment" : "Cash on delivery", transactionId },
   };
@@ -174,6 +177,7 @@ export function renderInvoiceHtml(inv: InvoiceModel): string {
     : "";
   const taxRow = t.taxes === null ? "" : row("Taxes (as recorded on the order)", money(t.taxes));
   const beautyRow = t.beautyProtection > 0 ? row("Beauty protection", money(t.beautyProtection)) : "";
+  const bharosaRow = t.bharosaFee > 0 ? row("Glowvai Bharosa", money(t.bharosaFee)) : "";
   const packagingRow = t.packagingFee > 0 ? row("Packaging fee", money(t.packagingFee)) : "";
   const handlingRow = t.handlingFee > 0 ? row("Handling fee", money(t.handlingFee)) : "";
   const coinRow = t.coinsRedeemed > 0 ? row("Coins redeemed", `−${money(t.coinsRedeemed)}`) : "";
@@ -244,6 +248,7 @@ export function renderInvoiceHtml(inv: InvoiceModel): string {
       ${discountRow}
       ${coinRow}${moneyRow}
       ${row("Delivery fee", money(t.deliveryFee))}
+      ${bharosaRow}
       ${packagingRow}
       ${handlingRow}
       ${tipRow}

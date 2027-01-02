@@ -96,6 +96,8 @@ test("past the promised time: a sorry line and one alert", () => {
   const promise = { mode: "INSTANT" as const, etaAt: NOON };
   assert.equal(lateNote(promise, 4, NOON), null);
   assert.match(lateNote(promise, 20, NOON)!.message, /^Sorry/);
+  // Late with no live estimate: no time is made up.
+  assert.deepEqual(lateNote(promise, null, NOON + 60 * MIN), { etaAt: null, message: "Sorry, your order is running late. We are working on it." });
   const order = { status: "OUT_FOR_DELIVERY", outForDeliveryAt: NOON, updatedAt: NOON, createdAt: NOON - 30 * MIN, promise };
   assert.equal(stuckOrder("GV-1", order, null, NOON + 10 * MIN)!.key, "GV-1__late");
   assert.equal(stuckOrder("GV-1", order, { fulfilment: "DELIVERED" }, NOON + 10 * MIN), null);

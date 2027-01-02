@@ -499,7 +499,7 @@ export interface LiveTracking {
   /** Only on an order that showed the far-order apology, carries a free gift, or is past its promised time. */
   apology?: string;
   gift?: ReturnType<typeof giftView>;
-  late?: { etaAt: number; message: string };
+  late?: { etaAt: number | null; message: string };
   updatedAt: number;
 }
 
