@@ -22,6 +22,9 @@ import {
   RIDER_PUSH_TOKEN_MAX, TARGET_SECONDS_MAX, str, type DispatchSettings, type OfferView, type OrderCtx, type RiderRec, restDeclines, canDecline, FAST_REOFFERS, mayAskRiders, silentRiders,
 } from "./logic";
 import { notifyRiderOffer } from "./notify";
+import { GROUP_MAX, canJoinTrip } from "./group";
+import { readDeliveryRules } from "@/lib/delivery/rulesStore";
+import { ACCEPT_SECONDS_DEFAULT } from "@/lib/delivery/rules";
 import { candidateOf, rankPartners, waveOrder, type RankedPartner } from "./score";
 import { readPartnerRates, recordPartnerEvent } from "./statsStore";
 import { runAfter } from "@/lib/shop/timing";
@@ -43,13 +46,21 @@ const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
 let settingsCache: { at: number; value: DispatchSettings } | null = null;
 export async function readDispatchSettings(now = Date.now()): Promise<DispatchSettings> {
   if (settingsCache && now - settingsCache.at < 30_000) return settingsCache.value;
-  let value = cleanDispatchSettings(null);
+  let doc: Doc = {};
   try {
     const s = await db().collection("deliverySettings").doc("dispatch").get();
-    value = cleanDispatchSettings(s.exists ? (s.data() as Doc) : null);
+    if (s.exists) doc = s.data() as Doc;
   } catch {
     // Unreadable settings: safe defaults.
   }
+  // The delivery rules (one document for the owner's numbers) go over the dispatch settings where they say something.
+  const rules = await readDeliveryRules(db(), now);
+  const value = cleanDispatchSettings({
+    ...(rules.oneRiderAtATime ? { wave1Size: 1, wave2Size: 1 } : {}),
+    ...doc,
+    waveSeconds: rules.acceptSeconds ?? doc.waveSeconds ?? ACCEPT_SECONDS_DEFAULT,
+  });
+  if (rules.groupingEnabled) value.maxOpenDeliveries = Math.max(value.maxOpenDeliveries, GROUP_MAX);
   settingsCache = { at: now, value };
   return value;
 }
@@ -70,16 +81,20 @@ async function cashBalanceOf(id: string, now: number): Promise<number | null> {
 }
 
 /** Open deliveries per rider, and the riders who do not answer an order that is waiting. */
-async function openCounts(): Promise<{ counts: Map<string, number>; silent: Set<string> }> {
+async function openCounts(): Promise<{ counts: Map<string, number>; held: Map<string, Doc[]>; silent: Set<string> }> {
   const snaps = await Promise.all(OPEN_STATUSES.map((s) => orders().where("status", "==", s).limit(400).get()));
   const counts = new Map<string, number>();
   const silent = new Set<string>();
+  const held = new Map<string, Doc[]>();
   for (const snap of snaps) for (const d of snap.docs) {
     const p = str(d.get("deliveryPartnerId"));
-    if (p) counts.set(p, (counts.get(p) ?? 0) + 1);
+    if (p) {
+      counts.set(p, (counts.get(p) ?? 0) + 1);
+      held.set(p, [...(held.get(p) ?? []), d.data() as Doc]);
+    }
     else for (const id of silentRiders(riderStateOf(d.data() as Doc))) silent.add(id);
   }
-  return { counts, silent };
+  return { counts, held, silent };
 }
 
 function recOf(id: string, x: Doc, approved: boolean, openCount: number): RiderRec {
@@ -117,10 +132,10 @@ async function approvals(docs: { id: string; data: Doc }[]): Promise<Map<string,
 
 /** Every rider who is on duty, with approval and open-delivery counts. One partner read, one overlay read, three order reads. */
 export async function loadOnlineRiders(): Promise<RiderRec[]> {
-  const [snap, { counts, silent }] = await Promise.all([partners().where("online", "==", true).limit(200).get(), openCounts()]);
+  const [snap, { counts, held, silent }] = await Promise.all([partners().where("online", "==", true).limit(200).get(), openCounts()]);
   const docs = snap.docs.filter((d) => d.get("active") === true).map((d) => ({ id: d.id, data: d.data() as Doc }));
   const ok = await approvals(docs);
-  return docs.map((d) => ({ ...recOf(d.id, d.data, ok.get(d.id) ?? true, counts.get(d.id) ?? 0), silent: silent.has(d.id) }));
+  return docs.map((d) => ({ ...recOf(d.id, d.data, ok.get(d.id) ?? true, counts.get(d.id) ?? 0), silent: silent.has(d.id), held: held.get(d.id) ?? [] }));
 }
 
 async function loadStore(vendorUid: string): Promise<Doc | null> {
@@ -192,9 +207,14 @@ export async function runDispatch(orderId: string, opts: RunOptions = {}, now = 
     }
   }
 
-  const pool = riders.filter((r) => riderBlock(r, ctx, settings, s0.declinedBy, now) === null);
+  // With grouping on, a rider who holds orders is asked only when this one can ride with them.
+  const rules = await readDeliveryRules(db(), now);
+  const joins = (r: RiderRec) => !rules.groupingEnabled || r.openCount === 0 || canJoinTrip(first, r.held ?? [], coordsOf(store), rules, now);
+  const pool = riders.filter((r) => riderBlock(r, ctx, settings, s0.declinedBy, now) === null && joins(r));
   const withCash = ctx.cod ? await Promise.all(pool.map(async (r) => ({ ...r, cashBalance: await cashBalanceOf(r.id, now) }))) : pool;
   const ranked = rankRiders(withCash.filter((r) => riderBlock(r, ctx, settings, s0.declinedBy, now) === null), coordsOf(store), now);
+  // A trip the order fits goes first: one ride instead of two.
+  if (rules.groupingEnabled) ranked.sort((a, b) => Number(b.openCount > 0) - Number(a.openCount > 0));
   const byId = new Map(riders.map((r) => [r.id, r]));
   // Phase 5: the score is always worked out (and recorded below); it only decides the wave order when the flag is on.
   let scored: RankedPartner[] = [];
@@ -368,9 +388,9 @@ function refuse(reason: "NOT_OFFERED" | "TAKEN" | "EXPIRED" | "UNAVAILABLE"): ne
   throw new RiderError("INVALID_STATE", 409, "This delivery is no longer available.");
 }
 
-async function openCountTx(tx: Transaction, partnerId: string): Promise<number> {
+async function openOrdersTx(tx: Transaction, partnerId: string): Promise<Doc[]> {
   const snaps = await Promise.all(OPEN_STATUSES.map((s) => tx.get(orders().where("deliveryPartnerId", "==", partnerId).where("status", "==", s).limit(20))));
-  return snaps.reduce((t, s) => t + s.size, 0);
+  return snaps.flatMap((s) => s.docs.map((d) => d.data() as Doc));
 }
 
 /** First accept wins: one transaction checks the offer is still open and gives the order to this rider. */
@@ -395,7 +415,12 @@ export async function acceptOffer(partner: RiderPartner, orderIdIn: unknown, now
     const approved = str(me.source) !== "rider-signup" || (str(r.applicationStatus).toUpperCase() === "APPROVED" && str(r.operationalStatus).toUpperCase() !== "SUSPENDED");
     if (!p.exists || me.active !== true || !approved) throw new RiderError("SUSPENDED", 403, "Your account is not active. Contact GlowVai support.");
     if (me.online !== true) throw new RiderError("PARTNER_OFF_DUTY", 409, "Go online to take deliveries.");
-    if ((await openCountTx(tx, partner.id)) >= settings.maxOpenDeliveries) throw new RiderError("TOO_MANY_OPEN", 409, `Finish a delivery first: you can carry ${settings.maxOpenDeliveries} at a time.`);
+    const held = await openOrdersTx(tx, partner.id);
+    const rules = await readDeliveryRules(db(), now);
+    if (rules.groupingEnabled && held.length > 0 && !canJoinTrip(order, held, coordsOf(storeSnap?.exists ? (storeSnap.data() as Doc) : null), rules, now)) {
+      throw new RiderError("TOO_MANY_OPEN", 409, "Finish your delivery first: this order is not on the same way.");
+    }
+    if (held.length >= settings.maxOpenDeliveries) throw new RiderError("TOO_MANY_OPEN", 409, `Finish a delivery first: you can carry ${settings.maxOpenDeliveries} at a time.`);
     if (paymentView(order).method === "COD" && cash !== null && cash >= settings.cashLimit) {
       throw new RiderError("CASH_LIMIT", 409, "Hand in the cash you are holding before taking more cash-on-delivery orders.");
     }

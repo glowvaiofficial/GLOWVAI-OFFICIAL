@@ -137,6 +137,8 @@ export interface RiderRec {
   /** When the rider last went online. */
   onlineSince?: number;
   openCount: number;
+  /** The orders behind openCount, for grouping. */
+  held?: Doc[];
   /** An order is waiting that this rider has let pass again and again: on duty, but not answering. */
   silent?: boolean;
   /** Undeposited COD cash; null when it could not be computed (the cash rule is then skipped). */

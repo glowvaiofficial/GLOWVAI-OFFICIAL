@@ -39,8 +39,12 @@ import { existingOrderReply, idempotencyRecord, idempotentReplay, settlePendingB
 import { serviceVerdict } from "./serviceAreas";
 import { UNAVAILABLE_NEARBY_MESSAGE, nearbyShortfall, type AvailabilityReader } from "@/lib/catalog/availability";
 import { firestoreAvailabilityReader } from "@/lib/catalog/availabilityReader";
-import { isLater, promisedOfferTimes, type DeliveryPromise } from "@/lib/promise/rules";
+import { FAR_APOLOGY, isLater, promisedOfferTimes, type DeliveryPromise } from "@/lib/promise/rules";
 import { livePromise } from "@/lib/promise/store";
+import { readDeliveryRules } from "@/lib/delivery/rulesStore";
+import { giftsInUse } from "@/lib/delivery/rules";
+import { readGiftDue } from "./giftsStore";
+import { giftView, type Gift } from "./gifts";
 import { planJoinTx, programSettings } from "@/lib/refundProgram/store";
 import { RESTRICTED_COLLECTION, RESTRICTED_MESSAGE, isCustomerRestricted } from "./restriction";
 
@@ -212,7 +216,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
   // or write. It never throws, and a failed read lets the order through.
   const nearbyRead = nearbyShortfall(input.availability ?? firestoreAvailabilityReader, { items }, address.pincode, now, input.showsPromise === true);
   // The delivery time, read fresh. When it cannot be read the order goes through without one, as it did before.
-  const promiseRead = input.showsPromise ? (input.readPromise ?? livePromise)(address.pincode, now, { items }, input.availability).catch(() => null) : Promise.resolve(null);
+  const promiseRead = input.showsPromise ? (input.readPromise ?? livePromise)(address.pincode, now, { items }, input.availability, customerPinOf(savedPin, input.customerLocation)).catch(() => null) : Promise.resolve(null);
 
   // Flash sales: units inside a live sale (and the sale limit) get the sale price; the rest keep their price.
   const plain = items.map((it) => ({ productId: String(it.productId), quantity: Number(it.quantity), unitPrice: Number(it.unitPrice), totalPrice: Number(it.totalPrice), ...(it.listPrice ? { listPrice: Number(it.listPrice) } : {}) }));
@@ -358,7 +362,9 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     offerWindowMs: (await readVendorRouting(store, now)).responseSeconds * 1000,
     // Placed while the stores are closed: they are offered it at opening time. An online order gets its times when it is paid.
     ...(online ? {} : promise ? promisedOfferTimes(promise, now) : isShopOpen(now) ? {} : offerTimesAt(now)),
-    ...(promise ? { promise: { mode: promise.mode, etaAt: promise.etaAt, firstMode: promise.mode, firstEtaAt: promise.etaAt, at: now, moves: 0 } } : {}),
+    ...(promise ? { promise: { mode: promise.mode, etaAt: promise.etaAt, firstMode: promise.mode, firstEtaAt: promise.etaAt, at: now, moves: 0, ...(promise.travel ? { travel: promise.travel } : {}) } } : {}),
+    // The apology was shown, so the next order gets a gift (lib/shop/gifts.ts).
+    ...(promise?.reason === "FAR" ? { farApology: true } : {}),
     zoneId: null,
     items,
     flashSaleIds,
@@ -402,6 +408,8 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
     updatedAt: now,
   };
 
+  const delivery = await readDeliveryRules(store, now);
+  let gift: Gift | null = null;
   // One transaction: the products are read fresh, every line is checked (all or nothing), platform and variant stock are
   // decremented, coins are debited and the order is created with its stockReservation. All reads come before all writes.
   try {
@@ -432,6 +440,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       if (money && !money.ok) throw new OrderBlocked(409, MONEY_SHORT, "MONEY_CHANGED");
       const join = await planJoinTx(tx, store, input.refundProgram, { orderId, uid: input.uid, who: { phone: input.phone ?? null, deviceId: input.deviceId ?? null }, items, subtotal, discount: discountAmount, now });
       if (!join.ok) throw new OrderBlocked(409, join.error, "REFUND_PROGRAM");
+      gift = giftsInUse(delivery) ? await readGiftDue(store, input.uid, delivery, tx) : null;
       // The offer's limits are counted again here (the last read), so simultaneous checkouts cannot pass a limit together.
       const claim = await claimOfferTx(tx, store, { uid: input.uid, orderId, now, offer: bag.offer, onceCode: bag.onceCode, who });
       if (!claim.ok) throw new OrderBlocked(400, claim.error, "COUPON_INVALID");
@@ -441,7 +450,7 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
       writeVariantStockChanges(tx, store, plan.variantWrites, now);
       coins.commit();
       if (money?.ok) money.commit();
-      tx.create(ref, { ...order, ...join.mark, stockReservation: orderReservationFor(plan) });
+      tx.create(ref, { ...order, ...join.mark, ...(gift ? { gift } : {}), stockReservation: orderReservationFor(plan) });
       // The profit breakdown at the costs of this moment, in its own admin-only document: never in the order.
       tx.set(store.collection(ORDER_PROFIT_COLLECTION).doc(orderId), orderProfitRecord({
         orderId, createdAt: now, now, items, categoryOf: (id) => categoryById.get(id) ?? "", pricing: order.pricing,
@@ -483,13 +492,19 @@ export async function placeOrderCore(store: Firestore, input: PlaceOrderInput): 
         trackingId,
         pricing: order.pricing,
         status: order.status,
-        ...(promise ? { promise: { mode: promise.mode, etaAt: promise.etaAt } } : {}),
+        ...(promise ? { promise: { mode: promise.mode, etaAt: promise.etaAt } } : {}), ...orderExtras(promise, gift),
         payment: { provider: "razorpay", keyId: razorpayKeyId(), razorpayOrderId: razorpay.id, amount: razorpay.amount, currency: razorpay.currency },
       },
     };
   }
-  return { ok: true, body: { ok: true, orderId, trackingId, transactionId, pricing: order.pricing, status: order.status, ...(promise ? { promise: { mode: promise.mode, etaAt: promise.etaAt } } : {}) } };
+  return { ok: true, body: { ok: true, orderId, trackingId, transactionId, pricing: order.pricing, status: order.status, ...(promise ? { promise: { mode: promise.mode, etaAt: promise.etaAt } } : {}), ...orderExtras(promise, gift) } };
 }
+
+// The apology and the free gift of the order just written, when it has them.
+const orderExtras = (promise: DeliveryPromise | null, gift: Gift | null) => ({
+  ...(promise?.reason === "FAR" ? { apology: FAR_APOLOGY } : {}),
+  ...(gift ? { gift: giftView(gift.reasons) } : {}),
+});
 
 // The reply for an order an Idempotency-Key already created.
 async function replayOf(store: Firestore, orderId: string): Promise<PlaceOrderResult> {

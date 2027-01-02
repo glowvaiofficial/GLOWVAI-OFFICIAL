@@ -46,6 +46,17 @@ const at = (...values: unknown[]): number => {
 
 /** The one thing wrong with this order now, or null when it is moving. `overlay` is the admin's own decision on it. */
 export function stuckOrder(id: string, order: Doc, overlay: Doc | null | undefined, now: number): StuckItem | null {
+  const stuck = stuckStep(id, order, overlay, now);
+  if (stuck || ["CANCELLED", "DELIVERED"].includes(str(overlay?.fulfilment).toUpperCase())) return stuck;
+  // Moving, but past the time the customer was promised. A morning order has the first hours of the day.
+  const promise = obj(order.promise);
+  const due = Number(promise.etaAt) || 0;
+  const open = ["PLACED", "VENDOR_ACCEPTED", "PACKED", "READY_FOR_PICKUP", "OUT_FOR_DELIVERY"].includes(str(order.status));
+  const grace = promise.mode === "NEXT_MORNING" ? 2 * HOUR : 5 * MIN;
+  return open && due > 0 && now - due > grace ? { key: `${id}__late`, id, reason: "later than the promised time", since: due } : null;
+}
+
+function stuckStep(id: string, order: Doc, overlay: Doc | null | undefined, now: number): StuckItem | null {
   const item = (kind: string, reason: string, since: number, after = 0): StuckItem | null =>
     since > 0 && now - since > after ? { key: `${id}__${kind}`, id, reason, since } : null;
   const updated = at(order.updatedAt, order.createdAt);

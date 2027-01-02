@@ -7,6 +7,10 @@ import { billDeliveryFee, billShownBy } from "@/lib/shop/bill";
 import { readBillRules } from "@/lib/shop/billStore";
 import { deviceIdOf } from "@/lib/shop/privacy/rules";
 import { parseCartLines } from "@/lib/shop/variants";
+import { giftsInUse } from "@/lib/delivery/rules";
+import { readDeliveryRules } from "@/lib/delivery/rulesStore";
+import { giftView } from "@/lib/shop/gifts";
+import { readGiftDue } from "@/lib/shop/giftsStore";
 
 export const dynamic = "force-dynamic";
 
@@ -45,11 +49,15 @@ export async function POST(req: NextRequest) {
     return json({ ok: false, error: result.error }, 400);
   }
   const c = result.chosen;
+  // The free gift this customer's next order gets. A failed read leaves it out of the cart; the order still carries it.
+  const delivery = uid ? await readDeliveryRules(store, now) : null;
+  const gift = uid && delivery && giftsInUse(delivery) ? await readGiftDue(store, uid, delivery).catch(() => null) : null;
   return json({
     ok: true,
     subtotal: bag.subtotal,
     flashSavings: bag.flashSavings,
     items: bag.items,
+    ...(gift ? { gift: giftView(gift.reasons) } : {}),
     chosen: c ? { source: c.source, code: c.code, offerId: c.offerId, discount: c.discount, label: c.label } : null,
     ...(bill ? { bill: { rules: bill, discountsAllowed: bag.discountsAllowed, deliveryFee: billDeliveryFee(bill, bag.subtotal - (c?.discount ?? 0)) } } : {}),
   });

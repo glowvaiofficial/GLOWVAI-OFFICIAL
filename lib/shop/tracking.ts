@@ -4,7 +4,8 @@
 import { OFFER_GRACE_MS, OFFER_WINDOW_DEFAULT_MS, firstRoundOf, heldUntil, offerStartOf, rideHeldUntil } from "../vendor/offerWindow";
 import { DAY_MS, customerStatus, deliveredAtOf, isCancelled, toMillis, type Doc } from "./orderState";
 import { preferenceChangeBlock, parseSubstitutionPreference, SUBSTITUTION_LABELS, type SubstitutionPreference } from "./preferences";
-import { promiseTimeOf, type PromiseTime } from "../promise/rules";
+import { FAR_APOLOGY, lateNote, promiseTimeOf, type PromiseTime } from "../promise/rules";
+import { giftReasons, giftView } from "./gifts";
 import { DELAY_BANNER_TTL_MS, isDelayReason, type DelayReason } from "./delayRules";
 
 export const STATUS_TEXT: Record<string, string> = {
@@ -495,6 +496,10 @@ export interface LiveTracking {
   storePhone: string | null;
   /** The delivery time promised for this order, as it stands now (lib/promise/rules.ts). Null when it was placed without one. */
   promise: PromiseTime | null;
+  /** Only on an order that showed the far-order apology, carries a free gift, or is past its promised time. */
+  apology?: string;
+  gift?: ReturnType<typeof giftView>;
+  late?: { etaAt: number | null; message: string };
   updatedAt: number;
 }
 
@@ -623,6 +628,8 @@ export function liveTrackingView(input: LiveTrackingInput): LiveTracking {
     riderContact: open && assigned ? maskPhone(input.riderPhone) : null,
     storePhone: input.storePhone,
     promise: promiseTimeOf(order.promise),
+    ...(order.farApology === true && !cancelled ? { apology: FAR_APOLOGY } : {}),
+    ...(order.gift && !cancelled ? { gift: giftView(giftReasons(order)) } : {}),
     updatedAt: now,
   };
 }

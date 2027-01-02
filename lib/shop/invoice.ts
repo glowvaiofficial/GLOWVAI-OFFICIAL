@@ -101,6 +101,7 @@ export function buildInvoice(order: Doc, overlay: Doc | null | undefined, seller
     unitPrice: l.quantity > 0 ? num(l.lineTotal / l.quantity) : l.unitPrice,
     lineTotal: num(l.lineTotal),
   }));
+  if (order.gift) lines.push({ title: "Free gift", brand: "", quantity: 1, unitPrice: 0, lineTotal: 0 });
   const itemSum = lines.reduce((s, l) => s + l.lineTotal, 0);
   const subtotal = pricing.subtotal !== undefined ? num(pricing.subtotal) : pricing.itemTotal !== undefined ? num(pricing.itemTotal) : num(itemSum);
   const discount = num(pricing.discountAmount);

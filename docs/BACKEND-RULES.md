@@ -118,12 +118,12 @@ The scan routes live on the separate Render server and are at the end of this se
 | `/api/shop/theme` | GET | none (preview token optional) |  IP 120/min (mem). CDN cache 60 s | preview token | None. |
 | `/api/shop/app-error` | POST | none (an app can fail before sign-in) | IP 6/min (mem), 120/h for all (shared) | app from a list, text cleaned of links, emails, ids and numbers, body 4 KB | None. |
 | `/api/shop/config` | GET | none |  IP 120/min (mem) | none | CDN cache `s-maxage=60`, swr 300 (same for every caller). |
-| `/api/shop/delivery-promise` | GET | none | IP 60/min (mem) | 6-digit pincode | How soon an order can arrive now: INSTANT (a store on and a rider free), LATER_TODAY or NEXT_MORNING (`lib/promise/rules.ts`). Names and counts no store or rider. Same answer for a pincode for 15 s. `promise: null` when no store covers the pincode or it cannot be read. |
+| `/api/shop/delivery-promise` | GET | none | IP 60/min (mem) | 6-digit pincode | How soon an order can arrive now: INSTANT (a store on and a rider free), LATER_TODAY or NEXT_MORNING (`lib/promise/rules.ts`). Names and counts no store or rider. Same answer for a pincode for 15 s. `promise: null` when no store covers the pincode or it cannot be read. Optional `lat` and `lng` (India only, rounded to about 110 m) give the real time to that spot, with `range`, `travel` (ROAD or ESTIMATE) and `reason` (FAR or BUSY); at most two road lookups per 15 s per spot, under the daily route cap. Outside the delivery area: `serviceable: false` and `message`. |
 | `/api/shop/flash-sales` | GET | none |  IP 120/min (mem). CDN cache 30 s | `catalogue=2` adds imported products | None. |
 | `/api/shop/ratings` | GET | none |  IP 60/min (mem) | id list | CDN cache `s-maxage=60`, swr 300. |
 | `/api/shop/products/[id]/reviews` | GET | none |  IP 60/min (mem) | parseSort | CDN cache `s-maxage=60`, swr 120 (a new review shows within about a minute). |
 | `/api/shop/products/[id]/questions` | GET, POST | GET none; POST customer (guest ok) |  GET IP 60/min (mem). POST IP 20/min (S), user 60/min (mem), 3 questions/hour (S) | validateQuestionText | GET CDN cache `s-maxage=60`, swr 120. Guests can ask (held for moderation). |
-| `/api/shop/offers/quote` | POST | none (customer token optional, adds per-customer caps) |  IP 60/min (mem). Wrong codes: 6 per account and 30 per IP in 10 min (shared) | parseCartLines (max 20 lines), code max 40 characters | Public by design. Reads products on every call. |
+| `/api/shop/offers/quote` | POST | none (customer token optional, adds per-customer caps) |  IP 60/min (mem). Wrong codes: 6 per account and 30 per IP in 10 min (shared) | parseCartLines (max 20 lines), code max 40 characters | Public by design. Reads products on every call. Signed in, and only while a gift is switched on: optional `gift`, which reads at most 100 of the caller's own orders. |
 | `/api/shop/offers/available` | POST | signed-in customer | IP 40/min, user 20/min (mem) | parseCartLines (max 20 lines) | The coupons this customer can use on this bag. Codes for chosen customers and unlisted codes are left out. No costs, limits or usage. |
 | `/api/shop/discounts` | GET | none | IP 120/min (mem). CDN cache 5 s | none | Product discounts running now: percentage, target and times only, the maintenance flag and the bill rules (`admin_config/billRules`: delivery fee, free delivery from, no discount below, first-order discount). An app that shows them sends `x-glowvai-bill`; an order with other rules than today's is refused with PRICE_CHANGED, and one without the header keeps the older rules. The price charged is worked out again on the server. |
 | `/api/shop/catalog/feed` | GET | none (public) |  IP 120/min (mem). CDN cache 300 s, swr 3600, ETag | cursor, limit (max 200), since, app=v2 | Read-only card fields from one in-memory snapshot, rebuilt at most every 5 min. No user data. Kill switch `CATALOG_FEED_DISABLED=1` answers 503. |
@@ -267,6 +267,22 @@ live on Render may be older). The shop repo only calls `/health` (keep-alive, se
 
 Scan gaps: CORS defaults to `*` unless `GLOWVAI_CORS_ORIGINS` is set (Decision 6); the limits are per instance, and anyone can
 call `/analyze` anonymously (the CPU cost is the free Render instance, not money).
+
+### Delivery rules (`admin_config/deliveryRules`, read with a 10 s cache, `lib/delivery/rules.ts`)
+
+| Field | Default | Meaning |
+|---|---|---|
+| `packingMinutes` | 5 | Packing time in the ETA |
+| `fastMinutes` | 30 | The quick promise is said only when the real time is this or less |
+| `lastFastTime` | "21:30" | After this the quick promise needs a store and a rider who switched on again |
+| `acceptSeconds` | 120 when neither this nor `deliverySettings/dispatch.waveSeconds` is set | Time one rider has to accept |
+| `oneRiderAtATime` | true | Closest rider first (`wave1Size`/`wave2Size` in the dispatch settings win when set) |
+| `groupingEnabled`, `groupingKm`, `groupingMinutes` | false, 2, 10 | One rider may carry up to 3 close orders of one store |
+| `pincodes` | [] | Delivery area. Empty refuses nothing |
+| `farDistanceKm`, `farMinutes` | not set | Either one marks a long order as far: apology and a gift on the next order |
+| `secondOrderGift`, `giftsStack` | false, false | Free gift on the second order; both gifts on one order |
+
+Public answers never name or count a store or a rider. Road lookups all go through `lib/shop/routing.ts` (`MapsProvider`).
 
 ## 3. Rate-limit policy
 

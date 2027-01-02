@@ -7,7 +7,8 @@ import { deferAfterResponse } from "@/lib/shop/afterResponse";
 import { clientSourceOf } from "@/lib/shop/clientSource";
 import { clientShowsFees } from "@/lib/shop/orderRules";
 import { billShownBy } from "@/lib/shop/bill";
-import { clientShowsPromise, promiseTimeOf } from "@/lib/promise/rules";
+import { FAR_APOLOGY, clientShowsPromise, promiseTimeOf } from "@/lib/promise/rules";
+import { giftReasons, giftView } from "@/lib/shop/gifts";
 import { freeAboveShownBy } from "@/glowvai-app/shared/pricing-rules.mjs";
 import { maintenanceRefusal } from "@/lib/shop/maintenance";
 import { heldUntil } from "@/lib/vendor/offerWindow";
@@ -160,6 +161,8 @@ function orderView(orderId: string, o: DocumentData, overlay: Record<string, unk
     opensAt: String(o.status ?? "") === "PLACED" ? heldUntil(o, Date.now()) : null,
     // The delivery time promised for this order, as it stands now. Null on orders placed without one.
     promise: promiseTimeOf(o.promise),
+    ...(o.farApology === true ? { apology: FAR_APOLOGY } : {}),
+    ...(o.gift ? { gift: giftView(giftReasons(o)) } : {}),
     payment: { method: o.payment?.method ?? "COD", status: customerPaymentStatus(o.payment?.status, overlay) },
     shippingAddress: o.shippingAddress ?? null,
     createdAt: o.createdAt ?? null,

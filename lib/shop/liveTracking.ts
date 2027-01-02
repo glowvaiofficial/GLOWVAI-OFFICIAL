@@ -2,6 +2,7 @@
 // admin overlay, the rider's last point, the assigned partner's first name and the store's public address. Stage
 // notifications are sent once per stage, claimed in a transaction on the order.
 import { cachedRoute, routeBetween } from "./routing";
+import { lateNote } from "../promise/rules";
 import { runAfter } from "./timing";
 import "server-only";
 import { db } from "./server";
@@ -85,7 +86,9 @@ export async function customerLiveTracking(uid: string, orderId: string, now = D
     store: storeInfo && storeInfo.address ? storeInfo : null,
     storePhone: siteConfig.storePhone || null,
   });
-  return { ...(await withRoutedEta(view, orderId, now)), chatUnread: chatUnread(order) };
+  const timed = await withRoutedEta(view, orderId, now);
+  const late = timed.cancelled || timed.stage === 9 ? null : lateNote(timed.promise, timed.etaMinutes, now);
+  return { ...timed, ...(late ? { late } : {}), chatUnread: chatUnread(order) };
 }
 
 // The arrival estimate follows the road, and does not jump. A road time already known for this trip is used; when there is
