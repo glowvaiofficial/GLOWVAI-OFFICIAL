@@ -1,12 +1,16 @@
 // Uploads checked cut-outs (made by cut.py) and links each to its product. Dry run unless --write.
-//   node scripts/cutouts/publish.mjs <service-account.json> <list.json> <bucket> [--write]
+//   node scripts/cutouts/publish.mjs <project> <list.json> <bucket> [--write]
+// Credentials: application default, as scripts/catalogue-import/images.mjs.
 // list.json: [{ id, file, frm }] where frm is the product picture the cut-out was made from.
 import { readFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import admin from "firebase-admin";
 
-const [key, list, bucketName, flag] = process.argv.slice(2);
-admin.initializeApp({ credential: admin.credential.cert(JSON.parse(readFileSync(key, "utf8"))) });
+const [projectId, list, bucketName, flag] = process.argv.slice(2);
+admin.initializeApp({ projectId, credential: admin.credential.applicationDefault() });
+// Only the message: a storage error also carries the request with its access token.
+process.on("unhandledRejection", (e) => { console.error("failed:", e?.message); process.exit(1); });
+process.on("uncaughtException", (e) => { console.error("failed:", e?.message); process.exit(1); });
 const db = admin.firestore();
 const bucket = admin.storage().bucket(bucketName);
 const rows = JSON.parse(readFileSync(list, "utf8"));
