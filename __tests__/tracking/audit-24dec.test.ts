@@ -10,7 +10,7 @@ const NOW = Date.UTC(2026, 11, 24, 16, 0); // 9:30 pm IST
 const H = 3_600_000;
 const slot = { kind: "window", startsAt: NOW + 12 * H, endsAt: NOW + 15 * H };
 const live = (order: Record<string, unknown>) =>
-  liveTrackingView({ order: { userId: "u", createdAt: NOW, ...order }, overlay: null, orderId: "GV-261224-AAAAAA", now: NOW, rider: null, riderFirstName: null, store: null, storePhone: null });
+  liveTrackingView({ order: { userId: "u", createdAt: NOW, ...order }, overlay: null, orderId: "GV-261224-AAAAAA", now: NOW, rider: null, riderFirstName: null });
 
 test("the window picked at checkout (startsAt, endsAt) reaches both tracking views", () => {
   const order = { status: "PLACED", createdAt: NOW, deliverySlot: slot };

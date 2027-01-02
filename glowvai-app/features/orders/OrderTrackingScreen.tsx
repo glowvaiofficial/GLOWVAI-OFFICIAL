@@ -41,9 +41,6 @@ import {
 
 const timeText = (ms: number | null | undefined) => formatOrderDate(ms ?? null);
 
-// Dialling a store number: digits and a leading plus only.
-const telHref = (phone: string) => `tel:${phone.replace(/[^\d+]/g, '')}`;
-
 const Steps: React.FC<{ steps: StepperStep[] }> = ({ steps }) => (
   <ol className="trk-steps" aria-label="Order progress">
     {steps.map((step) => (
@@ -262,14 +259,13 @@ export const OrderTrackingScreen: React.FC = () => {
 
   // At stage 8 the server's subtitle has no code yet; fill it in once the code is known.
   const heroSubtitle = live?.stage === 8 && code ? stageCopy(8, { riderFirstName: riderFirst, deliveryCode: code.code }).subtitle : live?.subtitle ?? '';
-  const storePhone = live?.storePhone ?? null;
   const banner = live?.delay && stage !== 9 ? delayBanner(live.delay, riderFirst) : null;
   const eta = !cancelled && stage !== 9 ? etaText(live?.estimateMinutes ?? null) : null;
   const windowLabel = !cancelled && !delivered && tracking?.expectedWindow ? `${formatArrivalTime(tracking.expectedWindow.from)} – ${formatArrivalTime(tracking.expectedWindow.to)}` : null;
   const pill = timeliness({ stage, cancelled, hasDelay: !!live?.delay, hasEstimate: !!eta || !!windowLabel });
   const rider = cancelled ? null : riderView(tracking?.rider ?? null, riderFirst);
   const deliveringTo = deliveringToLine(tracking?.address ?? order.shippingAddress ?? null);
-  const waiting = rider || delivered || cancelled ? null : stage === null || stage <= 1 ? 'A rider is assigned once the store accepts' : 'Assigning a rider';
+  const waiting = rider || delivered || cancelled ? null : stage === null || stage <= 1 ? 'A rider is assigned once your order is confirmed' : 'Assigning a rider';
   const headline = stageHeadline(stage, riderFirst) ?? (tracking?.statusText || statusLabel(shownStatus));
   const steps = live ? stepperSteps(live.steps, stage) : [];
   const layout = trackingLayout({ live, cancelled, mapSupported: TRACKING_MAP_SUPPORTED });
@@ -457,11 +453,6 @@ export const OrderTrackingScreen: React.FC = () => {
 
   const details = (
     <>
-      {storePhone && (
-        <a className="trk-button is-block is-ghost" href={telHref(storePhone)}>
-          <Phone size={16} aria-hidden="true" /> Call store
-        </a>
-      )}
 
       <section className="trk-card trk-details" aria-label="Order details">
         <div className="trk-details-head">
@@ -627,7 +618,7 @@ export const OrderTrackingScreen: React.FC = () => {
               {pill === 'delayed' && <span className="trk-pill is-delayed">Delayed</span>}
               {otp}
               {delay}
-              <RiderRow rider={rider} waiting={waiting ?? "Your rider's name shows here once the store shares it"} deliveringTo={deliveringTo} onChat={openSupport} />
+              <RiderRow rider={rider} waiting={waiting ?? "Your rider's name shows here once one is assigned"} deliveringTo={deliveringTo} onChat={openSupport} />
               <button type="button" className="trk-link is-big" onClick={openDetails}>
                 View item list <ChevronRight size={18} aria-hidden="true" />
               </button>

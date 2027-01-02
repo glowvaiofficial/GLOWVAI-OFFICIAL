@@ -88,7 +88,7 @@ export const TEMPLATES: Readonly<Record<NotificationType, NotificationTemplate>>
   tracking_arriving: { category: "orders", relatedType: "order", title: "Arriving in 2 mins", body: "Keep your phone handy, your delivery partner is nearby." },
   tracking_arrived: { category: "orders", relatedType: "order", title: "Your rider has arrived", body: "Please come outside. Open your order to see the delivery code." },
   rider_on_the_way: { category: "orders", relatedType: "order", title: "Your rider is on the way", body: "Your rider is on the way" },
-  order_rejected: { category: "orders", relatedType: "order", title: "Order not accepted", body: "The store could not take your order. Open it to see what happens next." },
+  order_rejected: { category: "orders", relatedType: "order", title: "Order not accepted", body: "We could not take your order. Open it to see what happens next." },
   refund_initiated: { category: "orders", relatedType: "order", title: "Refund started", body: "Your refund has been started. Open your order to follow it." },
   refund_completed: { category: "orders", relatedType: "order", title: "Refund completed", body: "Your refund is complete. Your bank can take a few days to show it." },
   delivery_failed: { category: "orders", relatedType: "order", title: "Delivery attempt failed", body: "We could not deliver your order this time. Open your order to see the reason and what happens next." },
@@ -97,7 +97,7 @@ export const TEMPLATES: Readonly<Record<NotificationType, NotificationTemplate>>
   promise_60: { category: "orders", relatedType: "order", title: "New delivery time", body: "Sorry for the wait. Your order should now arrive in about 1 hour." },
   promise_later: { category: "orders", relatedType: "order", title: "New delivery time", body: "Sorry, your order needs a little longer. Open it to see the new time." },
   promise_morning: { category: "orders", relatedType: "order", title: "Delivery in the morning", body: "Sorry, we could not reach you today. Your order will arrive in the morning after 9 AM." },
-  no_store_available: { category: "orders", relatedType: "order", title: "No store available", body: "No nearby store could take your order, so it was cancelled. You are not charged: if you already paid, the full amount goes back to the way you paid." },
+  no_store_available: { category: "orders", relatedType: "order", title: "Order not accepted", body: "We could not take your order right now, so it was cancelled. You are not charged: if you already paid, the full amount goes back to the way you paid." },
   // relatedId: the help request, then "_" and the number of its message, so each reply is told once.
   support_reply: { category: "orders", relatedType: "support", title: "GlowVai replied", body: "Our team answered your message. Open Help to read it." },
   // Glowvai Bharosa (relatedId: the order it belongs to). Sent only to customers who joined it.

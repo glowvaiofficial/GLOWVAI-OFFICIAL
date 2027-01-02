@@ -49,8 +49,8 @@ describe("tracking: projection", () => {
   });
 
   test("the store-side status text follows the status", () => {
-    assert.match(trackingView(placed(), null, "x").statusText, /Waiting for a GlowVai partner store/);
-    assert.match(trackingView(placed({ status: "PACKED" }), null, "x").statusText, /waiting for pickup/);
+    assert.match(trackingView(placed(), null, "x").statusText, /We are confirming your order/);
+    assert.match(trackingView(placed({ status: "PACKED" }), null, "x").statusText, /waiting for your delivery partner/);
     assert.equal(statusText("NOT_A_STATUS"), "The GlowVai team is working on this order.");
   });
 

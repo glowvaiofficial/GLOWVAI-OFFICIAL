@@ -58,14 +58,14 @@ describe("stage to copy", () => {
   });
   test("view carries eta, stale flag and masked contact only while open and assigned", () => {
     const order = { status: "OUT_FOR_DELIVERY", userId: "u", deliveryPartnerId: "p1", customerLocation: HOME };
-    const v = liveTrackingView({ order, overlay: null, orderId: "GV-1", now: NOW, rider: { ...km(4.5), updatedAt: NOW - 10_000 }, riderFirstName: "Aarav", store: null, storePhone: null, riderPhone: "9876543210" });
+    const v = liveTrackingView({ order, overlay: null, orderId: "GV-1", now: NOW, rider: { ...km(4.5), updatedAt: NOW - 10_000 }, riderFirstName: "Aarav", riderPhone: "9876543210" });
     assert.equal(v.etaMinutes, 16);
     assert.equal(v.map.riderStale, false);
     assert.equal(v.riderContact?.display, "+91 •••••• 3210");
-    const stale = liveTrackingView({ order, overlay: null, orderId: "GV-1", now: NOW, rider: { ...km(4.5), updatedAt: NOW - 300_000 }, riderFirstName: null, store: null, storePhone: null });
+    const stale = liveTrackingView({ order, overlay: null, orderId: "GV-1", now: NOW, rider: { ...km(4.5), updatedAt: NOW - 300_000 }, riderFirstName: null });
     assert.equal(stale.etaMinutes, null);
     assert.equal(stale.map.riderStale, true);
-    const done = liveTrackingView({ order: { ...order, status: "DELIVERED" }, overlay: null, orderId: "GV-1", now: NOW, rider: null, riderFirstName: null, store: null, storePhone: null, riderPhone: "9876543210" });
+    const done = liveTrackingView({ order: { ...order, status: "DELIVERED" }, overlay: null, orderId: "GV-1", now: NOW, rider: null, riderFirstName: null, riderPhone: "9876543210" });
     assert.equal(done.riderContact, null);
   });
 });

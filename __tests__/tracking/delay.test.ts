@@ -71,7 +71,7 @@ describe("banner expiry", () => {
 
   test("an order that is delivered shows no banner even while the record is fresh", () => {
     const order = { status: "DELIVERED", delay: delay(NOW), userId: "u" };
-    const view = liveTrackingView({ order, overlay: null, orderId: "GV-1", now: NOW, rider: null, riderFirstName: null, store: null, storePhone: null });
+    const view = liveTrackingView({ order, overlay: null, orderId: "GV-1", now: NOW, rider: null, riderFirstName: null });
     assert.equal(view.delay, null);
   });
 });

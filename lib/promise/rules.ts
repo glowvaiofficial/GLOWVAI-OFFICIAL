@@ -113,7 +113,7 @@ export function promiseNow(stores: StoreNow[], riders: RiderNow[], now: number):
   if (back.length === 0) return morningPromise(now);
   const next = Math.min(...back);
   const minutes = now - next >= LATE_AFTER_MS ? 60 : Math.ceil(Math.max(0, next - now) / MIN) + DELIVERY_ETA_MINUTES;
-  return later(now, minutes, "The store is briefly unavailable.");
+  return later(now, minutes, "We are on a short break.");
 }
 
 const five = (m: number) => Math.max(5, Math.ceil(m / 5) * 5);
